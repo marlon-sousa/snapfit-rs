@@ -127,6 +127,25 @@ pub(crate) enum ArgumentProblem {
     NotAContextType(String),
     #[display("context is given more than once; give the field one context")]
     RepeatedContext,
+    #[display(
+        "error needs a type; write the error type what builds the field returns, such as error = OpenFailed"
+    )]
+    BareError,
+    /// The type as written between the parentheses.
+    #[display(
+        "'error({_0})' writes its type in parentheses; write it after an equals sign: error = {_0}"
+    )]
+    ErrorInParentheses(String),
+    /// The string's own text, such as `OpenFailed`.
+    #[display("error takes a type, not a string; write it unquoted: error = {_0}")]
+    QuotedError(String),
+    /// The value as written, such as `3`, `_`, `impl Error` or `Self`.
+    #[display(
+        "'{_0}' is not a type the container can name; write the error type in full, without Self, such as error = OpenFailed"
+    )]
+    NotAnErrorType(String),
+    #[display("error is given more than once; give the field one error type")]
+    RepeatedError,
     #[display("invalid container mode '{_0}': write mode = \"sync\", or leave mode out")]
     InvalidMode(String),
 }

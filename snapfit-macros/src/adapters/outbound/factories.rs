@@ -1,12 +1,11 @@
 //! Adapter: the factories trait and one inputs struct per factory, when any field has `build = factory`.
 
-use heck::ToUpperCamelCase;
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
 use super::getters::private_interfaces;
-use crate::adapters::syntax::{FieldSyntax, Plan};
+use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::{Fallibility, Link, Step};
 
 mod context;
@@ -58,8 +57,7 @@ pub(super) fn method_ident(field: &syn::Ident) -> syn::Ident {
 
 /// `<Container><Field>Inputs`, the field's name in PascalCase.
 pub(super) fn inputs_ident(container: &syn::Ident, field: &syn::Ident) -> syn::Ident {
-    let field = field.unraw().to_string().to_upper_camel_case();
-    format_ident!("{}{}Inputs", container.unraw(), field)
+    format_ident!("{}{}Inputs", container.unraw(), pascal_case(field))
 }
 
 /// `fn build_<field>(inputs: <Container><Field>Inputs) -> <field's type>;`,
