@@ -1,6 +1,6 @@
 # Contents
 
-**The Snapfit Book** for Rust (`0.3`), in reading order. It follows the plan in [BOOK.md](../BOOK.md) and the directive layout in [FORMAT.md](../FORMAT.md). Every program the chapters show is complete: those in [examples](../examples/) run with `cargo run -p snapfit_book --example <name>` from the repository root.
+**The Snapfit Book** for Rust (`0.4`), in reading order. It follows the plan in [BOOK.md](../BOOK.md) and the directive layout in [FORMAT.md](../FORMAT.md). Every program the chapters show is complete: those in [examples](../examples/) run with `cargo run -p snapfit_book --example <name>` from the repository root.
 
 ## Welcome
 
@@ -32,6 +32,7 @@
 13. [Static dispatch](13-static-dispatch.md)
 14. [Choosing between static and dynamic dispatch](14-choosing-static-or-dynamic-dispatch.md)
 15. [When building can fail](15-when-building-can-fail.md)
+16. [A fresh value for every use](16-a-fresh-value-for-every-use.md)
 
 ## Part 4: Compile-time guarantees and agents
 
