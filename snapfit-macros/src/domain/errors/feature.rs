@@ -48,8 +48,6 @@ pub(crate) enum Feature {
     AsyncFactory { dependency: DependencyName },
     #[display("build = builder on async dependency '{dependency}'")]
     AsyncBuilder { dependency: DependencyName },
-    #[display("fallible = true on transient dependency '{dependency}'")]
-    FallibleTransient { dependency: DependencyName },
     #[display("#[snapfit::static_dispatch(remote = ...)]")]
     RemoteStaticDispatch,
 }
@@ -60,8 +58,7 @@ impl Feature {
             Self::ParentDependency { dependency, .. }
             | Self::AsyncDependency { dependency }
             | Self::AsyncFactory { dependency }
-            | Self::AsyncBuilder { dependency }
-            | Self::FallibleTransient { dependency } => Some(dependency),
+            | Self::AsyncBuilder { dependency } => Some(dependency),
             Self::ParentContainer
             | Self::Introspection
             | Self::GenericContainer { .. }

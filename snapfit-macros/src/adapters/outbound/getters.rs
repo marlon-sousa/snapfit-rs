@@ -1,4 +1,5 @@
-//! Adapter: one getter per dependency, which clones a singleton or builds a transient.
+//! Adapter: one getter per dependency, which clones a singleton or builds a
+//! transient, returning the first error of a transient whose value can fail.
 
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
@@ -6,7 +7,7 @@ use syn::ext::IdentExt;
 
 use super::expr::{Site, ValueSource, cloned, construct};
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{Link, Step};
+use crate::domain::{Fallibility, Lifecycle, Link, Step};
 
 #[cfg(test)]
 mod tests;
@@ -31,22 +32,36 @@ pub(super) fn emit_getters_impl(plan: &Plan) -> TokenStream {
 
 fn emit_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
-    let getter = format_ident!("get_{}", ident.unraw());
-    let (body, doc) = if step.lifecycle.is_singleton() {
-        let doc = format!(
-            "Returns a clone of `{}`, built once with the container.",
-            ident.unraw()
-        );
-        (cloned(ty, quote!(self.#ident)), doc)
-    } else {
-        let doc = match &step.syntax.context {
-            Some(_) => format!(
-                "Builds a new `{}` for this call, with the context it is given.",
-                ident.unraw()
-            ),
-            None => format!("Builds a new `{}` for this call.", ident.unraw()),
-        };
-        (construct(step, site), doc)
+    let field = ident.unraw();
+    let with_context = match &step.syntax.context {
+        Some(_) => ", with the context it is given",
+        None => "",
+    };
+    let (getter, output, body, doc) = match (step.lifecycle, step.value_fallibility) {
+        (Lifecycle::Singleton, _) => (
+            format_ident!("get_{field}"),
+            quote!(#ty),
+            cloned(ty, quote!(self.#ident)),
+            format!("Returns a clone of `{field}`, built once with the container."),
+        ),
+        (Lifecycle::Transient, Fallibility::Infallible) => (
+            format_ident!("get_{field}"),
+            quote!(#ty),
+            construct(step, site),
+            format!("Builds a new `{field}` for this call{with_context}."),
+        ),
+        (Lifecycle::Transient, Fallibility::Fallible) => {
+            let runtime = &site.container.runtime;
+            let value = construct(step, site);
+            (
+                format_ident!("try_get_{field}"),
+                quote!(::std::result::Result<#ty, #runtime::BuildError>),
+                quote!(::std::result::Result::Ok(#value)),
+                format!(
+                    "Builds a new `{field}` for this call{with_context}, or returns the error of the first field that fails to build."
+                ),
+            )
+        }
     };
     let allow = private_interfaces(step);
     let parameter = step.syntax.context.as_ref().map(context_parameter);
@@ -55,7 +70,7 @@ fn emit_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
     quote! {
         #[doc = #doc]
         #allow
-        pub fn #getter(&self #parameter) -> #ty {
+        pub fn #getter(&self #parameter) -> #output {
             #unused
             #body
         }

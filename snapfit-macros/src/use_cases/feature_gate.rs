@@ -53,26 +53,19 @@ fn planned_features<C, F, S, T>(
 fn planned_features_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<Feature> {
     let name = dependency.name.clone();
     let async_build = match (&dependency.construction, dependency.execution) {
-        (Some(Construction::Factory), Execution::Async) => Some(Feature::AsyncFactory {
-            dependency: name.clone(),
-        }),
-        (Some(Construction::Builder(_)), Execution::Async) => Some(Feature::AsyncBuilder {
-            dependency: name.clone(),
-        }),
+        (Some(Construction::Factory), Execution::Async) => {
+            Some(Feature::AsyncFactory { dependency: name })
+        }
+        (Some(Construction::Builder(_)), Execution::Async) => {
+            Some(Feature::AsyncBuilder { dependency: name })
+        }
         _ => None,
     };
-    let fallible_transient = (dependency.lifecycle.is_transient()
-        && dependency.fallibility.is_fallible())
-    .then_some(Feature::FallibleTransient { dependency: name });
     let parents = dependency
         .parent_prerequisites
         .iter()
         .map(|parent| parent_dependency(parent, dependency));
-    async_build
-        .into_iter()
-        .chain(fallible_transient)
-        .chain(parents)
-        .collect()
+    async_build.into_iter().chain(parents).collect()
 }
 
 fn parent_dependency<F, T>(
