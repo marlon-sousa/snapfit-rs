@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 // ANCHOR: config
+#[derive(Default)]
 pub struct ShopConfig {
     pub store_name: String,
 }
