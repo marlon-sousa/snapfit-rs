@@ -50,15 +50,34 @@ pub(crate) struct Step<F> {
     pub(crate) call: Call,
     #[new(default)]
     pub(crate) dispatch: Dispatch,
-    /// The steps whose values are passed to the call, in the order `deps` lists them.
-    pub(crate) prerequisites: Vec<Rc<Step<F>>>,
+    /// Whether building one value can fail: its own build, or that of a fresh
+    /// value it receives, at any depth.
+    #[new(default)]
+    pub(crate) value_fallibility: Fallibility,
+    /// What is passed to the call, in the order `deps` lists it.
+    pub(crate) prerequisites: Vec<Link<F>>,
+}
+
+/// A prerequisite of a step: the step it needs, and how its value reaches the dependent.
+#[derive(new, Debug, PartialEq, Eq)]
+pub(crate) struct Link<F> {
+    pub(crate) step: Rc<Step<F>>,
+    pub(crate) delivery: Delivery,
+}
+
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Delivery {
+    /// A clone of a singleton, or a fresh value of a transient, built for the dependent alone.
+    Value,
+    /// The transient's provider, which makes its values whenever the dependent asks.
+    Provider,
 }
 
 #[derive(new, Debug, PartialEq, Eq)]
 pub(crate) struct ConstructionPlan<C, F, S = (), T = ()> {
     pub(crate) syntax: C,
     pub(crate) execution: Execution,
-    /// Whether building the container can fail, which a fallible step makes it.
+    /// Whether building the container can fail, which a fallible singleton makes it.
     pub(crate) fallibility: Fallibility,
     /// Every step after the steps it needs.
     pub(crate) construction_order: Vec<Rc<Step<F>>>,
