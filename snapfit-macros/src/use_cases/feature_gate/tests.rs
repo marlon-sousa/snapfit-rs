@@ -32,12 +32,10 @@ fn stable_singletons_pass_both_gates() {
 }
 
 #[test]
-fn a_stable_build_reports_every_unstable_feature_in_declaration_order_and_accepts_a_transient() {
+fn a_stable_build_reports_every_unstable_feature_in_declaration_order() {
     let mut db = dependency("db", &[]);
     db.execution = Execution::Async;
-    let mut cart = dependency("cart", &[]);
-    cart.lifecycle = Lifecycle::Transient;
-    let mut async_mode = container(vec![db, cart]);
+    let mut async_mode = container(vec![db]);
     async_mode.mode = Some(Execution::Async);
 
     assert_eq!(
@@ -48,6 +46,17 @@ fn a_stable_build_reports_every_unstable_feature_in_declaration_order_and_accept
         ]
     );
     assert!(FeatureGate::Unstable.refusals(&async_mode).is_empty());
+}
+
+#[test]
+fn both_builds_accept_a_transient() {
+    let mut cart = dependency("cart", &[]);
+    cart.lifecycle = Lifecycle::Transient;
+    let container = container(vec![cart]);
+
+    for gate in [FeatureGate::Stable, FeatureGate::Unstable] {
+        assert!(gate.refusals(&container).is_empty(), "{gate:?}");
+    }
 }
 
 #[test]

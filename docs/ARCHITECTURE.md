@@ -94,7 +94,7 @@ Layering goes one way. snapfit-macros' facade calls the handler; the handler cal
   - `BuildProblem`: a field's `build` and the container's `leaf_build`;
   - `BuilderProblem`: builder settings, labelled `deps` and setters;
   - `AsyncProblem`: an async dependency where it cannot be built;
-  - `ContextProblem`: a transient's `context` and what it may not be, such as on a singleton, a `&mut` reference, a lifetime it may not hold or `Self`; a `context` the adapter cannot read is an `ArgumentProblem` of the attribute;
+  - `ContextProblem`: every refusal of a transient's `context` that SPEC.md, §4.C, states once the `context` reads: on a singleton, a `&mut` reference, a lifetime it may not hold, `Self`, `impl Trait` or `_` in it, and a factory dependency named `context`. A `context` that does not read, bare, repeated or not a type, is an `AttributeProblem` of the field, with its `ArgumentProblem`;
   - `TraitObjectProblem`: a field that holds a trait object or names an implementation. It is the one part whose variant keeps the field beside it, since its words are built from the field's name, and the variant gives its subject. It derives no `Error` and has no `From`, and is built by naming its variant;
   - `StaticDispatchProblem`: a container's dispatched types and the fields that hold them;
   - `DispatchProblem`, with its `ItemProblem`: a dispatched trait. Its `subject()` is a `DispatchSubject`, the part of the trait the diagnostic points at;

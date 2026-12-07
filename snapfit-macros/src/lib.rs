@@ -19,6 +19,9 @@ use proc_macro::TokenStream;
 /// `snapfit::Container`, or `snapfit::FallibleContainer` when a field says
 /// `fallible = true`, and gives each field a getter, `get_<field>()`.
 ///
+/// A field marked `#[transient]`, with the same settings, is left out of the
+/// struct and built afresh on every call of its getter.
+///
 /// A field typed as a trait object, `Arc<dyn Trait>`, names the type the
 /// container builds with `implementation = <Type>`. A container can also
 /// dispatch a trait marked `#[snapfit::static_dispatch]` statically:
