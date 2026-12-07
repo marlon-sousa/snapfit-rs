@@ -29,7 +29,7 @@ pub enum TellerField {
     Dynamic,
 }
 
-/// The number and the kind of a teller one get served.
+/// The number and kind of the teller one get returned.
 pub type Served = (u32, TellerKind);
 
 impl TellerField {
