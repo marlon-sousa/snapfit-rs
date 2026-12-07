@@ -38,14 +38,10 @@ fn then_container_provider_makes_new_carts(world: &mut ContainerWorld) {
 }
 
 #[then(
-    "a clone of the cart provider moved into another thread should make a cart there, holding the container's shop config"
+    "a clone of the cart provider moved into another thread should make a new cart there, and the provider kept here another, both holding the container's shop config"
 )]
 fn then_provider_works_on_another_thread(world: &mut ContainerWorld) {
-    let read = world.built.providers.cart_from_another_thread();
-    assert!(
-        read.shares_config,
-        "the cart did not hold the container's shop config"
-    );
+    assert_fresh_and_sharing(world.built.providers.carts_from_two_threads());
 }
 
 #[then(expr = "the cart provider's Debug output should be {string}")]

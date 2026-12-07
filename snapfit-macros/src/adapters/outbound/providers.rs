@@ -30,10 +30,11 @@ pub(super) fn emit_providers(plan: &Plan) -> TokenStream {
     quote!(#(#providers)*)
 }
 
-/// `<Container><Field>Provider`, the field's name in PascalCase.
+/// `<Container><Field>Provider`, the field's name in PascalCase, at the
+/// field's span, where rustc reports two transients giving the same name.
 pub(super) fn provider_ident(container: &syn::Ident, field: &syn::Ident) -> syn::Ident {
-    let field = field.unraw().to_string().to_upper_camel_case();
-    format_ident!("{}{}Provider", container.unraw(), field)
+    let name = field.unraw().to_string().to_upper_camel_case();
+    format_ident!("{}{}Provider", container.unraw(), name, span = field.span())
 }
 
 /// `ShopCartProvider { config: <clone of config>, ... }`, holding a clone of

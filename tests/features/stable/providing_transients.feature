@@ -18,7 +18,7 @@ Feature: Providers make a transient's values wherever the container is not at ha
   @v0_4_0
   Scenario: A provider cloned into another thread makes values there
     When the shop whose checkout, declared first, lists the transient cart is opened
-    Then a clone of the cart provider moved into another thread should make a cart there, holding the container's shop config
+    Then a clone of the cart provider moved into another thread should make a new cart there, and the provider kept here another, both holding the container's shop config
 
   @v0_4_0
   Scenario: A provider shows only its name when debugged, so a service holding one can derive Debug
@@ -47,3 +47,15 @@ Feature: Providers make a transient's values wherever the container is not at ha
     Then compilation should fail with "dependency cycle: checkout depends on cart, which depends on checkout"
     And the error should point at line 9 of the fixture
     And the compiler should report 1 errors
+
+  @v0_4_0
+  Scenario: Every field whose getter is a transient's provider getter is refused with the container's other problems
+    Given an invalid container fixture "several_provider_problems"
+    When the fixture is compiled
+    Then compilation should fail with "field 'cart_provider' would have the getter get_cart_provider, which the transient 'cart' already has for its provider; rename one of the two fields"
+    And the error should point at line 13 of the fixture
+    And compilation should fail with "field 'bag_provider' would have the getter get_bag_provider, which the transient 'bag' already has for its provider; rename one of the two fields"
+    And the error should point at line 19 of the fixture
+    And compilation should fail with "unknown dependency 'drawer' on field 'till'"
+    And the error should point at line 22 of the fixture
+    And the compiler should report 3 errors

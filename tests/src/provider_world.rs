@@ -53,14 +53,16 @@ impl ProviderRuns {
         [provider.get(), provider.get()].map(|cart| read(shop, &cart))
     }
 
-    /// A cart made on another thread by a clone of the container's provider.
-    pub fn cart_from_another_thread(&self) -> CartRead {
+    /// A cart made on another thread by a clone of the container's
+    /// provider, and one the provider kept here made after it.
+    pub fn carts_from_two_threads(&self) -> [CartRead; 2] {
         let shop = self.shop();
-        let provider = shop.get_cart_provider().clone();
-        let cart = thread::spawn(move || provider.get())
+        let provider = shop.get_cart_provider();
+        let moved = provider.clone();
+        let there = thread::spawn(move || moved.get())
             .join()
             .expect("the thread making a cart must not panic");
-        read(shop, &cart)
+        [there, provider.get()].map(|cart| read(shop, &cart))
     }
 }
 

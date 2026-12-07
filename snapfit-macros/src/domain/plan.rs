@@ -52,8 +52,9 @@ pub(crate) struct Step<F> {
     pub(crate) dispatch: Dispatch,
     /// What is passed to the call, in the order `deps` lists it.
     pub(crate) prerequisites: Vec<Link<F>>,
-    /// The singletons building this step's value needs, directly or through
-    /// the transients it is passed, each once: what its provider holds.
+    /// For a transient, the singletons building its value needs, directly or
+    /// through the transients it is passed, each once: what its provider
+    /// holds. Empty for a singleton, which has no provider.
     #[new(default)]
     pub(crate) held: Vec<Rc<Step<F>>>,
 }

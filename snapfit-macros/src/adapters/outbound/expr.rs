@@ -98,8 +98,8 @@ fn variant(
 
 /// `<App as AppFactories>::build_auth(AppAuthInputs { config: ..., db: ... })`, at
 /// the field, where a missing implementation of the trait is reported. The
-/// container is named, at the field's span, since a provider's `get` calls
-/// it too.
+/// container is named, at the field's span, since inside a provider's `get`
+/// `Self` is the provider.
 fn factory_call(
     step: &Step<FieldSyntax>,
     site: Site<'_>,

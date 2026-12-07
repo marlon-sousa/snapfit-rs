@@ -1,6 +1,5 @@
 use super::*;
-use crate::domain::Lifecycle;
-use crate::test_support::{container, dependency};
+use crate::test_support::{container, dependency, transient};
 
 #[test]
 fn a_container_can_fail_to_build_only_when_a_dependency_can() {
@@ -18,8 +17,7 @@ fn a_container_can_fail_to_build_only_when_a_dependency_can() {
 
 #[test]
 fn a_fallible_transient_leaves_the_container_infallible() {
-    let mut session = dependency("session", &["config"]);
-    session.lifecycle = Lifecycle::Transient;
+    let mut session = transient("session", &["config"]);
     session.fallibility = Fallibility::Fallible;
     let declaration = container(vec![dependency("config", &[]), session]);
 
