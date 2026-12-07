@@ -30,6 +30,7 @@ fn a_provider_holds_clones_of_the_singletons_of_its_chain_with_the_container_s_v
     assert!(code.contains(&compact(quote! {
         #[doc = "Makes a new `cart` of `Shop` on every call of `get`, from the singletons it holds."]
         #[derive(::std::clone::Clone)]
+        #[allow(dead_code)]
         pub(crate) struct ShopCartProvider {
             config: Arc<ShopConfig>,
             prices: Prices,
