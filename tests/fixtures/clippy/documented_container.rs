@@ -1,7 +1,7 @@
 //! A public library whose crate warns on every public item without a doc,
 //! holding a container with a transient field, a fallible one, one whose
-//! transients can fail and a
-//! dispatched type, none of whose generated items may be reported.
+//! transients can fail and a dispatched type, none of whose generated items
+//! may be reported.
 #![warn(missing_docs)]
 
 use std::sync::Arc;

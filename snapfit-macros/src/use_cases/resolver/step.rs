@@ -45,9 +45,11 @@ fn value_fallibility<F>(own: Fallibility, links: &[Link<F>]) -> Fallibility {
 }
 
 fn is_fallible_fresh_value<F>(link: &Link<F>) -> bool {
-    link.delivery.is_value()
-        && link.step.lifecycle.is_transient()
-        && link.step.value_fallibility.is_fallible()
+    let fresh = match link.delivery {
+        Delivery::Value => link.step.lifecycle.is_transient(),
+        Delivery::Provider => false,
+    };
+    fresh && link.step.value_fallibility.is_fallible()
 }
 
 /// A singleton receives a provider of each transient it lists, so that it

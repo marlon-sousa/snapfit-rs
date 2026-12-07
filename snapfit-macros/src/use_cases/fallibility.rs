@@ -5,8 +5,7 @@ use crate::domain::{ContainerDeclaration, DependencyDeclaration, Fallibility};
 #[cfg(test)]
 mod tests;
 
-/// Fallible when any singleton is, whose error building the container
-/// returns; a transient is never built with the container.
+/// Fallible when any singleton is, whose error building the container returns.
 pub(crate) fn container_fallibility<C, F, S, T>(
     container: &ContainerDeclaration<C, F, S, T>,
 ) -> Fallibility {
