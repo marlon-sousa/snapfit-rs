@@ -50,8 +50,23 @@ pub(crate) struct Step<F> {
     pub(crate) call: Call,
     #[new(default)]
     pub(crate) dispatch: Dispatch,
-    /// The steps whose values are passed to the call, in the order `deps` lists them.
-    pub(crate) prerequisites: Vec<Rc<Step<F>>>,
+    /// What is passed to the call, in the order `deps` lists it.
+    pub(crate) prerequisites: Vec<Link<F>>,
+}
+
+/// A prerequisite of a step: the step it needs, and how its value reaches the dependent.
+#[derive(new, Debug, PartialEq, Eq)]
+pub(crate) struct Link<F> {
+    pub(crate) step: Rc<Step<F>>,
+    pub(crate) delivery: Delivery,
+}
+
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Delivery {
+    /// A clone of a singleton, or a fresh value of a transient, built for the dependent alone.
+    Value,
+    /// The transient's provider, which makes its values whenever the dependent asks.
+    Provider,
 }
 
 #[derive(new, Debug, PartialEq, Eq)]

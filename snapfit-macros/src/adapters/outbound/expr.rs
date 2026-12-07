@@ -8,7 +8,7 @@ use syn::spanned::Spanned;
 use super::factories::{inputs_ident, method_ident, trait_ident};
 use crate::adapters::syntax::{ContainerSyntax, FieldSyntax};
 use crate::domain::{
-    BuilderMethods, Call, Constructor, Execution, Fallibility, FunctionName, Step, Wrapping,
+    BuilderMethods, Call, Constructor, Execution, Fallibility, FunctionName, Link, Step, Wrapping,
 };
 
 mod cloned;
@@ -39,7 +39,7 @@ pub(super) fn construct(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream
     let args = step
         .prerequisites
         .iter()
-        .map(|prerequisite| argument(prerequisite, site));
+        .map(|link| argument(&link.step, site));
     let field = &step.syntax;
     let (call, wrapping) = match &step.call {
         Call::Constructor {
@@ -121,10 +121,7 @@ fn factory_call(
     let factories_trait = trait_ident(&site.container.ident);
     let method = method_ident(field);
     let inputs = inputs_ident(&site.container.ident, field);
-    let names = step
-        .prerequisites
-        .iter()
-        .map(|prerequisite| &prerequisite.syntax.ident);
+    let names = step.prerequisites.iter().map(field_ident);
     quote_spanned!(field.span()=> <Self as #factories_trait>::#method(#inputs { #(#names: #args),* }))
 }
 
@@ -184,6 +181,10 @@ fn constructor_call(
             quote!(<#target>::#function(#(#args),*))
         }
     }
+}
+
+fn field_ident(link: &Link<FieldSyntax>) -> &syn::Ident {
+    &link.step.syntax.ident
 }
 
 fn function_ident(function: &FunctionName) -> syn::Ident {
