@@ -11,7 +11,7 @@ mod tests;
 impl FeatureGate {
     /// Every use of a feature this build refuses, in declaration order.
     /// Planned features, with no code generation yet, are refused by every
-    /// build. Features whose API is not settled for 0.1.0 are accepted only by
+    /// build. Features whose API is not settled yet are accepted only by
     /// a build with the `unstable` Cargo feature.
     pub(crate) fn refusals<C, F, S, T>(
         self,
@@ -93,14 +93,11 @@ fn unstable_features<C, F, S, T>(container: &ContainerDeclaration<C, F, S, T>) -
         .collect()
 }
 
-fn unstable_features_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<Feature> {
-    let name = &dependency.name;
-    let is_async = dependency
+fn unstable_features_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Option<Feature> {
+    dependency
         .execution
         .is_async()
-        .then(|| async_dependency(name));
-    let is_transient = dependency.lifecycle.is_transient().then(|| transient(name));
-    [is_async, is_transient].into_iter().flatten().collect()
+        .then(|| async_dependency(&dependency.name))
 }
 
 fn generic_container<C, F, S, T>(container: &ContainerDeclaration<C, F, S, T>) -> Feature {
@@ -111,12 +108,6 @@ fn generic_container<C, F, S, T>(container: &ContainerDeclaration<C, F, S, T>) -
 
 fn async_dependency(dependency: &DependencyName) -> Feature {
     Feature::AsyncDependency {
-        dependency: dependency.clone(),
-    }
-}
-
-fn transient(dependency: &DependencyName) -> Feature {
-    Feature::Transient {
         dependency: dependency.clone(),
     }
 }
