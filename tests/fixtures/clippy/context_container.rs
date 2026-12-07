@@ -1,6 +1,7 @@
 //! A public library whose crate warns on every public item without a doc,
 //! holding transients with owned, borrowed and `'static` contexts, passed
-//! to a factory, passed on, cloned and dropped, none of whose generated
+//! to a factory, passed on, cloned and dropped, with a callback that binds
+//! its own lifetime and a factory that can fail, none of whose generated
 //! items may be reported.
 #![warn(missing_docs)]
 
@@ -74,6 +75,25 @@ impl Search {
 /// A tax for a region.
 pub struct Tax;
 
+/// A greeting written by a callback.
+pub struct Greeting {
+    /// The greeting's words.
+    pub text: String,
+}
+
+/// A letter, signed with a greeting that can fail to be written.
+pub struct Letter {
+    /// The greeting the letter is signed with.
+    pub greeting: Greeting,
+}
+
+impl Letter {
+    /// A letter signed with `greeting`.
+    pub fn new(greeting: Greeting) -> Self {
+        Self { greeting }
+    }
+}
+
 /// The desk whose transients take a context.
 #[container]
 pub struct Desk {
@@ -100,6 +120,12 @@ pub struct Desk {
 
     #[transient(context = &'static Region, build = factory)]
     tax: Tax,
+
+    #[transient(context = &dyn for<'a> Fn(&'a str) -> String, build = factory, fallible = true)]
+    greeting: Greeting,
+
+    #[transient(deps = [greeting], context = &dyn for<'a> Fn(&'a str) -> String)]
+    letter: Letter,
 }
 
 impl DeskFactories for Desk {
@@ -123,5 +149,13 @@ impl DeskFactories for Desk {
 
     fn build_tax(_inputs: DeskTaxInputs) -> Tax {
         Tax
+    }
+
+    fn build_greeting(
+        inputs: DeskGreetingInputs<'_>,
+    ) -> Result<Greeting, Box<dyn std::error::Error + Send + Sync>> {
+        Ok(Greeting {
+            text: (inputs.context)("Ada"),
+        })
     }
 }

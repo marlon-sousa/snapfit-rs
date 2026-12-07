@@ -1,9 +1,9 @@
 use super::*;
 use crate::domain::{
-    ConstructionPlan, DeclarationProblem, Delivery, Execution, Fallibility, GraphProblem,
-    Lifecycle, Link, Step, TypeShape,
+    Borrowing, ConstructionPlan, DeclarationProblem, Delivery, Execution, Fallibility,
+    GraphProblem, Lifecycle, Link, Step, TypeShape,
 };
-use crate::test_support::{container, dependency_with, name, names};
+use crate::test_support::{container, context, dependency_with, name, names};
 
 mod deliveries;
 mod errors;

@@ -1,7 +1,9 @@
 //! A greeting desk whose transients take the callback that writes a name:
 //! borrowed as a trait object, handed to factories and passed on by a
 //! transient built by `new`, or owned in a box whose callback takes any
-//! lifetime; and a signature whose factory can fail, got by `try_get_`.
+//! lifetime; a signature whose factory can fail, got by `try_get_` and
+//! passed its context by a letter built by `new`; and a toast whose
+//! callback binds its own `'a`.
 
 use std::error::Error;
 use std::fmt;
@@ -35,6 +37,20 @@ pub struct Signature {
     pub text: String,
 }
 
+pub struct Letter {
+    pub signature: Signature,
+}
+
+impl Letter {
+    pub fn new(signature: Signature) -> Self {
+        Self { signature }
+    }
+}
+
+pub struct Toast {
+    pub text: String,
+}
+
 #[derive(Debug)]
 pub struct EmptyName;
 
@@ -62,6 +78,12 @@ pub struct GreetingDesk {
 
     #[transient(context = &dyn Fn(&str) -> String, build = factory, fallible = true)]
     signature: Signature,
+
+    #[transient(deps = [signature], context = &dyn Fn(&str) -> String)]
+    letter: Letter,
+
+    #[transient(context = &dyn for<'a> Fn(&'a str) -> String, build = factory)]
+    toast: Toast,
 }
 
 impl GreetingDeskFactories for GreetingDesk {
@@ -80,6 +102,12 @@ impl GreetingDeskFactories for GreetingDesk {
     fn build_farewell(inputs: GreetingDeskFarewellInputs) -> Farewell {
         Farewell {
             text: format!("Goodbye, {}.", (inputs.context)("Ada")),
+        }
+    }
+
+    fn build_toast(inputs: GreetingDeskToastInputs<'_>) -> Toast {
+        Toast {
+            text: format!("To {}!", (inputs.context)("Ada")),
         }
     }
 

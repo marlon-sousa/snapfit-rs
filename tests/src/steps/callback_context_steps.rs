@@ -70,3 +70,39 @@ fn then_signature_fails(world: &mut ContainerWorld) {
         "the source is not the factory's error: {failure}"
     );
 }
+
+#[then(
+    "trying to get the letter with a callback that writes nothing should fail with its signature factory's own error"
+)]
+fn then_letter_fails(world: &mut ContainerWorld) {
+    let desk = world.built.contexts.greeting_desk();
+    let Err(failure) = desk.try_get_letter(&nothing) else {
+        panic!("an empty name must fail");
+    };
+    assert!(
+        failure
+            .source()
+            .and_then(|source| source.downcast_ref::<EmptyName>())
+            .is_some(),
+        "the source is not the factory's error: {failure}"
+    );
+}
+
+#[then(
+    expr = "trying to get the letter with a callback that writes names in capitals should give one signed {string}"
+)]
+fn then_letter_signed(world: &mut ContainerWorld, signature: String) {
+    let desk = world.built.contexts.greeting_desk();
+    let letter = desk
+        .try_get_letter(&in_capitals)
+        .expect("a name in capitals is not empty");
+    assert_eq!(letter.signature.text, signature);
+}
+
+#[then(
+    expr = "the toast got with a callback that binds its own lifetime and writes names in capitals should read {string}"
+)]
+fn then_toast_in_capitals(world: &mut ContainerWorld, toast: String) {
+    let got = world.built.contexts.greeting_desk().get_toast(&in_capitals);
+    assert_eq!(got.text, toast);
+}

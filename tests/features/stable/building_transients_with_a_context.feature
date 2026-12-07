@@ -63,6 +63,17 @@ Feature: Building transients with the context their caller passes
     And trying to get the signature with a callback that writes nothing should fail with the factory's own error
 
   @v0_4_0
+  Scenario: A transient built by new that passes its context to one that can fail is tried with that context
+    When the greeting desk is opened
+    Then trying to get the letter with a callback that writes names in capitals should give one signed "ADA"
+    And trying to get the letter with a callback that writes nothing should fail with its signature factory's own error
+
+  @v0_4_0 @regression
+  Scenario: A borrowed callback that binds its own 'a reaches a factory
+    When the greeting desk is opened
+    Then the toast got with a callback that binds its own lifetime and writes names in capitals should read "To ADA!"
+
+  @v0_4_0
   Scenario Outline: A context that a macro_rules! passes as a type is the same type as one written by hand
     When the desk that a macro_rules! writes with the context type it is passed as "<written>" is opened
     Then its summary should pass the request on to its filter, which keeps the rows of customer "Ada"

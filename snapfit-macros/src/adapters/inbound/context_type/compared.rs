@@ -13,7 +13,7 @@ pub(super) fn compared(ty: &syn::Type) -> syn::Type {
     let read = syn::parse2(ungrouped(ty.to_token_stream())).unwrap_or_else(|_| ty.clone());
     match read {
         syn::Type::Reference(reference) => syn::Type::Reference(syn::TypeReference {
-            lifetime: reference.lifetime.clone().filter(is_named),
+            lifetime: reference.lifetime.filter(is_named),
             ..reference
         }),
         other => other,

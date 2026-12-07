@@ -79,3 +79,21 @@ fn a_borrowed_context_passed_through_a_macro_is_given_the_lifetime_inside_its_gr
     assert!(code.contains("pubstructAppReportInputs<'a>{"), "{code}");
     assert!(code.contains("pubcontext:&'aRequest,"), "{code}");
 }
+
+#[test]
+fn a_context_that_binds_its_own_a_gives_the_inputs_struct_another_lifetime() {
+    let plan = plan_for(parse_quote! {
+        pub struct App {
+            #[transient(context = &dyn for<'a> Fn(&'a str) -> String, build = factory)]
+            greeting: Greeting,
+        }
+    });
+
+    let code = compact(emit_factories(&plan));
+
+    assert!(code.contains("pubstructAppGreetingInputs<'b>{"), "{code}");
+    assert!(
+        code.contains("pubcontext:&'bdynfor<'a>Fn(&'astr)->String,"),
+        "{code}"
+    );
+}

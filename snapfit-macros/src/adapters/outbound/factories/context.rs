@@ -2,9 +2,12 @@
 //! the lifetime the struct declares for a borrowed one. Plays the role of
 //! its parent.
 
+use std::collections::HashSet;
+
 use proc_macro2::{Span, TokenStream};
 use quote::quote;
 use syn::ext::IdentExt;
+use syn::visit::Visit;
 
 use crate::adapters::syntax::FieldSyntax;
 use crate::domain::{Borrowing, Step};
@@ -32,7 +35,7 @@ pub(super) fn context_input(step: &Step<FieldSyntax>) -> Option<ContextInput> {
     );
     let (lifetime, ty) = match step.context {
         Some(Borrowing::Shared) => {
-            let lifetime = syn::Lifetime::new("'a", Span::call_site());
+            let lifetime = free_lifetime(written);
             (Some(quote!(<#lifetime>)), with_lifetime(written, lifetime))
         }
         _ => (None, written.clone()),
@@ -63,6 +66,29 @@ fn with_lifetime(ty: &syn::Type, lifetime: syn::Lifetime) -> syn::Type {
             ..reference.clone()
         }),
         other => other.clone(),
+    }
+}
+
+/// `'a`, or the first of `'b` to `'z` the context does not bind itself, as
+/// in `&dyn for<'a> Fn(&'a str)`, so that the struct's lifetime never
+/// shadows one of the context's.
+fn free_lifetime(context: &syn::Type) -> syn::Lifetime {
+    let mut written = WrittenLifetimes::default();
+    written.visit_type(context);
+    let name = ('a'..='z')
+        .map(|letter| format!("'{letter}"))
+        .find(|name| !written.0.contains(name))
+        .unwrap_or_else(|| "'__snapfit_context".to_string());
+    syn::Lifetime::new(&name, Span::call_site())
+}
+
+/// Every lifetime written in a type, by name.
+#[derive(Default)]
+struct WrittenLifetimes(HashSet<String>);
+
+impl<'ast> Visit<'ast> for WrittenLifetimes {
+    fn visit_lifetime(&mut self, lifetime: &'ast syn::Lifetime) {
+        self.0.insert(lifetime.to_string());
     }
 }
 
