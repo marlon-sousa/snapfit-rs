@@ -69,3 +69,9 @@ Feature: Providers make a transient's values wherever the container is not at ha
     And compilation should fail with "unknown dependency 'drawer' on field 'till'"
     And the error should point at line 22 of the fixture
     And the compiler should report 3 errors
+
+  @v0_4_0 @regression
+  Scenario: A provider nobody asks for a value warns about nothing
+    Given a container fixture "unused_provider" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning

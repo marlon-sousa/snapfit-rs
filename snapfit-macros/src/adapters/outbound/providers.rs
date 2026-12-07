@@ -60,8 +60,6 @@ fn held_field(singleton: &Step<FieldSyntax>) -> TokenStream {
     quote!(#ident: #ty)
 }
 
-/// The struct allows `dead_code`: rustc 1.85 reports each singleton it holds
-/// as never read, at the container's field, when nothing calls its `get`.
 fn emit_provider(step: &Step<FieldSyntax>, vis: &syn::Visibility, site: Site<'_>) -> TokenStream {
     let ident = &step.syntax.ident;
     let container = &site.container.ident;
@@ -80,6 +78,8 @@ fn emit_provider(step: &Step<FieldSyntax>, vis: &syn::Visibility, site: Site<'_>
         doc: get_doc,
     } = transient_value(step, site);
 
+    // rustc 1.85 reports each singleton the struct holds as never read, at
+    // the container's field, when nothing calls its `get`.
     quote! {
         #[doc = #doc]
         #[derive(::std::clone::Clone)]
