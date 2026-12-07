@@ -1,0 +1,41 @@
+Feature: Providers make a transient's values wherever the container is not at hand
+
+  As a Rust developer whose singleton needs a new short-lived value on every use
+  I want a provider of that transient instead of one value built at boot
+  So that the transient stays fresh, and can be made on any thread, without the container
+
+  @v0_4_0
+  Scenario: A singleton that lists a transient makes fresh values through its provider
+    When the shop whose checkout, declared first, lists the transient cart is opened
+    Then every cart the checkout starts should be a new cart holding the container's shop config
+    And the checkout should stay one singleton
+
+  @v0_4_0
+  Scenario: The container hands out the provider of each transient
+    When the shop whose checkout, declared first, lists the transient cart is opened
+    Then the cart provider the container hands out should make a new cart on every get, holding the container's shop config
+
+  @v0_4_0
+  Scenario: A provider cloned into another thread makes values there
+    When the shop whose checkout, declared first, lists the transient cart is opened
+    Then a clone of the cart provider moved into another thread should make a cart there, holding the container's shop config
+
+  @v0_4_0
+  Scenario: A provider shows only its name when debugged, so a service holding one can derive Debug
+    When the shop whose checkout, declared first, lists the transient cart is opened
+    Then the cart provider's Debug output should be "ShopCartProvider { .. }"
+    And the checkout's Debug output should be "Checkout { carts: ShopCartProvider { .. } }"
+
+  @v0_4_0
+  Scenario: A factory and a builder of a singleton receive the provider of a transient it lists
+    When the counters whose till is built by a factory and whose kiosk by a builder are opened
+    Then the till's provider, from the factory's inputs, should make a new cart on every get
+    And the kiosk's provider, from its builder's setter, should make a new cart on every get
+
+  @v0_4_0
+  Scenario: A singleton whose provider leads back to itself is a cycle
+    Given an invalid container fixture "provider_cycle"
+    When the fixture is compiled
+    Then compilation should fail with "dependency cycle: checkout depends on cart, which depends on checkout"
+    And the error should point at line 9 of the fixture
+    And the compiler should report 1 errors

@@ -7,6 +7,7 @@ mod dispatch_steps;
 mod dispatched_container_steps;
 mod fallible_steps;
 mod lint_steps;
+mod provider_steps;
 mod swap_steps;
 #[cfg(feature = "unstable")]
 mod unstable_steps;

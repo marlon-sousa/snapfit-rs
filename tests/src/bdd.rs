@@ -12,6 +12,8 @@ mod factory_containers;
 mod fallible_containers;
 mod fallible_world;
 mod fixture_outcomes;
+mod provider_containers;
+mod provider_world;
 mod services;
 mod stale_library;
 mod steps;

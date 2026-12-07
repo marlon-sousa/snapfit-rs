@@ -5,6 +5,7 @@ use crate::builder_containers::{catalog, handmade, site};
 use crate::dispatch_world::DispatchRuns;
 use crate::factory_containers::{orders, payments};
 use crate::fallible_world::FallibleRuns;
+use crate::provider_world::ProviderRuns;
 use crate::swap_world::SwapRuns;
 
 #[derive(Default)]
@@ -21,6 +22,7 @@ pub struct BuildContainers {
     front_desk: Option<generated::FrontDesk>,
     pub dispatch: DispatchRuns,
     pub fallible: FallibleRuns,
+    pub providers: ProviderRuns,
     pub swaps: SwapRuns,
 }
 

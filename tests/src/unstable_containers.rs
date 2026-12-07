@@ -136,13 +136,18 @@ impl Quote {
     }
 }
 
+/// Built once, it makes a fresh price list through its provider whenever it is asked.
 pub struct Catalog {
-    pub prices: PriceList,
+    prices: LayeredShopContainerPricesProvider,
 }
 
 impl Catalog {
-    pub fn new(prices: PriceList) -> Self {
+    pub fn new(prices: LayeredShopContainerPricesProvider) -> Self {
         Self { prices }
+    }
+
+    pub fn price_list(&self) -> PriceList {
+        self.prices.get()
     }
 }
 
@@ -160,8 +165,8 @@ impl Notifier for EmailNotifier {
     }
 }
 
-/// A transient that feeds another transient and a singleton, plus a
-/// trait-object singleton that only a factory can make.
+/// A transient that feeds another transient a value and a singleton its
+/// provider, plus a trait-object singleton that only a factory can make.
 #[container]
 pub struct LayeredShopContainer {
     #[singleton]

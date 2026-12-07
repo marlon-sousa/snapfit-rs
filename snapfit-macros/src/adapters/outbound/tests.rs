@@ -20,8 +20,9 @@ fn a_container_is_emitted_as_a_struct_and_its_impls_that_parse() {
     let tokens = emit_container(&plan);
     let file: syn::File = syn::parse2(tokens).expect("emitted tokens must be valid Rust");
 
-    // struct, inherent new, Default, Container, getters
-    assert_eq!(file.items.len(), 5);
+    // struct, inherent new, Default, Container, getters, and the provider
+    // of user_controller with its Debug and its get
+    assert_eq!(file.items.len(), 8);
     let syn::Item::Struct(item) = &file.items[0] else {
         panic!("the struct comes first");
     };

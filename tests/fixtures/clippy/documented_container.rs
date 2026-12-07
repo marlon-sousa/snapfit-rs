@@ -1,6 +1,6 @@
 //! A public library whose crate warns on every public item without a doc,
-//! holding a container, a fallible one and a dispatched type, none of whose
-//! generated items may be reported.
+//! holding a container, a fallible one, a dispatched type and a transient
+//! with its provider, none of whose generated items may be reported.
 #![warn(missing_docs)]
 
 use std::sync::Arc;
@@ -47,6 +47,47 @@ pub struct Shop {
 
     #[singleton(implementation = MySql, build = default)]
     db: Arc<Db>,
+}
+
+/// A short-lived order, made afresh for every reader.
+pub struct Order {
+    /// The settings it was made with.
+    pub config: Config,
+}
+
+impl Order {
+    /// Makes an order with the shop's settings.
+    pub fn new(config: Config) -> Self {
+        Self { config }
+    }
+}
+
+/// A desk built once, which makes orders through their provider.
+pub struct Desk {
+    /// The provider of the orders it takes.
+    pub orders: CounterOrderProvider,
+}
+
+/// A container whose transient is handed to a singleton, built by a
+/// factory, as its provider.
+#[container]
+pub struct Counter {
+    #[singleton(build = default)]
+    config: Config,
+
+    #[transient(deps = [config])]
+    order: Order,
+
+    #[singleton(deps = [order], build = factory)]
+    desk: Arc<Desk>,
+}
+
+impl CounterFactories for Counter {
+    fn build_desk(inputs: CounterDeskInputs) -> Arc<Desk> {
+        Arc::new(Desk {
+            orders: inputs.order,
+        })
+    }
 }
 
 /// A container one of whose fields can fail.

@@ -60,3 +60,27 @@ fn only_the_getter_of_a_dispatched_field_allows_a_more_private_implementation() 
         pub fn get_dynamic(&self) -> Arc<dyn Database>
     })));
 }
+
+#[test]
+fn a_transient_has_a_documented_getter_of_its_provider_and_a_singleton_has_none() {
+    let plan = plan_for(parse_quote! {
+        struct Shop {
+            #[singleton]
+            config: std::sync::Arc<Config>,
+            #[transient(deps = [config])]
+            r#cart: Cart,
+        }
+    });
+
+    let code = compact(emit_getters_impl(&plan));
+
+    assert!(code.contains(&compact(quote! {
+        #[doc = "Returns a provider that makes a new `cart` whenever it is asked."]
+        pub fn get_cart_provider(&self) -> ShopCartProvider {
+            ShopCartProvider {
+                config: <std::sync::Arc<Config> as ::std::clone::Clone>::clone(&self.config)
+            }
+        }
+    })));
+    assert!(!code.contains("get_config_provider"));
+}

@@ -96,12 +96,12 @@ fn then_quotes_get_fresh_price_lists(world: &mut ContainerWorld) {
     );
 }
 
-#[then("the catalog should keep the price list it was built with")]
-fn then_catalog_keeps_its_price_list(world: &mut ContainerWorld) {
+#[then("the catalog, built once, should make a fresh price list through its provider every time")]
+fn then_catalog_makes_fresh_price_lists(world: &mut ContainerWorld) {
     let container = world.unstable().layered_shop();
     let catalog = container.get_catalog();
     assert!(Arc::ptr_eq(&catalog, &container.get_catalog()));
-    assert_ne!(catalog.prices.id, container.get_prices().id);
+    assert_ne!(catalog.price_list().id, catalog.price_list().id);
 }
 
 #[then(expr = "the trait-object notifier made by its factory should send through {string}")]
