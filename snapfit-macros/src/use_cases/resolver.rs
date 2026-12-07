@@ -13,7 +13,7 @@ mod step;
 mod tests;
 mod walk;
 
-pub(super) use delivery::receives_fresh_value;
+pub(super) use delivery::receives_provider;
 use refusals::duplicate;
 pub(crate) use resolved_steps::ResolvedSteps;
 use step::step_of;

@@ -16,7 +16,7 @@ pub(super) fn step_of<F, T: PartialEq>(
     dispatch: Dispatch,
     prerequisites: Vec<Resolved<F, T>>,
 ) -> Step<F> {
-    let links = links_of(&declaration, &call, prerequisites);
+    let links = links_of(&declaration, prerequisites);
     let held = match declaration.lifecycle {
         Lifecycle::Transient => held_by(&links),
         Lifecycle::Singleton => Vec::new(),

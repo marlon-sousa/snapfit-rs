@@ -7,7 +7,7 @@ use quote::{ToTokens, quote};
 use super::{Site, ValueSource, cloned, construct, local_ident};
 use crate::adapters::outbound::providers::provider_value;
 use crate::adapters::syntax::FieldSyntax;
-use crate::domain::{ContextPassing, Delivery, Link};
+use crate::domain::{ContextPassing, Delivery, Lifecycle, Link};
 
 /// A singleton is cloned from where it already lives; a transient is passed
 /// as its provider, or built fresh for every argument it is passed to, with
@@ -21,9 +21,9 @@ pub(super) fn argument(
     site: Site<'_>,
 ) -> TokenStream {
     let prerequisite = link.step.as_ref();
-    match (link.delivery, &dependent.context) {
-        (Delivery::Provider, _) => provider_value(prerequisite, site),
-        (Delivery::WithContext(ContextPassing::Cloned), Some(context)) => {
+    match (link.delivery, prerequisite.lifecycle, &dependent.context) {
+        (Delivery::Provider, _, _) => provider_value(prerequisite, site),
+        (Delivery::WithContext(ContextPassing::Cloned), _, Some(context)) => {
             let clone = cloned(context, quote!(context));
             let built = construct(prerequisite, site);
             quote!({
@@ -31,8 +31,12 @@ pub(super) fn argument(
                 #built
             })
         }
-        _ if prerequisite.lifecycle.is_transient() => construct(prerequisite, site),
-        _ => cloned(
+        // A dependent passes on only a context it has, which the
+        // resolver's delivery decides.
+        (Delivery::WithContext(ContextPassing::Shared | ContextPassing::Moved), _, _)
+        | (Delivery::WithContext(ContextPassing::Cloned), _, None)
+        | (Delivery::Value, Lifecycle::Transient, _) => construct(prerequisite, site),
+        (Delivery::Value, Lifecycle::Singleton, _) => cloned(
             &prerequisite.syntax.ty,
             place(&prerequisite.syntax.ident, site.source),
         ),

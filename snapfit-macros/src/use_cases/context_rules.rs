@@ -68,7 +68,10 @@ fn flaws<T>(context: &Context<T>) -> Vec<ContextFlaw> {
 /// context and a dependency named `context`, written `r#context` or not.
 fn has_input_named_context<F, T>(dependency: &DependencyDeclaration<F, T>) -> bool {
     dependency.lifecycle == Lifecycle::Transient
-        && dependency.construction == Some(Construction::Factory)
+        && dependency
+            .construction
+            .as_ref()
+            .is_some_and(Construction::is_factory)
         && dependency
             .prerequisites
             .iter()

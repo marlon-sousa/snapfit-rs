@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::domain::{DependencyDeclaration, DependencyName};
-use crate::use_cases::resolver::receives_fresh_value;
+use crate::use_cases::resolver::receives_provider;
 
 /// The container's fields by name, to follow a transient's value chain.
 pub(super) struct GetterForms<'a, F, T> {
@@ -52,9 +52,20 @@ impl<'a, F, T: PartialEq> GetterForms<'a, F, T> {
         name: &DependencyName,
         visited: &mut HashSet<&'a DependencyName>,
     ) -> bool {
-        self.by_name.get(name).is_none_or(|needed| {
-            receives_fresh_value(dependent, needed) && self.can_fail(needed, visited)
-        })
+        self.by_name
+            .get(name)
+            .is_none_or(|needed| self.fails_as_value(dependent, needed, visited))
+    }
+
+    /// A field received as a provider adds nothing to its dependent's
+    /// chain, whose getter it never makes fail.
+    fn fails_as_value(
+        &self,
+        dependent: &DependencyDeclaration<F, T>,
+        needed: &'a DependencyDeclaration<F, T>,
+        visited: &mut HashSet<&'a DependencyName>,
+    ) -> bool {
+        !receives_provider(dependent, needed) && self.can_fail(needed, visited)
     }
 }
 
