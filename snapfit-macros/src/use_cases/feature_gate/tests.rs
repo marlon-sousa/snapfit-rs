@@ -35,9 +35,7 @@ fn stable_singletons_pass_both_gates() {
 fn a_stable_build_reports_every_unstable_feature_in_declaration_order() {
     let mut db = dependency("db", &[]);
     db.execution = Execution::Async;
-    let mut cart = dependency("cart", &[]);
-    cart.lifecycle = Lifecycle::Transient;
-    let mut async_mode = container(vec![db, cart]);
+    let mut async_mode = container(vec![db]);
     async_mode.mode = Some(Execution::Async);
 
     assert_eq!(
@@ -45,10 +43,20 @@ fn a_stable_build_reports_every_unstable_feature_in_declaration_order() {
         [
             unstable("#[container(mode = \"async\")]"),
             unstable("async dependency 'db'"),
-            unstable("transient dependency 'cart'"),
         ]
     );
     assert!(FeatureGate::Unstable.refusals(&async_mode).is_empty());
+}
+
+#[test]
+fn both_builds_accept_a_transient() {
+    let mut cart = dependency("cart", &[]);
+    cart.lifecycle = Lifecycle::Transient;
+    let container = container(vec![cart]);
+
+    for gate in [FeatureGate::Stable, FeatureGate::Unstable] {
+        assert!(gate.refusals(&container).is_empty(), "{gate:?}");
+    }
 }
 
 #[test]
@@ -77,7 +85,7 @@ fn every_build_reports_every_planned_feature() {
 #[test]
 fn a_refusal_points_at_the_field_that_uses_the_feature() {
     let mut cart = dependency("cart", &[]);
-    cart.lifecycle = Lifecycle::Transient;
+    cart.execution = Execution::Async;
 
     let refusals = FeatureGate::Stable.refusals(&container(vec![cart]));
 
@@ -158,15 +166,11 @@ fn a_fallible_transient_is_planned_on_every_build_and_a_fallible_singleton_on_no
     config.fallibility = Fallibility::Fallible;
     let declared = container(vec![config, request]);
 
-    assert_eq!(
-        features(&FeatureGate::Unstable.refusals(&declared)),
-        [planned("fallible = true on transient dependency 'request'")]
-    );
-    assert_eq!(
-        features(&FeatureGate::Stable.refusals(&declared)),
-        [
-            planned("fallible = true on transient dependency 'request'"),
-            unstable("transient dependency 'request'"),
-        ]
-    );
+    for gate in [FeatureGate::Stable, FeatureGate::Unstable] {
+        assert_eq!(
+            features(&gate.refusals(&declared)),
+            [planned("fallible = true on transient dependency 'request'")],
+            "{gate:?}"
+        );
+    }
 }

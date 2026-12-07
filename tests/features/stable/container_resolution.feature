@@ -61,7 +61,6 @@ Feature: Container Dependency Resolution
     When the fixture is compiled
     Then compilation should fail with "field 'config' has no snapfit attribute; add #[singleton] to have the container build it"
     And the error should point at line 9 of the fixture
-    And the compiler output should not mention "#[transient]"
     And the compiler output should not mention "#[dispatch]"
 
   @v0_1_0 @regression
@@ -161,7 +160,6 @@ Feature: Container Dependency Resolution
       | fixture                   | line | expected_error                                    |
       | unstable_async_container  | 7    | #[container(mode = "async")]                      |
       | unstable_async_dependency | 8    | async dependency 'db'                             |
-      | unstable_transient        | 12   | transient dependency 'cart'                       |
 
   @v0_1_0
   Scenario Outline: Planned container features are refused until they are implemented
