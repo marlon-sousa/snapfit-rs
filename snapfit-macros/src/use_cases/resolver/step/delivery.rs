@@ -1,4 +1,4 @@
-//! Policy: how each prerequisite reaches its dependent, a role of the step it builds.
+//! Policy: how each prerequisite reaches its dependent. Plays the role of its parent.
 
 use std::rc::Rc;
 

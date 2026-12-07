@@ -77,6 +77,7 @@ pub(crate) fn transient(text: &str, prerequisites: &[&str]) -> DependencyDeclara
     transient_with(text, prerequisites, ())
 }
 
+/// A transient built with `new`, needing `prerequisites`, with `syntax`.
 pub(crate) fn transient_with<F>(
     text: &str,
     prerequisites: &[&str],
