@@ -3,8 +3,8 @@
 use snapfit::BuildError;
 
 use crate::typed_error_containers::{
-    Report, Terminal, TerminalArchiveError, TerminalReportError, TerminalSessionError,
-    open_terminal,
+    RelaySessionError, Report, Terminal, TerminalArchiveError, TerminalReportError,
+    TerminalSessionError, open_relay, open_terminal,
 };
 
 /// The error a getter returned, of the type that getter returns.
@@ -13,6 +13,7 @@ pub enum Failure {
     Report(TerminalReportError),
     Archive(TerminalArchiveError),
     Boxed(BuildError),
+    Relayed(RelaySessionError),
 }
 
 #[derive(Default)]
@@ -31,6 +32,14 @@ impl TypedErrorRuns {
         self.terminal
             .as_ref()
             .expect("the terminal must be built before When and Then steps")
+    }
+
+    /// Asks the container a macro declared for a session, on a server
+    /// that refuses its password.
+    pub fn ask_relayed_session(&mut self) {
+        let relay = open_relay();
+        relay.get_server().refuse_passwords();
+        self.failure = relay.try_get_session().err().map(Failure::Relayed);
     }
 
     pub fn ask_session(&mut self) {

@@ -138,3 +138,25 @@ impl TerminalFactories for Terminal {
 pub fn open_terminal() -> Terminal {
     <Terminal as snapfit::Container>::new()
 }
+
+/// Declares a container whose session's error type the macro passes on as
+/// loose tokens, so that the generated code reads it with their hygiene.
+macro_rules! relay {
+    ($($error:tt)*) => {
+        #[container]
+        pub struct Relay {
+            #[singleton(build = default)]
+            server: Arc<Server>,
+
+            #[transient(deps = [server], fallible = true, error = $($error)*, build = constructor(open))]
+            session: Session,
+        }
+    };
+}
+
+relay!(OpenFailed);
+
+/// Built by `new`, as `Terminal` is.
+pub fn open_relay() -> Relay {
+    <Relay as snapfit::Container>::new()
+}

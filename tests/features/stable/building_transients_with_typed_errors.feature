@@ -13,6 +13,11 @@ Feature: Building transients that name their errors
     And the session's own error should say "The server refused the password"
 
   @v0_4_0
+  Scenario: A container a macro declares reads the error type the macro passes on as loose tokens
+    When a session is asked for from a container a macro declared, passing the error type as loose tokens, whose server refuses the password
+    Then the macro's container's error should be the session variant, holding the session's own error
+
+  @v0_4_0
   Scenario: A transient that cannot fail, built from one that names its error, returns that error
     Given the terminal, whose session names the error it fails with, is built by new
     And the server refuses the password
@@ -30,12 +35,12 @@ Feature: Building transients that name their errors
     Given the terminal, whose session names the error it fails with, is built by new
     And <trouble>
     When an archive, built by a factory from a session, is asked for from the terminal
-    Then the archive's error should be the <variant> variant, holding <what>
+    Then the archive's error should be the <variant> variant, holding that field's own error, which says "<words>"
 
     Examples:
-      | trouble                         | variant | what                                                     |
-      | the server refuses the password | session | the session's own error                                  |
-      | the server's archive is full    | archive | the factory's own error, saying that the archive is full |
+      | trouble                         | variant | words                           |
+      | the server refuses the password | session | The server refused the password |
+      | the server's archive is full    | archive | the archive is full             |
 
   @v0_4_0
   Scenario: The enum reads as snapfit's error, naming the field, with the field's own error as its source
@@ -100,12 +105,17 @@ Feature: Building transients that name their errors
       | error_on_singleton                 | error = <Type> on singleton dependency 'session' is planned for a future version of snapfit and is not implemented yet |
 
   @v0_4_0
-  Scenario: An error type that is not an Error is rustc's own error, once, at the type, however many enums hold it
-    Given an invalid container fixture "error_type_not_an_error"
+  Scenario Outline: An error type that is not an Error is rustc's own error, at the type, however many enums hold it
+    Given an invalid container fixture "<fixture>"
     When the fixture is compiled
-    Then compilation should fail with "the trait bound `String: std::error::Error` is not satisfied"
-    And the error should point at line 21 of the fixture
-    And the compiler should report 1 errors
+    Then compilation should fail with "the trait bound `<type>: std::error::Error` is not satisfied"
+    And the error should point at line <line> of the fixture
+    And the compiler should report <count> errors
+
+    Examples:
+      | fixture                         | type   | line | count |
+      | error_type_not_an_error         | String | 21   | 1     |
+      | error_type_without_error_impl   | Plain  | 24   | 4     |
 
   @v0_4_0
   Scenario: Every problem of an error is reported with the other problems of its container
@@ -124,3 +134,24 @@ Feature: Building transients that name their errors
     Given a container fixture "typed_error_container" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning
+
+  @v0_4_0
+  Scenario: A dependency that can fail, added later, stops an exhaustive match on the enum from compiling until it is handled
+    Given an invalid container fixture "typed_error_match_missing_a_variant"
+    When the fixture is compiled
+    Then compilation should fail with "non-exhaustive patterns: `Err(TerminalArchiveError::Session(_))` not covered"
+    And the error should point at line 52 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_4_0
+  Scenario Outline: What builds a field that names its error must return that very error, which rustc reports at the fallible setting
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "mismatched types"
+    And the error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                  | line |
+      | error_type_not_what_builds_returns                       | 24   |
+      | error_type_not_what_builds_returns_beside_a_boxed_error  | 35   |
