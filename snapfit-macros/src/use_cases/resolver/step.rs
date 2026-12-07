@@ -34,8 +34,7 @@ pub(super) fn step_of<F, T>(
 }
 
 /// A value can fail when its own build can, or when a fresh value of a
-/// transient it receives can; a singleton it receives is already built, and
-/// a provider fails only where it is called.
+/// transient it receives can.
 fn value_fallibility<F>(own: Fallibility, links: &[Link<F>]) -> Fallibility {
     if own.is_fallible() || links.iter().any(is_fallible_fresh_value) {
         Fallibility::Fallible
