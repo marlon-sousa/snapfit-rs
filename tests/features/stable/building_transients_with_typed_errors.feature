@@ -144,17 +144,17 @@ Feature: Building transients that name their errors
     And the compiler should report 1 errors
 
   @v0_4_0
-  Scenario Outline: What builds a field that names its error must return that very error, which rustc reports at the fallible setting, once for each getter that builds the field
+  Scenario Outline: What builds a field that names its error must return that very error, which rustc reports at the fallible setting
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then compilation should fail with "mismatched types"
     And the error should point at line <line> of the fixture
-    And the compiler should report <count> errors
+    And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                 | line | count |
-      | error_type_not_what_builds_returns                      | 32   | 2     |
-      | error_type_not_what_builds_returns_beside_a_boxed_error | 35   | 1     |
+      | fixture                                                 | line |
+      | error_type_not_what_builds_returns                      | 24   |
+      | error_type_not_what_builds_returns_beside_a_boxed_error | 35   |
 
   @v0_4_0
   Scenario: A field that names its error but whose builder returns a plain value is told to return a Result, at its fallible setting
