@@ -78,7 +78,7 @@ Feature: Refusing a static dispatch declaration that cannot be followed
     Examples:
       | fixture                                      | line | count | message                                                                                    |
       | static_dispatch_for_setting_beside_its_fields | 14 | 1    | static_dispatch_for takes the trait and its name and nothing else, not extra |
-      | dispatched_field_beside_an_unannotated_field | 19   | 1     | field 'plain' has no snapfit attribute; add #[singleton] to have the container build it    |
+      | dispatched_field_beside_an_unannotated_field | 19   | 1     | field 'plain' has no snapfit attribute; add #[singleton] to have the container build it once, or #[transient] for a fresh value on every get |
       | dispatched_type_held_by_no_field             | 14   | 2     | the dispatched type 'Db' holds no implementation in this build                             |
       | dispatched_type_held_by_no_field             | 16   | 2     | field 'replica' holds the dispatched type Db, whose implementations the container cannot choose between |
 

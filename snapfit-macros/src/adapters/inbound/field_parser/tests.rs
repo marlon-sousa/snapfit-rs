@@ -140,7 +140,7 @@ fn attributes_that_cannot_be_read_together_are_refused() {
     let cases: [(syn::Field, &str); 2] = [
         (
             parse_quote!(config: Arc<Config>),
-            "field 'config' has no snapfit attribute; add #[singleton] to have the container build it",
+            "field 'config' has no snapfit attribute; add #[singleton] to have the container build it once, or #[transient] for a fresh value on every get",
         ),
         (
             parse_quote!(#[singleton] #[transient] config: Arc<Config>),
