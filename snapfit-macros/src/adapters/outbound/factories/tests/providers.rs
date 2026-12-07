@@ -34,3 +34,29 @@ fn a_singleton_s_factory_receives_a_documented_provider_of_each_transient_it_lis
         }
     })));
 }
+
+#[test]
+fn a_transient_s_factory_receives_the_provider_of_a_transient_with_a_context() {
+    let plan = plan_for(parse_quote! {
+        pub struct Desk {
+            #[transient(context = &Guest, build = factory)]
+            greeting: Greeting,
+            #[transient(deps = [greeting], context = &Booking, build = factory)]
+            confirmation: Confirmation,
+        }
+    });
+
+    let code = compact(emit_factories(&plan));
+
+    assert!(
+        code.contains(&compact(quote::quote! {
+            pub struct DeskConfirmationInputs<'a> {
+                #[doc = "A provider of the container's `greeting`."]
+                pub greeting: DeskGreetingProvider,
+                #[doc = "The context the caller passed to build `confirmation` with."]
+                pub context: &'a Booking,
+            }
+        })),
+        "{code}"
+    );
+}

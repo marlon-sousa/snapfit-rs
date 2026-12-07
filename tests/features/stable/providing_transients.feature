@@ -61,6 +61,12 @@ Feature: Providers make a transient's values wherever the container is not at ha
   Scenario: The provider of a transient that takes a context is given that context on every get
     When the front desk, whose greeting, room key and check-in take the guest being served, is opened
     Then the greeting provider the container hands out should greet the guest "Ada" with "Welcome, Ada" on every get
+    And a clone of the greeting provider moved into another thread should greet the guest "Bo" there with "Welcome, Bo"
+
+  @v0_4_0
+  Scenario: A transient's factory reaches a transient whose context it holds through that transient's provider
+    When the front desk, whose greeting, room key and check-in take the guest being served, is opened
+    Then the confirmation's factory, given a booking of 3 nights for the guest "Ada", should greet that guest through the greeting's provider: "Welcome, Ada, for 3 nights"
 
   @v0_4_0
   Scenario: A transient holding the provider of one that can fail cannot fail itself, and the provider's get returns the error

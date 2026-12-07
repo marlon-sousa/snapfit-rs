@@ -3,7 +3,9 @@
 
 use cucumber::{then, when};
 
-use crate::provider_containers::front_desk::{Guest, Visitor};
+use std::thread;
+
+use crate::provider_containers::front_desk::{Booking, Guest, Visitor};
 use crate::world::ContainerWorld;
 
 #[when(
@@ -79,4 +81,41 @@ fn then_bellhop_checks_in(world: &mut ContainerWorld, name: String, source: Stri
         std::error::Error::source(&failure).map(ToString::to_string),
         Some(source)
     );
+}
+
+#[then(
+    expr = "the confirmation's factory, given a booking of {int} nights for the guest {string}, should greet that guest through the greeting's provider: {string}"
+)]
+fn then_confirmation_greets(world: &mut ContainerWorld, nights: u8, name: String, text: String) {
+    let booking = Booking {
+        guest: Guest { name: name.leak() },
+        nights,
+    };
+    let confirmation = world
+        .built
+        .providers
+        .front_desk()
+        .get_confirmation(&booking);
+    assert_eq!(confirmation.text, text);
+}
+
+#[then(
+    expr = "a clone of the greeting provider moved into another thread should greet the guest {string} there with {string}"
+)]
+fn then_greeting_provider_on_another_thread(
+    world: &mut ContainerWorld,
+    name: String,
+    text: String,
+) {
+    let moved = world
+        .built
+        .providers
+        .front_desk()
+        .get_greeting_provider()
+        .clone();
+    let guest = Guest { name: name.leak() };
+    let greeting = thread::spawn(move || moved.get(&guest).text)
+        .join()
+        .expect("the thread greeting the guest must not panic");
+    assert_eq!(greeting, text);
 }

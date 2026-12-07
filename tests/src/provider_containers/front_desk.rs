@@ -1,7 +1,8 @@
 //! A front desk whose transients take the guest being served, borrowed,
 //! listed by fields that cannot pass that guest on, and so receive their
 //! providers: a singleton, a transient with no context, and one whose
-//! context is the guest under another name.
+//! context is the guest under another name, and a factory whose context is
+//! a booking that holds the guest.
 
 use std::error::Error;
 use std::fmt;
@@ -18,6 +19,18 @@ pub type Visitor = Guest;
 
 /// A greeting a factory writes for the guest it is given.
 pub struct Greeting {
+    pub text: String,
+}
+
+/// A booking, the context of a confirmation, which holds its guest.
+pub struct Booking {
+    pub guest: Guest,
+    pub nights: u8,
+}
+
+/// A confirmation a factory writes for a booking, greeting its guest
+/// through the greeting's provider.
+pub struct Confirmation {
     pub text: String,
 }
 
@@ -126,12 +139,22 @@ pub struct FrontDesk {
 
     #[transient(deps = [greeting], context = &Visitor)]
     usher: Usher,
+
+    #[transient(deps = [greeting], context = &Booking, build = factory)]
+    confirmation: Confirmation,
 }
 
 impl FrontDeskFactories for FrontDesk {
     fn build_greeting(inputs: FrontDeskGreetingInputs<'_>) -> Greeting {
         Greeting {
             text: format!("Welcome, {}", inputs.context.name),
+        }
+    }
+
+    fn build_confirmation(inputs: FrontDeskConfirmationInputs<'_>) -> Confirmation {
+        let greeting = inputs.greeting.get(&inputs.context.guest);
+        Confirmation {
+            text: format!("{}, for {} nights", greeting.text, inputs.context.nights),
         }
     }
 

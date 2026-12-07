@@ -139,3 +139,35 @@ fn a_fallible_getter_with_a_context_tries_it_with_the_context_it_is_given() {
     });
     assert!(code.contains(&format!("{doc}{signature}{{")), "{code}");
 }
+
+#[test]
+fn a_transient_with_no_context_or_another_receives_the_provider() {
+    let code = compact(emit_getters_impl(&plan_for(parse_quote! {
+        struct Desk {
+            #[transient(context = &Guest, build = factory)]
+            greeting: Greeting,
+            #[transient(deps = [greeting])]
+            bellhop: Bellhop,
+            #[transient(deps = [greeting], context = &Visitor)]
+            usher: Usher,
+        }
+    })));
+
+    assert!(
+        code.contains(&compact(quote! {
+            pub fn get_bellhop(&self) -> Bellhop {
+                <Bellhop>::new(DeskGreetingProvider {})
+            }
+        })),
+        "{code}"
+    );
+    assert!(
+        code.contains(&compact(quote! {
+            pub fn get_usher(&self, context: &Visitor) -> Usher {
+                let _ = context;
+                <Usher>::new(DeskGreetingProvider {})
+            }
+        })),
+        "{code}"
+    );
+}

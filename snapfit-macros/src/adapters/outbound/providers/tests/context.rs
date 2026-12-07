@@ -2,7 +2,6 @@ use quote::quote;
 use syn::parse_quote;
 
 use super::super::emit_providers;
-use crate::adapters::outbound::getters::emit_getters_impl;
 use crate::adapters::outbound::test_support::plan_for;
 use crate::adapters::syntax::Plan;
 use crate::test_support::compact;
@@ -45,29 +44,6 @@ fn a_leaf_s_provider_drops_the_context_its_new_does_not_take() {
             pub fn get(&self, context: &Guest) -> RoomKey {
                 let _ = context;
                 <RoomKey>::new()
-            }
-        })),
-        "{code}"
-    );
-}
-
-#[test]
-fn a_transient_with_no_context_or_another_receives_the_provider() {
-    let code = compact(emit_getters_impl(&desk()));
-
-    assert!(
-        code.contains(&compact(quote! {
-            pub fn get_bellhop(&self) -> Bellhop {
-                <Bellhop>::new(DeskGreetingProvider {})
-            }
-        })),
-        "{code}"
-    );
-    assert!(
-        code.contains(&compact(quote! {
-            pub fn get_usher(&self, context: &Visitor) -> Usher {
-                let _ = context;
-                <Usher>::new(DeskGreetingProvider {})
             }
         })),
         "{code}"
