@@ -1,6 +1,7 @@
 //! Adapter: one getter per dependency, which clones a singleton or builds a
 //! transient, returning the first error of a transient whose value can fail,
-//! and the getter of each transient's provider.
+//! with what a transient returns, which its provider's `get` shares, and the
+//! getter of each transient's provider.
 
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
@@ -42,25 +43,13 @@ fn emit_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
             cloned(ty, quote!(self.#ident)),
             format!("Returns a clone of `{field}`, built once with the container."),
         ),
-        (Lifecycle::Transient, Fallibility::Infallible) => {
-            let (output, body) = transient_value(step, site);
-            (
-                format_ident!("get_{field}"),
-                output,
-                body,
-                format!("Builds a new `{field}` for this call."),
-            )
-        }
-        (Lifecycle::Transient, Fallibility::Fallible) => {
-            let (output, body) = transient_value(step, site);
-            (
-                format_ident!("try_get_{field}"),
-                output,
-                body,
-                format!(
-                    "Builds a new `{field}` for this call, or returns the error of the first field that fails to build."
-                ),
-            )
+        (Lifecycle::Transient, fallibility) => {
+            let TransientValue { output, body, doc } = transient_value(step, site);
+            let getter = match fallibility {
+                Fallibility::Infallible => format_ident!("get_{field}"),
+                Fallibility::Fallible => format_ident!("try_get_{field}"),
+            };
+            (getter, output, body, doc)
         }
     };
     let allow = private_interfaces(step);
@@ -80,22 +69,34 @@ fn emit_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
     }
 }
 
-/// What a transient's getter and its provider's `get` return, and the body
-/// that builds it: the value, or a `Result` of it when building it can fail.
-pub(super) fn transient_value(
-    step: &Step<FieldSyntax>,
-    site: Site<'_>,
-) -> (TokenStream, TokenStream) {
-    let ty = &step.syntax.ty;
+/// What a transient's getter and its provider's `get` return, the body
+/// that builds it, and their doc: the value, or a `Result` of it when
+/// building it can fail.
+pub(super) struct TransientValue {
+    pub(super) output: TokenStream,
+    pub(super) body: TokenStream,
+    pub(super) doc: String,
+}
+
+pub(super) fn transient_value(step: &Step<FieldSyntax>, site: Site<'_>) -> TransientValue {
+    let FieldSyntax { ident, ty, .. } = &step.syntax;
+    let field = ident.unraw();
     let value = construct(step, site);
     match step.value_fallibility {
-        Fallibility::Infallible => (quote!(#ty), value),
+        Fallibility::Infallible => TransientValue {
+            output: quote!(#ty),
+            body: value,
+            doc: format!("Builds a new `{field}` for this call."),
+        },
         Fallibility::Fallible => {
             let runtime = &site.container.runtime;
-            (
-                quote!(::std::result::Result<#ty, #runtime::BuildError>),
-                quote!(::std::result::Result::Ok(#value)),
-            )
+            TransientValue {
+                output: quote!(::std::result::Result<#ty, #runtime::BuildError>),
+                body: quote!(::std::result::Result::Ok(#value)),
+                doc: format!(
+                    "Builds a new `{field}` for this call, or returns the error of the first field that fails to build."
+                ),
+            }
         }
     }
 }

@@ -4,7 +4,7 @@ use std::thread;
 
 use snapfit::BuildError;
 
-use crate::provider_containers::box_office::BoxOffice;
+use crate::provider_containers::box_office::{BoxOffice, Pass, Ticket};
 use crate::provider_containers::counters::Counters;
 use crate::provider_containers::{Cart, Shop};
 
@@ -19,7 +19,14 @@ pub struct CartRead {
 pub struct ProviderRuns {
     shop: Option<Shop>,
     counters: Option<Counters>,
-    sales: Option<(bool, BuildError)>,
+    sales: Option<Sales>,
+}
+
+/// The first sale, made while tickets remain, and the error of the next,
+/// made once the show is sold out.
+pub struct Sales {
+    pub first: Result<Ticket, BuildError>,
+    pub sold_out: BuildError,
 }
 
 impl ProviderRuns {
@@ -48,16 +55,27 @@ impl ProviderRuns {
     pub fn sell_until_sold_out(&mut self) {
         let office = BoxOffice::new();
         let counter = office.get_counter();
-        let first = counter.sell().is_ok();
+        let first = counter.sell();
         office.get_stock().sell_out();
-        let failure = counter
+        let sold_out = counter
             .sell()
             .err()
             .expect("a ticket must fail to be issued once the show is sold out");
-        self.sales = Some((first, failure));
+        self.sales = Some(Sales { first, sold_out });
     }
 
-    pub fn sales(&self) -> &(bool, BuildError) {
+    /// Calls the getters of the fields named like provider getters, and
+    /// the providers of the ticket and the pass, while tickets remain.
+    pub fn use_fields_named_like_providers(&self) -> Result<(), BuildError> {
+        let office = BoxOffice::new();
+        let _receipt = office.try_get_ticket_provider()?;
+        let _wristband = office.try_get_pass_provider()?;
+        let _ticket: Ticket = office.get_ticket_provider().get()?;
+        let _pass: Pass = office.get_pass_provider().get();
+        Ok(())
+    }
+
+    pub fn sales(&self) -> &Sales {
         self.sales
             .as_ref()
             .expect("the box office must sell before Then assertions")

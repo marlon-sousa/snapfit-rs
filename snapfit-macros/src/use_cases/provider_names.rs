@@ -3,20 +3,24 @@
 
 use crate::domain::{ContainerDeclaration, DeclarationProblem, DependencyDeclaration, DomainError};
 
+mod getter_form;
 #[cfg(test)]
 mod tests;
 
+use getter_form::GetterForms;
+
 /// One error for each field whose `get_<field>` getter is a transient's
-/// `get_<transient>_provider`; a fallible transient's getter is
+/// `get_<transient>_provider`; the getter of a transient that can fail is
 /// `try_get_<field>`, which clashes with no provider's.
 pub(crate) fn provider_getter_clashes<C, F, S, T>(
     container: &ContainerDeclaration<C, F, S, T>,
 ) -> Vec<DomainError> {
     let transients: Vec<_> = container.dependencies.iter().filter(is_transient).collect();
+    let forms = GetterForms::new(&container.dependencies);
     container
         .dependencies
         .iter()
-        .filter(has_get_getter)
+        .filter(|dependency| forms.has_get_getter(dependency))
         .flat_map(|dependency| clashes_of(dependency, &transients))
         .collect()
 }
@@ -51,8 +55,4 @@ fn provider_getter_stem<F, T>(transient: &&DependencyDeclaration<F, T>) -> Strin
 
 fn is_transient<F, T>(dependency: &&DependencyDeclaration<F, T>) -> bool {
     dependency.lifecycle.is_transient()
-}
-
-fn has_get_getter<F, T>(dependency: &&DependencyDeclaration<F, T>) -> bool {
-    dependency.lifecycle.is_singleton() || dependency.fallibility.is_infallible()
 }

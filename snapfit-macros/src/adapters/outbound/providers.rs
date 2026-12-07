@@ -10,10 +10,9 @@ use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
 use super::expr::{Site, ValueSource, cloned, place};
-use super::getters::private_interfaces;
-use super::getters::transient_value;
+use super::getters::{TransientValue, private_interfaces, transient_value};
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{Fallibility, Step};
+use crate::domain::Step;
 
 #[cfg(test)]
 mod tests;
@@ -71,16 +70,13 @@ fn emit_provider(step: &Step<FieldSyntax>, vis: &syn::Visibility, site: Site<'_>
         ident.unraw(),
         container.unraw()
     );
-    let get_doc = match step.value_fallibility {
-        Fallibility::Infallible => format!("Builds a new `{}` for this call.", ident.unraw()),
-        Fallibility::Fallible => format!(
-            "Builds a new `{}` for this call, or returns the error of the first field that fails to build.",
-            ident.unraw()
-        ),
-    };
     let fields = step.held.iter().map(Rc::as_ref).map(held_field);
     let allow = private_interfaces(step);
-    let (output, body) = transient_value(step, site);
+    let TransientValue {
+        output,
+        body,
+        doc: get_doc,
+    } = transient_value(step, site);
 
     quote! {
         #[doc = #doc]

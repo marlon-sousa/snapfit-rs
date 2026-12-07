@@ -37,6 +37,11 @@ Feature: Providers make a transient's values wherever the container is not at ha
     When the box office's counter, holding the provider of a ticket that can fail, sells a ticket, then sells again once the show is sold out
     Then the first sale should succeed, and the second should return a BuildError naming the ticket of BoxOffice, whose source says "the show is sold out"
 
+  @v0_4_0 @regression
+  Scenario: A transient named like a provider getter is accepted when its getter can fail, itself or through its chain
+    When the box office's counter, holding the provider of a ticket that can fail, sells a ticket, then sells again once the show is sold out
+    Then its fields named like the provider getters of the ticket and the pass, whose getters can fail, should be built by try_get beside those providers
+
   @v0_4_0
   Scenario: A field whose getter would be a transient's provider getter is refused at that field
     Given an invalid container fixture "provider_getter_taken"

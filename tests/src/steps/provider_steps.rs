@@ -84,12 +84,24 @@ fn when_box_office_sells(world: &mut ContainerWorld) {
     expr = "the first sale should succeed, and the second should return a BuildError naming the ticket of BoxOffice, whose source says {string}"
 )]
 fn then_second_sale_fails(world: &mut ContainerWorld, source: String) {
-    let (first, failure) = world.built.providers.sales();
-    assert!(*first, "the first ticket was not issued");
+    let sales = world.built.providers.sales();
+    if let Err(error) = &sales.first {
+        panic!("the first ticket was not issued: {error}");
+    }
+    let failure = &sales.sold_out;
     assert_eq!(failure.container(), "BoxOffice");
     assert_eq!(failure.field(), "ticket");
     assert_eq!(
         std::error::Error::source(failure).map(ToString::to_string),
         Some(source)
     );
+}
+
+#[then(
+    "its fields named like the provider getters of the ticket and the pass, whose getters can fail, should be built by try_get beside those providers"
+)]
+fn then_fields_named_like_providers_work(world: &mut ContainerWorld) {
+    if let Err(error) = world.built.providers.use_fields_named_like_providers() {
+        panic!("a getter of the box office failed: {error}");
+    }
 }

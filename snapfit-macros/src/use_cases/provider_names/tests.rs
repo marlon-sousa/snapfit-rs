@@ -79,3 +79,47 @@ fn a_singleton_s_name_gives_no_provider_getter() {
 
     assert!(provider_getter_clashes(&declaration).is_empty());
 }
+
+#[test]
+fn a_transient_that_fails_through_its_chain_has_try_get_and_clashes_with_no_provider_getter() {
+    let mut session = transient("session", &[]);
+    session.fallibility = Fallibility::Fallible;
+    let declaration = container(vec![
+        transient("cart", &[]),
+        session,
+        transient("middle", &["session"]),
+        transient("cart_provider", &["middle"]),
+    ]);
+
+    assert!(provider_getter_clashes(&declaration).is_empty());
+}
+
+#[test]
+fn a_transient_listing_a_fallible_singleton_keeps_get_and_clashes() {
+    let mut vault = dependency("vault", &[]);
+    vault.fallibility = Fallibility::Fallible;
+    let declaration = container(vec![
+        transient("cart", &[]),
+        vault,
+        transient("cart_provider", &["vault"]),
+    ]);
+
+    assert_eq!(
+        provider_getter_clashes(&declaration),
+        [clash("cart_provider", "cart")]
+    );
+}
+
+#[test]
+fn a_cycle_of_transients_ends_the_walk_and_keeps_get() {
+    let declaration = container(vec![
+        transient("cart", &[]),
+        transient("cart_provider", &["loop_back"]),
+        transient("loop_back", &["cart_provider"]),
+    ]);
+
+    assert_eq!(
+        provider_getter_clashes(&declaration),
+        [clash("cart_provider", "cart")]
+    );
+}
