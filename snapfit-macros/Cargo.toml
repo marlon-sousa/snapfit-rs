@@ -33,6 +33,6 @@ thiserror = { workspace = true }
 proptest = { workspace = true }
 
 [features]
-# Enables APIs whose shape is not settled yet: async containers and
-# transient dependencies. Enable it through `snapfit`.
+# Enables APIs whose shape is not settled yet: async containers. Enable it
+# through `snapfit`.
 unstable = []
