@@ -1,9 +1,12 @@
+//! Steps that open the containers with transient fields and check that each
+//! get builds a new value.
+
 use std::sync::Arc;
 
 use cucumber::{then, when};
 
 use crate::transient_containers::tellers::TellerKind;
-use crate::transient_containers::tickets::Maker;
+use crate::transient_containers::tickets::{LeafDesk, Maker};
 use crate::transient_world::{TellerField, TicketField};
 use crate::world::ContainerWorld;
 
@@ -64,6 +67,11 @@ fn then_ticket_is_fresh(world: &mut ContainerWorld, field: TicketField, made_by:
         "Expected a new {field:?} ticket on every get"
     );
     assert_eq!([first.made_by, second.made_by], [made_by; 2]);
+}
+
+#[then("the leaf desk, whose one field is a transient, should take no memory")]
+fn then_leaf_desk_is_empty(_world: &mut ContainerWorld) {
+    assert_eq!(std::mem::size_of::<LeafDesk>(), 0);
 }
 
 #[then("every receipt should hold a new ticket of its own")]

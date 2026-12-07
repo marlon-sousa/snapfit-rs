@@ -28,6 +28,11 @@ Feature: Building transient fields afresh on every get
       | leaf    | default     |
 
   @v0_4_0
+  Scenario: A transient field is left out of the container's struct
+    When the ticket desks are opened
+    Then the leaf desk, whose one field is a transient, should take no memory
+
+  @v0_4_0
   Scenario: A transient that depends on a transient gets a new value of it every time
     When the ticket desks are opened
     Then every receipt should hold a new ticket of its own
