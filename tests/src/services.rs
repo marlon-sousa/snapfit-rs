@@ -42,3 +42,16 @@ impl UserService {
         Arc::clone(&self.db)
     }
 }
+
+/// The settings of a shop, shared by the shops of the transient and async scenarios.
+pub struct ShopConfig {
+    pub store_name: &'static str,
+}
+
+impl ShopConfig {
+    pub fn new() -> Self {
+        Self {
+            store_name: "Northwind",
+        }
+    }
+}

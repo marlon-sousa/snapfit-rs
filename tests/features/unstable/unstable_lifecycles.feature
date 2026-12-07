@@ -11,6 +11,12 @@ Feature: Unstable lifecycles behind the `unstable` feature
     Then the order service should use the connected gateway
     And the gateway getter should return the same singleton every time
 
+  @unstable
+  Scenario: A transient of an async container is built fresh on every get from its async singletons
+    Given an async container whose gateway connects asynchronously
+    When the async container is initialized
+    Then every payment should be a new one, made through the connected gateway
+
   @unstable @regression
   Scenario: Transients can feed other transients and singletons, and factories can make trait objects
     Given a container where a transient price list feeds a transient quote and a singleton catalog

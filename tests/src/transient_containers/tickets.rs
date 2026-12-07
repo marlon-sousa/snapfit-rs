@@ -5,7 +5,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use cucumber::Parameter;
 use snapfit::container;
+use strum::EnumString;
 
 static NEXT_TICKET: AtomicU32 = AtomicU32::new(1);
 
@@ -16,17 +18,27 @@ fn next_number() -> u32 {
 #[derive(Default)]
 pub struct Counter;
 
+/// How a ticket was made, as a scenario names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, Parameter)]
+#[strum(serialize_all = "lowercase")]
+#[param(name = "maker", regex = "constructor|builder|default")]
+pub enum Maker {
+    Constructor,
+    Builder,
+    Default,
+}
+
 /// A numbered ticket, which says how it was made.
 pub struct Ticket {
     pub number: u32,
-    pub made_by: &'static str,
+    pub made_by: Maker,
 }
 
 impl Ticket {
     pub fn issue(_counter: Arc<Counter>) -> Self {
         Self {
             number: next_number(),
-            made_by: "constructor",
+            made_by: Maker::Constructor,
         }
     }
 }
@@ -34,11 +46,10 @@ impl Ticket {
 #[bon::bon]
 impl Ticket {
     #[builder(start_fn = builder, finish_fn = build)]
-    pub fn print(counter: Arc<Counter>) -> Self {
-        let _ = counter;
+    pub fn print(_counter: Arc<Counter>) -> Self {
         Self {
             number: next_number(),
-            made_by: "builder",
+            made_by: Maker::Builder,
         }
     }
 }
@@ -47,7 +58,7 @@ impl Default for Ticket {
     fn default() -> Self {
         Self {
             number: next_number(),
-            made_by: "default",
+            made_by: Maker::Default,
         }
     }
 }
