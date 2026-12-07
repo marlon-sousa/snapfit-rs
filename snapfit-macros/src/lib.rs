@@ -16,11 +16,14 @@ use proc_macro::TokenStream;
 /// and which other fields it depends on, by name, such as
 /// `#[singleton(deps = [config])]`. The macro checks the whole graph at
 /// compile time, makes a synchronous container implement
-/// `snapfit::Container`, or `snapfit::FallibleContainer` when a field says
-/// `fallible = true`, and gives each field a getter, `get_<field>()`.
+/// `snapfit::Container`, or `snapfit::FallibleContainer` when a singleton
+/// says `fallible = true`, and gives each field a getter, `get_<field>()`.
 ///
 /// A field marked `#[transient]`, with the same settings but never `async`,
-/// is left out of the struct and built afresh on every call of its getter.
+/// is left out of the struct and built afresh on every call of its getter. A
+/// transient that can fail, itself or through a fresh value it receives, has
+/// `try_get_<field>()` instead, which returns the first error as a
+/// `snapfit::BuildError`.
 ///
 /// A field typed as a trait object, `Arc<dyn Trait>`, names the type the
 /// container builds with `implementation = <Type>`. A container can also
