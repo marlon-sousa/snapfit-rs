@@ -19,7 +19,7 @@ This edition of **The Snapfit Book** covers the **`0.3`** releases of `snapfit`.
 | **Choosing an implementation** | A field's concrete type is the choice; or the field is a trait object, built from the type its `implementation` names, or by a factory that chooses while the program starts. Services take a trait object ([Chapter 11](11-choosing-an-implementation.md)). |
 | **Static dispatch** | `#[snapfit::static_dispatch]` on a trait of your own, and `static_dispatch_for` on the container, give one type for a closed list of implementations, whose calls are a `match` the compiler can inline; test stand-ins join the list under `cfg_attr(test, ...)` ([Chapter 13](13-static-dispatch.md), [Chapter 14](14-choosing-static-or-dynamic-dispatch.md)). |
 | **Components that can fail** | A field marked `fallible = true` is built by a constructor, builder or factory that returns a `Result`; the container is built by `try_new()`, which returns the first failure as a `BuildError` naming its field ([Chapter 15](15-when-building-can-fail.md)). |
-| **Mistakes refused when compiling** | Unknown dependencies and cycles, every one in the same build, each at its field ([Chapter 16](16-mistakes-caught-by-the-compiler.md)). |
+| **Mistakes refused when compiling** | Unknown dependencies and cycles, every one in the same build, each at its field ([Chapter 17](17-mistakes-caught-by-the-compiler.md)). |
 
 ## What it doesn't do
 

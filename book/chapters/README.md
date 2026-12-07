@@ -35,8 +35,8 @@
 
 ## Part 4: Compile-time guarantees and agents
 
-16. [Mistakes caught by the compiler](16-mistakes-caught-by-the-compiler.md)
-17. [Working with coding agents](17-working-with-coding-agents.md)
+17. [Mistakes caught by the compiler](17-mistakes-caught-by-the-compiler.md)
+18. [Working with coding agents](18-working-with-coding-agents.md)
 
 ## Appendices
 
