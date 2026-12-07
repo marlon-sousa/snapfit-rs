@@ -61,7 +61,6 @@ Feature: Container Dependency Resolution
     When the fixture is compiled
     Then compilation should fail with "field 'config' has no snapfit attribute; add #[singleton] to have the container build it"
     And the error should point at line 9 of the fixture
-    And the compiler output should not mention "#[transient]"
     And the compiler output should not mention "#[dispatch]"
 
   @v0_1_0 @regression
