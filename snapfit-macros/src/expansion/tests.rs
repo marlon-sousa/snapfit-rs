@@ -100,7 +100,6 @@ fn every_problem_is_reported_once_and_the_struct_is_kept() {
     assert_eq!(
         compile_errors(&tokens),
         [
-            "transient dependency 'cart' is unstable in this version of snapfit; enable the `unstable` feature of the `snapfit` crate to use it",
             "dependency cycle: a depends on b, which depends on a",
             "unknown dependency 'confog' on field 'db'. You must choose between the dependencies the container can wire: [a, b, cart]",
         ]

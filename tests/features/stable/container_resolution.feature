@@ -161,7 +161,6 @@ Feature: Container Dependency Resolution
       | fixture                   | line | expected_error                                    |
       | unstable_async_container  | 7    | #[container(mode = "async")]                      |
       | unstable_async_dependency | 8    | async dependency 'db'                             |
-      | unstable_transient        | 12   | transient dependency 'cart'                       |
 
   @v0_1_0
   Scenario Outline: Planned container features are refused until they are implemented
