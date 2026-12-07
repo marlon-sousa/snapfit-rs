@@ -61,7 +61,8 @@ pub(super) fn inputs_ident(container: &syn::Ident, field: &syn::Ident) -> syn::I
 }
 
 /// `fn build_<field>(inputs: <Container><Field>Inputs) -> <field's type>;`,
-/// or a `Result` of it, with a boxed error, for a fallible field.
+/// or a `Result` of it, with the error type the field names or a boxed
+/// error, for a fallible field.
 fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
     let method = method_ident(ident);
@@ -69,9 +70,10 @@ fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
     let elided = context_input(step).as_ref().and_then(ContextInput::elided);
     let doc = format!("Builds `{}` from its inputs.", ident.unraw());
     let allow = private_interfaces(step);
-    let output = match step.fallibility {
-        Fallibility::Infallible => quote!(#ty),
-        Fallibility::Fallible => quote! {
+    let output = match (step.fallibility, &step.syntax.error) {
+        (Fallibility::Infallible, _) => quote!(#ty),
+        (Fallibility::Fallible, Some(error)) => quote!(::std::result::Result<#ty, #error>),
+        (Fallibility::Fallible, None) => quote! {
             ::std::result::Result<
                 #ty,
                 ::std::boxed::Box<dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync>,

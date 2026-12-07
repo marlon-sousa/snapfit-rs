@@ -98,3 +98,41 @@ fn a_transient_whose_value_can_fail_has_a_documented_try_get_returning_the_build
     assert!(!code.contains("fnget_session"));
     assert!(!code.contains("fnget_report"));
 }
+
+#[test]
+fn a_transient_whose_chain_names_every_error_has_a_try_get_returning_its_own_enum() {
+    let plan = plan_for(parse_quote! {
+        pub struct App {
+            #[singleton]
+            vault: Arc<Vault>,
+            #[transient(deps = [vault], fallible = true, error = OpenFailed)]
+            session: Session,
+            #[transient(deps = [session])]
+            report: Report,
+            #[transient(deps = [vault], fallible = true)]
+            monitor: Monitor,
+            #[transient(deps = [session, monitor])]
+            dashboard: Dashboard,
+        }
+    });
+
+    let code = compact(emit_getters_impl(&plan));
+
+    assert!(code.contains(&compact(quote! {
+        pub fn try_get_session(&self) -> ::std::result::Result<Session, AppSessionError>
+    })));
+    assert!(code.contains(&compact(quote! {
+        pub fn try_get_report(&self) -> ::std::result::Result<Report, AppReportError>
+    })));
+    assert!(code.contains(&compact(quote! {
+        pub fn try_get_dashboard(&self) -> ::std::result::Result<Dashboard, ::snapfit::BuildError>
+    })));
+    assert!(
+        code.contains("return::std::result::Result::Err(AppReportError::Session(__snapfit_error))")
+    );
+    assert!(
+        code.contains(
+            "return::std::result::Result::Err(AppSessionError::Session(__snapfit_error))"
+        )
+    );
+}

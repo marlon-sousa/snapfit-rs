@@ -5,9 +5,10 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
-use super::expr::{Site, ValueSource, cloned, construct};
+use super::error_enums::error_enum_ident;
+use super::expr::{ErrorTarget, Site, ValueSource, cloned, construct};
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{Fallibility, Lifecycle, Link, Step};
+use crate::domain::{ErrorReport, Fallibility, Lifecycle, Link, Step};
 
 #[cfg(test)]
 mod tests;
@@ -17,6 +18,7 @@ pub(super) fn emit_getters_impl(plan: &Plan) -> TokenStream {
     let site = Site {
         container: &plan.syntax,
         source: ValueSource::SelfFields,
+        errors: ErrorTarget::Boxed,
     };
     let getters = plan
         .declaration_order
@@ -51,11 +53,18 @@ fn emit_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
             format!("Builds a new `{field}` for this call{with_context}."),
         ),
         (Lifecycle::Transient, Fallibility::Fallible) => {
-            let runtime = &site.container.runtime;
-            let value = construct(step, site);
+            let error_enum = error_enum_ident(&site.container.ident, ident);
+            let (errors, error) = match step.error_report {
+                ErrorReport::Boxed => {
+                    let runtime = &site.container.runtime;
+                    (ErrorTarget::Boxed, quote!(#runtime::BuildError))
+                }
+                ErrorReport::Typed(_) => (ErrorTarget::Typed(&error_enum), quote!(#error_enum)),
+            };
+            let value = construct(step, Site { errors, ..site });
             (
                 format_ident!("try_get_{field}"),
-                quote!(::std::result::Result<#ty, #runtime::BuildError>),
+                quote!(::std::result::Result<#ty, #error>),
                 quote!(::std::result::Result::Ok(#value)),
                 format!(
                     "Builds a new `{field}` for this call{with_context}, or returns the error of the first field that fails to build."

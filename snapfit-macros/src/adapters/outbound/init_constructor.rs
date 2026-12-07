@@ -5,7 +5,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 use syn::ext::IdentExt;
 
-use super::expr::{Site, ValueSource, construct, local_ident};
+use super::expr::{ErrorTarget, Site, ValueSource, construct, local_ident};
 use crate::adapters::syntax::{FieldSyntax, Plan};
 use crate::domain::{Execution, Fallibility, Step};
 
@@ -104,6 +104,7 @@ fn emit_construction_body(plan: &Plan) -> TokenStream {
     let site = Site {
         container: &plan.syntax,
         source: ValueSource::Locals,
+        errors: ErrorTarget::Boxed,
     };
     let bindings = plan.singletons().map(|step| binding(step, site));
     let field_inits = plan.singletons().map(field_init);

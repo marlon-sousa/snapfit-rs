@@ -4,6 +4,7 @@
 mod diagnostics;
 mod dispatch_impls;
 mod dispatched_types;
+mod error_enums;
 mod expr;
 mod factories;
 mod getters;
@@ -44,16 +45,18 @@ pub(crate) fn emit_container(plan: &Plan) -> TokenStream {
     }
 }
 
-/// The constructor, the `Default` and `Container` impls, the getters, and the
-/// factories trait with its inputs structs.
+/// The constructor, the `Default` and `Container` impls, the getters, the
+/// factories trait with its inputs structs, and the error enums.
 fn emit_impls(plan: &Plan) -> TokenStream {
     let init_impl = init_constructor::emit_init_impl(plan);
     let getters = getters::emit_getters_impl(plan);
     let factories = factories::emit_factories(plan);
+    let error_enums = error_enums::emit_error_enums(plan);
 
     quote! {
         #init_impl
         #getters
         #factories
+        #error_enums
     }
 }

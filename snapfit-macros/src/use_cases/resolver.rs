@@ -15,7 +15,7 @@ mod walk;
 
 use refusals::duplicate;
 pub(crate) use resolved_steps::ResolvedSteps;
-use step::step_of;
+use step::{step_of, unnamed_variant};
 use walk::{Declared, OnPath, Outcome, Placed, Resolved};
 
 use std::collections::{HashMap, HashSet};
@@ -141,7 +141,9 @@ impl<F, T: Clone + PartialEq> Resolver<F, T> {
         match (prerequisites, call) {
             (Some(prerequisites), Ok(call)) => {
                 let context = declaration.context.clone();
+                let naming = declaration.variant_naming;
                 let step = step_of(declaration, call, dispatch_of(dispatched), prerequisites);
+                self.errors.extend(unnamed_variant(&step, naming));
                 let step = Rc::new(step);
                 self.finish(position, Resolved { step, context })
             }

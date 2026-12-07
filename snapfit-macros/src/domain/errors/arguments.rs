@@ -128,7 +128,7 @@ pub(crate) enum ArgumentProblem {
     #[display("context is given more than once; give the field one context")]
     RepeatedContext,
     #[display(
-        "error needs a type; write the error type what builds the field returns, such as error = OpenFailed"
+        "error needs a type; write the type of the error that building the field returns, such as error = OpenFailed"
     )]
     BareError,
     /// The type as written between the parentheses.

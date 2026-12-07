@@ -63,7 +63,7 @@ fn an_error_passed_through_a_macro_is_kept_as_written() {
 
 #[test]
 fn an_error_written_in_another_shape_is_refused_at_the_field() {
-    let bare = "field 'session': error needs a type; write the error type what builds the field returns, such as error = OpenFailed";
+    let bare = "field 'session': error needs a type; write the type of the error that building the field returns, such as error = OpenFailed";
     let not_a_type = |written: &str| {
         format!(
             "field 'session': '{written}' is not a type the container can name; write the error type in full, without Self, such as error = OpenFailed"
@@ -117,7 +117,7 @@ fn every_problem_of_the_errors_is_reported_with_the_fields_other_problems() {
         [
             "field 'session': fallible needs a value; write fallible = true to have the container return the field's error, or leave fallible out",
             "field 'session': context needs a type; write the type the field's getter takes, such as context = &ReportRequest",
-            "field 'session': error needs a type; write the error type what builds the field returns, such as error = OpenFailed",
+            "field 'session': error needs a type; write the type of the error that building the field returns, such as error = OpenFailed",
             "field 'session': '3' is not a type the container can name; write the error type in full, without Self, such as error = OpenFailed",
             "field 'session': error is given more than once; give the field one error type",
         ]

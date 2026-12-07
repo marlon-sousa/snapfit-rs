@@ -20,6 +20,7 @@ mod tests;
 use argument::argument;
 pub(super) use cloned::cloned;
 use factory::factory_call;
+pub(super) use fallible::variant_ident;
 
 /// Where already-built singletons are read from while building a value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,12 +31,22 @@ pub(super) enum ValueSource {
     SelfFields,
 }
 
-/// Where a value is built: the container it belongs to, and where its
-/// prerequisites are read from.
+/// How the error of a fallible field leaves the function being written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ErrorTarget<'a> {
+    /// Wrapped into `snapfit::BuildError`.
+    Boxed,
+    /// Held as it is by the field's variant of this error enum.
+    Typed(&'a syn::Ident),
+}
+
+/// Where a value is built: the container it belongs to, where its
+/// prerequisites are read from, and where a failure goes.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Site<'a> {
     pub(super) container: &'a ContainerSyntax,
     pub(super) source: ValueSource,
+    pub(super) errors: ErrorTarget<'a>,
 }
 
 pub(super) fn construct(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {

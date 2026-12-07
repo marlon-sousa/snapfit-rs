@@ -35,4 +35,6 @@ pub(crate) use names::{
     ConstantName, ContainerName, DependencyName, FunctionName, MacroName, MethodName, SetterName,
     TraitName, TypeName,
 };
-pub(crate) use plan::{Call, ConstructionPlan, ContextPassing, Delivery, Link, Step, Wrapping};
+pub(crate) use plan::{
+    Call, ConstructionPlan, ContextPassing, Delivery, ErrorReport, Link, Step, Wrapping,
+};

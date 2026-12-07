@@ -15,6 +15,7 @@ fn built(item: syn::ItemStruct, name: &str, source: ValueSource) -> String {
         Site {
             container: &plan.syntax,
             source,
+            errors: ErrorTarget::Boxed,
         },
     ))
 }
