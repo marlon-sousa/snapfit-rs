@@ -19,9 +19,9 @@ use proc_macro::TokenStream;
 /// `snapfit::Container`, or `snapfit::FallibleContainer` when a singleton
 /// says `fallible = true`, and gives each field a getter, `get_<field>()`.
 ///
-/// A field marked `#[transient]`, with the same settings, is left out of the
-/// struct and built afresh on every call of its getter. A transient that can
-/// fail, itself or through a fresh value it receives, has
+/// A field marked `#[transient]`, with the same settings but never `async`,
+/// is left out of the struct and built afresh on every call of its getter. A
+/// transient that can fail, itself or through a fresh value it receives, has
 /// `try_get_<field>()` instead, which returns the first error as a
 /// `snapfit::BuildError`.
 ///
