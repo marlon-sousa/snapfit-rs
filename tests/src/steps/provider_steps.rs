@@ -97,11 +97,18 @@ fn then_second_sale_fails(world: &mut ContainerWorld, source: String) {
     );
 }
 
+#[when(
+    "the box office's fields named like the provider getters of the ticket and the pass, and those providers, are each asked for a value while tickets remain"
+)]
+fn when_fields_named_like_providers_asked(world: &mut ContainerWorld) {
+    world.built.providers.ask_fields_named_like_providers();
+}
+
 #[then(
-    "its fields named like the provider getters of the ticket and the pass, whose getters can fail, should be built by try_get beside those providers"
+    "every one of them should give its value, the fields named like provider getters through try_get"
 )]
 fn then_fields_named_like_providers_work(world: &mut ContainerWorld) {
-    if let Err(error) = world.built.providers.use_fields_named_like_providers() {
+    if let Err(error) = world.built.providers.named_like_providers() {
         panic!("a getter of the box office failed: {error}");
     }
 }

@@ -123,3 +123,13 @@ fn a_cycle_of_transients_ends_the_walk_and_keeps_get() {
         [clash("cart_provider", "cart")]
     );
 }
+
+#[test]
+fn a_transient_listing_an_unknown_name_is_not_refused_for_a_clash_its_chain_cannot_tell() {
+    let declaration = container(vec![
+        transient("cart", &[]),
+        transient("cart_provider", &["sesion"]),
+    ]);
+
+    assert!(provider_getter_clashes(&declaration).is_empty());
+}

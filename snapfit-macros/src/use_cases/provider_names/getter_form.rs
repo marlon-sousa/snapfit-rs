@@ -25,8 +25,8 @@ impl<'a, F, T> GetterForms<'a, F, T> {
         dependency.lifecycle.is_singleton() || !self.can_fail(dependency, &mut HashSet::new())
     }
 
-    /// A field met twice on the chain is a cycle, reported by the resolver,
-    /// and adds nothing here.
+    /// A field met again was already followed, or closes a cycle the
+    /// resolver reports; either way it adds nothing.
     fn can_fail(
         &self,
         dependency: &'a DependencyDeclaration<F, T>,
@@ -39,8 +39,19 @@ impl<'a, F, T> GetterForms<'a, F, T> {
             || dependency
                 .prerequisites
                 .iter()
-                .filter_map(|prerequisite| self.by_name.get(&prerequisite.field))
-                .any(|needed| self.can_fail(needed, visited))
+                .any(|prerequisite| self.can_fail_through(&prerequisite.field, visited))
+    }
+
+    /// A name no field has is reported by the resolver; the chain behind it
+    /// is unknown, so it counts as failing and no clash is reported for it.
+    fn can_fail_through(
+        &self,
+        name: &DependencyName,
+        visited: &mut HashSet<&'a DependencyName>,
+    ) -> bool {
+        self.by_name
+            .get(name)
+            .is_none_or(|needed| self.can_fail(needed, visited))
     }
 }
 

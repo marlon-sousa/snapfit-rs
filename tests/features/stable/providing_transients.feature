@@ -39,8 +39,8 @@ Feature: Providers make a transient's values wherever the container is not at ha
 
   @v0_4_0 @regression
   Scenario: A transient named like a provider getter is accepted when its getter can fail, itself or through its chain
-    When the box office's counter, holding the provider of a ticket that can fail, sells a ticket, then sells again once the show is sold out
-    Then its fields named like the provider getters of the ticket and the pass, whose getters can fail, should be built by try_get beside those providers
+    When the box office's fields named like the provider getters of the ticket and the pass, and those providers, are each asked for a value while tickets remain
+    Then every one of them should give its value, the fields named like provider getters through try_get
 
   @v0_4_0
   Scenario: A field whose getter would be a transient's provider getter is refused at that field

@@ -20,6 +20,7 @@ pub struct ProviderRuns {
     shop: Option<Shop>,
     counters: Option<Counters>,
     sales: Option<Sales>,
+    named_like_providers: Option<Result<(), BuildError>>,
 }
 
 /// The first sale, made while tickets remain, and the error of the next,
@@ -64,15 +65,16 @@ impl ProviderRuns {
         self.sales = Some(Sales { first, sold_out });
     }
 
-    /// Calls the getters of the fields named like provider getters, and
-    /// the providers of the ticket and the pass, while tickets remain.
-    pub fn use_fields_named_like_providers(&self) -> Result<(), BuildError> {
-        let office = BoxOffice::new();
-        let _receipt = office.try_get_ticket_provider()?;
-        let _wristband = office.try_get_pass_provider()?;
-        let _ticket: Ticket = office.get_ticket_provider().get()?;
-        let _pass: Pass = office.get_pass_provider().get();
-        Ok(())
+    /// Asks the getters of the fields named like provider getters, and the
+    /// providers of the ticket and the pass, for a value while tickets remain.
+    pub fn ask_fields_named_like_providers(&mut self) {
+        self.named_like_providers = Some(fields_named_like_providers());
+    }
+
+    pub fn named_like_providers(&self) -> &Result<(), BuildError> {
+        self.named_like_providers
+            .as_ref()
+            .expect("the box office's fields must be asked before Then assertions")
     }
 
     pub fn sales(&self) -> &Sales {
@@ -113,4 +115,13 @@ fn read(shop: &Shop, cart: &Cart) -> CartRead {
         id: cart.id,
         shares_config: std::sync::Arc::ptr_eq(&cart.config, &shop.get_config()),
     }
+}
+
+fn fields_named_like_providers() -> Result<(), BuildError> {
+    let office = BoxOffice::new();
+    let _receipt = office.try_get_ticket_provider()?;
+    let _wristband = office.try_get_pass_provider()?;
+    let _ticket: Ticket = office.get_ticket_provider().get()?;
+    let _pass: Pass = office.get_pass_provider().get();
+    Ok(())
 }
