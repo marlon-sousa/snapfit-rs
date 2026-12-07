@@ -24,7 +24,7 @@ Feature: Building transients with the context their caller passes
     And its filter should keep the rows of customer "Grace" and its page should show month 7
 
   @v0_4_0
-  Scenario: A leaf with a context takes it and drops it once its value is built
+  Scenario: A leaf whose getter takes a context it does not use is built by its own new
     When the report desk is opened
     Then the stamp got for a request should be built by the stamp's own new
 
@@ -45,6 +45,22 @@ Feature: Building transients with the context their caller passes
     And the search is got for the query "red shoes"
     Then its matcher should hold a clone of the query "red shoes", made from the caller's own
     And its ranking should hold the query itself
+
+  @v0_4_0
+  Scenario: A callback borrowed as a trait object reaches factories and is passed on by a transient built by new
+    When the greeting desk is opened
+    Then the welcome got with a callback that writes names in capitals should greet with "Hello, ADA!" and show the banner "Welcome aboard, ADA"
+
+  @v0_4_0
+  Scenario: A boxed callback whose argument takes any lifetime reaches a factory
+    When the greeting desk is opened
+    Then the farewell got with a boxed callback that writes names in capitals should read "Goodbye, ADA."
+
+  @v0_4_0
+  Scenario: A transient whose factory can fail is tried with the context it is given
+    When the greeting desk is opened
+    Then trying to get the signature with a callback that writes names in capitals should give "ADA"
+    And trying to get the signature with a callback that writes nothing should fail with the factory's own error
 
   @v0_4_0
   Scenario Outline: A context that a macro_rules! passes as a type is the same type as one written by hand
@@ -85,8 +101,8 @@ Feature: Building transients with the context their caller passes
       | fixture                       | expected_error |
       | context_on_singleton          | field 'report' is a singleton, built once with no caller to pass it a context; remove context, or mark the field #[transient] to build it for each caller |
       | exclusive_context             | field 'report' takes the context '&mut ReportRequest', a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as context = &ReportRequest, or take it owned |
-      | context_with_a_named_lifetime | field 'report' takes the context '&'a ReportRequest', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out or written 'static, such as context = &ReportRequest |
-      | context_with_inner_lifetimes  | field 'report' takes the context '(&ReportRequest, &'_ ReportRequest)', which holds lifetimes snapfit cannot declare, the one left out of an inner & and '_; a context may have only its outer reference's lifetime, left out or written 'static, such as context = &ReportRequest |
+      | context_with_a_named_lifetime | field 'report' takes the context '&'a ReportRequest', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest |
+      | context_with_inner_lifetimes  | field 'report' takes the context '(&ReportRequest, &'_ ReportRequest)', which holds lifetimes snapfit cannot declare, the lifetime left out of an inner reference and '_; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest |
       | context_naming_self           | field 'report' takes the context 'Vec<Self>', which names Self, the container in its getter but another type in its provider and its factory's inputs; name the type itself |
 
   @v0_4_0

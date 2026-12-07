@@ -60,21 +60,30 @@ fn named(lifetime: &syn::Lifetime) -> Option<StrayLifetime> {
 /// The lifetimes written or left out inside a context's outer reference, or
 /// anywhere in an owned context, other than `'static`, outside `fn` types
 /// and the `Fn`, `FnMut` and `FnOnce` forms, whose lifetimes, and the
-/// `for<'a>` that binds them, are their own.
+/// `for<'a>` that binds them, are their own. Each is kept once, in the
+/// order first met.
 struct StrayLifetimes(Vec<StrayLifetime>);
+
+impl StrayLifetimes {
+    fn keep(&mut self, stray: StrayLifetime) {
+        if !self.0.contains(&stray) {
+            self.0.push(stray);
+        }
+    }
+}
 
 impl<'ast> Visit<'ast> for StrayLifetimes {
     fn visit_lifetime(&mut self, lifetime: &'ast syn::Lifetime) {
         if lifetime.ident == "_" {
-            self.0.push(StrayLifetime::Placeholder);
-        } else {
-            self.0.extend(named(lifetime));
+            self.keep(StrayLifetime::Placeholder);
+        } else if let Some(stray) = named(lifetime) {
+            self.keep(stray);
         }
     }
 
     fn visit_type_reference(&mut self, reference: &'ast syn::TypeReference) {
         if reference.lifetime.is_none() {
-            self.0.push(StrayLifetime::LeftOut);
+            self.keep(StrayLifetime::LeftOut);
         }
         visit::visit_type_reference(self, reference);
     }

@@ -37,11 +37,26 @@ fn every_lifetime_but_static_and_the_outer_references_own_is_stray() {
         (quote!(Request<'_>), vec![StrayLifetime::Placeholder]),
         (quote!(&Request<'_>), vec![StrayLifetime::Placeholder]),
         (quote!(&&ReportRequest), vec![StrayLifetime::LeftOut]),
-        (
-            quote!((&A, &B)),
-            vec![StrayLifetime::LeftOut, StrayLifetime::LeftOut],
-        ),
         (quote!(Box<dyn Report + 'a>), vec![named()]),
+    ];
+    for (written, strays) in cases {
+        assert_eq!(read(written.clone()).stray_lifetimes, strays, "{written}");
+    }
+}
+
+#[test]
+fn each_stray_lifetime_is_kept_once_in_the_order_first_met() {
+    let named = |name: &str| StrayLifetime::Named(name.to_string());
+    let cases = [
+        (quote!((&A, &B)), vec![StrayLifetime::LeftOut]),
+        (
+            quote!((&'a R, &'b R, &'a R)),
+            vec![named("'a"), named("'b")],
+        ),
+        (
+            quote!((&'_ R, &R, &'_ R)),
+            vec![StrayLifetime::Placeholder, StrayLifetime::LeftOut],
+        ),
     ];
     for (written, strays) in cases {
         assert_eq!(read(written.clone()).stray_lifetimes, strays, "{written}");
@@ -113,6 +128,15 @@ fn a_type_a_macro_passes_is_compared_as_typed_by_hand_wherever_it_is() {
             "{by_macro}"
         );
     }
+}
+
+#[test]
+fn a_type_that_does_not_read_once_ungrouped_drops_its_outer_placeholder() {
+    let object = through_a_macro(quote!(dyn Lookup + Send));
+    assert_eq!(
+        read(quote!(&'_ #object)).compared,
+        read(quote!(&#object)).compared
+    );
 }
 
 #[test]

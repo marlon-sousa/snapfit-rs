@@ -8,15 +8,15 @@ use quote::ToTokens;
 /// `macro_rules!` puts around what it passes taken away, wherever it is,
 /// and the outer reference's `'_` read as left out, the only `'_` a context
 /// may hold. A type that does not read once its groups are gone, such as
-/// `&dyn A + B` from `&$t`, is compared as written.
+/// `&dyn A + B` from `&$t`, is compared as written, its outer `'_` aside.
 pub(super) fn compared(ty: &syn::Type) -> syn::Type {
-    match syn::parse2(ungrouped(ty.to_token_stream())) {
-        Ok(syn::Type::Reference(reference)) => syn::Type::Reference(syn::TypeReference {
+    let read = syn::parse2(ungrouped(ty.to_token_stream())).unwrap_or_else(|_| ty.clone());
+    match read {
+        syn::Type::Reference(reference) => syn::Type::Reference(syn::TypeReference {
             lifetime: reference.lifetime.clone().filter(is_named),
             ..reference
         }),
-        Ok(other) => other,
-        Err(_) => ty.clone(),
+        other => other,
     }
 }
 

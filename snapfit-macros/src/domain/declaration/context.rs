@@ -33,7 +33,7 @@ pub(crate) enum StrayLifetime {
     #[display("'_")]
     Placeholder,
     /// The lifetime of a `&` other than the outer one, left out.
-    #[display("the one left out of an inner &")]
+    #[display("the lifetime left out of an inner reference")]
     LeftOut,
 }
 

@@ -1,6 +1,7 @@
 //! The containers the scenarios about contexts open, and what they got,
 //! kept apart from the rest of the world.
 
+use crate::context_containers::callbacks::GreetingDesk;
 use crate::context_containers::queries::{Matcher, Query, Search, SearchDesk};
 use crate::context_containers::reports::{Filter, Report, ReportDesk, ReportRequest};
 use crate::context_containers::written_by_a_macro::{BothContextsDesk, SummaryContextDesk};
@@ -15,6 +16,7 @@ pub struct ContextRuns {
     matcher: Option<Matcher>,
     search: Option<Search>,
     macro_filter: Option<Filter>,
+    greeting_desk: Option<GreetingDesk>,
 }
 
 impl ContextRuns {
@@ -106,5 +108,15 @@ impl ContextRuns {
         self.macro_filter
             .as_ref()
             .expect("a macro desk's summary must be got before it is checked")
+    }
+
+    pub fn open_greeting_desk(&mut self) {
+        self.greeting_desk = Some(GreetingDesk::new());
+    }
+
+    pub fn greeting_desk(&self) -> &GreetingDesk {
+        self.greeting_desk
+            .as_ref()
+            .expect("the greeting desk must be opened before it is used")
     }
 }

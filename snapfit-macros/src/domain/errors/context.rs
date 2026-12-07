@@ -33,7 +33,7 @@ pub(crate) enum ContextFlaw {
     )]
     Exclusive,
     #[display(
-        "which holds {} snapfit cannot declare, {}; a context may have only its outer reference's lifetime, left out or written 'static, such as context = &ReportRequest",
+        "which holds {} snapfit cannot declare, {}; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest",
         lifetimes_noun(_0),
         joined(_0)
     )]
