@@ -33,6 +33,14 @@ Feature: Providers make a transient's values wherever the container is not at ha
     And the kiosk's provider, from its builder's setter, should make a new cart on every get
 
   @v0_4_0
+  Scenario: A field whose getter would be a transient's provider getter is refused at that field
+    Given an invalid container fixture "provider_getter_taken"
+    When the fixture is compiled
+    Then compilation should fail with "field 'cart_provider' would have the getter get_cart_provider, which the transient 'cart' already has for its provider; rename one of the two fields"
+    And the error should point at line 12 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_4_0
   Scenario: A singleton whose provider leads back to itself is a cycle
     Given an invalid container fixture "provider_cycle"
     When the fixture is compiled

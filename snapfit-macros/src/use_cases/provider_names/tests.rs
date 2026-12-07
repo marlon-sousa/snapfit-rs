@@ -1,0 +1,78 @@
+use super::*;
+use crate::domain::{Fallibility, Lifecycle};
+use crate::test_support::{container, dependency, name};
+
+fn transient(text: &str) -> DependencyDeclaration<()> {
+    let mut dependency = dependency(text, &[]);
+    dependency.lifecycle = Lifecycle::Transient;
+    dependency
+}
+
+fn clash(dependency: &str, transient: &str) -> DomainError {
+    DeclarationProblem::ProviderGetterTaken {
+        dependency: name(dependency),
+        transient: name(transient),
+    }
+    .into()
+}
+
+#[test]
+fn a_field_whose_getter_is_a_transient_s_provider_getter_is_refused_at_that_field() {
+    let declaration = container(vec![transient("cart"), dependency("cart_provider", &[])]);
+
+    assert_eq!(
+        provider_getter_clashes(&declaration),
+        [clash("cart_provider", "cart")]
+    );
+}
+
+#[test]
+fn a_transient_whose_getter_is_another_transient_s_provider_getter_is_refused() {
+    let declaration = container(vec![transient("cart"), transient("cart_provider")]);
+
+    assert_eq!(
+        provider_getter_clashes(&declaration),
+        [clash("cart_provider", "cart")]
+    );
+}
+
+#[test]
+fn raw_identifiers_clash_by_the_getters_they_give() {
+    let declaration = container(vec![transient("r#type"), dependency("type_provider", &[])]);
+
+    assert_eq!(
+        provider_getter_clashes(&declaration),
+        [clash("type_provider", "r#type")]
+    );
+}
+
+#[test]
+fn a_fallible_transient_s_try_get_clashes_with_no_provider_getter() {
+    let mut fallible = transient("cart_provider");
+    fallible.fallibility = Fallibility::Fallible;
+    let declaration = container(vec![transient("cart"), fallible]);
+
+    assert!(provider_getter_clashes(&declaration).is_empty());
+}
+
+#[test]
+fn a_fallible_singleton_keeps_get_and_clashes() {
+    let mut fallible = dependency("cart_provider", &[]);
+    fallible.fallibility = Fallibility::Fallible;
+    let declaration = container(vec![transient("cart"), fallible]);
+
+    assert_eq!(
+        provider_getter_clashes(&declaration),
+        [clash("cart_provider", "cart")]
+    );
+}
+
+#[test]
+fn a_singleton_s_name_gives_no_provider_getter() {
+    let declaration = container(vec![
+        dependency("cart", &[]),
+        dependency("cart_provider", &[]),
+    ]);
+
+    assert!(provider_getter_clashes(&declaration).is_empty());
+}
