@@ -5,13 +5,14 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::domain::{DependencyDeclaration, DependencyName};
+use crate::use_cases::resolver::receives_fresh_value;
 
 /// The container's fields by name, to follow a transient's value chain.
 pub(super) struct GetterForms<'a, F, T> {
     by_name: HashMap<&'a DependencyName, &'a DependencyDeclaration<F, T>>,
 }
 
-impl<'a, F, T> GetterForms<'a, F, T> {
+impl<'a, F, T: PartialEq> GetterForms<'a, F, T> {
     pub(super) fn new(dependencies: &'a [DependencyDeclaration<F, T>]) -> Self {
         Self {
             by_name: dependencies.iter().map(by_name).collect(),
@@ -20,7 +21,8 @@ impl<'a, F, T> GetterForms<'a, F, T> {
 
     /// A singleton's getter is always `get_<field>`; a transient's is
     /// `try_get_<field>` when it can fail itself, or through a fresh value
-    /// of a transient it lists.
+    /// of a transient it lists; a transient it receives as a provider adds
+    /// nothing, as the resolver's delivery decides.
     pub(super) fn has_get_getter(&self, dependency: &DependencyDeclaration<F, T>) -> bool {
         dependency.lifecycle.is_singleton() || !self.can_fail(dependency, &mut HashSet::new())
     }
@@ -39,19 +41,20 @@ impl<'a, F, T> GetterForms<'a, F, T> {
             || dependency
                 .prerequisites
                 .iter()
-                .any(|prerequisite| self.can_fail_through(&prerequisite.field, visited))
+                .any(|prerequisite| self.can_fail_through(dependency, &prerequisite.field, visited))
     }
 
     /// A name no field has is reported by the resolver; the chain behind it
     /// is unknown, so it counts as failing and no clash is reported for it.
     fn can_fail_through(
         &self,
+        dependent: &DependencyDeclaration<F, T>,
         name: &DependencyName,
         visited: &mut HashSet<&'a DependencyName>,
     ) -> bool {
-        self.by_name
-            .get(name)
-            .is_none_or(|needed| self.can_fail(needed, visited))
+        self.by_name.get(name).is_none_or(|needed| {
+            receives_fresh_value(dependent, needed) && self.can_fail(needed, visited)
+        })
     }
 }
 

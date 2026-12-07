@@ -43,6 +43,39 @@ Feature: Providers make a transient's values wherever the container is not at ha
     Then every one of them should give its value, the fields named like provider getters through try_get
 
   @v0_4_0
+  Scenario: A singleton that lists transients taking a context gives that context to their providers
+    When the front desk, whose greeting, room key and check-in take the guest being served, is opened
+    Then the concierge, built once, should welcome the guest "Ada" with the greeting "Welcome, Ada" and the key of room 101
+
+  @v0_4_0
+  Scenario: A transient with no context receives the provider of a transient that takes one
+    When the front desk, whose greeting, room key and check-in take the guest being served, is opened
+    Then the bellhop, whose getter takes no guest, should greet the guest "Ada" with "Welcome, Ada"
+
+  @v0_4_0
+  Scenario: A transient whose context is the same type under another name receives the provider
+    When the front desk, whose greeting, room key and check-in take the guest being served, is opened
+    Then the usher, given the visitor "Bo", should greet that visitor with "Welcome, Bo" through the greeting's provider
+
+  @v0_4_0
+  Scenario: The provider of a transient that takes a context is given that context on every get
+    When the front desk, whose greeting, room key and check-in take the guest being served, is opened
+    Then the greeting provider the container hands out should greet the guest "Ada" with "Welcome, Ada" on every get
+
+  @v0_4_0
+  Scenario: A transient holding the provider of one that can fail cannot fail itself, and the provider's get returns the error
+    When the front desk, whose greeting, room key and check-in take the guest being served, is opened
+    Then the bellhop should check in the guest "Ada", and a guest with no name should get a BuildError naming the check_in of FrontDesk, whose source says "the guest gave no name"
+
+  @v0_4_0 @regression
+  Scenario: A field named like a provider getter is refused when it receives the provider of a transient that can fail
+    Given an invalid container fixture "provider_getter_taken_behind_provider"
+    When the fixture is compiled
+    Then compilation should fail with "field 'check_in_provider' would have the getter get_check_in_provider, which the transient 'check_in' already has for its provider; rename one of the two fields"
+    And the error should point at line 12 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_4_0
   Scenario: A field whose getter would be a transient's provider getter is refused at that field
     Given an invalid container fixture "provider_getter_taken"
     When the fixture is compiled

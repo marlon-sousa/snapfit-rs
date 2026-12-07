@@ -6,6 +6,8 @@ use crate::adapters::outbound::expr::construct;
 use crate::adapters::outbound::test_support::plan_for;
 use crate::test_support::compact;
 
+mod context;
+
 fn shop() -> Plan {
     plan_for(parse_quote! {
         pub(crate) struct Shop {

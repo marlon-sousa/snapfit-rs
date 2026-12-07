@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use snapfit::container;
 
 pub mod box_office;
+pub mod front_desk;
 
 static NEXT_CART_ID: AtomicUsize = AtomicUsize::new(1);
 

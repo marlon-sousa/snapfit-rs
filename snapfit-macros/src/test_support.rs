@@ -10,9 +10,9 @@ pub(crate) use dispatched_types::{
 use crate::domain::{
     Annotated, Borrowing, BuilderMethods, Construction, ContainerDeclaration, ContainerName,
     Context, DependencyDeclaration, DependencyName, DispatchArguments, DispatchAttribute,
-    DomainError, Execution, FunctionName, GraphProblem, ItemPosition, Lifecycle, MethodName, MethodShape,
-    PlacedItem, Prerequisite, Receiver, ReturnShape, Safety, SelfBound, SelfMention, SelfUse,
-    SetterName, TraitDeclaration, TraitItemDeclaration, TraitName, TypeName,
+    DomainError, Execution, FunctionName, GraphProblem, ItemPosition, Lifecycle, MethodName,
+    MethodShape, PlacedItem, Prerequisite, Receiver, ReturnShape, Safety, SelfBound, SelfMention,
+    SelfUse, SetterName, TraitDeclaration, TraitItemDeclaration, TraitName, TypeName,
 };
 
 pub(crate) fn name(text: &str) -> DependencyName {
