@@ -7,6 +7,7 @@ use crate::factory_containers::{orders, payments};
 use crate::fallible_world::FallibleRuns;
 use crate::provider_world::ProviderRuns;
 use crate::swap_world::SwapRuns;
+use crate::transient_world::TransientRuns;
 
 #[derive(Default)]
 pub struct BuildContainers {
@@ -24,6 +25,7 @@ pub struct BuildContainers {
     pub fallible: FallibleRuns,
     pub providers: ProviderRuns,
     pub swaps: SwapRuns,
+    pub transients: TransientRuns,
 }
 
 impl BuildContainers {

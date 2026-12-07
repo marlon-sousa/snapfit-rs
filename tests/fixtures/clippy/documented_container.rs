@@ -1,6 +1,7 @@
 //! A public library whose crate warns on every public item without a doc,
-//! holding a container, a fallible one, a dispatched type and a transient
-//! with its provider, none of whose generated items may be reported.
+//! holding a container with a transient field, a fallible one, a
+//! dispatched type and a transient with its provider, none of whose
+//! generated items may be reported.
 #![warn(missing_docs)]
 
 use std::sync::Arc;
@@ -47,6 +48,19 @@ pub struct Shop {
 
     #[singleton(implementation = MySql, build = default)]
     db: Arc<Db>,
+
+    #[transient(deps = [config])]
+    ticket: Ticket,
+}
+
+/// A ticket made afresh for every reader.
+pub struct Ticket;
+
+impl Ticket {
+    /// Makes a ticket from the shop's settings.
+    pub fn new(_config: Config) -> Self {
+        Self
+    }
 }
 
 /// A short-lived order, made afresh for every reader.

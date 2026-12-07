@@ -9,5 +9,6 @@ mod fallible_steps;
 mod lint_steps;
 mod provider_steps;
 mod swap_steps;
+mod transient_steps;
 #[cfg(feature = "unstable")]
 mod unstable_steps;
