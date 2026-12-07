@@ -5,7 +5,9 @@ use std::rc::Rc;
 use derive_new::new;
 use strum::EnumIs;
 
-use crate::domain::declaration::{BuilderMethods, Constructor, Execution, Fallibility, Lifecycle};
+use crate::domain::declaration::{
+    Borrowing, BuilderMethods, Constructor, Execution, Fallibility, Lifecycle,
+};
 use crate::domain::dispatched_type::{Dispatch, DispatchedTypePlan};
 use crate::domain::names::DependencyName;
 
@@ -50,6 +52,10 @@ pub(crate) struct Step<F> {
     pub(crate) call: Call,
     #[new(default)]
     pub(crate) dispatch: Dispatch,
+    /// How the getter of a transient with a `context` takes it, absent
+    /// when the field has none.
+    #[new(default)]
+    pub(crate) context: Option<Borrowing>,
     /// What is passed to the call, in the order `deps` lists it.
     pub(crate) prerequisites: Vec<Link<F>>,
 }
@@ -67,6 +73,19 @@ pub(crate) enum Delivery {
     Value,
     /// The transient's provider, which makes its values whenever the dependent asks.
     Provider,
+    /// A fresh value of a transient, built with the dependent's own context.
+    WithContext(ContextPassing),
+}
+
+/// How a dependent's context reaches a dependency built with it.
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ContextPassing {
+    /// The same reference, for a borrowed context.
+    Shared,
+    /// A clone of an owned context, which a later dependency takes too.
+    Cloned,
+    /// The owned context itself, to the last dependency that takes it.
+    Moved,
 }
 
 #[derive(new, Debug, PartialEq, Eq)]

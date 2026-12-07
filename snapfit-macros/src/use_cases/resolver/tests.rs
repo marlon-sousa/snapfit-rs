@@ -1,7 +1,7 @@
 use super::*;
 use crate::domain::{
     ConstructionPlan, DeclarationProblem, Delivery, Execution, Fallibility, GraphProblem,
-    Lifecycle, Link, TypeShape,
+    Lifecycle, Link, Step, TypeShape,
 };
 use crate::test_support::{container, dependency_with, name, names};
 

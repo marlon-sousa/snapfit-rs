@@ -10,24 +10,27 @@ use super::type_inspector::compact_type_tokens;
 use crate::domain::ArgumentProblem;
 
 mod build_meta;
+mod context_meta;
 mod expressions;
 mod fallible_meta;
+mod field_settings;
 mod implementation_meta;
 mod prerequisites;
 mod runtime_meta;
 #[cfg(test)]
 mod tests;
+mod type_entry;
 
 pub(super) use build_meta::{BuildMeta, BuildWord, FunctionNameMeta};
+pub(super) use context_meta::ContextMeta;
 pub(super) use expressions::single_word;
 use expressions::ungrouped;
 pub(super) use fallible_meta::FallibleMeta;
-use implementation_meta::FieldSettings;
-pub(super) use implementation_meta::{
-    ImplementationEntry, ImplementationKey, ImplementationMeta, ImplementationValue,
-};
+use field_settings::FieldSettings;
+pub(super) use implementation_meta::{ImplementationKey, ImplementationMeta, ImplementationValue};
 pub(super) use prerequisites::{PrerequisiteEntry, PrerequisiteList, PrerequisiteMeta};
 pub(super) use runtime_meta::RuntimeMeta;
+pub(super) use type_entry::TypeEntry;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, FromMeta)]
 pub(super) struct ContainerAttrMeta {
@@ -93,6 +96,12 @@ pub(super) struct DependencyAttrMeta {
     /// Never filled, as `implementation_name`.
     #[darling(default, rename = "implementations")]
     implementations_name: Option<darling::util::Ignored>,
+    /// Filled by `FieldSettings`, never by darling.
+    #[darling(skip)]
+    pub(super) contexts: Vec<ContextMeta>,
+    /// Never filled, as `implementation_name`.
+    #[darling(default, rename = "context")]
+    context_name: Option<darling::util::Ignored>,
 }
 
 impl DependencyAttrMeta {
@@ -104,26 +113,31 @@ impl DependencyAttrMeta {
         }
     }
 
-    /// When darling refuses the rest, every `implementation` follows the
-    /// rescued settings as one value, so that a repeated one is still refused.
+    /// When darling refuses the rest, every `implementation` and every
+    /// `context` follow the rescued settings as one value, so that a
+    /// repeated one is still refused.
     fn from_tokens(tokens: TokenStream) -> Result<Self, UnreadableAttribute<Self>> {
         let FieldSettings {
             settings,
             implementations,
+            contexts,
         } = syn::parse2(tokens)
             .map_err(unreadable)
             .map_err(UnreadableAttribute::new)?;
+        let typed = Self {
+            implementations,
+            contexts,
+            ..Self::default()
+        };
         match read_nested::<Self>(&settings) {
             Ok(meta) => Ok(Self {
-                implementations,
+                implementations: typed.implementations,
+                contexts: typed.contexts,
                 ..meta
             }),
             Err(mut unreadable) => {
-                if !implementations.is_empty() {
-                    unreadable.settings.push(Self {
-                        implementations,
-                        ..Self::default()
-                    });
+                if typed != Self::default() {
+                    unreadable.settings.push(typed);
                 }
                 Err(unreadable)
             }

@@ -1,0 +1,133 @@
+use proc_macro2::TokenStream;
+use quote::quote;
+use syn::parse_quote;
+
+use super::context_of;
+use crate::domain::{Borrowing, Naming, SelfMention, StrayLifetime};
+use crate::test_support::through_a_macro;
+
+fn read(tokens: TokenStream) -> crate::domain::Context<syn::Type> {
+    context_of(&syn::parse2(tokens).unwrap()).unwrap()
+}
+
+#[test]
+fn the_outer_reference_says_how_the_getter_takes_the_context() {
+    let cases = [
+        (quote!(ReportRequest), Borrowing::Owned),
+        (quote!(&ReportRequest), Borrowing::Shared),
+        (quote!(&'_ ReportRequest), Borrowing::Shared),
+        (quote!(&'a ReportRequest), Borrowing::Shared),
+        (quote!(&'static ReportRequest), Borrowing::SharedStatic),
+        (quote!(&mut ReportRequest), Borrowing::Exclusive),
+        (through_a_macro(quote!(&ReportRequest)), Borrowing::Shared),
+    ];
+    for (written, borrowing) in cases {
+        assert_eq!(read(written.clone()).borrowing, borrowing, "{written}");
+    }
+}
+
+#[test]
+fn every_lifetime_but_static_and_the_outer_references_own_is_stray() {
+    let named = || StrayLifetime::Named("'a".to_string());
+    let cases = [
+        (quote!(&ReportRequest), vec![]),
+        (quote!(&'_ ReportRequest), vec![]),
+        (quote!(&'static Request<'static>), vec![]),
+        (quote!(&'a ReportRequest), vec![named()]),
+        (quote!(Request<'a>), vec![named()]),
+        (quote!(Request<'_>), vec![StrayLifetime::Placeholder]),
+        (quote!(&Request<'_>), vec![StrayLifetime::Placeholder]),
+        (quote!(&&ReportRequest), vec![StrayLifetime::LeftOut]),
+        (
+            quote!((&A, &B)),
+            vec![StrayLifetime::LeftOut, StrayLifetime::LeftOut],
+        ),
+        (quote!(Box<dyn Report + 'a>), vec![named()]),
+    ];
+    for (written, strays) in cases {
+        assert_eq!(read(written.clone()).stray_lifetimes, strays, "{written}");
+    }
+}
+
+#[test]
+fn the_lifetimes_of_fn_types_and_the_fn_traits_are_their_own() {
+    let cases = [
+        quote!(Box<dyn Fn(&str) -> String>),
+        quote!(&dyn FnMut(&'a str)),
+        quote!(Box<dyn FnOnce(&str, &str)>),
+        quote!(fn(&str) -> &str),
+        quote!(&for<'a> fn(&'a str)),
+    ];
+    for written in cases {
+        assert_eq!(read(written.clone()).stray_lifetimes, vec![], "{written}");
+    }
+}
+
+#[test]
+fn self_anywhere_in_the_context_is_seen() {
+    let cases = [
+        (quote!(ReportRequest), SelfMention::Absent),
+        (quote!(&Self), SelfMention::Present),
+        (quote!(Vec<Self>), SelfMention::Present),
+        (quote!(Box<dyn Fn(Self)>), SelfMention::Present),
+    ];
+    for (written, mention) in cases {
+        assert_eq!(read(written.clone()).self_mention, mention, "{written}");
+    }
+}
+
+#[test]
+fn two_spellings_read_the_same_way_compare_equal() {
+    let by_hand = read(quote!(&ReportRequest)).compared;
+    let grouped_name = through_a_macro(quote!(ReportRequest));
+    let same = [
+        quote!(&'_ ReportRequest),
+        through_a_macro(quote!(&ReportRequest)),
+        quote!(&#grouped_name),
+    ];
+    for written in same {
+        assert_eq!(read(written.clone()).compared, by_hand, "{written}");
+    }
+    let nested: syn::Type = parse_quote!(Vec<&'_ ReportRequest>);
+    let grouped_reference = through_a_macro(quote!(&ReportRequest));
+    let grouped = quote!(Vec<#grouped_reference>);
+    assert_eq!(read(grouped).compared, read(quote!(#nested)).compared);
+}
+
+#[test]
+fn other_spellings_of_one_type_compare_different() {
+    let by_hand = read(quote!(&ReportRequest)).compared;
+    let different = [
+        quote!(&self::ReportRequest),
+        quote!(&'static ReportRequest),
+        quote!(ReportRequest),
+    ];
+    for written in different {
+        assert_ne!(read(written.clone()).compared, by_hand, "{written}");
+    }
+}
+
+#[test]
+fn the_context_is_shown_as_written() {
+    assert_eq!(
+        read(quote!(&'a Request<'_>)).shown.as_str(),
+        "&'a Request<'_>"
+    );
+}
+
+#[test]
+fn impl_trait_or_an_inferred_type_anywhere_leaves_a_type_to_infer() {
+    let cases = [
+        (quote!(&ReportRequest), Naming::Nameable),
+        (quote!(Request<'_>), Naming::Nameable),
+        (quote!(Box<dyn Fn(&str) -> String>), Naming::Nameable),
+        (quote!(impl Read), Naming::Inferred),
+        (quote!(&impl Read), Naming::Inferred),
+        (quote!(_), Naming::Inferred),
+        (quote!(Vec<_>), Naming::Inferred),
+        (quote!(Box<dyn Fn(impl Read)>), Naming::Inferred),
+    ];
+    for (written, naming) in cases {
+        assert_eq!(read(written.clone()).naming, naming, "{written}");
+    }
+}

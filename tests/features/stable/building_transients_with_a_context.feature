@@ -1,0 +1,125 @@
+Feature: Building transients with the context their caller passes
+
+  As a Rust developer whose short-lived values depend on what the caller knows when it asks, such as the request being served
+  I want a transient to declare the type of that context, and its getter to take it
+  So that every value is built from the caller's own context, passed on to the dependencies that take the same one
+
+  @v0_4_0
+  Scenario: A factory reads the borrowed context its getter is given, and the caller keeps it
+    When the report desk is opened
+    And the filter is got for the request of customer "Ada" for month 3
+    Then the filter should keep the rows of customer "Ada"
+    And the request should still be the caller's own, for month 3
+
+  @v0_4_0
+  Scenario: One borrowed context is passed to two getters
+    When the report desk is opened
+    Then the filter and the page got with one request of customer "Ada" for month 3 should both be built from it
+
+  @v0_4_0
+  Scenario: A transient built by new passes its borrowed context on to its dependencies that take the same one
+    When the report desk is opened
+    And the report is got for the request of customer "Grace" for month 7
+    Then the report should be built by its own new from the desk's config
+    And its filter should keep the rows of customer "Grace" and its page should show month 7
+
+  @v0_4_0
+  Scenario: A leaf with a context takes it and drops it once its value is built
+    When the report desk is opened
+    Then the stamp got for a request should be built by the stamp's own new
+
+  @v0_4_0
+  Scenario: A context borrowed for 'static reaches a factory whose inputs have no lifetime
+    When the report desk is opened
+    Then the tax got for the region "EU" should be built for that region
+
+  @v0_4_0
+  Scenario: A factory consumes the owned context its getter is given
+    When the search desk is opened
+    And the matcher is got for the query "red shoes"
+    Then the matcher should hold the query "red shoes" itself, not a clone
+
+  @v0_4_0
+  Scenario: An owned context is cloned for each dependency that takes it but the last, which takes it itself
+    When the search desk is opened
+    And the search is got for the query "red shoes"
+    Then its matcher should hold a clone of the query "red shoes", the only clone made
+    And its ranking should hold the query itself
+
+  @v0_4_0 @regression
+  Scenario Outline: A context that a macro_rules! passes as a type is the same type as one written by hand
+    When the desk that a macro_rules! writes with the context type it is passed as "<written>" is opened
+    Then its summary should pass the request on to its filter, which keeps the rows of customer "Ada"
+
+    Examples:
+      | written                     |
+      | the summary's context alone |
+      | both contexts               |
+
+  @v0_4_0
+  Scenario Outline: A context written in a way snapfit cannot read is refused at its field
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "<expected_error>"
+    And the error should point at line 15 of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture               | expected_error |
+      | bare_context          | field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest |
+      | quoted_context        | field 'report': context takes a type, not a string; write it unquoted: context = &ReportRequest |
+      | parenthesised_context | field 'report': 'context(&ReportRequest)' writes its type in parentheses; write it after an equals sign: context = &ReportRequest |
+      | context_not_a_type    | field 'report': '3' is not a type; write the type the field's getter takes, such as context = &ReportRequest |
+      | repeated_context      | field 'report': context is given more than once; give the field one context |
+
+  @v0_4_0
+  Scenario Outline: A context snapfit cannot follow is refused at its field
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "<expected_error>"
+    And the error should point at line 15 of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                       | expected_error |
+      | context_on_singleton          | field 'report' is a singleton, built once with no caller to pass it a context; remove context, or mark the field #[transient] to build it for each caller |
+      | exclusive_context             | field 'report' takes the context '&mut ReportRequest', a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as context = &ReportRequest, or take it owned |
+      | context_with_a_named_lifetime | field 'report' takes the context '&'a ReportRequest', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out or written 'static, such as context = &ReportRequest |
+      | context_with_inner_lifetimes  | field 'report' takes the context '(&ReportRequest, &'_ ReportRequest)', which holds lifetimes snapfit cannot declare, the one left out of an inner & and '_; a context may have only its outer reference's lifetime, left out or written 'static, such as context = &ReportRequest |
+      | context_naming_self           | field 'report' takes the context 'Vec<Self>', which names Self, the container in its getter but another type in its provider and its factory's inputs; name the type itself |
+      | context_inferred              | field 'report' takes the context 'impl Fn()', in which impl Trait or _ leaves a type for the compiler to infer, which generated code cannot name; write the type in full, such as context = &ReportRequest |
+
+  @v0_4_0
+  Scenario: A factory transient with a context cannot also list a dependency named context
+    Given an invalid container fixture "factory_dependency_named_context"
+    When the fixture is compiled
+    Then compilation should fail with "field 'report' is built by a factory whose inputs hold its context in a field named context, and it also lists a dependency named context; rename that dependency's field, or build 'report' another way"
+    And the error should point at line 21 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_4_0
+  Scenario: Every problem of a context is reported with the other problems of its container
+    Given an invalid container fixture "several_context_problems"
+    When the fixture is compiled
+    Then compilation should fail with "field 'settings' is a singleton, built once with no caller to pass it a context; remove context, or mark the field #[transient] to build it for each caller"
+    And compilation should fail with "field 'settings' takes the context '&mut Self', a &mut reference"
+    And compilation should fail with "field 'settings' takes the context '&mut Self', which names Self"
+    And compilation should fail with "field 'report' takes the context '&'a ReportRequest', which holds a lifetime snapfit cannot declare"
+    And compilation should fail with "field 'report' is built with build = default, which takes no dependencies"
+    And the error should point at line 19 of the fixture
+    And the error should point at line 22 of the fixture
+    And the compiler should report 5 errors
+
+  @v0_4_0
+  Scenario: An owned context passed on to two dependencies must be Clone, which rustc reports at the dependent's context
+    Given an invalid container fixture "context_not_clone"
+    When the fixture is compiled
+    Then compilation should fail with "the trait bound `ReportRequest: Clone` is not satisfied"
+    And the error should point at line 25 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_4_0
+  Scenario: A library that warns on missing docs gets no warning for what a context adds to the generated code
+    Given a container fixture "context_container" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning

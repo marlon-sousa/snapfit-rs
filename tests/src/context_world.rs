@@ -1,0 +1,117 @@
+//! The containers the scenarios about contexts open, and what they got,
+//! kept apart from the rest of the world.
+
+use crate::context_containers::queries::{Matcher, Query, Search, SearchDesk, clones_made};
+use crate::context_containers::reports::{Filter, Report, ReportDesk, ReportRequest};
+use crate::context_containers::written_by_a_macro::{BothContextsDesk, SummaryContextDesk};
+
+#[derive(Default)]
+pub struct ContextRuns {
+    report_desk: Option<ReportDesk>,
+    search_desk: Option<SearchDesk>,
+    request: Option<ReportRequest>,
+    filter: Option<Filter>,
+    report: Option<Report>,
+    matcher: Option<Matcher>,
+    search: Option<Search>,
+    clones_before: u32,
+    macro_filter: Option<Filter>,
+}
+
+impl ContextRuns {
+    pub fn open_report_desk(&mut self) {
+        self.report_desk = Some(ReportDesk::new());
+    }
+
+    pub fn report_desk(&self) -> &ReportDesk {
+        self.report_desk
+            .as_ref()
+            .expect("the report desk must be opened before it is used")
+    }
+
+    pub fn get_filter(&mut self, request: ReportRequest) {
+        self.filter = Some(self.report_desk().get_filter(&request));
+        self.request = Some(request);
+    }
+
+    pub fn get_report(&mut self, request: ReportRequest) {
+        self.report = Some(self.report_desk().get_report(&request));
+    }
+
+    pub fn request(&self) -> &ReportRequest {
+        self.request
+            .as_ref()
+            .expect("a request must be passed before it is checked")
+    }
+
+    pub fn filter(&self) -> &Filter {
+        self.filter
+            .as_ref()
+            .expect("a filter must be got before it is checked")
+    }
+
+    pub fn report(&self) -> &Report {
+        self.report
+            .as_ref()
+            .expect("a report must be got before it is checked")
+    }
+
+    pub fn open_search_desk(&mut self) {
+        self.search_desk = Some(SearchDesk::new());
+    }
+
+    fn search_desk(&self) -> &SearchDesk {
+        self.search_desk
+            .as_ref()
+            .expect("the search desk must be opened before it is used")
+    }
+
+    pub fn get_matcher(&mut self, query: &str) {
+        let query = Query::new(query);
+        self.matcher = Some(self.search_desk().get_matcher(query));
+    }
+
+    pub fn get_search(&mut self, query: &str) {
+        let query = Query::new(query);
+        self.clones_before = clones_made();
+        self.search = Some(self.search_desk().get_search(query));
+    }
+
+    pub fn matcher(&self) -> &Matcher {
+        self.matcher
+            .as_ref()
+            .expect("a matcher must be got before it is checked")
+    }
+
+    pub fn search(&self) -> &Search {
+        self.search
+            .as_ref()
+            .expect("a search must be got before it is checked")
+    }
+
+    /// The clones of a query made since the search was got.
+    pub fn clones_since_search(&self) -> u32 {
+        clones_made() - self.clones_before
+    }
+
+    /// Opens the desk a macro writes as `written` says, and gets its
+    /// summary for a request of customer Ada, keeping the summary's filter.
+    pub fn summarise_through_macro_desk(&mut self, written: &str) {
+        let request = ReportRequest {
+            customer: "Ada".to_string(),
+            month: 1,
+        };
+        let summary = match written {
+            "the summary's context alone" => SummaryContextDesk::new().get_summary(&request),
+            "both contexts" => BothContextsDesk::new().get_summary(&request),
+            other => panic!("no desk is written by a macro with {other}"),
+        };
+        self.macro_filter = Some(summary.filter);
+    }
+
+    pub fn macro_filter(&self) -> &Filter {
+        self.macro_filter
+            .as_ref()
+            .expect("a macro desk's summary must be got before it is checked")
+    }
+}

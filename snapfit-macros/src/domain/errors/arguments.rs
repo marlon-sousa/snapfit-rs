@@ -108,6 +108,25 @@ pub(crate) enum ArgumentProblem {
         "implementation and implementations are both given; keep implementation for the one type the container builds, or implementations, beside build = factory, for the types its factory may return"
     )]
     BothImplementationKeys,
+    #[display(
+        "context needs a type; write the type the field's getter takes, such as context = &ReportRequest"
+    )]
+    BareContext,
+    /// The type as written between the parentheses.
+    #[display(
+        "'context({_0})' writes its type in parentheses; write it after an equals sign: context = {_0}"
+    )]
+    ContextInParentheses(String),
+    /// The string's own text, such as `&ReportRequest`.
+    #[display("context takes a type, not a string; write it unquoted: context = {_0}")]
+    QuotedContext(String),
+    /// The value as written, such as `3`.
+    #[display(
+        "'{_0}' is not a type; write the type the field's getter takes, such as context = &ReportRequest"
+    )]
+    NotAContextType(String),
+    #[display("context is given more than once; give the field one context")]
+    RepeatedContext,
     #[display("invalid container mode '{_0}': write mode = \"sync\", or leave mode out")]
     InvalidMode(String),
 }

@@ -6,7 +6,7 @@ use syn::ext::IdentExt;
 
 use super::expr::{Site, ValueSource, cloned, construct};
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::Step;
+use crate::domain::{Link, Step};
 
 #[cfg(test)]
 mod tests;
@@ -39,18 +39,42 @@ fn emit_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
         );
         (cloned(ty, quote!(self.#ident)), doc)
     } else {
-        let doc = format!("Builds a new `{}` for this call.", ident.unraw());
+        let doc = match &step.syntax.context {
+            Some(_) => format!(
+                "Builds a new `{}` for this call, with the context it is given.",
+                ident.unraw()
+            ),
+            None => format!("Builds a new `{}` for this call.", ident.unraw()),
+        };
         (construct(step, site), doc)
     };
     let allow = private_interfaces(step);
+    let parameter = step
+        .syntax
+        .context
+        .as_ref()
+        .map(|context| quote!(, context: #context));
+    let unused = unused_context(step);
 
     quote! {
         #[doc = #doc]
         #allow
-        pub fn #getter(&self) -> #ty {
+        pub fn #getter(&self #parameter) -> #ty {
+            #unused
             #body
         }
     }
+}
+
+/// `let _ = context;` for a getter that takes a context nothing it builds
+/// receives, which it drops once the value is built.
+fn unused_context(step: &Step<FieldSyntax>) -> Option<TokenStream> {
+    let passed = step.call.is_factory() || step.prerequisites.iter().any(passes_context);
+    (step.syntax.context.is_some() && !passed).then(|| quote!(let _ = context;))
+}
+
+fn passes_context(link: &Link<FieldSyntax>) -> bool {
+    link.delivery.is_with_context()
 }
 
 /// A dispatched type may hold an implementation more private than an item
