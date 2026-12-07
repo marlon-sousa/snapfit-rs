@@ -120,9 +120,9 @@ pub(crate) enum ArgumentProblem {
     /// The string's own text, such as `&ReportRequest`.
     #[display("context takes a type, not a string; write it unquoted: context = {_0}")]
     QuotedContext(String),
-    /// The value as written, such as `3`.
+    /// The value as written, such as `3`, `_` or `impl Read`.
     #[display(
-        "'{_0}' is not a type; write the type the field's getter takes, such as context = &ReportRequest"
+        "'{_0}' is not a type the container can name; write the type in full, such as context = &ReportRequest"
     )]
     NotAContextType(String),
     #[display("context is given more than once; give the field one context")]

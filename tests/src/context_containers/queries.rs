@@ -2,23 +2,20 @@
 //! factory consumes it, and an auto transient clones it for each
 //! dependency but the last, which takes the query itself.
 
-use std::sync::atomic::{AtomicU32, Ordering};
-
 use snapfit::container;
 
-static CLONES: AtomicU32 = AtomicU32::new(0);
-
-/// The query the caller runs, which counts its own clones.
+/// The query the caller runs, which says how many clones away from the
+/// caller's own value it is.
 pub struct Query {
     pub text: String,
-    pub clone_number: u32,
+    pub clones_away: u32,
 }
 
 impl Query {
     pub fn new(text: &str) -> Self {
         Self {
             text: text.to_string(),
-            clone_number: 0,
+            clones_away: 0,
         }
     }
 }
@@ -27,14 +24,9 @@ impl Clone for Query {
     fn clone(&self) -> Self {
         Self {
             text: self.text.clone(),
-            clone_number: CLONES.fetch_add(1, Ordering::Relaxed) + 1,
+            clones_away: self.clones_away + 1,
         }
     }
-}
-
-/// The clones made so far, for a scenario to compare before and after.
-pub fn clones_made() -> u32 {
-    CLONES.load(Ordering::Relaxed)
 }
 
 pub struct Matcher {

@@ -103,7 +103,7 @@ fn when_matcher_got(world: &mut ContainerWorld, query: String) {
 fn then_matcher_holds_query(world: &mut ContainerWorld, query: String) {
     let held = &world.built.contexts.matcher().query;
     assert_eq!(held.text, query);
-    assert_eq!(held.clone_number, 0, "the matcher holds a clone");
+    assert_eq!(held.clones_away, 0, "the matcher holds a clone");
 }
 
 #[when(expr = "the search is got for the query {string}")]
@@ -111,17 +111,19 @@ fn when_search_got(world: &mut ContainerWorld, query: String) {
     world.built.contexts.get_search(&query);
 }
 
-#[then(expr = "its matcher should hold a clone of the query {string}, the only clone made")]
+#[then(expr = "its matcher should hold a clone of the query {string}, made from the caller's own")]
 fn then_matcher_holds_clone(world: &mut ContainerWorld, query: String) {
     let held = &world.built.contexts.search().matcher.query;
     assert_eq!(held.text, query);
-    assert_ne!(held.clone_number, 0, "the matcher holds the query itself");
-    assert_eq!(world.built.contexts.clones_since_search(), 1);
+    assert_eq!(
+        held.clones_away, 1,
+        "the matcher holds the query itself or a clone of a clone"
+    );
 }
 
 #[then("its ranking should hold the query itself")]
 fn then_ranking_holds_query(world: &mut ContainerWorld) {
-    assert_eq!(world.built.contexts.search().ranking.query.clone_number, 0);
+    assert_eq!(world.built.contexts.search().ranking.query.clones_away, 0);
 }
 
 #[when(

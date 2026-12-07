@@ -23,7 +23,7 @@ type Settings = (
     Option<(syn::Type, Context<syn::Type>)>,
 );
 
-/// The field's `build`, `context`, `deps`, `fallible`, `implementation` and `context`,
+/// The field's `build`, `deps`, `fallible`, `implementation` and `context`,
 /// or every problem they have.
 /// Each setting must be checked apart from the others: one rescued from an
 /// attribute that does not read is checked alone.

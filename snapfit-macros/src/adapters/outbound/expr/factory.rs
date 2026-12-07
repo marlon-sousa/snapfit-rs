@@ -26,7 +26,7 @@ pub(super) fn factory_call(
         .map(field_ident)
         .zip(args)
         .map(input)
-        .chain(step.syntax.context.as_ref().map(context_input));
+        .chain(step.syntax.context.is_some().then(context_input));
     quote_spanned!(field.span()=> <Self as #factories_trait>::#method(#inputs { #(#fields),* }))
 }
 
@@ -36,7 +36,7 @@ fn input((name, value): (&syn::Ident, TokenStream)) -> TokenStream {
 }
 
 /// `context`, the field the getter's own context fills.
-fn context_input(_: &syn::Type) -> TokenStream {
+fn context_input() -> TokenStream {
     quote!(context)
 }
 

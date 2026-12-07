@@ -44,20 +44,12 @@ pub(crate) enum SelfMention {
     Present,
 }
 
-/// Whether generated code can name the context's type.
-#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Naming {
-    Nameable,
-    /// `impl Trait` or `_` somewhere in it leaves a type for the compiler to infer.
-    Inferred,
-}
-
-/// `context = <Type>`: the type for a policy to compare with another
-/// context's, which two spellings of one type read the same way give the
-/// same value, and what a policy checks about it.
+/// `context = <Type>`: what a policy checks about it, and a copy of its
+/// type to compare with another context's, the same for two spellings
+/// that SPEC.md, §4.C, reads as one.
 #[derive(new, Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Context<T> {
-    /// The type, compared and never read.
+    /// A copy of the type, which a policy compares and never reads.
     pub(crate) compared: T,
     /// The type as written, for the words of an error.
     pub(crate) shown: TypeName,
@@ -65,5 +57,4 @@ pub(crate) struct Context<T> {
     /// In the order written.
     pub(crate) stray_lifetimes: Vec<StrayLifetime>,
     pub(crate) self_mention: SelfMention,
-    pub(crate) naming: Naming,
 }

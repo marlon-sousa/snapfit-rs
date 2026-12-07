@@ -13,7 +13,7 @@ pub(crate) use build::FeatureGate;
 pub(crate) use declaration::{
     Borrowing, BuilderMethods, Construction, Constructor, ContainerDeclaration, Context,
     DependencyDeclaration, Execution, Fallibility, Implementation, Introspection, Lifecycle,
-    Naming, Prerequisite, SelfMention, StrayLifetime, TypeParameters, TypeShape,
+    Prerequisite, SelfMention, StrayLifetime, TypeParameters, TypeShape,
 };
 pub(crate) use dispatch_plan::{DispatchPlan, ForwardedItem, Rebuilding};
 pub(crate) use dispatched_trait::{

@@ -14,9 +14,8 @@ const INPUTS_FIELD: &str = "context";
 /// Every refusal of every field's context: on a singleton, which has no
 /// caller to pass it; a `&mut` reference, which can be neither shared nor
 /// cloned; a lifetime no generated item declares; `Self`, which means
-/// another type outside the container; a type generated code cannot name;
-/// and, on a factory transient, a dependency whose inputs field would
-/// clash with the context's.
+/// another type outside the container; and, on a factory transient, a
+/// dependency whose inputs field would clash with the context's.
 pub(crate) fn context_violations<C, F, S, T>(
     container: &ContainerDeclaration<C, F, S, T>,
 ) -> Vec<DomainError> {
@@ -59,11 +58,7 @@ fn flaws<T>(context: &Context<T>) -> Vec<ContextFlaw> {
         .self_mention
         .is_present()
         .then_some(ContextFlaw::NamesSelf);
-    let inferred = context
-        .naming
-        .is_inferred()
-        .then_some(ContextFlaw::Inferred);
-    [exclusive, lifetimes, names_self, inferred]
+    [exclusive, lifetimes, names_self]
         .into_iter()
         .flatten()
         .collect()

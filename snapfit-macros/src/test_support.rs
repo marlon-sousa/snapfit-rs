@@ -11,8 +11,8 @@ use crate::domain::{
     Annotated, Borrowing, BuilderMethods, Construction, ContainerDeclaration, ContainerName,
     Context, DependencyDeclaration, DependencyName, DispatchArguments, DispatchAttribute,
     DomainError, Execution, FunctionName, GraphProblem, ItemPosition, MethodName, MethodShape,
-    Naming, PlacedItem, Prerequisite, Receiver, ReturnShape, Safety, SelfBound, SelfMention,
-    SelfUse, SetterName, TraitDeclaration, TraitItemDeclaration, TraitName, TypeName,
+    PlacedItem, Prerequisite, Receiver, ReturnShape, Safety, SelfBound, SelfMention, SelfUse,
+    SetterName, TraitDeclaration, TraitItemDeclaration, TraitName, TypeName,
 };
 
 pub(crate) fn name(text: &str) -> DependencyName {
@@ -81,7 +81,6 @@ pub(crate) fn context<T>(compared: T, borrowing: Borrowing) -> Context<T> {
         borrowing,
         Vec::new(),
         SelfMention::Absent,
-        Naming::Nameable,
     )
 }
 

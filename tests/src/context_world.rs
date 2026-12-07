@@ -1,7 +1,7 @@
 //! The containers the scenarios about contexts open, and what they got,
 //! kept apart from the rest of the world.
 
-use crate::context_containers::queries::{Matcher, Query, Search, SearchDesk, clones_made};
+use crate::context_containers::queries::{Matcher, Query, Search, SearchDesk};
 use crate::context_containers::reports::{Filter, Report, ReportDesk, ReportRequest};
 use crate::context_containers::written_by_a_macro::{BothContextsDesk, SummaryContextDesk};
 
@@ -14,7 +14,6 @@ pub struct ContextRuns {
     report: Option<Report>,
     matcher: Option<Matcher>,
     search: Option<Search>,
-    clones_before: u32,
     macro_filter: Option<Filter>,
 }
 
@@ -73,7 +72,6 @@ impl ContextRuns {
 
     pub fn get_search(&mut self, query: &str) {
         let query = Query::new(query);
-        self.clones_before = clones_made();
         self.search = Some(self.search_desk().get_search(query));
     }
 
@@ -87,11 +85,6 @@ impl ContextRuns {
         self.search
             .as_ref()
             .expect("a search must be got before it is checked")
-    }
-
-    /// The clones of a query made since the search was got.
-    pub fn clones_since_search(&self) -> u32 {
-        clones_made() - self.clones_before
     }
 
     /// Opens the desk a macro writes as `written` says, and gets its

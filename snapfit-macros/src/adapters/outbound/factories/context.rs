@@ -19,7 +19,7 @@ pub(super) struct ContextInput {
 impl ContextInput {
     /// `<'_>`, for the factory method's inputs, when the struct declares a lifetime.
     pub(super) fn elided(&self) -> Option<TokenStream> {
-        self.lifetime.as_ref().map(|_| quote!(<'_>))
+        self.lifetime.is_some().then(elided_lifetime)
     }
 }
 
@@ -64,4 +64,8 @@ fn with_lifetime(ty: &syn::Type, lifetime: syn::Lifetime) -> syn::Type {
         }),
         other => other.clone(),
     }
+}
+
+fn elided_lifetime() -> TokenStream {
+    quote!(<'_>)
 }

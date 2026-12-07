@@ -3,6 +3,7 @@
 use derive_more::Display;
 use thiserror::Error;
 
+use super::sentences::{joined, lifetimes_noun};
 use crate::domain::declaration::StrayLifetime;
 use crate::domain::names::{DependencyName, TypeName};
 
@@ -41,10 +42,6 @@ pub(crate) enum ContextFlaw {
         "which names Self, the container in its getter but another type in its provider and its factory's inputs; name the type itself"
     )]
     NamesSelf,
-    #[display(
-        "in which impl Trait or _ leaves a type for the compiler to infer, which generated code cannot name; write the type in full, such as context = &ReportRequest"
-    )]
-    Inferred,
 }
 
 impl ContextProblem {
@@ -54,21 +51,5 @@ impl ContextProblem {
             | Self::Flawed { dependency, .. }
             | Self::FactoryInputNamedContext { dependency } => dependency,
         }
-    }
-}
-
-fn lifetimes_noun(lifetimes: &[StrayLifetime]) -> &'static str {
-    match lifetimes {
-        [_] => "a lifetime",
-        _ => "lifetimes",
-    }
-}
-
-/// "'a", "'a and '_", or "'a, '_ and 'b".
-fn joined(lifetimes: &[StrayLifetime]) -> String {
-    let words: Vec<_> = lifetimes.iter().map(ToString::to_string).collect();
-    match words.split_last() {
-        Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
-        _ => words.concat(),
     }
 }

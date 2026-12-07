@@ -84,8 +84,16 @@ fn a_context_written_in_another_shape_is_refused_at_the_field() {
             "field 'report': context takes a type, not a string; write it unquoted: context = &ReportRequest",
         ),
         (
+            quote!(context = impl Read),
+            "field 'report': 'impl Read' is not a type the container can name; write the type in full, such as context = &ReportRequest",
+        ),
+        (
+            quote!(context = Vec<_>),
+            "field 'report': 'Vec<_>' is not a type the container can name; write the type in full, such as context = &ReportRequest",
+        ),
+        (
             quote!(context = 3),
-            "field 'report': '3' is not a type; write the type the field's getter takes, such as context = &ReportRequest",
+            "field 'report': '3' is not a type the container can name; write the type in full, such as context = &ReportRequest",
         ),
     ];
     for (settings, expected) in cases {
@@ -94,11 +102,11 @@ fn a_context_written_in_another_shape_is_refused_at_the_field() {
 }
 
 #[test]
-fn any_type_is_read_for_a_policy_to_check() {
+fn every_type_generated_code_can_name_is_read_for_a_policy_to_check() {
     let cases = [
         quote!(context = Box<dyn Fn(&str) -> String>),
-        quote!(context = impl Read),
-        quote!(context = Vec<_>),
+        quote!(context = &dyn Lookup),
+        quote!(context = Request<'_>),
         quote!(context = &mut Self),
     ];
     for settings in cases {
@@ -123,7 +131,7 @@ fn every_problem_of_the_contexts_is_reported_with_the_fields_other_problems() {
             "field 'report': fallible needs a value; write fallible = true to have the container return the field's error, or leave fallible out",
             "field 'report': implementation needs a type; write the type the container builds for the field, such as implementation = StripeGateway",
             "field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest",
-            "field 'report': '3' is not a type; write the type the field's getter takes, such as context = &ReportRequest",
+            "field 'report': '3' is not a type the container can name; write the type in full, such as context = &ReportRequest",
             "field 'report': context is given more than once; give the field one context",
         ]
     );

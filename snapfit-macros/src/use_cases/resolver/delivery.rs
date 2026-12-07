@@ -1,5 +1,7 @@
 //! Policy: how each prerequisite's value reaches the dependent that lists it.
 
+use strum::EnumIs;
+
 use super::walk::Resolved;
 use crate::domain::{
     Borrowing, Call, Context, ContextPassing, Delivery, DependencyDeclaration, Lifecycle, Link,
@@ -10,7 +12,7 @@ mod tests;
 
 /// How a prerequisite reaches its dependent, before an owned context is
 /// told apart as cloned or moved.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
 enum Reach {
     Value,
     Provider,
@@ -38,7 +40,7 @@ pub(super) fn links_of<F, T: PartialEq>(
         .collect();
     let passing = Passing {
         borrowing: dependent.context.as_ref().map(borrowing_of),
-        last: reaches.iter().rposition(takes_context),
+        last: reaches.iter().rposition(Reach::is_with_context),
     };
     let deliveries = reaches
         .into_iter()
@@ -53,7 +55,7 @@ pub(super) fn links_of<F, T: PartialEq>(
 
 /// How the dependent's context reaches the links that take it.
 struct Passing {
-    /// The dependent's own context's, if it has one.
+    /// How the dependent's own context is borrowed, if it has one.
     borrowing: Option<Borrowing>,
     /// The position of the last link that takes the context.
     last: Option<usize>,
@@ -108,10 +110,6 @@ fn reach<F, T: PartialEq>(
         }
         (Lifecycle::Transient, Lifecycle::Transient, Some(_)) => Reach::Provider,
     }
-}
-
-fn takes_context(reach: &Reach) -> bool {
-    *reach == Reach::WithContext
 }
 
 fn borrowing_of<T>(context: &Context<T>) -> Borrowing {

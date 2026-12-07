@@ -1,9 +1,8 @@
 use proc_macro2::TokenStream;
 use quote::quote;
-use syn::parse_quote;
 
 use super::context_of;
-use crate::domain::{Borrowing, Naming, SelfMention, StrayLifetime};
+use crate::domain::{Borrowing, SelfMention, StrayLifetime};
 use crate::test_support::through_a_macro;
 
 fn read(tokens: TokenStream) -> crate::domain::Context<syn::Type> {
@@ -57,6 +56,8 @@ fn the_lifetimes_of_fn_types_and_the_fn_traits_are_their_own() {
         quote!(Box<dyn FnOnce(&str, &str)>),
         quote!(fn(&str) -> &str),
         quote!(&for<'a> fn(&'a str)),
+        quote!(Box<dyn for<'a> Fn(&'a str) -> &'a str>),
+        quote!(&dyn for<'a> FnMut(&'a str)),
     ];
     for written in cases {
         assert_eq!(read(written.clone()).stray_lifetimes, vec![], "{written}");
@@ -88,10 +89,30 @@ fn two_spellings_read_the_same_way_compare_equal() {
     for written in same {
         assert_eq!(read(written.clone()).compared, by_hand, "{written}");
     }
-    let nested: syn::Type = parse_quote!(Vec<&'_ ReportRequest>);
-    let grouped_reference = through_a_macro(quote!(&ReportRequest));
-    let grouped = quote!(Vec<#grouped_reference>);
-    assert_eq!(read(grouped).compared, read(quote!(#nested)).compared);
+}
+
+#[test]
+fn a_type_a_macro_passes_is_compared_as_typed_by_hand_wherever_it_is() {
+    let request = through_a_macro(quote!(Request));
+    let cases = [
+        (quote!(Option<#request>), quote!(Option<Request>)),
+        (quote!(&dyn Lookup<#request>), quote!(&dyn Lookup<Request>)),
+        (quote!(Box<dyn Fn(#request)>), quote!(Box<dyn Fn(Request)>)),
+        (
+            quote!(Box<dyn Iterator<Item = #request>>),
+            quote!(Box<dyn Iterator<Item = Request>>),
+        ),
+        (quote!(fn(#request)), quote!(fn(Request))),
+        (quote!(<#request as Tr>::X), quote!(<Request as Tr>::X)),
+        (quote!(&'_ #request), quote!(&Request)),
+    ];
+    for (by_macro, by_hand) in cases {
+        assert_eq!(
+            read(by_macro.clone()).compared,
+            read(by_hand).compared,
+            "{by_macro}"
+        );
+    }
 }
 
 #[test]
@@ -113,21 +134,4 @@ fn the_context_is_shown_as_written() {
         read(quote!(&'a Request<'_>)).shown.as_str(),
         "&'a Request<'_>"
     );
-}
-
-#[test]
-fn impl_trait_or_an_inferred_type_anywhere_leaves_a_type_to_infer() {
-    let cases = [
-        (quote!(&ReportRequest), Naming::Nameable),
-        (quote!(Request<'_>), Naming::Nameable),
-        (quote!(Box<dyn Fn(&str) -> String>), Naming::Nameable),
-        (quote!(impl Read), Naming::Inferred),
-        (quote!(&impl Read), Naming::Inferred),
-        (quote!(_), Naming::Inferred),
-        (quote!(Vec<_>), Naming::Inferred),
-        (quote!(Box<dyn Fn(impl Read)>), Naming::Inferred),
-    ];
-    for (written, naming) in cases {
-        assert_eq!(read(written.clone()).naming, naming, "{written}");
-    }
 }

@@ -1,5 +1,6 @@
 //! Error: the sentences several errors build from lists of names.
 
+use crate::domain::declaration::StrayLifetime;
 use crate::domain::names::{DependencyName, Name, NameKind};
 
 /// "a depends on b, which depends on c, which depends on a", or "a depends
@@ -31,5 +32,23 @@ pub(super) fn dependencies_noun(names: &[DependencyName]) -> &'static str {
     match names {
         [_] => "dependency",
         _ => "dependencies",
+    }
+}
+
+/// "a lifetime" for one and "lifetimes" for several.
+pub(super) fn lifetimes_noun(lifetimes: &[StrayLifetime]) -> &'static str {
+    match lifetimes {
+        [_] => "a lifetime",
+        _ => "lifetimes",
+    }
+}
+
+/// "'a", "'a and '_", or "'a, '_ and 'b", each lifetime once.
+pub(super) fn joined(lifetimes: &[StrayLifetime]) -> String {
+    let mut words: Vec<_> = lifetimes.iter().map(ToString::to_string).collect();
+    words.dedup();
+    match words.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
+        _ => words.concat(),
     }
 }

@@ -43,10 +43,10 @@ Feature: Building transients with the context their caller passes
   Scenario: An owned context is cloned for each dependency that takes it but the last, which takes it itself
     When the search desk is opened
     And the search is got for the query "red shoes"
-    Then its matcher should hold a clone of the query "red shoes", the only clone made
+    Then its matcher should hold a clone of the query "red shoes", made from the caller's own
     And its ranking should hold the query itself
 
-  @v0_4_0 @regression
+  @v0_4_0
   Scenario Outline: A context that a macro_rules! passes as a type is the same type as one written by hand
     When the desk that a macro_rules! writes with the context type it is passed as "<written>" is opened
     Then its summary should pass the request on to its filter, which keeps the rows of customer "Ada"
@@ -69,7 +69,8 @@ Feature: Building transients with the context their caller passes
       | bare_context          | field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest |
       | quoted_context        | field 'report': context takes a type, not a string; write it unquoted: context = &ReportRequest |
       | parenthesised_context | field 'report': 'context(&ReportRequest)' writes its type in parentheses; write it after an equals sign: context = &ReportRequest |
-      | context_not_a_type    | field 'report': '3' is not a type; write the type the field's getter takes, such as context = &ReportRequest |
+      | context_not_a_type    | field 'report': '3' is not a type the container can name; write the type in full, such as context = &ReportRequest |
+      | context_inferred      | field 'report': 'impl Fn()' is not a type the container can name; write the type in full, such as context = &ReportRequest |
       | repeated_context      | field 'report': context is given more than once; give the field one context |
 
   @v0_4_0
@@ -87,7 +88,6 @@ Feature: Building transients with the context their caller passes
       | context_with_a_named_lifetime | field 'report' takes the context '&'a ReportRequest', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out or written 'static, such as context = &ReportRequest |
       | context_with_inner_lifetimes  | field 'report' takes the context '(&ReportRequest, &'_ ReportRequest)', which holds lifetimes snapfit cannot declare, the one left out of an inner & and '_; a context may have only its outer reference's lifetime, left out or written 'static, such as context = &ReportRequest |
       | context_naming_self           | field 'report' takes the context 'Vec<Self>', which names Self, the container in its getter but another type in its provider and its factory's inputs; name the type itself |
-      | context_inferred              | field 'report' takes the context 'impl Fn()', in which impl Trait or _ leaves a type for the compiler to infer, which generated code cannot name; write the type in full, such as context = &ReportRequest |
 
   @v0_4_0
   Scenario: A factory transient with a context cannot also list a dependency named context
@@ -123,3 +123,16 @@ Feature: Building transients with the context their caller passes
     Given a container fixture "context_container" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning
+
+  @v0_4_0
+  Scenario Outline: A lifetime snapfit cannot see is rustc's own error
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "<expected_error>"
+    And the error should point at line <line> of the fixture
+
+    Examples:
+      | fixture                                        | line | expected_error |
+      | context_with_a_hidden_lifetime                 | 11   | missing lifetime specifier |
+      | value_borrowing_a_borrowed_context             | 14   | lifetime may not live long enough |
+      | value_with_a_lifetime_beside_an_owned_context  | 14   | missing lifetime specifier |

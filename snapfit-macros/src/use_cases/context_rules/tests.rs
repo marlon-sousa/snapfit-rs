@@ -1,7 +1,7 @@
 use super::context_violations;
 use crate::domain::{
-    Borrowing, Construction, Context, DependencyDeclaration, DomainError, Lifecycle, Naming,
-    SelfMention, StrayLifetime,
+    Borrowing, Construction, Context, DependencyDeclaration, DomainError, Lifecycle, SelfMention,
+    StrayLifetime,
 };
 use crate::test_support::{container, context, dependency, prerequisites};
 
@@ -64,8 +64,7 @@ fn each_flaw_of_a_contexts_type_is_refused() {
         ]
     };
     let names_self = |context: &mut Context<()>| context.self_mention = SelfMention::Present;
-    let inferred = |context: &mut Context<()>| context.naming = Naming::Inferred;
-    let cases: [(Flaw, &str); 5] = [
+    let cases: [(Flaw, &str); 4] = [
         (
             exclusive,
             "field 'report' takes the context '&Request', a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as context = &ReportRequest, or take it owned",
@@ -81,10 +80,6 @@ fn each_flaw_of_a_contexts_type_is_refused() {
         (
             names_self,
             "field 'report' takes the context '&Request', which names Self, the container in its getter but another type in its provider and its factory's inputs; name the type itself",
-        ),
-        (
-            inferred,
-            "field 'report' takes the context '&Request', in which impl Trait or _ leaves a type for the compiler to infer, which generated code cannot name; write the type in full, such as context = &ReportRequest",
         ),
     ];
     for (flaw, expected) in cases {

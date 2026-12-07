@@ -15,7 +15,7 @@ mod field_type;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use context::{Borrowing, Context, Naming, SelfMention, StrayLifetime};
+pub(crate) use context::{Borrowing, Context, SelfMention, StrayLifetime};
 pub(crate) use field_type::{Implementation, TypeShape};
 
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]

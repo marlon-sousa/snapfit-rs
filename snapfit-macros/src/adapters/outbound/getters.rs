@@ -49,11 +49,7 @@ fn emit_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
         (construct(step, site), doc)
     };
     let allow = private_interfaces(step);
-    let parameter = step
-        .syntax
-        .context
-        .as_ref()
-        .map(|context| quote!(, context: #context));
+    let parameter = step.syntax.context.as_ref().map(context_parameter);
     let unused = unused_context(step);
 
     quote! {
@@ -64,6 +60,11 @@ fn emit_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
             #body
         }
     }
+}
+
+/// `, context: <its type>`, after `&self`.
+fn context_parameter(context: &syn::Type) -> TokenStream {
+    quote!(, context: #context)
 }
 
 /// `let _ = context;` for a getter that takes a context nothing it builds
