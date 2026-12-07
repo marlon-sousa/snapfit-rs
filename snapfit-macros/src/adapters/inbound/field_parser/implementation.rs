@@ -1,7 +1,7 @@
 //! Adapter: reads `implementation = <type>`, or `implementations = [<type>, ...]`, on a field.
 
 use super::super::darling_models::{
-    ImplementationEntry, ImplementationKey, ImplementationMeta, ImplementationValue,
+    ImplementationKey, ImplementationMeta, ImplementationValue, TypeEntry,
 };
 use super::rules::attribute_error;
 use crate::domain::{ArgumentProblem, DependencyName, DomainErrors};
@@ -74,7 +74,7 @@ fn written_implementation(
 }
 
 /// Every type of the list, or the problem of each entry that is none.
-fn listed_types(entries: Vec<ImplementationEntry>) -> Result<Vec<syn::Type>, Vec<ArgumentProblem>> {
+fn listed_types(entries: Vec<TypeEntry>) -> Result<Vec<syn::Type>, Vec<ArgumentProblem>> {
     let (types, problems): (Vec<_>, Vec<_>) = entries
         .into_iter()
         .map(listed_type)
@@ -87,27 +87,23 @@ fn listed_types(entries: Vec<ImplementationEntry>) -> Result<Vec<syn::Type>, Vec
 }
 
 /// An entry of `implementations`, whose problem shows the list it belongs in.
-fn listed_type(entry: ImplementationEntry) -> Result<syn::Type, ArgumentProblem> {
+fn listed_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
     match entry {
-        ImplementationEntry::Bare => Err(ArgumentProblem::BareListedImplementation),
-        ImplementationEntry::Quoted(text) => Err(ArgumentProblem::QuotedListedImplementation(text)),
-        ImplementationEntry::NotAType(written) => {
-            Err(ArgumentProblem::NotAListedImplementationType(written))
-        }
+        TypeEntry::Bare => Err(ArgumentProblem::BareListedImplementation),
+        TypeEntry::Quoted(text) => Err(ArgumentProblem::QuotedListedImplementation(text)),
+        TypeEntry::NotAType(written) => Err(ArgumentProblem::NotAListedImplementationType(written)),
         other => implementation_type(other),
     }
 }
 
-fn implementation_type(entry: ImplementationEntry) -> Result<syn::Type, ArgumentProblem> {
+fn implementation_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
     match entry {
-        ImplementationEntry::Type(ty) => Ok(ty),
-        ImplementationEntry::Bare => Err(ArgumentProblem::BareImplementation),
-        ImplementationEntry::InParentheses(written) => {
+        TypeEntry::Type(ty) => Ok(ty),
+        TypeEntry::Bare => Err(ArgumentProblem::BareImplementation),
+        TypeEntry::InParentheses(written) => {
             Err(ArgumentProblem::ImplementationInParentheses(written))
         }
-        ImplementationEntry::Quoted(text) => Err(ArgumentProblem::QuotedImplementation(text)),
-        ImplementationEntry::NotAType(written) => {
-            Err(ArgumentProblem::NotAnImplementationType(written))
-        }
+        TypeEntry::Quoted(text) => Err(ArgumentProblem::QuotedImplementation(text)),
+        TypeEntry::NotAType(written) => Err(ArgumentProblem::NotAnImplementationType(written)),
     }
 }

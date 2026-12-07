@@ -4,6 +4,8 @@ use super::*;
 use crate::adapters::outbound::test_support::plan_for;
 use crate::test_support::compact;
 
+mod context;
+
 #[test]
 fn a_documented_getter_clones_a_singleton_and_builds_a_transient_fresh() {
     let plan = plan_for(parse_quote! {

@@ -1,10 +1,10 @@
 //! Adapter: finds where a signature or a bound names `Self` itself, and what
 //! a `where` clause bounds `Self` by. Plays the role of its parent.
 
-use proc_macro2::{TokenStream, TokenTree};
 use quote::ToTokens;
 use syn::visit::{self, Visit};
 
+use super::super::type_inspector::names_self;
 pub(super) use crate::adapters::syntax::{is_bare_self, unwrapped};
 use crate::domain::{SelfBound, SelfUse};
 
@@ -37,16 +37,6 @@ impl<'ast> Visit<'ast> for SelfFinder {
             visit::visit_predicate_type(self, predicate);
         }
     }
-}
-
-/// Whether `tokens` name `Self` anywhere, also inside the group a
-/// `macro_rules!` puts around what it passes.
-pub(super) fn names_self(tokens: TokenStream) -> bool {
-    tokens.into_iter().any(|token| match token {
-        TokenTree::Ident(ident) => ident == "Self",
-        TokenTree::Group(group) => names_self(group.stream()),
-        _ => false,
-    })
 }
 
 /// Whether the trait's parameters or `where` clause name `Self`, which the

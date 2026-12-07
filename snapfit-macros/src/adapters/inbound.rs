@@ -3,6 +3,7 @@
 //! dispatch attribute.
 
 mod build_setting;
+mod context_type;
 mod darling_models;
 mod dispatch_declarations;
 mod dispatched_trait;
