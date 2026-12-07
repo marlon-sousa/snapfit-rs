@@ -34,4 +34,46 @@ impl BuildError {
     pub fn field(&self) -> &str {
         self.field
     }
+
+    /// Takes the field's own error back by value when it is an `E`, and
+    /// gives this error back otherwise, as `Box<dyn Error>::downcast` does.
+    ///
+    /// A `String` or `&str` error is boxed into a private type, so it cannot
+    /// be taken back this way; its words remain the
+    /// [`source`](Error::source)'s message.
+    ///
+    /// ```
+    /// use std::sync::Arc;
+    ///
+    /// #[derive(Debug, thiserror::Error)]
+    /// #[error("port {0} is taken")]
+    /// pub struct PortTaken(u16);
+    ///
+    /// pub struct Database;
+    ///
+    /// impl Database {
+    ///     pub fn new() -> Result<Self, PortTaken> {
+    ///         Err(PortTaken(5432))
+    ///     }
+    /// }
+    ///
+    /// #[snapfit::container]
+    /// pub struct App {
+    ///     #[singleton(fallible = true)]
+    ///     db: Arc<Database>,
+    /// }
+    ///
+    /// let Err(error) = App::try_new() else {
+    ///     panic!("the database cannot be built");
+    /// };
+    /// let error = error.downcast::<std::io::Error>().unwrap_err();
+    /// let taken = error.downcast::<PortTaken>().unwrap();
+    /// assert_eq!(taken.0, 5432);
+    /// ```
+    pub fn downcast<E: Error + 'static>(self) -> Result<E, BuildError> {
+        match self.source.downcast::<E>() {
+            Ok(error) => Ok(*error),
+            Err(source) => Err(Self { source, ..self }),
+        }
+    }
 }
