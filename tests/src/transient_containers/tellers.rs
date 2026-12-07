@@ -1,0 +1,74 @@
+//! A bank whose transient tellers are built from the implementation each
+//! field names: dispatched statically, by value or in an `Arc`, or held as a
+//! trait object.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+use snapfit::container;
+
+static NEXT_TELLER: AtomicU32 = AtomicU32::new(1);
+
+#[snapfit::static_dispatch]
+pub trait Teller {
+    fn number(&self) -> u32;
+
+    fn kind(&self) -> &'static str;
+}
+
+pub struct Clerk {
+    number: u32,
+}
+
+impl Clerk {
+    pub fn new() -> Self {
+        Self {
+            number: NEXT_TELLER.fetch_add(1, Ordering::Relaxed),
+        }
+    }
+}
+
+pub struct Machine {
+    number: u32,
+}
+
+impl Default for Machine {
+    fn default() -> Self {
+        Self {
+            number: NEXT_TELLER.fetch_add(1, Ordering::Relaxed),
+        }
+    }
+}
+
+impl Teller for Clerk {
+    fn number(&self) -> u32 {
+        self.number
+    }
+
+    fn kind(&self) -> &'static str {
+        "clerk"
+    }
+}
+
+impl Teller for Machine {
+    fn number(&self) -> u32 {
+        self.number
+    }
+
+    fn kind(&self) -> &'static str {
+        "machine"
+    }
+}
+
+#[container]
+#[static_dispatch_for(Teller as Tellers)]
+pub struct Bank {
+    #[transient(implementation = Clerk)]
+    clerk: Tellers,
+
+    #[transient(implementation = Machine, build = default)]
+    machine: Arc<Tellers>,
+
+    #[transient(implementation = Clerk)]
+    dynamic: Arc<dyn Teller>,
+}
