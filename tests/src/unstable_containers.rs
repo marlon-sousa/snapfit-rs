@@ -4,17 +4,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use snapfit::container;
 
-pub struct ShopConfig {
-    pub store_name: &'static str,
-}
-
-impl ShopConfig {
-    pub fn new() -> Self {
-        Self {
-            store_name: "Northwind",
-        }
-    }
-}
+use crate::transient_containers::shop::ShopConfig;
 
 pub struct PaymentGateway {
     pub connected_to: &'static str,
@@ -52,64 +42,6 @@ pub struct AsyncShopContainer {
 
     #[singleton(deps = [gateway])]
     orders: Arc<OrderService>,
-}
-
-static NEXT_CART_ID: AtomicU32 = AtomicU32::new(1);
-
-pub struct Cart {
-    pub id: u32,
-    config: Arc<ShopConfig>,
-}
-
-impl Cart {
-    pub fn new(config: Arc<ShopConfig>) -> Self {
-        Self {
-            id: NEXT_CART_ID.fetch_add(1, Ordering::Relaxed),
-            config,
-        }
-    }
-
-    pub fn config_ref(&self) -> Arc<ShopConfig> {
-        Arc::clone(&self.config)
-    }
-}
-
-#[container]
-pub struct TransientShopContainer {
-    #[singleton]
-    config: Arc<ShopConfig>,
-
-    #[transient(deps = [config])]
-    cart: Cart,
-}
-
-static NEXT_SESSION_ID: AtomicU32 = AtomicU32::new(1);
-
-pub struct AuthSession {
-    pub id: u32,
-    pub realm: String,
-    pub config: Arc<ShopConfig>,
-}
-
-/// A transient built by its factory on every get.
-#[container]
-pub struct TransientFactoryShopContainer {
-    #[singleton]
-    config: Arc<ShopConfig>,
-
-    #[transient(deps = [config], build = factory)]
-    session: AuthSession,
-}
-
-impl TransientFactoryShopContainerFactories for TransientFactoryShopContainer {
-    fn build_session(inputs: TransientFactoryShopContainerSessionInputs) -> AuthSession {
-        let TransientFactoryShopContainerSessionInputs { config } = inputs;
-        AuthSession {
-            id: NEXT_SESSION_ID.fetch_add(1, Ordering::Relaxed),
-            realm: format!("{}-auth", config.store_name),
-            config,
-        }
-    }
 }
 
 static NEXT_PRICE_LIST_ID: AtomicU32 = AtomicU32::new(1);

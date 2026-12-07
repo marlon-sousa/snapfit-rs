@@ -37,49 +37,6 @@ fn then_gateway_is_singleton(world: &mut ContainerWorld) {
     ));
 }
 
-#[given("a container with a transient cart that depends on the shop config")]
-fn given_transient_container(world: &mut ContainerWorld) {
-    world.select(ScenarioBlueprint::TransientShop);
-}
-
-#[then("two carts should be different instances")]
-fn then_carts_differ(world: &mut ContainerWorld) {
-    let container = world.unstable().transient_shop();
-    let first = container.get_cart();
-    let second = container.get_cart();
-    assert_ne!(
-        first.id, second.id,
-        "Expected a fresh Cart on every get_cart()"
-    );
-}
-
-#[then("both carts should reference the container's shop config")]
-fn then_carts_share_config(world: &mut ContainerWorld) {
-    let container = world.unstable().transient_shop();
-    let config = container.get_config();
-    assert!(Arc::ptr_eq(&config, &container.get_cart().config_ref()));
-    assert!(Arc::ptr_eq(&config, &container.get_cart().config_ref()));
-}
-
-#[given("a container whose transient auth session is built by a factory from the shop config")]
-fn given_transient_factory_container(world: &mut ContainerWorld) {
-    world.select(ScenarioBlueprint::TransientFactoryShop);
-}
-
-#[then("every auth session should be built again by the factory from the container's shop config")]
-fn then_sessions_built_by_factory(world: &mut ContainerWorld) {
-    let container = world.unstable().transient_factory_shop();
-    let first = container.get_session();
-    let second = container.get_session();
-    assert_ne!(
-        first.id, second.id,
-        "Expected a fresh AuthSession on every get"
-    );
-    assert_eq!(first.realm, "Northwind-auth");
-    assert!(Arc::ptr_eq(&first.config, &container.get_config()));
-    assert!(Arc::ptr_eq(&second.config, &container.get_config()));
-}
-
 #[given("a container where a transient price list feeds a transient quote and a singleton catalog")]
 fn given_layered_container(world: &mut ContainerWorld) {
     world.select(ScenarioBlueprint::LayeredShop);
