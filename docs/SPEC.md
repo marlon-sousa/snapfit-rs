@@ -21,7 +21,8 @@ This document describes the full design. Only part of it ships as a stable API, 
 | Fallible fields: `fallible = true`, `try_new()`, the `FallibleContainer` trait and `BuildError` | Not in 0.1.0; stable from 0.2.0 | §5.D |
 | Fields typed as their trait: `implementation = <Type>` on an `Arc<dyn Trait>` field | Not in 0.1.0; stable from 0.2.0 | §5.E |
 | Async containers: `mode = "async"`, `#[singleton(async)]`, `init().await` (sequential) | Unstable | §8 |
-| `#[transient]` dependencies, providers (`<ContainerName><Field>Provider`, `get_<field>_provider()`), contexts (`context = <Type>`), transients that can fail (`try_get_<field>()`, `error = <Type>`) and `BuildError::downcast` | Unstable in 0.3.0; stable from 0.4.0 | §4 |
+| `#[transient]` dependencies | Unstable until 0.3.0; stable from 0.4.0 | §4.A |
+| Providers (`<ContainerName><Field>Provider`, `get_<field>_provider()`), contexts (`context = <Type>`), transients that can fail (`try_get_<field>()`, `error = <Type>`) and `BuildError::downcast` | Not in 0.3.0; stable from 0.4.0 | §4.B to §4.D |
 | Concurrent async boot (`join!` over independent async singletons) | Planned | §8 |
 | Static dispatch of a trait of another crate (`remote = <path>`) | Planned | §7 |
 | Static dispatch: `#[snapfit::static_dispatch]` on a trait, `static_dispatch_for` and `extend_static_dispatch` on a container | Not in 0.2.0; stable from 0.3.0 | §7 |
@@ -93,8 +94,8 @@ These are compile errors that point at the offending field or container, instead
 * **A fallible field that `leaf_build` would build**: a synchronous field with no `deps` and no `build` of its own, in a container whose `leaf_build` is not `constructor(new)`, is refused at the field, asking for a `build` of its own (§5.D).
 * **An async transient**: refused at the field, because its getter is synchronous (§4.A).
 * **A field whose getter would be a provider's** (`cart_provider` beside a transient `cart`): refused at the field, naming both (§4.B).
-* **A `context` that cannot be followed** (§4.C): on a singleton; bare, repeated, or not a type the container can name; a reference with a named lifetime; on an auto transient that no dependency of its own takes it from; and on a factory transient that lists a dependency named `context`.
-* **An `error` that cannot be followed** (§4.D): without `fallible = true`; bare, repeated, or not a type; and, planned and refused as not implemented yet, on a singleton.
+* **A `context` that cannot be followed** (§4.C): on a singleton; bare, repeated, or not a type the container can name; a `&mut` reference; a lifetime other than `'static` anywhere in it but the outer reference's left-out one; and on a factory transient that lists a dependency named `context`.
+* **An `error` that cannot be followed** (§4.D): without `fallible = true`; bare, repeated, or not a type the container can name; and, planned and refused as not implemented yet, on a singleton.
 
 ---
 
@@ -215,7 +216,7 @@ impl AppContainer {
 * **Zero `dyn Any` Indirection:** Resolution is 100% static and compile-time type-checked, with zero runtime downcasting or string lookup overhead.
 * **No Forced `Arc<T>`:** Singletons require only `T: Clone`. If a type is already internally ref-counted (`sqlx::PgPool`, `reqwest::Client`) or a lightweight config struct, you declare it bare without a wasteful `Arc<Pool>` double indirection. A singleton whose type is not `Clone` is rustc's own error that the trait `Clone` is not implemented, at the type the field declares, not at `#[container]` ([#161](https://github.com/marlon-sousa/snapfit-rs/issues/161)); a field typed as a dispatched type by value, such as `Db`, is reported there too when an implementation on its list is not `Clone`.
 * **Fresh Transient Instantiation:** Calling `get_<transient>()` resolves its prerequisites and invokes the transient's constructor to return a brand-new instance on every call. A transient with a context takes it as the getter's one argument, and one that can fail has `try_get_<transient>()` instead, which returns a `Result` (§4).
-* **Documented:** every getter, and the container's `new()`, `try_new()` or `init()`, carries a one-line doc comment, such as "Returns a clone of `config`, built once with the container.", so that a crate that warns on or denies `missing_docs` accepts what snapfit writes; the factories trait, its inputs structs and a dispatched type's alias carry theirs too (§5.B, §7) ([#156](https://github.com/marlon-sousa/snapfit-rs/issues/156)).
+* **Documented:** every getter, `try_get_<field>()` and `get_<field>_provider()` included, and the container's `new()`, `try_new()` or `init()`, carries a one-line doc comment, such as "Returns a clone of `config`, built once with the container.", so that a crate that warns on or denies `missing_docs` accepts what snapfit writes; the factories trait, its inputs structs and each of their fields, a dispatched type's alias, and each provider with its `get` and each error enum with its variants (§4) carry theirs too (§5.B, §7) ([#156](https://github.com/marlon-sousa/snapfit-rs/issues/156)).
 
 ---
 
@@ -250,7 +251,7 @@ pub struct Shop {
 * **The getter builds it:** `get_<field>(&self) -> T` builds a new value on every call, from clones of the singletons it needs, and returns it.
 * **Built every way a singleton is:** by its type's `new`, `build = default`, `build = constructor(<fn>)`, `build = builder`, `build = factory`, `leaf_build`, `implementation` and static dispatch (§5, §7), each called again for every value.
 * **What a dependent receives** depends on how often the dependent itself is built:
-  * a **transient** receives a fresh value of each transient it lists in `deps`, built for it alone;
+  * a **transient** receives a fresh value of each transient it lists in `deps`, built for it alone, unless it cannot supply that transient's context, when it receives the provider (§4.C);
   * a **singleton** receives a **provider** of each transient it lists (§4.B), and calls it whenever it wants a new value. A singleton never keeps one transient value built at boot, which would make that transient a hidden singleton. A singleton's factory receives providers in its inputs the same way.
 * **Synchronous:** a transient cannot be `async`, because its getter is synchronous; it is refused at the field. It may depend on the async singletons of an async container (§8), which exist once the container does.
 
@@ -267,7 +268,7 @@ pub struct Shop {
     #[transient(deps = [config])]
     cart: Cart,
 
-    // Calls Checkout::new(<ShopCartProvider>), once, at boot
+    // Calls Checkout::new with the provider of cart, once, at boot
     #[singleton(deps = [cart])]
     checkout: Arc<Checkout>,
 }
@@ -283,7 +284,7 @@ impl Checkout {
 * **`get`:** `get(&self) -> T` builds a new value, exactly as the transient's getter does; with a context, `get(&self, context: X)` (§4.C); for a transient that can fail, it returns what its getter returns (§4.D).
 * **From the container:** every transient has `get_<field>_provider(&self) -> <ContainerName><Field>Provider`, so that code outside the container depends only on the provider it uses.
 * **Order and cycles:** a singleton that takes a provider is built after every singleton the provider holds. A singleton whose provider leads back to itself, directly or through other fields, is a cycle, refused as §6 says.
-* **One name each:** a field whose own getter would be another transient's `get_<field>_provider`, such as a field `cart_provider` beside a transient `cart`, is refused at that field, naming both. Two transients whose names give the same PascalCase generate the same provider name, which rustc reports as defined twice, as for inputs structs.
+* **One name each:** a field whose own getter would be another transient's `get_<field>_provider`, such as a field `cart_provider` beside a transient `cart`, is refused at that field, naming both. A fallible field `cart_provider`, whose getter is `try_get_cart_provider`, clashes with nothing, and is accepted. Two transients whose names give the same PascalCase generate the same provider name, which rustc reports as defined twice, as for inputs structs.
 
 ### C. Contexts (`context = <Type>`)
 
@@ -295,7 +296,10 @@ pub struct Shop {
     #[singleton]
     config: Arc<ShopConfig>,
 
-    #[transient(deps = [config], context = &ReportRequest, build = factory)]
+    #[transient(context = &FilterParams, build = factory)]
+    filter: Filter,
+
+    #[transient(deps = [config, filter], context = &ReportRequest, build = factory)]
     report: Report,
 }
 
@@ -303,14 +307,15 @@ let report = shop.get_report(&request);
 ```
 
 * **One type:** `context = <Type>`, a type written in full, as `implementation` takes one (§5.E). The caller passes one value, usually a struct literal, so that two values of the same type cannot be swapped, and adding a field to the context changes the user's struct, not the getter.
-* **Owned or borrowed, as the type says:** `context = ReportRequest` is consumed by the getter. `context = &ReportRequest` is borrowed and read only: the caller keeps it and may pass the same reference to several getters. A reference is written with its lifetime left out; a named lifetime, such as `&'a ReportRequest`, is refused at the field, because nothing declares it.
-* **The value does not keep a borrow:** the transient's type cannot hold the context's lifetime, such as `Report<'a>`, because the field, written in the struct, would name a lifetime the struct does not declare. Such a type is rustc's own error about an undeclared lifetime.
+* **Owned or borrowed, as the type says:** `context = ReportRequest` is consumed by the getter. `context = &ReportRequest` is borrowed and read only: the caller keeps it and may pass the same reference to several getters. The reference's lifetime is left out, or written `'_`, which means the same; `&'static ReportRequest` asks for a reference that lives as long as the program. A `&mut` reference is refused at the field, because it can be neither shared among dependencies nor cloned for them.
+* **No other lifetime:** a lifetime other than `'static` anywhere in the context but the outer reference's own, such as `&'a ReportRequest` or `Request<'_>`, is refused at the field, because the getter, the provider and an inputs struct would each have to declare it.
+* **The value does not keep a borrow:** the transient's own type cannot hold the context's lifetime. A type naming a lifetime, such as `Report<'a>`, is rustc's own error about an undeclared lifetime, at the getter that returns it, since the field is removed from the struct; `Report<'_>` is rustc's own error about a missing lifetime there. `Report<'static>` is a type like any other.
 * **The getter:** `get_<field>(&self, context: X) -> T`, and `get(&self, context: X)` on its provider.
 * **A factory receives it:** a transient built by `build = factory` gets one more field in its inputs struct, `context`, beside its `deps`. With a borrowed context, the inputs struct has a lifetime, such as `ShopReportInputs<'a> { config: Arc<ShopConfig>, context: &'a ReportRequest }`, and the method takes `ShopReportInputs<'_>`. A factory transient with a context that also lists a dependency named `context` is refused at the field, since the inputs struct would hold two fields of that name.
 * **An auto transient passes it on:** a transient built any other way may declare a context too. Its own constructor, `Default`, builder or `implementation` does not receive it. Its getter passes it to every transient in its `deps` whose context has the same type, written the same way, and builds that dependency as a fresh value with it:
   * a borrowed context is the same reference for each of them;
   * an owned context is cloned for each of them but the last, in the order `deps` lists them, and moved into the last; an owned context passed on more than once is rustc's own error where it is not `Clone`.
-  An auto transient with a context that no dependency of its own takes is refused at the field, since nothing would receive the context.
+  An auto transient with a context that none of its dependencies takes, such as a leaf built by `leaf_build`, which receives no context, still has a getter that takes it, and drops it once the value is built.
 * **A dependent that cannot supply the context receives the provider:** a singleton; a transient with no context or with a context of another type; and every transient built by a factory, which then passes any context it chooses:
 
   ```rust
@@ -329,7 +334,9 @@ A transient whose constructor, builder or factory returns a `Result` says so wit
 ```rust
 #[transient(deps = [vault], context = &ServerChoice, fallible = true, build = factory)]
 session: Session,
+```
 
+```rust
 match shop.try_get_session(&choice) {
     Ok(session) => session.run(),
     Err(error) => eprintln!("{error}"),
@@ -349,23 +356,25 @@ A caller that must turn each failure into words of its own, such as "The server 
 ```rust
 #[transient(context = &ServerChoice, fallible = true, error = OpenFailed, build = factory)]
 session: Session,
+```
 
+```rust
 match shop.try_get_session(&choice) {
     Ok(session) => session.run(),
     Err(ShopSessionError::Session(failed)) => show(&failed.sentence),
 }
 ```
 
-* **The setting:** `error = <Type>`, a type written in full, beside `fallible = true`. What builds the field then returns `Result<T, Type>`, with that very error type, and a factory's `build_<field>` returns `Result<FieldType, Type>`. `error` without `fallible = true` is refused at the field, and so are a bare `error`, one that is not a type, and a second `error`.
-* **The enum:** when every fallible field of a transient's value chain, itself included, names its `error`, the transient's `try_get_<field>()` and its provider's `get` return `Result<T, <ContainerName><Field>Error>`. The enum has the container's visibility, a doc comment, and one variant for each fallible field of the chain, named after that field in PascalCase and holding that field's own error, in construction order, each field once. It is an enum even with one variant, so that a dependency that can fail, added later, adds a variant, and every exhaustive `match` on it stops compiling until it is handled.
-* **It is an error:** the enum implements `Debug`, `Display`, with the sentence of `BuildError`, and `Error`, whose `source()` is the variant's error, and converts into `snapfit::BuildError` with `From`, naming the container and the field, so that code that does not match on it uses `?` as with `BuildError`.
+* **The setting:** `error = <Type>`, a type written in full, beside `fallible = true`. What builds the field then returns `Result<T, Type>`, with that very error type, and a factory's `build_<field>` returns `Result<FieldType, Type>`. `error` without `fallible = true` is refused at the field, and so are a bare `error`, one that is not a type the container can name (`impl Trait` or `_` anywhere in it), and a second `error`.
+* **What the type must be:** `Error + Send + Sync + 'static`, since the enum's `source()` returns it and the enum converts into `BuildError`. A type that is not, such as `String` or `anyhow::Error`, which are not `Error`, is rustc's own error about the missing trait, at the type `error` names; such a field leaves `error` out, and its getter returns `BuildError`.
+* **The enum:** when every fallible field of a transient's value chain, itself included, names its `error`, the transient's `try_get_<field>()` and its provider's `get` return `Result<T, <ContainerName><Field>Error>`. The enum has the container's visibility and one variant for each fallible field of the chain, named after that field in PascalCase and holding that field's own error, in construction order, each field once. The enum and each variant carry a one-line doc comment. Two fields of one chain whose names give the same PascalCase, such as `db2` and `db_2`, give two variants of the same name, which rustc reports as defined twice; and a user's own type with the enum's name, in the same module, is rustc's own error about a name defined twice. It is an enum even with one variant, so that a dependency that can fail, added later, adds a variant, and every exhaustive `match` on it stops compiling until it is handled.
+* **It is an error:** the enum implements `Debug`, `Display`, with the sentence of `BuildError`, and `Error`, whose `source()` is the variant's error, and converts into `snapfit::BuildError` with `From`: the `BuildError` names the container and the variant's field, and its `source()` is the variant's own error, not the enum, so that code that does not match on it uses `?` as with `BuildError`, and can still `downcast` to the field's error type.
 * **Otherwise `BuildError`:** when any fallible field of the chain names no `error`, the getter returns `snapfit::BuildError`. Going from the enum to `BuildError`, or back, changes the getter's type, so it is never silent.
 * **Only on a transient, for now:** `error` on a singleton is planned, refused as not implemented yet, until `try_new()` can return a typed error.
 
 #### `BuildError::downcast`
 
-`BuildError::downcast::<E>(self) -> Result<E, BuildError>` takes the field's own error back by value when it is an `E`, and gives the `BuildError` back otherwise, as `Box<dyn Error>::downcast` does.
-
+`BuildError::downcast::<E: Error + 'static>(self) -> Result<E, BuildError>` takes the field's own error back by value when it is an `E`, and gives the `BuildError` back otherwise, as `Box<dyn Error>::downcast` does. A `String` or `&str` error, boxed by `fallible = true` into a private error type, cannot be taken back this way; its words remain the `source()`'s `Display`.
 
 ---
 
@@ -470,7 +479,7 @@ Some dependencies need a hand-written way of being built: a constructor whose ar
    ```
 
 * **Names:** the trait is `<ContainerName>Factories`. Each method is `build_<field>`, an associated function with no `self`, because the container does not exist yet while it is being built, and it returns the field's type exactly as declared, or a `Result` of it for a fallible field (§5.D). Each inputs struct is `<ContainerName><Field>Inputs`, the field's name in PascalCase (`order_store` gives `ShopOrderStoreInputs`).
-* **Inputs by name:** the inputs struct has one `pub` field for each `deps` entry, with that dependency's name and the type of its container field, holding a clone of the singleton, a fresh value of a transient for a transient's factory, or the transient's provider for a singleton's factory and for a transient with a context (§4). The method always takes the struct, even when the field has no `deps`, so that adding a dependency never changes its signature. The inputs are passed by name, not by position, because Rust does not check parameter names in a trait impl: a method whose two `Arc<Database>` parameters were swapped would compile. With a struct, a misspelt, missing or swapped name is a compile error.
+* **Inputs by name:** the inputs struct has one `pub` field for each `deps` entry, with that dependency's name and the type of its container field, holding a clone of the singleton, or a fresh value of a transient for a transient's factory, or, for a singleton's factory and for a dependency that has a context, that transient's provider, typed `<ContainerName><Field>Provider` (§4). Each field of an inputs struct, its `context` field included (§4.C), carries a one-line doc comment. The method always takes the struct, even when the field has no `deps`, so that adding a dependency never changes its signature. The inputs are passed by name, not by position, because Rust does not check parameter names in a trait impl: a method whose two `Arc<Database>` parameters were swapped would compile. With a struct, a misspelt, missing or swapped name is a compile error.
 * **The graph stays in `deps`:** a factory receives only what its `deps` names, so the construction order, the unknown-dependency and the cycle checks of §6 apply to it as to any field.
 * **Visibility:** the trait and the inputs structs have the container's visibility.
 * **One name per inputs struct:** two factory fields whose names give the same PascalCase, such as `db2` and `db_2`, generate the same inputs struct name, which rustc reports as defined twice; rename one of the fields.
@@ -539,11 +548,11 @@ match AppContainer::try_new() {
 ```
 
 * **The setting:** `fallible = true` or `fallible = false`, a boolean value as the other settings take; leaving it out is `fallible = false`. A bare `fallible`, and any value other than `true` or `false`, is refused at the field, asking for `fallible = true`.
-* **What builds the field returns a `Result`:** `Type::new(...)`, `build = constructor(<fn>)`, the builder's finish method, or the factory, returns `Result<T, E>`, where `T` is what an infallible field's would return (`T` for an `Arc<T>` field, which is wrapped in `Arc::new` after it succeeds) and `E` is the user's own error, anything that converts into `Box<dyn Error + Send + Sync>`, such as any `Error + Send + Sync + 'static` type, `String` or `anyhow::Error`. A fallible field whose builder returns a plain value is a compile error at its `fallible` setting, which says that the field is marked `fallible = true`, so what builds it must return a `Result`. A `Result` whose error does not convert, such as `Result<T, ()>`, is rustc's own error about that conversion, at the same place. A `Result` whose value is not `T`, such as `Result<Settings, E>` for an `Arc<Config>` field, is rustc's own mismatched types error, which names both types. The services stay plain Rust: none of them names a snapfit type.
-* **Factories:** the `build_<field>` method of a fallible field returns `Result<FieldType, Box<dyn Error + Send + Sync>>`, where `FieldType` is the field's type exactly as declared; `?` turns any error into that box inside the method.
+* **What builds the field returns a `Result`:** `Type::new(...)`, `build = constructor(<fn>)`, the builder's finish method, or the factory, returns `Result<T, E>`, where `T` is what an infallible field's would return (`T` for an `Arc<T>` field, which is wrapped in `Arc::new` after it succeeds) and `E` is the user's own error, the type a transient's `error = <Type>` names (§4.D), or otherwise anything that converts into `Box<dyn Error + Send + Sync>`, such as any `Error + Send + Sync + 'static` type, `String` or `anyhow::Error`. A fallible field whose builder returns a plain value is a compile error at its `fallible` setting, which says that the field is marked `fallible = true`, so what builds it must return a `Result`. A `Result` whose error does not convert, such as `Result<T, ()>`, is rustc's own error about that conversion, at the same place. A `Result` whose value is not `T`, such as `Result<Settings, E>` for an `Arc<Config>` field, is rustc's own mismatched types error, which names both types. The services stay plain Rust: none of them names a snapfit type.
+* **Factories:** the `build_<field>` method of a fallible field returns `Result<FieldType, Box<dyn Error + Send + Sync>>`, or `Result<FieldType, Type>` for a transient that names `error = <Type>` (§4.D), where `FieldType` is the field's type exactly as declared; `?` turns any error into that box inside the method.
 * **`try_new()` instead of `new()`:** a synchronous container with at least one fallible field generates `pub fn try_new() -> Result<Self, snapfit::BuildError>`, implements `snapfit::FallibleContainer`, and has no `new()`, no `Default` and no `Container`, which promise a container that cannot fail. A container with no fallible field generates exactly what it did before. The getters are the same in both: `get_<field>()` returns the value itself, because a container that exists has built every singleton. Only a fallible singleton makes a container fallible: a transient is never built with the container (§4.D).
 * **The first failure stops the build:** fields are built in the order of §6, each after the fields it needs. When one fails, `try_new()` returns at once; the fields already built are dropped, and the ones after it are never built.
-* **`snapfit::BuildError`:** the generated code wraps the field's own error into a `BuildError`, because only it knows which field failed. Its message is a sentence, such as "snapfit could not build the field `db` of `AppContainer`"; `container()` and `field()` name them, without the `r#` of a raw identifier; and `source()` is the field's error, kept whole, so that it can be logged, or downcast to its own type when it is an error type. It is `Send + Sync + 'static`, and `#[non_exhaustive]`, so that later versions can add to it.
+* **`snapfit::BuildError`:** the generated code wraps the field's own error into a `BuildError`, because only it knows which field failed. Its message is a sentence, such as "snapfit could not build the field `db` of `AppContainer`"; `container()` and `field()` name them, without the `r#` of a raw identifier; and `source()` is the field's error, kept whole, so that it can be logged, or downcast to its own type when it is an error type. It is `Send + Sync + 'static`, and `#[non_exhaustive]`, so that later versions can add to it. A transient's `try_get_<field>()` returns the same `BuildError` (§4.D), and `downcast` takes the field's own error back by value.
 * **`leaf_build` cannot build a fallible field:** a synchronous fallible field with no `deps` and no `build` of its own, in a container whose `leaf_build` is not `constructor(new)`, is refused at the field, because the function chosen for every leaf returns the value itself, and building the field another way than `leaf_build` says would mislead the reader of the container. The error asks for a `build` of the field's own, such as `build = constructor(new)`, or for `fallible = true` to go.
 * **Refused:** `build = default` with `fallible = true`, because `Default::default()` cannot fail; a fallible leaf that `leaf_build` would build, as above; and `error = <Type>` on a singleton, planned and refused as not implemented yet. A transient may be fallible, with a getter of its own, `try_get_<field>()` (§4.D).
 * **Async containers (unstable):** a fallible field of an async container is wrapped into a `BuildError` the same way, after its `.await` when it is async, and `init()` returns it boxed, as it returns every error today.
@@ -790,7 +799,7 @@ async fn test_controller_with_mock_db() {
 
 ## 10. Request-Scoped Child Containers
 
-Child containers allow request-scoped dependencies (e.g. `UserSession`, `RequestId`) to borrow application singletons without re-creating them:
+Child containers allow request-scoped dependencies (e.g. `UserSession`, `RequestId`) to borrow application singletons without re-creating them. A provider (§4.B) that a parent's singleton holds never holds a request-scoped value, since nothing built once captures what lives shorter than it; the rest of their interplay is designed with child containers ([#43](https://github.com/marlon-sousa/snapfit-rs/issues/43)):
 
 ```rust
 #[container(parent = AppContainer)]
