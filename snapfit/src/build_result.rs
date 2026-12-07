@@ -20,16 +20,23 @@ mod tests;
 pub trait BuildResult {
     /// The field's value, when building it succeeded.
     type Value;
+    /// The field's own error, when building it failed.
+    type Error;
 
     fn into_build_result(
         self,
         container: &'static str,
         field: &'static str,
     ) -> Result<Self::Value, BuildError>;
+
+    /// The `Result` itself, for a field whose own error a typed error enum
+    /// holds as it is.
+    fn into_result(self) -> Result<Self::Value, Self::Error>;
 }
 
 impl<T, E: Into<Box<dyn Error + Send + Sync>>> BuildResult for Result<T, E> {
     type Value = T;
+    type Error = E;
 
     fn into_build_result(
         self,
@@ -44,5 +51,9 @@ impl<T, E: Into<Box<dyn Error + Send + Sync>>> BuildResult for Result<T, E> {
                 source: error.into(),
             }),
         }
+    }
+
+    fn into_result(self) -> Result<T, E> {
+        self
     }
 }
