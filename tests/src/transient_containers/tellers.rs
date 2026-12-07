@@ -5,15 +5,26 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use cucumber::Parameter;
 use snapfit::container;
+use strum::EnumString;
 
 static NEXT_TELLER: AtomicU32 = AtomicU32::new(1);
+
+/// Who serves, as a scenario names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, Parameter)]
+#[strum(serialize_all = "lowercase")]
+#[param(name = "teller_kind", regex = "clerk|machine")]
+pub enum TellerKind {
+    Clerk,
+    Machine,
+}
 
 #[snapfit::static_dispatch]
 pub trait Teller {
     fn number(&self) -> u32;
 
-    fn kind(&self) -> &'static str;
+    fn kind(&self) -> TellerKind;
 }
 
 pub struct Clerk {
@@ -45,8 +56,8 @@ impl Teller for Clerk {
         self.number
     }
 
-    fn kind(&self) -> &'static str {
-        "clerk"
+    fn kind(&self) -> TellerKind {
+        TellerKind::Clerk
     }
 }
 
@@ -55,8 +66,8 @@ impl Teller for Machine {
         self.number
     }
 
-    fn kind(&self) -> &'static str {
-        "machine"
+    fn kind(&self) -> TellerKind {
+        TellerKind::Machine
     }
 }
 
