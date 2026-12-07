@@ -33,7 +33,7 @@ name: ch16_one_cart_for_everyone
 
 Both carts are number 1. The container built one cart when the shop opened, and `get_cart()` handed each customer a copy of it. Their items didn't mix, because each copy has a list of its own, but as far as the rest of the shop can tell, Ana and Bruno are filling the same cart: when one of them pays for cart number 1, which cart was paid for? We also had to make `Cart` cloneable only so that the container could hand out copies, although no part of the shop ever wants two copies of one cart.
 
-This is the problem [Chapter 3](03-who-builds-everything.md) called **Sharing by convention**. Nothing on the field said whether a cart is shared or made for each customer, so the container did what it does for every field: it built one and shared it.
+This is the problem [Chapter 3](03-who-builds-everything.md) called **Sharing by convention**. A singleton was the only kind of field we had, so the container did what it does for every singleton: it built one cart and shared it.
 
 ## A cart for each customer
 
@@ -72,25 +72,38 @@ Now every call to `get_cart()` builds a new cart, with a number of its own. Thre
 2. **The singletons are still shared.** Both carts hold the same `ShopConfig`, as `Arc::ptr_eq` shows. A transient is made fresh, but what it needs from the singletons is the shop's one copy.
 3. **The container keeps no cart.** A transient field is left out of the container's struct, so `ShopContainer` is as big as its one singleton, `config`, and no bigger.
 
-A transient is built every way a singleton is. Its type's `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `leaf_build` and `implementation` all work on it, and the container calls them again for every value.
+A transient is built every way a singleton is. Its type's `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `leaf_build`, `implementation` and static dispatch ([Chapter 13](13-static-dispatch.md)) all work on it, and the container calls them again for every value.
 
 ### A transient that needs a transient
 
 Paying is a short job of its own, so let's make a `Checkout` that takes one cart, adds the last item and pays:
 
 ```example
-name: ch16_a_cart_for_each_customer
+name: ch16_a_checkout_for_each_cart
 region: checkout
 ```
 
-The checkout is a transient too, and it lists `cart` in its `deps`, as you can see in the container above. A transient that lists another transient receives a fresh value of it, built for it alone:
+A checkout is made for one payment, so it is a transient too, and it lists `cart` in its `deps`:
 
 ```example
-name: ch16_a_cart_for_each_customer
-region: run_checkout
+name: ch16_a_checkout_for_each_cart
+region: container
 ```
 
-The last two lines of the output show it: every checkout pays for a cart of its own, numbers 3 and 4.
+Let's pay twice:
+
+```example
+name: ch16_a_checkout_for_each_cart
+region: run
+```
+
+It prints:
+
+```output
+name: ch16_a_checkout_for_each_cart
+```
+
+Every checkout pays for a cart of its own, numbers 1 and 2. A transient that lists another transient, as the checkout lists the cart, receives a fresh value of it, built for it alone, every time the container builds the transient itself.
 
 ## A till that serves many customers
 
@@ -167,6 +180,13 @@ region: container
 
 The till works as before:
 
+```example
+name: ch16_till_without_provider
+region: run
+```
+
+It prints:
+
 ```output
 name: ch16_till_without_provider
 ```
@@ -184,12 +204,13 @@ Which form to choose is a question of taste and of how far the service travels. 
 
 1. **Sharing by convention** ([Chapter 3](03-who-builds-everything.md)): whether a component is shared or made for each use is written on its field, `#[singleton]` or `#[transient]`, and a singleton that needs a transient receives its provider, so it can never keep one value by accident.
 2. **Hidden dependencies** ([Chapter 3](03-who-builds-everything.md)): a service that needs new values over time receives the provider of exactly one transient, not the container, so it still says what it needs and can't ask for anything else.
+3. **Hard to test** ([Chapter 1](01-a-service-that-builds-its-own-dependencies.md)): a service that makes values over time can take a plain function, which a test writes in one line, instead of a provider that only the container builds.
 
 ## Remember
 
 1. A `#[transient]` field is built anew on every `get_<field>()`, from clones of the singletons it needs; it is left out of the container's struct, and its type doesn't need to be `Clone`.
-2. A transient is built every way a singleton is: `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `leaf_build` and `implementation`.
-3. A transient that lists another transient receives a fresh value of it; a singleton that lists a transient, and a singleton's factory, receive its provider instead.
+2. A transient is built every way a singleton is: `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `leaf_build`, `implementation` and static dispatch.
+3. Every transient in this chapter that lists another transient receives a fresh value of it; a singleton that lists a transient, and a singleton's factory, receive its provider instead.
 4. The provider of `cart` in `ShopContainer` is `ShopContainerCartProvider`; its `get()` builds a new value, and `get_cart_provider()` hands one to code outside the container.
 5. A provider holds clones of the singletons it needs, not a borrow of the container, so it can be cloned, kept and sent to another thread when those singletons can.
 6. A service that shouldn't name the container's types can take a function instead, which a factory makes from the provider.

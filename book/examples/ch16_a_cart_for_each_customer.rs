@@ -1,11 +1,12 @@
 #![deny(warnings)]
-//! Chapter 16: a `#[transient]` cart, built afresh by every `get_cart()`, and a transient that receives a fresh cart.
+//! Chapter 16: a `#[transient]` cart, built afresh by every `get_cart()`.
 
 use snapfit::container;
 use std::mem::size_of;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+#[derive(Default)]
 pub struct ShopConfig {
     pub store_name: String,
 }
@@ -56,23 +57,6 @@ impl Cart {
     }
 }
 
-// ANCHOR: checkout
-pub struct Checkout {
-    cart: Cart,
-}
-
-impl Checkout {
-    pub fn new(cart: Cart) -> Self {
-        Self { cart }
-    }
-
-    pub fn buy(mut self, item: &str) -> String {
-        self.cart.add(item);
-        format!("paid for {}", self.cart.summary())
-    }
-}
-// ANCHOR_END: checkout
-
 // ANCHOR: container
 #[container]
 pub struct ShopContainer {
@@ -81,9 +65,6 @@ pub struct ShopContainer {
 
     #[transient(deps = [config])]
     cart: Cart,
-
-    #[transient(deps = [cart])]
-    checkout: Checkout,
 }
 // ANCHOR_END: container
 
@@ -107,15 +88,7 @@ fn two_customers(shop: &ShopContainer) {
 }
 // ANCHOR_END: run
 
-// ANCHOR: run_checkout
-fn two_checkouts(shop: &ShopContainer) {
-    println!("{}", shop.get_checkout().buy("a map"));
-    println!("{}", shop.get_checkout().buy("a candle"));
-}
-// ANCHOR_END: run_checkout
-
 fn main() {
     let shop = ShopContainer::new();
     two_customers(&shop);
-    two_checkouts(&shop);
 }

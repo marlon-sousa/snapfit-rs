@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
 
+#[derive(Default)]
 pub struct ShopConfig {
     pub store_name: String,
 }
@@ -63,7 +64,9 @@ impl Till {
 
     pub fn serve(&self, customer: &str, items: &[&str]) -> String {
         let mut cart = self.carts.get();
-        items.iter().for_each(|item| cart.add(item));
+        for item in items {
+            cart.add(item);
+        }
         format!("{customer}: {}", cart.summary())
     }
 }
