@@ -2,12 +2,14 @@
 
 mod delivery;
 mod held;
+mod value_fallibility;
 
 use std::rc::Rc;
 
 use crate::domain::{Call, DependencyDeclaration, Dispatch, Lifecycle, Step};
 use delivery::link_to;
 use held::held_by;
+use value_fallibility::value_fallibility;
 
 /// The step that builds `declaration` by `call`, from the steps of its prerequisites.
 pub(super) fn step_of<F, T>(
@@ -34,6 +36,7 @@ pub(super) fn step_of<F, T>(
     };
     let mut step = Step::new(name, syntax, lifecycle, execution, fallibility, call, links);
     step.dispatch = dispatch;
+    step.value_fallibility = value_fallibility(fallibility, &step.prerequisites);
     step.held = held;
     step
 }

@@ -1,7 +1,8 @@
 //! A public library whose crate warns on every public item without a doc,
-//! holding a container with a transient field, a fallible one, a
-//! dispatched type and a transient with its provider, none of whose
-//! generated items may be reported.
+//! holding a container with a transient field, a fallible one, one whose
+//! transients can fail, a dispatched type, and a container whose transient
+//! a factory singleton receives as its provider, none of whose generated
+//! items may be reported.
 #![warn(missing_docs)]
 
 use std::sync::Arc;
@@ -76,8 +77,8 @@ impl Order {
     }
 }
 
-/// A desk built once, which makes orders through their provider.
-pub struct Desk {
+/// An order book built once, which makes orders through their provider.
+pub struct OrderBook {
     /// The provider of the orders it takes.
     pub orders: CounterOrderProvider,
 }
@@ -93,12 +94,12 @@ pub struct Counter {
     order: Order,
 
     #[singleton(deps = [order], build = factory)]
-    desk: Arc<Desk>,
+    book: Arc<OrderBook>,
 }
 
 impl CounterFactories for Counter {
-    fn build_desk(inputs: CounterDeskInputs) -> Arc<Desk> {
-        Arc::new(Desk {
+    fn build_book(inputs: CounterBookInputs) -> Arc<OrderBook> {
+        Arc::new(OrderBook {
             orders: inputs.order,
         })
     }
@@ -109,4 +110,48 @@ impl CounterFactories for Counter {
 pub struct Loader {
     #[singleton(fallible = true, build = constructor(load))]
     loaded: Loaded,
+}
+
+/// A session that may fail to open.
+pub struct Session;
+
+impl Session {
+    /// Opens a session from the settings.
+    pub fn open(_config: Config) -> Result<Self, std::io::Error> {
+        Ok(Self)
+    }
+}
+
+/// A report built from a session.
+pub struct Report;
+
+impl Report {
+    /// Builds the report.
+    pub fn new(_session: Session) -> Self {
+        Self
+    }
+}
+
+/// A container whose transients can fail, built by `new`.
+#[container]
+pub struct Desk {
+    #[singleton(build = default)]
+    config: Config,
+
+    #[transient(deps = [config], fallible = true, build = constructor(open))]
+    session: Session,
+
+    #[transient(deps = [session])]
+    report: Report,
+
+    #[transient(deps = [session], fallible = true, build = factory)]
+    archived: Report,
+}
+
+impl DeskFactories for Desk {
+    fn build_archived(
+        inputs: DeskArchivedInputs,
+    ) -> Result<Report, Box<dyn std::error::Error + Send + Sync>> {
+        Ok(Report::new(inputs.session))
+    }
 }

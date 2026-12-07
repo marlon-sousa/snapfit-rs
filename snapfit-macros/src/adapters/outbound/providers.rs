@@ -9,10 +9,11 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
-use super::expr::{Site, ValueSource, cloned, construct, place};
+use super::expr::{Site, ValueSource, cloned, place};
 use super::getters::private_interfaces;
+use super::getters::transient_value;
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::Step;
+use crate::domain::{Fallibility, Step};
 
 #[cfg(test)]
 mod tests;
@@ -61,7 +62,7 @@ fn held_field(singleton: &Step<FieldSyntax>) -> TokenStream {
 }
 
 fn emit_provider(step: &Step<FieldSyntax>, vis: &syn::Visibility, site: Site<'_>) -> TokenStream {
-    let FieldSyntax { ident, ty, .. } = &step.syntax;
+    let ident = &step.syntax.ident;
     let container = &site.container.ident;
     let provider = provider_ident(container, ident);
     let shown = provider.to_string();
@@ -70,10 +71,16 @@ fn emit_provider(step: &Step<FieldSyntax>, vis: &syn::Visibility, site: Site<'_>
         ident.unraw(),
         container.unraw()
     );
-    let get_doc = format!("Builds a new `{}` for this call.", ident.unraw());
+    let get_doc = match step.value_fallibility {
+        Fallibility::Infallible => format!("Builds a new `{}` for this call.", ident.unraw()),
+        Fallibility::Fallible => format!(
+            "Builds a new `{}` for this call, or returns the error of the first field that fails to build.",
+            ident.unraw()
+        ),
+    };
     let fields = step.held.iter().map(Rc::as_ref).map(held_field);
     let allow = private_interfaces(step);
-    let body = construct(step, site);
+    let (output, body) = transient_value(step, site);
 
     quote! {
         #[doc = #doc]
@@ -91,7 +98,7 @@ fn emit_provider(step: &Step<FieldSyntax>, vis: &syn::Visibility, site: Site<'_>
         impl #provider {
             #[doc = #get_doc]
             #allow
-            pub fn get(&self) -> #ty {
+            pub fn get(&self) -> #output {
                 #body
             }
         }

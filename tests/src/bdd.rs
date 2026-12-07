@@ -10,6 +10,8 @@ mod dispatched_containers;
 mod dispatched_traits;
 mod factory_containers;
 mod fallible_containers;
+mod fallible_transient_containers;
+mod fallible_transient_world;
 mod fallible_world;
 mod fixture_outcomes;
 mod provider_containers;

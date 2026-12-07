@@ -102,3 +102,74 @@ pub mod counters {
         }
     }
 }
+
+/// A box office whose ticket can fail to be issued, handed to its counter as
+/// a provider whose `get` returns the ticket's `Result`.
+pub mod box_office {
+    use std::error::Error;
+    use std::fmt;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use snapfit::{BuildError, container};
+
+    #[derive(Debug)]
+    pub struct SoldOut;
+
+    impl fmt::Display for SoldOut {
+        fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            formatter.write_str("the show is sold out")
+        }
+    }
+
+    impl Error for SoldOut {}
+
+    #[derive(Default)]
+    pub struct Stock {
+        sold_out: AtomicBool,
+    }
+
+    impl Stock {
+        pub fn sell_out(&self) {
+            self.sold_out.store(true, Ordering::SeqCst);
+        }
+    }
+
+    pub struct Ticket;
+
+    impl Ticket {
+        pub fn issue(stock: Arc<Stock>) -> Result<Self, SoldOut> {
+            if stock.sold_out.load(Ordering::SeqCst) {
+                Err(SoldOut)
+            } else {
+                Ok(Self)
+            }
+        }
+    }
+
+    pub struct TicketCounter {
+        tickets: BoxOfficeTicketProvider,
+    }
+
+    impl TicketCounter {
+        pub fn new(tickets: BoxOfficeTicketProvider) -> Self {
+            Self { tickets }
+        }
+
+        pub fn sell(&self) -> Result<Ticket, BuildError> {
+            self.tickets.get()
+        }
+    }
+
+    #[container]
+    pub struct BoxOffice {
+        #[singleton(build = default)]
+        stock: Arc<Stock>,
+
+        #[transient(deps = [stock], fallible = true, build = constructor(issue))]
+        ticket: Ticket,
+
+        #[singleton(deps = [ticket])]
+        counter: Arc<TicketCounter>,
+    }
+}

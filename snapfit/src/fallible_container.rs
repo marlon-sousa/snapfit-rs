@@ -1,9 +1,10 @@
-//! Entity: the trait every synchronous container with a fallible field implements.
+//! Entity: the trait every synchronous container with a fallible singleton implements.
 
 use crate::BuildError;
 
-/// Implemented by every synchronous `#[container]` struct that has a field
-/// marked `fallible = true`, in place of [`Container`](crate::Container).
+/// Implemented by every synchronous `#[container]` struct that has a
+/// singleton marked `fallible = true`, in place of
+/// [`Container`](crate::Container).
 ///
 /// The `#[container]` attribute writes the implementation: such a container
 /// is built with `try_new()`, which stops at the first field that fails.

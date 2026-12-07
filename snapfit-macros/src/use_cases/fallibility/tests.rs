@@ -2,7 +2,7 @@ use super::*;
 use crate::test_support::{container, dependency, transient};
 
 #[test]
-fn a_container_can_fail_to_build_only_when_a_dependency_can() {
+fn a_container_can_fail_to_build_only_when_a_singleton_can() {
     let mut db = dependency("db", &["config"]);
     db.fallibility = Fallibility::Fallible;
     let infallible = container(vec![

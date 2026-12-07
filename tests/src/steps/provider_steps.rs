@@ -72,3 +72,24 @@ fn then_kiosk_provider_makes_new_carts(world: &mut ContainerWorld) {
     let kiosk = world.built.providers.counters().get_kiosk();
     assert_ne!(kiosk.carts.get().id, kiosk.carts.get().id);
 }
+
+#[when(
+    "the box office's counter, holding the provider of a ticket that can fail, sells a ticket, then sells again once the show is sold out"
+)]
+fn when_box_office_sells(world: &mut ContainerWorld) {
+    world.built.providers.sell_until_sold_out();
+}
+
+#[then(
+    expr = "the first sale should succeed, and the second should return a BuildError naming the ticket of BoxOffice, whose source says {string}"
+)]
+fn then_second_sale_fails(world: &mut ContainerWorld, source: String) {
+    let (first, failure) = world.built.providers.sales();
+    assert!(*first, "the first ticket was not issued");
+    assert_eq!(failure.container(), "BoxOffice");
+    assert_eq!(failure.field(), "ticket");
+    assert_eq!(
+        std::error::Error::source(failure).map(ToString::to_string),
+        Some(source)
+    );
+}

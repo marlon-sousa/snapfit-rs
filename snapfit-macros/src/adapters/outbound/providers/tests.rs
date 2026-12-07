@@ -2,6 +2,7 @@ use quote::quote;
 use syn::parse_quote;
 
 use super::*;
+use crate::adapters::outbound::expr::construct;
 use crate::adapters::outbound::test_support::plan_for;
 use crate::test_support::compact;
 
@@ -120,4 +121,28 @@ fn a_dispatched_transient_s_get_allows_a_more_private_implementation() {
     let code = compact(emit_providers(&plan));
 
     assert!(code.contains("#[allow(private_interfaces)]pubfnget(&self)->Arc<Db>"));
+}
+
+#[test]
+fn the_provider_of_a_transient_that_can_fail_returns_what_its_getter_returns() {
+    let plan = plan_for(parse_quote! {
+        struct Office {
+            #[singleton]
+            stock: Arc<Stock>,
+            #[transient(deps = [stock], fallible = true)]
+            ticket: Ticket,
+        }
+    });
+
+    let code = compact(emit_providers(&plan));
+
+    assert!(code.contains(&compact(quote! {
+        #[doc = "Builds a new `ticket` for this call, or returns the error of the first field that fails to build."]
+        pub fn get(&self) -> ::std::result::Result<Ticket, ::snapfit::BuildError>
+    })));
+    assert!(
+        code.contains(
+            "BuildError>{::std::result::Result::Ok(match{let__snapfit_built=<Ticket>::new("
+        )
+    );
 }

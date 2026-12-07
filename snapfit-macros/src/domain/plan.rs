@@ -50,6 +50,10 @@ pub(crate) struct Step<F> {
     pub(crate) call: Call,
     #[new(default)]
     pub(crate) dispatch: Dispatch,
+    /// Whether building one value can fail: its own build, or that of a fresh
+    /// value it receives, at any depth.
+    #[new(default)]
+    pub(crate) value_fallibility: Fallibility,
     /// What is passed to the call, in the order `deps` lists it.
     pub(crate) prerequisites: Vec<Link<F>>,
     /// For a transient, the singletons building its value needs, directly or
@@ -78,7 +82,7 @@ pub(crate) enum Delivery {
 pub(crate) struct ConstructionPlan<C, F, S = (), T = ()> {
     pub(crate) syntax: C,
     pub(crate) execution: Execution,
-    /// Whether building the container can fail, which a fallible step makes it.
+    /// Whether building the container can fail, which a fallible singleton makes it.
     pub(crate) fallibility: Fallibility,
     /// Every step after the steps it needs.
     pub(crate) construction_order: Vec<Rc<Step<F>>>,
