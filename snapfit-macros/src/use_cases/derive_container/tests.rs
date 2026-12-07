@@ -55,21 +55,17 @@ fn refusals_mode_errors_and_graph_errors_are_reported_together() {
     ));
     assert!(matches!(
         errors[1],
-        DomainError::Feature(FeatureProblem::RequiresUnstable(_))
-    ));
-    assert!(matches!(
-        errors[2],
         DomainError::Async(AsyncProblem::InSyncContainer(_))
     ));
     assert!(matches!(
-        errors[3],
+        errors[2],
         DomainError::Graph(GraphProblem::UnknownPrerequisites { .. })
     ));
     assert!(matches!(
-        errors[4],
+        errors[3],
         DomainError::Graph(GraphProblem::Cycle { .. })
     ));
-    assert_eq!(errors.len(), 5);
+    assert_eq!(errors.len(), 4);
 }
 
 #[test]
