@@ -69,26 +69,51 @@ fn with_lifetime(ty: &syn::Type, lifetime: syn::Lifetime) -> syn::Type {
     }
 }
 
-/// `'a`, or the first of `'b` to `'z` the context does not bind itself, as
-/// in `&dyn for<'a> Fn(&'a str)`, so that the struct's lifetime never
-/// shadows one of the context's.
+/// `'a`, or the first of `'b` to `'z` the context does not write, as in
+/// `&dyn for<'a> Fn(&'a str)`, so that the struct's lifetime never shadows
+/// one of the context's; a name no one writes when a type macro in the
+/// context hides what it writes.
 fn free_lifetime(context: &syn::Type) -> syn::Lifetime {
     let mut written = WrittenLifetimes::default();
     written.visit_type(context);
-    let name = ('a'..='z')
-        .map(|letter| format!("'{letter}"))
-        .find(|name| !written.0.contains(name))
-        .unwrap_or_else(|| "'__snapfit_context".to_string());
+    let free = ('a'..='z')
+        .map(lifetime_named)
+        .find(|name| written.lacks(name));
+    let name = match (written.hidden, free) {
+        (false, Some(name)) => name,
+        _ => HIDDEN_FROM_USERS.to_string(),
+    };
     syn::Lifetime::new(&name, Span::call_site())
 }
 
-/// Every lifetime written in a type, by name.
+/// The lifetime of the inputs struct when no letter is surely free.
+const HIDDEN_FROM_USERS: &str = "'__snapfit_context";
+
+fn lifetime_named(letter: char) -> String {
+    format!("'{letter}")
+}
+
+/// Every lifetime written in a type, by name, and whether a type macro in
+/// it may write more.
 #[derive(Default)]
-struct WrittenLifetimes(HashSet<String>);
+struct WrittenLifetimes {
+    names: HashSet<String>,
+    hidden: bool,
+}
+
+impl WrittenLifetimes {
+    fn lacks(&self, name: &String) -> bool {
+        !self.names.contains(name)
+    }
+}
 
 impl<'ast> Visit<'ast> for WrittenLifetimes {
     fn visit_lifetime(&mut self, lifetime: &'ast syn::Lifetime) {
-        self.0.insert(lifetime.to_string());
+        self.names.insert(lifetime.to_string());
+    }
+
+    fn visit_macro(&mut self, _: &'ast syn::Macro) {
+        self.hidden = true;
     }
 }
 

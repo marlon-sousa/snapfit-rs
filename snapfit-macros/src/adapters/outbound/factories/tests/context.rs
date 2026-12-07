@@ -97,3 +97,24 @@ fn a_context_that_binds_its_own_a_gives_the_inputs_struct_another_lifetime() {
         "{code}"
     );
 }
+
+#[test]
+fn a_context_with_a_type_macro_gives_the_inputs_struct_a_lifetime_no_one_writes() {
+    let plan = plan_for(parse_quote! {
+        pub struct App {
+            #[transient(context = &callback!(), build = factory)]
+            greeting: Greeting,
+        }
+    });
+
+    let code = compact(emit_factories(&plan));
+
+    assert!(
+        code.contains("pubstructAppGreetingInputs<'__snapfit_context>{"),
+        "{code}"
+    );
+    assert!(
+        code.contains("pubcontext:&'__snapfit_contextcallback!(),"),
+        "{code}"
+    );
+}
