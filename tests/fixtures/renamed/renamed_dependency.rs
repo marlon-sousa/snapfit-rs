@@ -1,6 +1,7 @@
 //! A crate that depends on snapfit only under the name di: a dispatched
-//! trait and its supertrait, a container with a fallible field, a factory and
-//! fields of the dispatched type, all written with `crate = di`.
+//! trait and its supertrait, a container with a fallible field, a factory,
+//! fields of the dispatched type and a transient one, all written with
+//! `crate = di`.
 
 use std::sync::Arc;
 
@@ -72,6 +73,9 @@ pub struct Shop {
 
     #[singleton(deps = [loaded], build = factory)]
     chosen: Ledgers,
+
+    #[transient(implementation = Memory, build = default)]
+    spare: Ledgers,
 }
 
 impl ShopFactories for Shop {
@@ -85,6 +89,7 @@ impl ShopFactories for Shop {
 /// books di keeps through its own renamed dependency.
 pub fn report() -> Result<(u32, String), di::BuildError> {
     let shop = Shop::try_new()?;
-    let balance = shop.get_ledger().balance() + shop.get_chosen().balance();
+    let balance =
+        shop.get_ledger().balance() + shop.get_chosen().balance() + shop.get_spare().balance();
     Ok((balance + di::renamed::balance(), shop.get_name().name()))
 }

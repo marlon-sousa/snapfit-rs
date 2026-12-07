@@ -6,17 +6,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use snapfit::container;
 
-pub struct ShopConfig {
-    pub store_name: &'static str,
-}
-
-impl ShopConfig {
-    pub fn new() -> Self {
-        Self {
-            store_name: "Northwind",
-        }
-    }
-}
+use crate::services::ShopConfig;
 
 static NEXT_CART_ID: AtomicU32 = AtomicU32::new(1);
 

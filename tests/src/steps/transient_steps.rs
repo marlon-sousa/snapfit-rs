@@ -1,8 +1,13 @@
+//! Steps that open the containers with transient fields and check that each
+//! get builds a new value.
+
 use std::sync::Arc;
 
 use cucumber::{then, when};
 
-use crate::transient_containers::tellers::Teller;
+use crate::transient_containers::tellers::TellerKind;
+use crate::transient_containers::tickets::{LeafDesk, Maker};
+use crate::transient_world::{TellerField, TicketField};
 use crate::world::ContainerWorld;
 
 #[when("the shop whose transient cart depends on the shop config is opened")]
@@ -53,14 +58,20 @@ fn when_ticket_desks_opened(world: &mut ContainerWorld) {
     world.built.transients.open_ticket_desks();
 }
 
-#[then(expr = "every {word} ticket should be a new one, made by its {word}")]
-fn then_ticket_is_fresh(world: &mut ContainerWorld, field: String, made_by: String) {
-    let [first, second] = world.built.transients.two_tickets(&field);
+#[then(expr = "every {ticket_field} ticket should be a new one, made by its {maker}")]
+fn then_ticket_is_fresh(world: &mut ContainerWorld, field: TicketField, made_by: Maker) {
+    let runs = &world.built.transients;
+    let [first, second] = [runs.ticket(field), runs.ticket(field)];
     assert_ne!(
         first.number, second.number,
-        "Expected a new {field} ticket on every get"
+        "Expected a new {field:?} ticket on every get"
     );
-    assert_eq!([first.made_by, second.made_by], [made_by.as_str(); 2]);
+    assert_eq!([first.made_by, second.made_by], [made_by; 2]);
+}
+
+#[then("the leaf desk, whose one field is a transient, should take no memory")]
+fn then_leaf_desk_is_empty(_world: &mut ContainerWorld) {
+    assert_eq!(std::mem::size_of::<LeafDesk>(), 0);
 }
 
 #[then("every receipt should hold a new ticket of its own")]
@@ -68,7 +79,7 @@ fn then_receipts_hold_fresh_tickets(world: &mut ContainerWorld) {
     let desk = world.built.transients.ticket_desk();
     let [first, second] = [desk.get_receipt(), desk.get_receipt()];
     assert_ne!(first.ticket.number, second.ticket.number);
-    assert_eq!(first.ticket.made_by, "constructor");
+    assert_eq!(first.ticket.made_by, Maker::Constructor);
 }
 
 #[when("the bank whose transient tellers name their implementations is opened")]
@@ -76,27 +87,13 @@ fn when_bank_opened(world: &mut ContainerWorld) {
     world.built.transients.open_bank();
 }
 
-#[then(expr = "every {word} teller should be a new {word}")]
-fn then_teller_is_fresh(world: &mut ContainerWorld, field: String, kind: String) {
-    let bank = world.built.transients.bank();
-    let tellers: [(u32, &'static str); 2] = [(); 2].map(|()| match field.as_str() {
-        "clerk" => {
-            let teller = bank.get_clerk();
-            (teller.number(), teller.kind())
-        }
-        "machine" => {
-            let teller = bank.get_machine();
-            (teller.number(), teller.kind())
-        }
-        "dynamic" => {
-            let teller = bank.get_dynamic();
-            (teller.number(), teller.kind())
-        }
-        other => panic!("the bank has no teller field named {other}"),
-    });
+#[then(expr = "every {teller_field} teller should be a new {teller_kind}")]
+fn then_teller_is_fresh(world: &mut ContainerWorld, field: TellerField, kind: TellerKind) {
+    let runs = &world.built.transients;
+    let [(first, first_kind), (second, second_kind)] = [runs.serve(field), runs.serve(field)];
     assert_ne!(
-        tellers[0].0, tellers[1].0,
-        "Expected a new {field} teller on every get"
+        first, second,
+        "Expected a new {field:?} teller on every get"
     );
-    assert_eq!([tellers[0].1, tellers[1].1], [kind.as_str(); 2]);
+    assert_eq!([first_kind, second_kind], [kind; 2]);
 }

@@ -28,6 +28,16 @@ fn then_orders_use_connected_gateway(world: &mut ContainerWorld) {
     );
 }
 
+#[then("every payment should be a new one, made through the connected gateway")]
+fn then_payments_are_fresh(world: &mut ContainerWorld) {
+    let container = world.unstable().async_shop();
+    let [first, second] = [container.get_payment(), container.get_payment()];
+
+    assert_ne!(first.id, second.id, "Expected a fresh Payment on every get");
+    assert!(Arc::ptr_eq(&first.gateway, &container.get_gateway()));
+    assert!(Arc::ptr_eq(&second.gateway, &container.get_gateway()));
+}
+
 #[then("the gateway getter should return the same singleton every time")]
 fn then_gateway_is_singleton(world: &mut ContainerWorld) {
     let container = world.unstable().async_shop();

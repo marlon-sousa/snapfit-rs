@@ -1,6 +1,6 @@
 use super::*;
 use crate::domain::{
-    AsyncProblem, DomainError, Execution, FeatureProblem, GraphProblem, Lifecycle, TypeShape,
+    AsyncProblem, DomainError, Execution, FeatureProblem, GraphProblem, TypeShape,
 };
 use crate::test_support::{container, dependency};
 
@@ -37,11 +37,9 @@ fn an_async_dependency_makes_the_plan_async() {
 
 #[test]
 fn refusals_mode_errors_and_graph_errors_are_reported_together() {
-    let mut cart = dependency("cart", &[]);
-    cart.lifecycle = Lifecycle::Transient;
     let mut db = dependency("db", &["confog"]);
     db.execution = Execution::Async;
-    let mut declared = container(vec![cart, db, dependency("loop", &["loop"])]);
+    let mut declared = container(vec![db, dependency("loop", &["loop"])]);
     declared.mode = Some(Execution::Sync);
 
     let errors: Vec<_> = plan_container(declared, FeatureGate::Stable)
