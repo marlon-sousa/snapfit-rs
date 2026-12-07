@@ -1,5 +1,5 @@
-//! Adapter: what a step's call is passed for one prerequisite, as the
-//! prerequisite's link delivers it.
+//! Adapter: the value each link passes to the call that builds its
+//! dependent, as the link delivers it. Plays the role of its parent.
 
 use proc_macro2::TokenStream;
 use quote::{ToTokens, quote};
@@ -7,16 +7,32 @@ use quote::{ToTokens, quote};
 use super::{Site, ValueSource, cloned, construct, local_ident};
 use crate::adapters::outbound::providers::provider_value;
 use crate::adapters::syntax::FieldSyntax;
-use crate::domain::{Delivery, Lifecycle, Link};
+use crate::domain::{ContextPassing, Delivery, Link};
 
-/// A singleton is cloned from where it already lives; a transient is built
-/// fresh for every argument it is passed to, or passed as its provider.
-pub(super) fn argument(link: &Link<FieldSyntax>, site: Site<'_>) -> TokenStream {
+/// A singleton is cloned from where it already lives; a transient is passed
+/// as its provider, or built fresh for every argument it is passed to, with
+/// the dependent's own `context` when the link passes it on, the same
+/// reference or the owned value itself, or, in a block of its own, a clone
+/// of the owned value, spanned at the dependent's context type so that a
+/// context that is not `Clone` is reported there.
+pub(super) fn argument(
+    link: &Link<FieldSyntax>,
+    dependent: &FieldSyntax,
+    site: Site<'_>,
+) -> TokenStream {
     let prerequisite = link.step.as_ref();
-    match (link.delivery, prerequisite.lifecycle) {
+    match (link.delivery, &dependent.context) {
         (Delivery::Provider, _) => provider_value(prerequisite, site),
-        (Delivery::Value, Lifecycle::Transient) => construct(prerequisite, site),
-        (Delivery::Value, Lifecycle::Singleton) => cloned(
+        (Delivery::WithContext(ContextPassing::Cloned), Some(context)) => {
+            let clone = cloned(context, quote!(context));
+            let built = construct(prerequisite, site);
+            quote!({
+                let context = #clone;
+                #built
+            })
+        }
+        _ if prerequisite.lifecycle.is_transient() => construct(prerequisite, site),
+        _ => cloned(
             &prerequisite.syntax.ty,
             place(&prerequisite.syntax.ident, site.source),
         ),

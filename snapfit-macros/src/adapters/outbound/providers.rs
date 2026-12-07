@@ -76,6 +76,8 @@ fn emit_provider(step: &Step<FieldSyntax>, vis: &syn::Visibility, site: Site<'_>
         output,
         body,
         doc: get_doc,
+        parameter,
+        unused,
     } = transient_value(step, site);
 
     // rustc 1.85 reports each singleton the struct holds as never read, at
@@ -97,7 +99,8 @@ fn emit_provider(step: &Step<FieldSyntax>, vis: &syn::Visibility, site: Site<'_>
         impl #provider {
             #[doc = #get_doc]
             #allow
-            pub fn get(&self) -> #output {
+            pub fn get(&self #parameter) -> #output {
+                #unused
                 #body
             }
         }
