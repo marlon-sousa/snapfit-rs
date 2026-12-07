@@ -5,6 +5,7 @@
 mod call;
 mod cycle;
 mod delivery;
+mod error_report;
 mod prerequisites;
 mod refusals;
 mod resolved_steps;
@@ -13,9 +14,10 @@ mod step;
 mod tests;
 mod walk;
 
+use error_report::unnamed_variant;
 use refusals::duplicate;
 pub(crate) use resolved_steps::ResolvedSteps;
-use step::{step_of, unnamed_variant};
+use step::step_of;
 use walk::{Declared, OnPath, Outcome, Placed, Resolved};
 
 use std::collections::{HashMap, HashSet};

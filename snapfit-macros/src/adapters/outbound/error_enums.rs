@@ -6,7 +6,7 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
-use self::sources::{error_source_ident, error_sources};
+use self::sources::{error_into_ident, error_source_ident, error_sources};
 use super::expr::variant_ident;
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::{ErrorReport, Step};
@@ -80,7 +80,7 @@ fn error_enum(plan: &Plan, step: &Step<FieldSyntax>) -> Option<TokenStream> {
         .map(|variant| source_arm(container, variant));
     let conversions = variants
         .iter()
-        .map(|variant| conversion_arm(&error_enum, container, runtime, variant));
+        .map(|variant| conversion_arm(&error_enum, container, variant));
 
     Some(quote! {
         #[doc = #doc]
@@ -146,26 +146,13 @@ fn source_arm(container: &syn::Ident, variant: &Variant<'_>) -> TokenStream {
 }
 
 /// A `BuildError` naming the variant's field, whose source is the field's
-/// own error, through the conversion a boxed field's error takes, on a
-/// `Result` that cannot be `Ok`.
+/// own error.
 fn conversion_arm(
     error_enum: &syn::Ident,
     container: &syn::Ident,
-    runtime: &syn::Path,
     variant: &Variant<'_>,
 ) -> TokenStream {
     let ident = variant_ident(&variant.field.ident);
-    let ty = variant.error;
-    let container = container.unraw().to_string();
-    let field = variant.field.ident.unraw().to_string();
-    quote! {
-        #error_enum::#ident(error) => match #runtime::__private::BuildResult::into_build_result(
-            ::std::result::Result::<::std::convert::Infallible, #ty>::Err(error),
-            #container,
-            #field,
-        ) {
-            ::std::result::Result::Ok(never) => match never {},
-            ::std::result::Result::Err(error) => error,
-        },
-    }
+    let function = error_into_ident(&variant.field.ident);
+    quote!(#error_enum::#ident(error) => #container::#function(error),)
 }

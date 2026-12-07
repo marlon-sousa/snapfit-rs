@@ -21,20 +21,22 @@ fn transient(
 /// `None` for a boxed report.
 fn variants(dependencies: Vec<DependencyDeclaration<&'static str>>) -> Vec<Option<Vec<String>>> {
     let plan = plan(container(dependencies), Execution::Sync);
-    plan.declaration_order
-        .iter()
-        .map(|step| match &step.error_report {
-            ErrorReport::Boxed => None,
-            ErrorReport::Typed(received) => Some(
-                received
-                    .iter()
-                    .map(|variant| variant.name.as_str())
-                    .chain(step.fallibility.is_fallible().then(|| step.name.as_str()))
-                    .map(str::to_string)
-                    .collect(),
-            ),
-        })
-        .collect()
+    plan.declaration_order.iter().map(variant_names).collect()
+}
+
+fn variant_names(step: &Rc<Step<&'static str>>) -> Option<Vec<String>> {
+    let ErrorReport::Typed(received) = &step.error_report else {
+        return None;
+    };
+    let own = step.fallibility.is_fallible().then_some(&step.name);
+    Some(
+        received
+            .iter()
+            .map(|variant| &variant.name)
+            .chain(own)
+            .map(|name| name.as_str().to_string())
+            .collect(),
+    )
 }
 
 fn named(names: &[&str]) -> Option<Vec<String>> {

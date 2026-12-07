@@ -89,40 +89,45 @@ fn the_enum_converts_into_a_build_error_naming_the_variants_field() {
     let code = compact(emit_error_enums(&shop()));
 
     assert!(code.contains(&compact(quote! {
-        impl ::std::convert::From<ShopArchiveError> for ::snapfit::BuildError
-    })));
-    assert!(code.contains(&compact(quote! {
-        ShopArchiveError::Archive(error) => match ::snapfit::__private::BuildResult::into_build_result(
-            ::std::result::Result::<::std::convert::Infallible, ArchiveFull>::Err(error),
-            "Shop",
-            "archive",
-        )
+        impl ::std::convert::From<ShopArchiveError> for ::snapfit::BuildError {
+            fn from(error: ShopArchiveError) -> Self {
+                match error {
+                    ShopArchiveError::Session(error) => Shop::__snapfit_error_into_session(error),
+                    ShopArchiveError::Archive(error) => Shop::__snapfit_error_into_archive(error),
+                }
+            }
+        }
     })));
 }
 
 #[test]
-fn each_error_type_a_field_names_is_made_a_source_once_by_a_function_every_enum_calls() {
+fn each_error_type_a_field_names_is_made_a_source_and_a_build_error_by_one_function_each() {
     let code = compact(emit_error_enums(&shop()));
 
     assert!(code.contains(&compact(quote! {
-        impl Shop {
             #[doc(hidden)]
-            #[allow(dead_code)]
+            #[allow(dead_code, non_snake_case)]
             fn __snapfit_error_source_session(
-                error: &OpenFailed,
+                __snapfit_error: &OpenFailed,
             ) -> &(dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static) {
-                error
+                __snapfit_error
             }
             #[doc(hidden)]
-            #[allow(dead_code)]
-            fn __snapfit_error_source_archive(
-                error: &ArchiveFull,
-            ) -> &(dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static) {
-                error
+            #[allow(dead_code, non_snake_case)]
+            fn __snapfit_error_into_session(__snapfit_error: OpenFailed) -> ::snapfit::BuildError {
+                match ::snapfit::__private::BuildResult::into_build_result(
+                    ::std::result::Result::<::std::convert::Infallible, OpenFailed>::Err(__snapfit_error),
+                    "Shop",
+                    "session",
+                ) {
+                    ::std::result::Result::Ok(__snapfit_never) => match __snapfit_never {},
+                    ::std::result::Result::Err(__snapfit_error) => __snapfit_error,
+                }
             }
-        }
     })));
+    assert!(code.contains("implShop{#[doc(hidden)]"));
     assert_eq!(code.matches("fn__snapfit_error_source_").count(), 2);
+    assert_eq!(code.matches("fn__snapfit_error_into_").count(), 2);
     assert_eq!(
         code.matches("Self::Session(error)=>::std::option::Option::Some(Shop::__snapfit_error_source_session(error)),").count(),
         3

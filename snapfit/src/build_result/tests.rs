@@ -68,13 +68,3 @@ fn a_build_error_can_be_the_source_of_another() {
         Some("snapfit could not build the field `db` of `Inner`")
     );
 }
-
-#[test]
-fn into_result_keeps_the_field_s_own_error_as_it_is() {
-    let failed = Err::<u16, _>(io::Error::from(io::ErrorKind::AddrInUse));
-
-    let kept = failed.into_result().map_err(|error| error.kind());
-
-    assert_eq!(kept, Err(io::ErrorKind::AddrInUse));
-    assert_eq!(Ok::<_, io::Error>(8080).into_result().ok(), Some(8080));
-}

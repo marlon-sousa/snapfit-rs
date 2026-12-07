@@ -1,50 +1,77 @@
-//! Adapter: one function for each field that names an error, giving it as
-//! the `source()` of the error enums it is a variant of.
+//! Adapter: two functions for each field that names an error, giving it as
+//! the `source()` of the error enums it is a variant of, and converting it
+//! into `snapfit::BuildError`.
 
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 
-use crate::adapters::syntax::{FieldSyntax, Plan};
+use crate::adapters::outbound::spanned::spanned_runtime;
+use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, Plan};
 
-/// The container's source functions, in one `impl` block, or nothing when
+/// The container's error functions, in one `impl` block, or nothing when
 /// no field names an error.
 pub(super) fn error_sources(plan: &Plan) -> Option<TokenStream> {
-    let sources = plan
+    let functions = plan
         .declaration_order
         .iter()
-        .filter_map(|step| error_source(&step.syntax))
+        .filter_map(|step| error_functions(&plan.syntax, &step.syntax))
         .collect::<Vec<_>>();
     let container = &plan.syntax.ident;
-    (!sources.is_empty()).then(|| {
+    (!functions.is_empty()).then(|| {
         quote! {
             impl #container {
-                #(#sources)*
+                #(#functions)*
             }
         }
     })
 }
 
-/// The field's error as the `source()` of the enums it is a variant of:
-/// one function for each field that names an error, so that an error type
-/// that is not `Error + Send + Sync + 'static` is reported once, at the type
-/// the field names, however many enums hold it, and even when none does.
-fn error_source(field: &FieldSyntax) -> Option<TokenStream> {
+/// One function for each use of the field's error, each spanned at the type
+/// the field names, so that an error type that is not
+/// `Error + Send + Sync + 'static` is reported there, by each function
+/// once, however many enums hold it, and even when none does.
+fn error_functions(container: &ContainerSyntax, field: &FieldSyntax) -> Option<TokenStream> {
     let ty = field.error.as_ref()?;
-    let function = error_source_ident(&field.ident);
-    let error = quote_spanned!(ty.span()=> error);
+    let span = ty.span();
+    let source = error_source_ident(&field.ident);
+    let into = error_into_ident(&field.ident);
+    let runtime = spanned_runtime(&container.runtime, span);
+    let error = quote_spanned!(span=> __snapfit_error);
+    let never = quote_spanned!(span=> __snapfit_never);
+    let container = container.ident.unraw().to_string();
+    let name = field.ident.unraw().to_string();
+    let body = quote_spanned! {span=>
+        match #runtime::__private::BuildResult::into_build_result(
+            ::std::result::Result::<::std::convert::Infallible, #ty>::Err(#error),
+            #container,
+            #name,
+        ) {
+            ::std::result::Result::Ok(#never) => match #never {},
+            ::std::result::Result::Err(#error) => #error,
+        }
+    };
     Some(quote! {
         #[doc(hidden)]
-        #[allow(dead_code)]
-        fn #function(
-            error: &#ty,
+        #[allow(dead_code, non_snake_case)]
+        fn #source(
+            #error: &#ty,
         ) -> &(dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static) {
             #error
+        }
+        #[doc(hidden)]
+        #[allow(dead_code, non_snake_case)]
+        fn #into(#error: #ty) -> #runtime::BuildError {
+            #body
         }
     })
 }
 
 pub(super) fn error_source_ident(field: &syn::Ident) -> syn::Ident {
     format_ident!("__snapfit_error_source_{}", field.unraw())
+}
+
+pub(super) fn error_into_ident(field: &syn::Ident) -> syn::Ident {
+    format_ident!("__snapfit_error_into_{}", field.unraw())
 }
