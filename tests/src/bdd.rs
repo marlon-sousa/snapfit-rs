@@ -19,6 +19,8 @@ mod stale_library;
 mod steps;
 mod swap_containers;
 mod swap_world;
+mod transient_containers;
+mod transient_world;
 #[cfg(feature = "unstable")]
 mod unstable_build_containers;
 #[cfg(feature = "unstable")]

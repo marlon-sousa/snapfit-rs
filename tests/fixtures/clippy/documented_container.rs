@@ -1,5 +1,6 @@
 //! A public library whose crate warns on every public item without a doc,
-//! holding a container, a fallible one, one whose transients can fail and a
+//! holding a container with a transient field, a fallible one, one whose
+//! transients can fail and a
 //! dispatched type, none of whose generated items may be reported.
 #![warn(missing_docs)]
 
@@ -47,6 +48,19 @@ pub struct Shop {
 
     #[singleton(implementation = MySql, build = default)]
     db: Arc<Db>,
+
+    #[transient(deps = [config])]
+    ticket: Ticket,
+}
+
+/// A ticket made afresh for every reader.
+pub struct Ticket;
+
+impl Ticket {
+    /// Makes a ticket from the shop's settings.
+    pub fn new(_config: Config) -> Self {
+        Self
+    }
 }
 
 /// A container one of whose fields can fail.
