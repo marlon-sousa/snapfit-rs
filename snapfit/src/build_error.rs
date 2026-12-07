@@ -1,5 +1,6 @@
-//! Error: why a fallible container could not be built, naming the container
-//! and the field that failed, and keeping that field's own error.
+//! Error: why a fallible container or a transient's value could not be
+//! built, naming the container and the field that failed, and keeping that
+//! field's own error.
 
 use std::error::Error;
 
@@ -8,8 +9,9 @@ use thiserror::Error;
 #[cfg(test)]
 mod tests;
 
-/// The error `try_new()` returns when a field marked `fallible = true` fails
-/// to build.
+/// The error `try_new()` returns when a singleton marked `fallible = true`
+/// fails to build, and `try_get_<field>()` returns when a transient, or a
+/// fresh value it receives, fails to build.
 ///
 /// Its message names the container and the field, and the error the field's
 /// constructor, builder or factory returned is kept whole as its

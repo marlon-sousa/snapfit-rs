@@ -77,7 +77,7 @@ pub(crate) enum Delivery {
 pub(crate) struct ConstructionPlan<C, F, S = (), T = ()> {
     pub(crate) syntax: C,
     pub(crate) execution: Execution,
-    /// Whether building the container can fail, which a fallible step makes it.
+    /// Whether building the container can fail, which a fallible singleton makes it.
     pub(crate) fallibility: Fallibility,
     /// Every step after the steps it needs.
     pub(crate) construction_order: Vec<Rc<Step<F>>>,

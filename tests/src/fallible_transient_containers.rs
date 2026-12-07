@@ -4,6 +4,7 @@
 
 use std::error::Error;
 use std::fmt;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use snapfit::container;
@@ -34,24 +35,18 @@ impl Error for ArchiveFull {}
 /// which records what was built from it.
 #[derive(Default)]
 pub struct Vault {
-    locked: Mutex<bool>,
-    archive_full: Mutex<bool>,
+    locked: AtomicBool,
+    archive_full: AtomicBool,
     events: Mutex<Vec<&'static str>>,
 }
 
 impl Vault {
     pub fn lock(&self) {
-        *self
-            .locked
-            .lock()
-            .expect("the vault's lock is never poisoned") = true;
+        self.locked.store(true, Ordering::SeqCst);
     }
 
     pub fn fill_archive(&self) {
-        *self
-            .archive_full
-            .lock()
-            .expect("the archive's flag is never poisoned") = true;
+        self.archive_full.store(true, Ordering::SeqCst);
     }
 
     pub fn events(&self) -> Vec<&'static str> {
@@ -67,20 +62,6 @@ impl Vault {
             .expect("the vault's events are never poisoned")
             .push(event);
     }
-
-    fn is_locked(&self) -> bool {
-        *self
-            .locked
-            .lock()
-            .expect("the vault's lock is never poisoned")
-    }
-
-    fn is_archive_full(&self) -> bool {
-        *self
-            .archive_full
-            .lock()
-            .expect("the archive's flag is never poisoned")
-    }
 }
 
 pub struct Session {
@@ -89,7 +70,7 @@ pub struct Session {
 
 impl Session {
     pub fn new(vault: Arc<Vault>) -> Result<Self, VaultLocked> {
-        if vault.is_locked() {
+        if vault.locked.load(Ordering::SeqCst) {
             return Err(VaultLocked);
         }
         vault.record("session opened");
@@ -147,7 +128,7 @@ impl ConsoleFactories for Console {
     ) -> Result<Transcript, Box<dyn Error + Send + Sync>> {
         let vault = Arc::clone(&inputs.session.vault);
         vault.record("transcript factory called");
-        if vault.is_archive_full() {
+        if vault.archive_full.load(Ordering::SeqCst) {
             return Err(Box::new(ArchiveFull));
         }
         Ok(Transcript {
