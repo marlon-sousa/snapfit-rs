@@ -1,5 +1,5 @@
 #![deny(warnings)]
-//! Chapter 16: a cart declared as a singleton is built once, so every customer gets the same one.
+//! Chapter 16: a cart declared as a singleton is built once, so every customer gets a copy of it, with the same number.
 
 use snapfit::container;
 use std::sync::Arc;
