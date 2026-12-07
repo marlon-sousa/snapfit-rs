@@ -63,7 +63,6 @@ Feature: Unstable lifecycles behind the `unstable` feature
       | generic_container        | 4    | generic parameters on container 'Repo'  |
       | planned_async_factory    | 8    | build = factory on async dependency 'db' |
       | planned_async_builder    | 8    | build = builder on async dependency 'exporter' |
-      | planned_fallible_transient | 16 | fallible = true on transient dependency 'request' |
 
   @unstable @regression
   Scenario: A trait-object field without a factory is told to name its implementation or build it in a factory, as on the stable build

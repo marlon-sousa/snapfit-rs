@@ -8,6 +8,7 @@ use crate::test_support::{container, dependency_with, name, names};
 mod deliveries;
 mod errors;
 mod properties;
+mod value_fallibility;
 
 fn dependency(text: &str, prerequisites: &[&str]) -> DependencyDeclaration<&'static str> {
     dependency_with(text, prerequisites, "syntax")
