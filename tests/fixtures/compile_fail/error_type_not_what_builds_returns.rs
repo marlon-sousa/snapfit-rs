@@ -19,8 +19,19 @@ impl Session {
     }
 }
 
+pub struct Report;
+
+impl Report {
+    pub fn new(_session: Session) -> Self {
+        Self
+    }
+}
+
 #[container]
 pub struct Terminal {
     #[transient(fallible = true, error = OpenFailed)]
     session: Session,
+
+    #[transient(deps = [session])]
+    report: Report,
 }

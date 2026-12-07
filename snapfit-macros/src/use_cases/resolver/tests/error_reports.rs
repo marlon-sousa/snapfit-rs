@@ -34,7 +34,7 @@ fn variant_names(step: &Rc<Step<&'static str>>) -> Option<Vec<String>> {
             .iter()
             .map(|variant| &variant.name)
             .chain(own)
-            .map(|name| name.as_str().to_string())
+            .map(ToString::to_string)
             .collect(),
     )
 }

@@ -1,7 +1,7 @@
 //! Adapter: the value of a fallible field, taken out of the `Result` that
 //! builds it, and the name of its variant in an error enum.
 
-use proc_macro2::TokenStream;
+use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 
@@ -42,9 +42,10 @@ pub(super) fn value(built: TokenStream, step: &Step<FieldSyntax>, site: Site<'_>
             )
         }
     };
-    let pinned = field.error.as_ref().map(|error| {
-        quote_spanned!(span=> let #built_local: ::std::result::Result<_, #error> = #built_local;)
-    });
+    let pinned = field
+        .error
+        .as_ref()
+        .map(|error| pinned_error(&built_local, &runtime, error, span));
     quote!(match {
         let #built_local = #built;
         #pinned
@@ -55,6 +56,19 @@ pub(super) fn value(built: TokenStream, step: &Step<FieldSyntax>, site: Site<'_>
             return ::std::result::Result::Err(#failure)
         }
     })
+}
+
+/// `built`, as the `Result` it must be, with the error type the field names.
+fn pinned_error(
+    built_local: &TokenStream,
+    runtime: &TokenStream,
+    error: &syn::Type,
+    span: Span,
+) -> TokenStream {
+    quote_spanned! {span=>
+        let #built_local: ::std::result::Result<_, #error> =
+            #runtime::__private::TypedBuildResult::into_result(#built_local);
+    }
 }
 
 /// The field's name in PascalCase, which names its variant of an error enum.
