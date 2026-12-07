@@ -1,0 +1,45 @@
+//! Adapter: the call of a field's factory, with its inputs by name. Plays
+//! the role of its parent.
+
+use proc_macro2::TokenStream;
+use quote::{quote, quote_spanned};
+
+use super::super::factories::{inputs_ident, method_ident, trait_ident};
+use super::Site;
+use crate::adapters::syntax::FieldSyntax;
+use crate::domain::{Link, Step};
+
+/// `<Self as AppFactories>::build_auth(AppAuthInputs { config: ..., db: ... })`, at
+/// the field, where a missing implementation of the trait is reported.
+pub(super) fn factory_call(
+    step: &Step<FieldSyntax>,
+    site: Site<'_>,
+    args: impl Iterator<Item = TokenStream>,
+) -> TokenStream {
+    let field = &step.syntax.ident;
+    let factories_trait = trait_ident(&site.container.ident);
+    let method = method_ident(field);
+    let inputs = inputs_ident(&site.container.ident, field);
+    let fields = step
+        .prerequisites
+        .iter()
+        .map(field_ident)
+        .zip(args)
+        .map(input)
+        .chain(step.syntax.context.is_some().then(context_input));
+    quote_spanned!(field.span()=> <Self as #factories_trait>::#method(#inputs { #(#fields),* }))
+}
+
+/// `config: <its value>`, a field of the inputs struct.
+fn input((name, value): (&syn::Ident, TokenStream)) -> TokenStream {
+    quote!(#name: #value)
+}
+
+/// `context`, the field the getter's own context fills.
+fn context_input() -> TokenStream {
+    quote!(context)
+}
+
+fn field_ident(link: &Link<FieldSyntax>) -> &syn::Ident {
+    &link.step.syntax.ident
+}

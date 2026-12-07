@@ -2,17 +2,16 @@
 //! declaration and the outbound adapter writes back out.
 
 use derive_new::new;
-use proc_macro2::TokenStream;
-use quote::ToTokens;
-use syn::parse::ParseStream;
-use syn::punctuated::Punctuated;
-use syn::{Token, parse_quote};
 
 use crate::domain::{
     ConstructionPlan, ContainerDeclaration, DependencyDeclaration, DispatchAttribute,
     DispatchExtension, DispatchPlan, DispatchedTypeDeclaration, DispatchedTypeFallback,
     DispatchedTypePlan,
 };
+
+mod conditional;
+
+pub(crate) use conditional::{conditional_part, is_conditional};
 
 /// The container struct, apart from its fields.
 #[derive(Debug, Clone)]
@@ -46,6 +45,8 @@ pub(crate) struct FieldSyntax {
     /// The type of `implementation = ...`, which the container builds for a
     /// field typed `Arc<dyn Trait>`.
     pub(crate) implementation: Option<syn::Type>,
+    /// The type of `context = ...` as written, which the field's getter takes.
+    pub(crate) context: Option<syn::Type>,
     pub(crate) vis: syn::Visibility,
     pub(crate) attrs: Vec<syn::Attribute>,
 }
@@ -132,53 +133,6 @@ pub(crate) fn is_static_dispatch_attribute(attr: &syn::Attribute) -> bool {
 /// `#[container]`, with or without settings.
 pub(crate) fn is_container_attribute(attr: &syn::Attribute) -> bool {
     attr.path().is_ident("container")
-}
-
-/// `#[cfg(...)]`, or a `#[cfg_attr(...)]` that can write one; a `cfg_attr`
-/// that writes only other attributes, such as `doc`, leaves the item in
-/// every build.
-pub(crate) fn is_conditional(attr: &syn::Attribute) -> bool {
-    conditional_part(&attr.meta).is_some()
-}
-
-/// What of an attribute decides whether its item exists, which a forwarding
-/// item keeps so that it exists exactly when the trait's own item does: a
-/// `cfg` whole, and a `cfg_attr` with only the `cfg` and `cfg_attr` it
-/// writes, since another attribute, such as `deprecated`, may not be written
-/// on an item of an impl. A `cfg` that a `macro_rules!` passes as `$m:meta`
-/// is read through the group the macro wraps around it.
-pub(crate) fn conditional_part(meta: &syn::Meta) -> Option<syn::Meta> {
-    if meta.path().is_ident("cfg") {
-        return Some(meta.clone());
-    }
-    let syn::Meta::List(list) = meta else {
-        return None;
-    };
-    if !list.path.is_ident("cfg_attr") {
-        return None;
-    }
-    let Ok((condition, written)) = list.parse_args_with(cfg_attr_arguments) else {
-        // rustc reports a cfg_attr it cannot read; until then, it may remove the item.
-        return Some(meta.clone());
-    };
-    let kept: Vec<_> = written.iter().filter_map(conditional_part).collect();
-    if kept.is_empty() {
-        return None;
-    }
-    Some(parse_quote!(cfg_attr(#condition, #(#kept),*)))
-}
-
-/// A `cfg_attr`'s condition, which may be `true` or `false` as well as a
-/// predicate, then the attributes it writes.
-fn cfg_attr_arguments(input: ParseStream) -> syn::Result<(TokenStream, Vec<syn::Meta>)> {
-    let condition = if input.peek(syn::LitBool) {
-        input.parse::<syn::LitBool>()?.into_token_stream()
-    } else {
-        input.parse::<syn::Meta>()?.into_token_stream()
-    };
-    input.parse::<Token![,]>()?;
-    let written = Punctuated::<syn::Meta, Token![,]>::parse_terminated(input)?;
-    Ok((condition, written.into_iter().collect()))
 }
 
 /// The type inside the invisible group a `macro_rules!` puts around `$t:ty`,

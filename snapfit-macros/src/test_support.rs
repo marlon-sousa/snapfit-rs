@@ -8,11 +8,11 @@ pub(crate) use dispatched_types::{
 };
 
 use crate::domain::{
-    Annotated, BuilderMethods, Construction, ContainerDeclaration, ContainerName,
-    DependencyDeclaration, DependencyName, DispatchArguments, DispatchAttribute, DomainError,
-    Execution, FunctionName, GraphProblem, ItemPosition, MethodName, MethodShape, PlacedItem,
-    Prerequisite, Receiver, ReturnShape, Safety, SelfBound, SelfUse, SetterName, TraitDeclaration,
-    TraitItemDeclaration, TraitName,
+    Annotated, Borrowing, BuilderMethods, Construction, ContainerDeclaration, ContainerName,
+    Context, DependencyDeclaration, DependencyName, DispatchArguments, DispatchAttribute,
+    DomainError, Execution, FunctionName, GraphProblem, ItemPosition, MethodName, MethodShape,
+    PlacedItem, Prerequisite, Receiver, ReturnShape, Safety, SelfBound, SelfMention, SelfUse,
+    SetterName, TraitDeclaration, TraitItemDeclaration, TraitName, TypeName,
 };
 
 pub(crate) fn name(text: &str) -> DependencyName {
@@ -70,6 +70,18 @@ pub(crate) fn dependency_with<F>(
     let mut dependency = DependencyDeclaration::new(name(text), syntax);
     dependency.prerequisites = self::prerequisites(prerequisites);
     dependency
+}
+
+/// A context compared as `compared`, shown as `&Request`, with nothing
+/// a policy refuses.
+pub(crate) fn context<T>(compared: T, borrowing: Borrowing) -> Context<T> {
+    Context::new(
+        compared,
+        TypeName::new("&Request").unwrap(),
+        borrowing,
+        Vec::new(),
+        SelfMention::Absent,
+    )
 }
 
 /// A `#[container]` named `App` holding `dependencies`.

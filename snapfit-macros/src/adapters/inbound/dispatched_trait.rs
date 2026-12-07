@@ -13,6 +13,7 @@ use proc_macro2::TokenStream;
 use quote::ToTokens;
 use syn::ext::IdentExt;
 
+use super::type_inspector::names_self;
 use crate::adapters::syntax::{DispatchDeclaration, TraitSyntax, is_static_dispatch_attribute};
 use crate::domain::{
     Annotated, ConstantName, DispatchAttribute, DomainError, DomainErrors, ItemPosition, MacroName,
@@ -21,7 +22,7 @@ use crate::domain::{
 };
 use arguments::arguments;
 use associated_type::associated_type_shape;
-use self_use::{SelfFinder, generics_name_self, names_self};
+use self_use::{SelfFinder, generics_name_self};
 use signature::method_shape;
 use syn::visit::Visit;
 

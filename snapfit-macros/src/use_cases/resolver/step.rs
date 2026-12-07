@@ -1,34 +1,30 @@
 //! Policy: the step that builds a declared dependency, which the resolver
-//! places, how each of its prerequisites is delivered to it, and whether
-//! building one of its values can fail.
+//! places, and whether building one of its values can fail.
 
-use std::rc::Rc;
-
-use crate::domain::{
-    Call, Delivery, DependencyDeclaration, Dispatch, Fallibility, Lifecycle, Link, Step,
-};
+use super::delivery::links_of;
+use super::walk::Resolved;
+use crate::domain::{Call, Delivery, DependencyDeclaration, Dispatch, Fallibility, Link, Step};
 
 /// The step that builds `declaration` by `call`, from the steps of its prerequisites.
-pub(super) fn step_of<F, T>(
+pub(super) fn step_of<F, T: PartialEq>(
     declaration: DependencyDeclaration<F, T>,
     call: Call,
     dispatch: Dispatch,
-    prerequisites: Vec<Rc<Step<F>>>,
+    prerequisites: Vec<Resolved<F, T>>,
 ) -> Step<F> {
+    let links = links_of(&declaration, &call, prerequisites);
     let DependencyDeclaration {
         name,
         syntax,
         lifecycle,
         execution,
         fallibility,
+        context,
         ..
     } = declaration;
-    let links = prerequisites
-        .into_iter()
-        .map(|prerequisite| link_to(lifecycle, prerequisite))
-        .collect();
     let mut step = Step::new(name, syntax, lifecycle, execution, fallibility, call, links);
     step.dispatch = dispatch;
+    step.context = context.map(|context| context.borrowing);
     step.value_fallibility = value_fallibility(fallibility, &step.prerequisites);
     step
 }
@@ -43,21 +39,12 @@ fn value_fallibility<F>(own: Fallibility, links: &[Link<F>]) -> Fallibility {
     }
 }
 
+/// A transient passed a context is built afresh for the dependent, like one
+/// it receives as a value.
 fn is_fallible_fresh_value<F>(link: &Link<F>) -> bool {
     let fresh = match link.delivery {
-        Delivery::Value => link.step.lifecycle.is_transient(),
+        Delivery::Value | Delivery::WithContext(_) => link.step.lifecycle.is_transient(),
         Delivery::Provider => false,
     };
     fresh && link.step.value_fallibility.is_fallible()
-}
-
-/// A singleton receives a provider of each transient it lists, so that it
-/// never keeps one value built at boot; everything else receives a value.
-fn link_to<F>(dependent: Lifecycle, prerequisite: Rc<Step<F>>) -> Link<F> {
-    let delivery = match (dependent, prerequisite.lifecycle) {
-        (Lifecycle::Singleton, Lifecycle::Transient) => Delivery::Provider,
-        (Lifecycle::Singleton | Lifecycle::Transient, Lifecycle::Singleton)
-        | (Lifecycle::Transient, Lifecycle::Transient) => Delivery::Value,
-    };
-    Link::new(prerequisite, delivery)
 }

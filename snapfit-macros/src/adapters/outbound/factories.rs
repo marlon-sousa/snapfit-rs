@@ -9,8 +9,11 @@ use super::getters::private_interfaces;
 use crate::adapters::syntax::{FieldSyntax, Plan};
 use crate::domain::{Fallibility, Link, Step};
 
+mod context;
 #[cfg(test)]
 mod tests;
+
+use context::{ContextInput, context_input};
 
 pub(super) fn emit_factories(plan: &Plan) -> TokenStream {
     let factories: Vec<_> = plan
@@ -65,6 +68,7 @@ fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
     let method = method_ident(ident);
     let inputs = inputs_ident(container, ident);
+    let elided = context_input(step).as_ref().and_then(ContextInput::elided);
     let doc = format!("Builds `{}` from its inputs.", ident.unraw());
     let allow = private_interfaces(step);
     let output = match step.fallibility {
@@ -79,7 +83,7 @@ fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
     quote! {
         #[doc = #doc]
         #allow
-        fn #method(inputs: #inputs) -> #output;
+        fn #method(inputs: #inputs #elided) -> #output;
     }
 }
 
@@ -98,12 +102,18 @@ fn inputs_struct(
         method_ident(field)
     );
     let fields = step.prerequisites.iter().map(input_field);
+    let (lifetime, context) = context_input(step).map_or((None, None), into_parts);
     quote! {
         #[doc = #doc]
-        #vis struct #inputs {
+        #vis struct #inputs #lifetime {
             #(#fields,)*
+            #context
         }
     }
+}
+
+fn into_parts(input: ContextInput) -> (Option<TokenStream>, Option<TokenStream>) {
+    (input.lifetime, Some(input.field))
 }
 
 fn input_field(link: &Link<FieldSyntax>) -> TokenStream {

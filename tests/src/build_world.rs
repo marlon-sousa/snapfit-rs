@@ -2,6 +2,7 @@
 
 use crate::build_containers::{archive, generated, leaves, named};
 use crate::builder_containers::{catalog, handmade, site};
+use crate::context_world::ContextRuns;
 use crate::dispatch_world::DispatchRuns;
 use crate::factory_containers::{orders, payments};
 use crate::fallible_transient_world::TransientFailures;
@@ -21,6 +22,7 @@ pub struct BuildContainers {
     reports: Option<handmade::Reports>,
     office: Option<generated::Office>,
     front_desk: Option<generated::FrontDesk>,
+    pub contexts: ContextRuns,
     pub dispatch: DispatchRuns,
     pub fallible: FallibleRuns,
     pub transient_failures: TransientFailures,

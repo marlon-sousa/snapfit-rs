@@ -8,6 +8,7 @@ mod asynchrony;
 mod attribute;
 mod build;
 mod builder;
+mod context;
 mod declaration;
 mod dispatched_trait;
 mod feature;
@@ -27,6 +28,7 @@ pub(crate) use asynchrony::AsyncProblem;
 pub(crate) use attribute::AttributeProblem;
 pub(crate) use build::{BuildProblem, InfallibleBuild};
 pub(crate) use builder::BuilderProblem;
+pub(crate) use context::{ContextFlaw, ContextProblem};
 pub(crate) use declaration::DeclarationProblem;
 pub(crate) use dispatched_trait::{DispatchProblem, ItemProblem};
 pub(crate) use feature::{Feature, FeatureProblem};
@@ -52,6 +54,8 @@ pub(crate) enum DomainError {
     Builder(#[from] BuilderProblem),
     #[error(transparent)]
     Async(#[from] AsyncProblem),
+    #[error(transparent)]
+    Context(#[from] ContextProblem),
     #[error("field '{dependency}' {}", problem.worded(dependency))]
     TraitObject {
         dependency: DependencyName,
