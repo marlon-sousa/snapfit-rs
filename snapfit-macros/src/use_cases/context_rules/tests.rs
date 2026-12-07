@@ -71,11 +71,11 @@ fn each_flaw_of_a_contexts_type_is_refused() {
         ),
         (
             one_lifetime,
-            "field 'report' takes the context '&Request', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out or written 'static, such as context = &ReportRequest",
+            "field 'report' takes the context '&Request', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest",
         ),
         (
             lifetimes,
-            "field 'report' takes the context '&Request', which holds lifetimes snapfit cannot declare, 'a, '_ and the one left out of an inner &; a context may have only its outer reference's lifetime, left out or written 'static, such as context = &ReportRequest",
+            "field 'report' takes the context '&Request', which holds lifetimes snapfit cannot declare, 'a, '_ and the lifetime left out of an inner reference; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest",
         ),
         (
             names_self,

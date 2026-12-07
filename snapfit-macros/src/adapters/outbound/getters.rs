@@ -35,7 +35,7 @@ pub(super) fn emit_getters_impl(plan: &Plan) -> TokenStream {
 fn emit_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
     let field = ident.unraw();
-    let with_context = match &step.syntax.context {
+    let with_context = match step.syntax.context {
         Some(_) => ", with the context it is given",
         None => "",
     };

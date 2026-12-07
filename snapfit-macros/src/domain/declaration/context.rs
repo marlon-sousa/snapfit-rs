@@ -33,7 +33,7 @@ pub(crate) enum StrayLifetime {
     #[display("'_")]
     Placeholder,
     /// The lifetime of a `&` other than the outer one, left out.
-    #[display("the one left out of an inner &")]
+    #[display("the lifetime left out of an inner reference")]
     LeftOut,
 }
 
@@ -54,7 +54,7 @@ pub(crate) struct Context<T> {
     /// The type as written, for the words of an error.
     pub(crate) shown: TypeName,
     pub(crate) borrowing: Borrowing,
-    /// In the order written.
+    /// Each once, in the order first met.
     pub(crate) stray_lifetimes: Vec<StrayLifetime>,
     pub(crate) self_mention: SelfMention,
 }

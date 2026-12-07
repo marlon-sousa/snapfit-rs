@@ -79,3 +79,22 @@ fn a_fallible_field_s_own_value_can_fail_whatever_its_lifecycle() {
         );
     }
 }
+
+#[test]
+fn a_value_can_fail_through_a_fresh_transient_it_passes_its_context_to() {
+    let with_context = |text, prerequisites: &[&str]| {
+        let mut declared = dependency(text, prerequisites);
+        declared.lifecycle = Lifecycle::Transient;
+        declared.context = Some(context((), Borrowing::Shared));
+        declared
+    };
+    let mut leaf = with_context("leaf", &[]);
+    leaf.fallibility = Fallibility::Fallible;
+    let user = with_context("user", &["leaf"]);
+
+    let plan = plan(container(vec![leaf, user]), Execution::Sync);
+
+    let user = plan.declaration_order.last().unwrap();
+    assert!(user.prerequisites[0].delivery.is_with_context());
+    assert_eq!(user.value_fallibility, Fallibility::Fallible);
+}

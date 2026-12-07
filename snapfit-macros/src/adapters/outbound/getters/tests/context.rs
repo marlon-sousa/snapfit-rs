@@ -117,3 +117,25 @@ fn a_transient_without_a_context_passes_none_to_one_without() {
         "{code}"
     );
 }
+
+#[test]
+fn a_fallible_getter_with_a_context_tries_it_with_the_context_it_is_given() {
+    let plan = plan_for(parse_quote! {
+        struct App {
+            #[transient(context = &Request, build = factory, fallible = true)]
+            filter: Filter,
+            #[transient(deps = [filter], context = &Request)]
+            report: Report,
+        }
+    });
+
+    let code = compact(emit_getters_impl(&plan));
+
+    let doc = compact(quote! {
+        #[doc = "Builds a new `report` for this call, with the context it is given, or returns the error of the first field that fails to build."]
+    });
+    let signature = compact(quote! {
+        pub fn try_get_report(&self, context: &Request) -> ::std::result::Result<Report, ::snapfit::BuildError>
+    });
+    assert!(code.contains(&format!("{doc}{signature}{{")), "{code}");
+}

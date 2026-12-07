@@ -1,3 +1,6 @@
+//! Steps of the scenarios whose transients take a context: the report
+//! desk's borrowed one, the search desk's owned one, and a macro's.
+
 use std::sync::Arc;
 
 use cucumber::{then, when};

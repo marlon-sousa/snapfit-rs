@@ -4,7 +4,6 @@
 use super::delivery::links_of;
 use super::error_report::error_report;
 use super::walk::Resolved;
-
 use crate::domain::{Call, Delivery, DependencyDeclaration, Dispatch, Fallibility, Link, Step};
 
 /// The step that builds `declaration` by `call`, from the steps of its prerequisites.
@@ -45,10 +44,11 @@ fn value_fallibility<F>(own: Fallibility, links: &[Link<F>]) -> Fallibility {
     }
 }
 
+/// A transient passed a context is built afresh for the dependent, like one
+/// it receives as a value.
 pub(super) fn is_fallible_fresh_value<F>(link: &Link<F>) -> bool {
     let fresh = match link.delivery {
-        Delivery::Value => link.step.lifecycle.is_transient(),
-        Delivery::WithContext(_) => true,
+        Delivery::Value | Delivery::WithContext(_) => link.step.lifecycle.is_transient(),
         Delivery::Provider => false,
     };
     fresh && link.step.value_fallibility.is_fallible()

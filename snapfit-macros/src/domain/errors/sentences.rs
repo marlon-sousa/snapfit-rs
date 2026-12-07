@@ -43,10 +43,9 @@ pub(super) fn lifetimes_noun(lifetimes: &[StrayLifetime]) -> &'static str {
     }
 }
 
-/// "'a", "'a and '_", or "'a, '_ and 'b", each lifetime once.
+/// "'a", "'a and '_", or "'a, '_ and 'b", from lifetimes each listed once.
 pub(super) fn joined(lifetimes: &[StrayLifetime]) -> String {
-    let mut words: Vec<_> = lifetimes.iter().map(ToString::to_string).collect();
-    words.dedup();
+    let words: Vec<_> = lifetimes.iter().map(ToString::to_string).collect();
     match words.split_last() {
         Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
         _ => words.concat(),

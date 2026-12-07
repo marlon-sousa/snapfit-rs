@@ -141,11 +141,16 @@ fn names_a_type(tree: TokenTree) -> bool {
 /// Whether `tokens` name `Self` anywhere, also inside the group a
 /// `macro_rules!` puts around what it passes.
 pub(super) fn names_self(tokens: TokenStream) -> bool {
-    tokens.into_iter().any(|token| match token {
+    tokens.into_iter().any(is_self)
+}
+
+/// `Self`, or a group that holds it.
+fn is_self(token: TokenTree) -> bool {
+    match token {
         TokenTree::Ident(ident) => ident == "Self",
         TokenTree::Group(group) => names_self(group.stream()),
-        _ => false,
-    })
+        TokenTree::Punct(_) | TokenTree::Literal(_) => false,
+    }
 }
 
 /// A type generated code can name: one with no `impl Trait` or `_`
