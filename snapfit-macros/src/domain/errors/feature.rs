@@ -44,8 +44,6 @@ pub(crate) enum Feature {
     AsyncMode,
     #[display("async dependency '{dependency}'")]
     AsyncDependency { dependency: DependencyName },
-    #[display("transient dependency '{dependency}'")]
-    Transient { dependency: DependencyName },
     #[display("build = factory on async dependency '{dependency}'")]
     AsyncFactory { dependency: DependencyName },
     #[display("build = builder on async dependency '{dependency}'")]
@@ -61,7 +59,6 @@ impl Feature {
         match self {
             Self::ParentDependency { dependency, .. }
             | Self::AsyncDependency { dependency }
-            | Self::Transient { dependency }
             | Self::AsyncFactory { dependency }
             | Self::AsyncBuilder { dependency }
             | Self::FallibleTransient { dependency } => Some(dependency),
