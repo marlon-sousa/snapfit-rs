@@ -1,9 +1,12 @@
 //! Policy: the step that builds a declared dependency, which the resolver
-//! places, and how each of its prerequisites is delivered to it.
+//! places, how each of its prerequisites is delivered to it, and whether
+//! building one of its values can fail.
 
 use std::rc::Rc;
 
-use crate::domain::{Call, Delivery, DependencyDeclaration, Dispatch, Lifecycle, Link, Step};
+use crate::domain::{
+    Call, Delivery, DependencyDeclaration, Dispatch, Fallibility, Lifecycle, Link, Step,
+};
 
 /// The step that builds `declaration` by `call`, from the steps of its prerequisites.
 pub(super) fn step_of<F, T>(
@@ -26,7 +29,25 @@ pub(super) fn step_of<F, T>(
         .collect();
     let mut step = Step::new(name, syntax, lifecycle, execution, fallibility, call, links);
     step.dispatch = dispatch;
+    step.value_fallibility = value_fallibility(fallibility, &step.prerequisites);
     step
+}
+
+/// A value can fail when its own build can, or when a fresh value of a
+/// transient it receives can; a singleton it receives is already built, and
+/// a provider fails only where it is called.
+fn value_fallibility<F>(own: Fallibility, links: &[Link<F>]) -> Fallibility {
+    if own.is_fallible() || links.iter().any(is_fallible_fresh_value) {
+        Fallibility::Fallible
+    } else {
+        Fallibility::Infallible
+    }
+}
+
+fn is_fallible_fresh_value<F>(link: &Link<F>) -> bool {
+    link.delivery.is_value()
+        && link.step.lifecycle.is_transient()
+        && link.step.value_fallibility.is_fallible()
 }
 
 /// A singleton receives a provider of each transient it lists, so that it

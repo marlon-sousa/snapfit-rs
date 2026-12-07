@@ -50,6 +50,10 @@ pub(crate) struct Step<F> {
     pub(crate) call: Call,
     #[new(default)]
     pub(crate) dispatch: Dispatch,
+    /// Whether building one value can fail: its own build, or that of a fresh
+    /// value it receives, at any depth.
+    #[new(default)]
+    pub(crate) value_fallibility: Fallibility,
     /// What is passed to the call, in the order `deps` lists it.
     pub(crate) prerequisites: Vec<Link<F>>,
 }
