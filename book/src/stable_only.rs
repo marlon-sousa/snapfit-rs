@@ -7,7 +7,6 @@ use super::sorted_files;
 /// Words that only an unstable, planned or removed API of docs/SPEC.md §0 uses.
 const UNSTABLE_OR_PLANNED: &[&str] = &[
     "unstable",
-    "transient",
     "builder =",
     "builder().with_",
     "Builders",

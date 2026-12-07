@@ -1,0 +1,6 @@
+Ana: cart #1 at Northwind Books: a teapot
+Bruno: cart #2 at Northwind Books: a novel
+both carts share one configuration: true
+the container holds only the configuration: true
+paid for cart #3 at Northwind Books: a map
+paid for cart #4 at Northwind Books: a candle

@@ -4,7 +4,7 @@ Time to write a container of our own. We'll start as small as possible: one comp
 
 ## Adding Snapfit
 
-`snapfit` is one crate. Add `snapfit = "0.3"` under `[dependencies]` in your `Cargo.toml`. It gives you the `#[container]` attribute and the `Container` trait. You need Rust `1.85.0` or newer; your own crate can use any edition from 2018 on.
+`snapfit` is one crate. Add `snapfit = "0.4"` under `[dependencies]` in your `Cargo.toml`. It gives you the `#[container]` attribute and the `Container` trait. You need Rust `1.85.0` or newer; your own crate can use any edition from 2018 on.
 
 ## A configuration to share
 
@@ -48,7 +48,7 @@ The same allocation, both times. Think of the one printer in an office: everyone
 ## Which problem this solves
 
 1. **Duplicated resources** ([Chapter 1](01-a-service-that-builds-its-own-dependencies.md)): `config` is built once, when the container is built, and every call to `get_config()` returns that same one, as `Arc::ptr_eq` shows.
-2. **Sharing by convention** ([Chapter 3](03-who-builds-everything.md)): every field of a container is built once and shared. There is no second kind of field that is quietly built again on each call, so there is nothing to remember.
+2. **Sharing by convention** ([Chapter 3](03-who-builds-everything.md)): a `#[singleton]` field is built once and shared, and its attribute says so. A field built again for every use says that on its field too, as [Chapter 16](16-a-fresh-value-for-every-use.md) shows, so there is nothing to remember.
 
 ## Remember
 
