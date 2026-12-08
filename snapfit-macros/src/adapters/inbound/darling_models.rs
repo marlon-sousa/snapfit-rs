@@ -1,12 +1,8 @@
 //! Adapter: the attribute arguments as darling reads them, before they are checked.
 
 use darling::FromMeta;
-use darling::ast::NestedMeta;
-use derive_new::new;
 use proc_macro2::TokenStream;
-use quote::quote;
 
-use super::type_inspector::compact_type_tokens;
 use crate::domain::ArgumentProblem;
 
 mod build_meta;
@@ -16,30 +12,37 @@ mod expressions;
 mod fallible_meta;
 mod field_settings;
 mod implementation_meta;
+mod mode_meta;
+mod parent_meta;
 mod prerequisites;
+mod repeats;
 mod runtime_meta;
 #[cfg(test)]
 mod tests;
 mod type_entry;
+mod unreadable_attribute;
 
 pub(super) use build_meta::{BuildMeta, BuildWord, FunctionNameMeta};
 pub(super) use context_meta::ContextMeta;
 pub(super) use error_meta::ErrorMeta;
 pub(super) use expressions::single_word;
-use expressions::ungrouped;
 pub(super) use fallible_meta::FallibleMeta;
 use field_settings::FieldSettings;
 pub(super) use implementation_meta::{ImplementationKey, ImplementationMeta, ImplementationValue};
+pub(super) use mode_meta::ModeMeta;
+pub(super) use parent_meta::ParentTypeMeta;
 pub(super) use prerequisites::{PrerequisiteEntry, PrerequisiteList, PrerequisiteMeta};
 pub(super) use runtime_meta::RuntimeMeta;
 pub(super) use type_entry::TypeEntry;
+pub(super) use unreadable_attribute::{
+    Place, Placed, UnreadableAttribute, read_alone, written_settings,
+};
+use unreadable_attribute::{read_list, read_nested, unreadable};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, FromMeta)]
 pub(super) struct ContainerAttrMeta {
     #[darling(default)]
-    /// `"sync"` or `"async"`, checked by the adapter so that its error names
-    /// the mode without darling's location.
-    pub(super) mode: Option<String>,
+    pub(super) mode: Option<ModeMeta>,
     #[darling(default)]
     pub(super) parent: Option<ParentTypeMeta>,
     #[darling(default)]
@@ -53,27 +56,6 @@ pub(super) struct ContainerAttrMeta {
 impl ContainerAttrMeta {
     pub(super) fn from_tokens(tokens: TokenStream) -> Result<Self, UnreadableAttribute<Self>> {
         read_list(tokens)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct ParentTypeMeta(pub(super) String);
-
-impl FromMeta for ParentTypeMeta {
-    fn from_string(value: &str) -> darling::Result<Self> {
-        Ok(Self(value.to_string()))
-    }
-
-    fn from_expr(expr: &syn::Expr) -> darling::Result<Self> {
-        let expr = ungrouped(expr);
-        match expr {
-            syn::Expr::Lit(syn::ExprLit {
-                lit: syn::Lit::Str(lit),
-                ..
-            }) => Self::from_string(&lit.value()),
-            syn::Expr::Path(path) => Ok(Self(compact_type_tokens(quote!(#path)))),
-            _ => Err(darling::Error::unexpected_expr_type(expr)),
-        }
     }
 }
 
@@ -117,7 +99,7 @@ impl DependencyAttrMeta {
         match &attr.meta {
             syn::Meta::Path(_) => Ok(Self::default()),
             syn::Meta::List(list) => Self::from_tokens(list.tokens.clone()),
-            syn::Meta::NameValue(_) => Err(UnreadableAttribute::new(ArgumentProblem::Assigned)),
+            syn::Meta::NameValue(_) => Err(UnreadableAttribute::whole(ArgumentProblem::Assigned)),
         }
     }
 
@@ -130,9 +112,9 @@ impl DependencyAttrMeta {
             implementations,
             contexts,
             errors,
-        } = syn::parse2(tokens)
+        } = FieldSettings::read(&tokens)
             .map_err(unreadable)
-            .map_err(UnreadableAttribute::new)?;
+            .map_err(UnreadableAttribute::whole)?;
         let typed = Self {
             implementations,
             contexts,
@@ -148,49 +130,12 @@ impl DependencyAttrMeta {
             }),
             Err(mut unreadable) => {
                 if typed != Self::default() {
-                    unreadable.settings.push(typed);
+                    unreadable
+                        .settings
+                        .push(Placed::new(Place::Attribute, typed));
                 }
                 Err(unreadable)
             }
         }
     }
-}
-
-/// An attribute that does not read, with each of its settings that reads on
-/// its own, whose problems darling's problem with the rest leaves out.
-#[derive(new, Debug)]
-pub(super) struct UnreadableAttribute<Settings> {
-    pub(super) problem: ArgumentProblem,
-    /// One value per readable setting, holding that setting alone, in the order written.
-    #[new(default)]
-    pub(super) settings: Vec<Settings>,
-}
-
-fn read_list<Settings: FromMeta>(
-    tokens: TokenStream,
-) -> Result<Settings, UnreadableAttribute<Settings>> {
-    let nested = NestedMeta::parse_meta_list(tokens)
-        .map_err(unreadable)
-        .map_err(UnreadableAttribute::new)?;
-    read_nested(&nested)
-}
-
-fn read_nested<Settings: FromMeta>(
-    nested: &[NestedMeta],
-) -> Result<Settings, UnreadableAttribute<Settings>> {
-    Settings::from_list(nested).map_err(|err| UnreadableAttribute {
-        problem: unreadable(err),
-        settings: nested.iter().filter_map(read_alone).collect(),
-    })
-}
-
-/// The setting read as if it were the only one; a setting that does not
-/// read even alone is already in darling's problem. This holds only while
-/// every field of the settings is `#[darling(default)]`.
-fn read_alone<Settings: FromMeta>(setting: &NestedMeta) -> Option<Settings> {
-    Settings::from_list(std::slice::from_ref(setting)).ok()
-}
-
-fn unreadable(err: impl std::fmt::Display) -> ArgumentProblem {
-    ArgumentProblem::Unreadable(err.to_string())
 }

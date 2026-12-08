@@ -1,7 +1,7 @@
 //! Adapter: reads the settings of a field attribute, and those of one that does not read.
 
 use super::super::build_setting::{WrittenBuild, field_construction};
-use super::super::darling_models::{DependencyAttrMeta, UnreadableAttribute};
+use super::super::darling_models::{DependencyAttrMeta, Placed, UnreadableAttribute};
 use super::context::read_context;
 use super::deps::{Deps, read_deps};
 use super::error::read_error;
@@ -10,7 +10,9 @@ use super::implementation::{WrittenImplementation, read_implementation};
 use super::rules::attribute_error;
 use derive_new::new;
 
-use crate::domain::{Context, DependencyName, DomainErrors, Pipeline};
+use crate::domain::{
+    ArgumentProblem, Context, DependencyName, DomainError, DomainErrors, Pipeline, SettingPlace,
+};
 
 #[cfg(test)]
 mod tests;
@@ -99,13 +101,36 @@ fn read_field_error(
     Ok(())
 }
 
-/// The attribute's problem, then the problems of each setting that reads on its own.
+/// The attribute's problem, then each setting written again, then the
+/// problems of each setting that reads on its own, each at the setting it is
+/// about when it is about one.
 pub(super) fn unreadable_field_attribute(
     name: &DependencyName,
     unreadable: UnreadableAttribute<DependencyAttrMeta>,
 ) -> DomainErrors {
-    let UnreadableAttribute { problem, settings } = unreadable;
-    let found = settings.iter().map(|setting| read_settings(name, setting));
-    let rest = found.filter_map(Result::err).flatten();
-    DomainErrors::new(attribute_error(name, problem), rest.collect())
+    let UnreadableAttribute {
+        problem,
+        repeated,
+        settings,
+    } = unreadable;
+    let repeated = repeated.into_iter().map(|refusal| refused(name, refusal));
+    let rest = settings.iter().flat_map(|setting| problems(name, setting));
+    DomainErrors::new(refused(name, problem), repeated.chain(rest).collect())
+}
+
+fn refused(name: &DependencyName, refusal: Placed<ArgumentProblem>) -> DomainError {
+    refusal
+        .place
+        .locate(attribute_error(name, refusal.value), SettingPlace::Field)
+}
+
+/// The problems of settings that read, at their place.
+fn problems(name: &DependencyName, settings: &Placed<DependencyAttrMeta>) -> Vec<DomainError> {
+    let found = read_settings(name, &settings.value)
+        .err()
+        .into_iter()
+        .flatten();
+    found
+        .map(|error| settings.place.locate(error, SettingPlace::Field))
+        .collect()
 }

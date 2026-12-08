@@ -35,12 +35,12 @@ fn expand_attribute(args: TokenStream, input: TokenStream, gate: FeatureGate) ->
         Err(error) => return error.to_compile_error(),
     };
     let runtime = readable_runtime_path(&args);
-    match parse_attribute(args, &item) {
+    match parse_attribute(args.clone(), &item) {
         Ok(declaration) => plan_container(&declaration, gate).map_or_else(
-            |errors| refused(&item, &errors, &runtime),
+            |errors| refused(&args, &item, &errors, &runtime),
             |plan| emit_container(&plan),
         ),
-        Err(errors) => refused(&item, &errors, &runtime),
+        Err(errors) => refused(&args, &item, &errors, &runtime),
     }
 }
 
@@ -48,8 +48,13 @@ fn expand_attribute(args: TokenStream, input: TokenStream, gate: FeatureGate) ->
 /// readable dispatch attributes declare, holding what the parts that read
 /// give it, so that the fields that name it raise no error of their own;
 /// they reach snapfit through whatever `crate` path the arguments give.
-fn refused(item: &syn::ItemStruct, errors: &DomainErrors, runtime: &syn::Path) -> TokenStream {
-    let errors = Origins::new(item).compile_errors(errors);
+fn refused(
+    args: &TokenStream,
+    item: &syn::ItemStruct,
+    errors: &DomainErrors,
+    runtime: &syn::Path,
+) -> TokenStream {
+    let errors = Origins::new(args, item).compile_errors(errors);
     let fallback = fallback_struct(item);
     let parts = read_readable_parts(item);
     let types = fallback_dispatched_types(&parts.declarations, &parts.extensions, &parts.fields);

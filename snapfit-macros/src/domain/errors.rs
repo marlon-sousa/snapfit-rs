@@ -13,6 +13,7 @@ mod declaration;
 mod dispatched_trait;
 mod feature;
 mod graph;
+mod placed;
 mod sentences;
 mod static_dispatch;
 mod subject;
@@ -34,6 +35,7 @@ pub(crate) use declaration::DeclarationProblem;
 pub(crate) use dispatched_trait::{DispatchProblem, ItemProblem, SettingProblem};
 pub(crate) use feature::{Feature, FeatureProblem};
 pub(crate) use graph::GraphProblem;
+pub(crate) use placed::{PlacedProblem, SettingPlace};
 pub(crate) use static_dispatch::{DispatchAttributeKind, StaticDispatchProblem, Unreadability};
 pub(crate) use subject::DispatchSubject;
 pub(crate) use trait_objects::TraitObjectProblem;
@@ -71,4 +73,6 @@ pub(crate) enum DomainError {
     StaticDispatch(#[from] StaticDispatchProblem),
     #[error(transparent)]
     Feature(#[from] FeatureProblem),
+    #[error(transparent)]
+    Placed(PlacedProblem),
 }

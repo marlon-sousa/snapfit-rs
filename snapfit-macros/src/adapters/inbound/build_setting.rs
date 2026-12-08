@@ -76,6 +76,7 @@ pub(super) fn field_construction(
             written,
         }
         .into()),
+        Some(BuildMeta::Bare) => Err(BuildProblem::Bare { dependency: name }.into()),
     }
 }
 
@@ -145,6 +146,7 @@ pub(super) fn leaf_build(setting: Option<BuildMeta>) -> Result<LeafBuild, Domain
         Some(BuildMeta::Constructor(FunctionNameMeta::Bare(ident))) => {
             FunctionName::new(ident.to_string()).map(|name| named_leaf(name, ident))
         }
+        Some(BuildMeta::Bare) => Err(BuildProblem::BareLeafBuild.into()),
         Some(other) => Err(BuildProblem::InvalidLeafBuild {
             written: written(&other),
         }
@@ -164,6 +166,7 @@ fn written(build: &BuildMeta) -> String {
         BuildMeta::Constructor(function) => format!("constructor({})", written_function(function)),
         BuildMeta::Quoted(text) => format!("\"{text}\""),
         BuildMeta::Invalid(text) => text.clone(),
+        BuildMeta::Bare => String::new(),
     }
 }
 

@@ -3,17 +3,20 @@
 //! read, since darling cannot read a type such as `Cache<Order>`.
 
 use darling::ast::NestedMeta;
-use syn::parse::{Parse, ParseStream};
+use proc_macro2::TokenStream;
+use syn::Token;
+use syn::parse::{Parse, ParseStream, Parser};
 use syn::punctuated::Punctuated;
 
 use super::context_meta::ContextMeta;
 use super::error_meta::ErrorMeta;
 use super::implementation_meta::{ImplementationKey, ImplementationMeta};
+use super::unreadable_attribute::{Placed, WrittenSetting, placed_settings};
 
 #[derive(Default)]
 pub(super) struct FieldSettings {
-    /// Every setting darling reads.
-    pub(super) settings: Vec<NestedMeta>,
+    /// Every setting darling reads, each at its place among all of them.
+    pub(super) settings: Vec<WrittenSetting>,
     pub(super) implementations: Vec<ImplementationMeta>,
     pub(super) contexts: Vec<ContextMeta>,
     pub(super) errors: Vec<ErrorMeta>,
@@ -26,21 +29,22 @@ enum Setting {
     Other(NestedMeta),
 }
 
-impl Parse for FieldSettings {
-    fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
-        let written = Punctuated::<Setting, syn::Token![,]>::parse_terminated(input)?;
-        Ok(written.into_iter().fold(Self::default(), Self::kept))
-    }
-}
-
 impl FieldSettings {
+    /// The settings between a field attribute's parentheses, read whole,
+    /// each at the place `placed_settings` gives it.
+    pub(super) fn read(tokens: &TokenStream) -> syn::Result<Self> {
+        let whole = Punctuated::<Setting, Token![,]>::parse_terminated.parse2(tokens.clone())?;
+        let placed = placed_settings(tokens, whole.into_iter().collect(), syn::parse2::<Setting>);
+        Ok(placed.into_iter().fold(Self::default(), Self::kept))
+    }
+
     /// The settings with `setting` kept where it is read.
-    fn kept(mut self, setting: Setting) -> Self {
-        match setting {
+    fn kept(mut self, Placed { place, value }: Placed<Setting>) -> Self {
+        match value {
             Setting::Implementation(meta) => self.implementations.push(meta),
             Setting::Context(meta) => self.contexts.push(meta),
             Setting::Error(meta) => self.errors.push(meta),
-            Setting::Other(meta) => self.settings.push(meta),
+            Setting::Other(meta) => self.settings.push(WrittenSetting::new(place, meta)),
         }
         self
     }
@@ -67,3 +71,6 @@ impl Parse for Setting {
         input.parse().map(Self::Other)
     }
 }
+
+#[cfg(test)]
+mod tests;
