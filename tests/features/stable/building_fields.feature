@@ -75,6 +75,15 @@ Feature: Choosing how a field is built
     And the compiler output should not mention "Duplicate field"
     And the compiler should report 7 errors
 
+  @v0_4_0
+  Scenario: Settings that cannot be counted one way leave their errors at the container's name
+    Given an invalid container fixture "container_settings_counted_apart"
+    When the fixture is compiled
+    Then the error at line 14 of the fixture should say "the setting 'crate' is written more than once; keep one"
+    And the error at line 14 of the fixture should say "leaf_build = a < b cannot build the container's fields that have no deps"
+    And the error at line 14 of the fixture should say "Unexpected type `binary` at mode"
+    And the compiler should report 3 errors
+
   @v0_1_0 @regression
   Scenario: Each container setting written with no value is refused in snapfit's words
     Given an invalid container fixture "container_settings_without_value"

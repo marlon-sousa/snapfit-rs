@@ -30,8 +30,8 @@ enum Setting {
 }
 
 impl FieldSettings {
-    /// The settings between a field attribute's parentheses, read whole as
-    /// before, each at the place `placed_settings` gives it.
+    /// The settings between a field attribute's parentheses, read whole,
+    /// each at the place `placed_settings` gives it.
     pub(super) fn read(tokens: &TokenStream) -> syn::Result<Self> {
         let whole = Punctuated::<Setting, Token![,]>::parse_terminated.parse2(tokens.clone())?;
         let placed = placed_settings(tokens, whole.into_iter().collect(), syn::parse2::<Setting>);

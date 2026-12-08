@@ -1,0 +1,17 @@
+use snapfit::container;
+
+#[derive(Clone)]
+pub struct Config;
+impl Config { pub fn new() -> Self { Self } }
+
+#[container(
+    crate = snapfit,
+    crate = snapfit,
+    crate = snapfit,
+    leaf_build = a < b,
+    mode = c > ::D,
+)]
+pub struct App {
+    #[singleton]
+    config: Config,
+}

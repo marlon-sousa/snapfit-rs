@@ -7,15 +7,11 @@ fn places(tokens: TokenStream) -> Vec<Place> {
     written.iter().map(|setting| setting.place).collect()
 }
 
-fn at(index: usize) -> Place {
-    Place::Setting(SettingPosition::new(index))
-}
-
 #[test]
 fn settings_both_splitters_count_alike_are_at_their_positions() {
     assert_eq!(
         places(quote!(crate = di, mode = "sync", parent)),
-        [at(0), at(1), at(2)]
+        [Place::at(0), Place::at(1), Place::at(2)]
     );
 }
 

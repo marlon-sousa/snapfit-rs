@@ -12,11 +12,7 @@ use crate::domain::{ArgumentProblem, DomainError, SettingPlace, SettingPosition}
 
 /// A setting as the user wrote it, at its place among the attribute's
 /// settings, or at the attribute's when its place cannot be counted.
-#[derive(new, Debug, Clone)]
-pub(in crate::adapters::inbound) struct WrittenSetting {
-    pub(in crate::adapters::inbound) place: Place,
-    pub(in crate::adapters::inbound) meta: NestedMeta,
-}
+pub(in crate::adapters::inbound) type WrittenSetting = Placed<NestedMeta>;
 
 /// What a problem, or settings read alone, are about: the attribute as a
 /// whole, or one of its settings.
@@ -27,6 +23,11 @@ pub(in crate::adapters::inbound) enum Place {
 }
 
 impl Place {
+    /// The setting at `index` among the attribute's settings.
+    pub(in crate::adapters::inbound) fn at(index: usize) -> Self {
+        Self::Setting(SettingPosition::new(index))
+    }
+
     /// `error`, about this place: at the setting, when it is one, of the
     /// attribute `of` names.
     pub(in crate::adapters::inbound) fn locate(
@@ -78,37 +79,32 @@ pub(in crate::adapters::inbound) fn written_settings(
     tokens: TokenStream,
 ) -> Result<Vec<WrittenSetting>, ArgumentProblem> {
     let whole = NestedMeta::parse_meta_list(tokens.clone()).map_err(unreadable)?;
-    let placed = placed_settings(&tokens, whole, syn::parse2::<NestedMeta>);
-    Ok(placed.into_iter().map(written).collect())
+    Ok(placed_settings(&tokens, whole, syn::parse2::<NestedMeta>))
 }
 
-fn written(setting: Placed<NestedMeta>) -> WrittenSetting {
-    WrittenSetting::new(setting.place, setting.value)
-}
-
-/// Each of `whole`, the settings the attribute's own reading gives, at its
-/// place: at the position the outbound adapter counts it at, when reading
-/// each piece `settings` gives, with `read_piece`, gives as many settings,
-/// or else at the attribute, since the two would count them differently.
-pub(in crate::adapters::inbound) fn placed_settings<S>(
+/// `whole`, the settings the attribute's own reading gives, each at the
+/// position the outbound adapter counts it at, when reading each piece
+/// `settings` gives with `read_piece` gives as many settings, or else each
+/// at the attribute, since the two would count them differently.
+pub(super) fn placed_settings<S>(
     tokens: &TokenStream,
     whole: Vec<S>,
     read_piece: fn(TokenStream) -> syn::Result<S>,
 ) -> Vec<Placed<S>> {
     let pieces = settings(tokens).into_iter().map(read_piece);
-    match pieces.collect::<syn::Result<Vec<S>>>() {
-        Ok(pieces) if pieces.len() == whole.len() => {
-            pieces.into_iter().enumerate().map(at_position).collect()
-        }
-        _ => whole.into_iter().map(at_the_attribute).collect(),
-    }
+    let counted = pieces.collect::<syn::Result<Vec<S>>>();
+    let place = match counted {
+        Ok(pieces) if pieces.len() == whole.len() => at_position,
+        _ => at_the_attribute,
+    };
+    whole.into_iter().enumerate().map(place).collect()
 }
 
 fn at_position<S>((index, setting): (usize, S)) -> Placed<S> {
-    Placed::new(Place::Setting(SettingPosition::new(index)), setting)
+    Placed::new(Place::at(index), setting)
 }
 
-fn at_the_attribute<S>(setting: S) -> Placed<S> {
+fn at_the_attribute<S>((_, setting): (usize, S)) -> Placed<S> {
     Placed::new(Place::Attribute, setting)
 }
 
@@ -157,7 +153,7 @@ fn metas(written: &[WrittenSetting]) -> Vec<NestedMeta> {
 }
 
 fn meta(setting: &WrittenSetting) -> NestedMeta {
-    setting.meta.clone()
+    setting.value.clone()
 }
 
 /// A setting read as if it were the only one, at its place; one that does
@@ -166,7 +162,7 @@ fn meta(setting: &WrittenSetting) -> NestedMeta {
 pub(in crate::adapters::inbound) fn read_alone<Settings: FromMeta>(
     setting: &WrittenSetting,
 ) -> Option<Placed<Settings>> {
-    let settings = Settings::from_list(std::slice::from_ref(&setting.meta)).ok()?;
+    let settings = Settings::from_list(std::slice::from_ref(&setting.value)).ok()?;
     Some(Placed::new(setting.place, settings))
 }
 

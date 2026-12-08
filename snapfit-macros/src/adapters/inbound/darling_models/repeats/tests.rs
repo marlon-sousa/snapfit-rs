@@ -3,7 +3,6 @@ use quote::quote;
 use super::*;
 use crate::adapters::inbound::darling_models::unreadable_attribute::written_settings;
 use crate::adapters::inbound::darling_models::{ContainerAttrMeta, Place};
-use crate::domain::SettingPosition;
 
 fn nested(tokens: proc_macro2::TokenStream) -> Vec<WrittenSetting> {
     written_settings(tokens).unwrap()
@@ -11,7 +10,7 @@ fn nested(tokens: proc_macro2::TokenStream) -> Vec<WrittenSetting> {
 
 fn names(kept: &[WrittenSetting]) -> Vec<String> {
     kept.iter()
-        .map(|setting| &setting.meta)
+        .map(|setting| &setting.value)
         .filter_map(name)
         .collect()
 }
@@ -19,11 +18,7 @@ fn names(kept: &[WrittenSetting]) -> Vec<String> {
 fn copy_problems(copy: proc_macro2::TokenStream) -> Vec<ArgumentProblem> {
     let copy = nested(copy).remove(0);
     let refusals = copy_refusals::<ContainerAttrMeta>(&copy);
-    assert!(
-        refusals
-            .iter()
-            .all(|refusal| refusal.place == Place::Setting(SettingPosition::new(0)))
-    );
+    assert!(refusals.iter().all(|refusal| refusal.place == Place::at(0)));
     refusals.into_iter().map(|refusal| refusal.value).collect()
 }
 

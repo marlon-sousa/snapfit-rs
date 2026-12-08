@@ -25,7 +25,7 @@ pub(super) fn without_repeats(written: &[WrittenSetting]) -> Repeats {
     let (kept, again) = written
         .iter()
         .cloned()
-        .partition(|setting| is_first_of_its_name(&mut seen, &setting.meta));
+        .partition(|setting| is_first_of_its_name(&mut seen, &setting.value));
     Repeats { kept, again }
 }
 
@@ -36,13 +36,13 @@ pub(super) fn without_repeats(written: &[WrittenSetting]) -> Repeats {
 pub(super) fn copy_refusals<Settings: FromMeta>(
     copy: &WrittenSetting,
 ) -> Vec<Placed<ArgumentProblem>> {
-    let name = name(&copy.meta);
-    let problems: Vec<ArgumentProblem> = match Settings::from_list(std::slice::from_ref(&copy.meta))
-    {
-        Ok(_) => repeated(name).collect(),
-        Err(err) if name.as_deref().is_some_and(|name| is_unknown(name, &err)) => Vec::new(),
-        Err(err) => repeated(name).chain([unreadable(err)]).collect(),
-    };
+    let name = name(&copy.value);
+    let problems: Vec<ArgumentProblem> =
+        match Settings::from_list(std::slice::from_ref(&copy.value)) {
+            Ok(_) => repeated(name).collect(),
+            Err(err) if name.as_deref().is_some_and(|name| is_unknown(name, &err)) => Vec::new(),
+            Err(err) => repeated(name).chain([unreadable(err)]).collect(),
+        };
     let place = copy.place;
     problems
         .into_iter()
