@@ -60,7 +60,7 @@ name: ch17_a_quote_for_each_address
 
 Every call builds a new quote, as for any transient, and every quote is built for the address it was given. Because the context is borrowed, the caller keeps it: we passed `&ana` twice, and could have passed it to any other getter that takes an `&Address`.
 
-A context can also be owned, such as `context = Address`. The getter then takes the address by value and moves it into the factory, which may keep it in the value it builds. Choose a borrow when the caller still needs the value afterwards, and an owned context when what you build should keep it.
+A context can also be owned, such as `context = Address`. The getter then takes the address by value and moves it into the factory, which may keep it in the value it builds. Choose a borrow when the caller still needs the value afterwards, and an owned context when what you build should keep it. An owned context that is passed on to several dependencies, as we'll do next, is cloned for each of them but the last, so its type must then be `Clone`.
 
 A context is one type, so the caller passes one value. When a transient needs several things from its caller, put them in one struct, as `Address` puts the city and the distance together: two values of the same type can't be swapped by mistake, and adding a field later changes your struct, not every getter.
 
@@ -87,7 +87,7 @@ name: ch17_passing_the_address_on
 region: run_delivery
 ```
 
-The container builds a fresh quote with that address, and hands the quote to `Delivery::new`. A transient that isn't built by a factory never receives its context itself; it only passes it on, to every transient in its `deps` that takes the same context type. Our code never builds the quote first to hand it over: the container does, in the right order.
+The container builds a fresh quote with that address, and hands the quote to `Delivery::new`. A transient that isn't built by a factory never receives its context itself; it only passes it on, to every transient in its `deps` that takes the same context type, written the same way: `self::Address` and `Address` count as two types here. Our code never builds the quote first to hand it over: the container does, in the right order.
 
 ### A provider takes the context too
 
@@ -111,7 +111,7 @@ The whole program prints:
 name: ch17_passing_the_address_on
 ```
 
-A field that can't supply a transient's context receives its provider and passes the context itself, when it asks: a singleton, like the till; a transient with no context, or with a context of another type; and a transient built by a factory, whose factory reaches the provider in its inputs and calls `get` with any context it chooses.
+A field that can't supply a transient's context receives its provider and passes the context itself, when it asks: a singleton, like the till; a transient with no context, or with a context of another type; and a transient built by a factory, even one with the same context, whose factory reaches the provider in its inputs and calls `get` with any context it chooses, such as `inputs.quote.get(inputs.context)`.
 
 ## When a quote can't be made
 
@@ -144,7 +144,7 @@ It prints:
 name: ch17_a_quote_can_fail
 ```
 
-The error is the `snapfit::BuildError` of Chapter 15, and it names the field that failed, `quote`, not the delivery we asked for, because that is where the problem is. Its `source()` is our own `OutsideDeliveryArea`, kept whole. When we want it back, `downcast` hands it over by value, or gives the `BuildError` back when the error is something else.
+The error is the `snapfit::BuildError` of Chapter 15, and it names the field that failed, `quote`, not the delivery we asked for, because that is where the problem is. Its `source()` is our own `OutsideDeliveryArea`, kept whole. When we want it back, `downcast` hands it over by value, or gives the `BuildError` back when the error is something else. An error that was only a `String`, as Chapter 15 allows, can't be taken back this way: its words stay in the `source()`.
 
 Notice what didn't change: the shop is still built with `ShopContainer::new()`. A transient is never built while the container is, so a transient that can fail can't make the container fail. Only a fallible singleton turns `new()` into `try_new()`.
 
@@ -176,6 +176,6 @@ Borrowing it with `&`, as our quote does, fixes it. If the quote really needs to
 1. `context = <Type>` on a transient makes its getter, and its provider's `get`, take one value of that type; a borrowed context, such as `&Address`, stays with the caller, and an owned one is moved in.
 2. A transient built by a factory receives its context in its inputs, as `context`; a transient built any other way only passes it on, to the transients in its `deps` that take the same context type.
 3. A field that can't supply a transient's context, such as a singleton, a transient with no context or another one, or a transient's factory, receives that transient's provider, and gives the context to its `get`.
-4. A transient marked `fallible = true`, and every transient built from a fresh value of one, has `try_get_<field>()` instead of `get_<field>()`; it returns a `snapfit::BuildError` naming the field that failed, and `downcast` takes that field's own error back.
+4. A transient marked `fallible = true`, and every transient built from a fresh value of one, has `try_get_<field>()` instead of `get_<field>()`; it returns a `snapfit::BuildError` naming the field that failed, and `downcast` takes that field's own error back, when it is an error type.
 5. A transient that can fail never makes the container fail: `new()` stays `new()`.
-6. A context can't be `&mut`, can't be given to a singleton, and can't name a lifetime other than `'static`.
+6. A context can't be `&mut`, can't be given to a singleton, and can have only its outer reference's lifetime, left out, `'_` or `'static`.

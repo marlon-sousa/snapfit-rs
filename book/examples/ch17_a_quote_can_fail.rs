@@ -6,7 +6,6 @@ use std::error::Error;
 use std::fmt;
 use std::sync::Arc;
 
-#[derive(Default)]
 pub struct ShopConfig {
     pub cents_per_km: u32,
 }
@@ -14,6 +13,12 @@ pub struct ShopConfig {
 impl ShopConfig {
     pub fn new() -> Self {
         Self { cents_per_km: 15 }
+    }
+}
+
+impl Default for ShopConfig {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -58,7 +63,6 @@ impl ShippingQuote {
     }
 }
 
-// ANCHOR: delivery
 pub struct Delivery {
     quote: ShippingQuote,
 }
@@ -72,7 +76,6 @@ impl Delivery {
         format!("booked, {}", self.quote.describe())
     }
 }
-// ANCHOR_END: delivery
 
 // ANCHOR: container
 #[container]

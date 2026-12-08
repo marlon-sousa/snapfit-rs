@@ -29,7 +29,7 @@ name: ch15_when_building_can_fail
 region: container
 ```
 
-`fallible = true` tells the container: "what builds this field returns a `Result`, so be ready for an error." That changes what the container gives us. A container with a fallible singleton, and every field we have met so far is a singleton, has no `new()`, because `new()` promises a container that is always there. Instead it has `try_new()`, which returns a `Result` too: the container, when every field was built, or the first error, when one wasn't.
+`fallible = true` tells the container: "what builds this field returns a `Result`, so be ready for an error." That changes what the container gives us. A container with a fallible singleton has no `new()`, because `new()` promises a container that is always there. Every field we have met so far is a singleton. Instead it has `try_new()`, which returns a `Result` too: the container, when every field was built, or the first error, when one wasn't.
 
 The payment gateway is built by a factory, as in [Chapter 11](11-choosing-an-implementation.md). Because the field is fallible, its factory returns a `Result` as well, and says no when the configuration names a provider we don't have:
 

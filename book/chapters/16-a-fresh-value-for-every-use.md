@@ -103,7 +103,7 @@ It prints:
 name: ch16_a_checkout_for_each_cart
 ```
 
-Every checkout pays for a cart of its own, numbers 1 and 2. A transient that lists another transient, as the checkout lists the cart, receives a fresh value of it, built for it alone, every time the container builds the transient itself. The one exception is a transient that needs a value from its caller, which we'll meet in [Chapter 17](17-values-only-the-caller-knows.md).
+Every checkout pays for a cart of its own, numbers 1 and 2. A transient that lists another transient, as the checkout lists the cart, receives a fresh value of it, built for it alone, every time the container builds the transient itself. The one exception is a transient that can't supply the value another transient needs from its caller, its context, which we'll meet in [Chapter 17](17-values-only-the-caller-knows.md); it receives the provider instead.
 
 ## A till that serves many customers
 
