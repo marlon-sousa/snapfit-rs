@@ -71,49 +71,41 @@ fn with_lifetime(ty: &syn::Type, lifetime: syn::Lifetime) -> syn::Type {
 
 /// `'a`, or the first of `'b` to `'z` the context does not write, as in
 /// `&dyn for<'a> Fn(&'a str)`, so that the struct's lifetime never shadows
-/// one of the context's; a name no one writes when a type macro in the
-/// context hides what it writes.
+/// one of the context's.
 fn free_lifetime(context: &syn::Type) -> syn::Lifetime {
     let mut written = WrittenLifetimes::default();
     written.visit_type(context);
-    let free = ('a'..='z')
+    let name = ('a'..='z')
         .map(lifetime_named)
-        .find(|name| written.lacks(name));
-    let name = match (written.hidden, free) {
-        (false, Some(name)) => name,
-        _ => HIDDEN_FROM_USERS.to_string(),
-    };
+        .find(|name| written.lacks(name))
+        .unwrap_or_else(|| written.longer_than_any());
     syn::Lifetime::new(&name, Span::call_site())
 }
-
-/// The lifetime of the inputs struct when no letter is surely free.
-const HIDDEN_FROM_USERS: &str = "'__snapfit_context";
 
 fn lifetime_named(letter: char) -> String {
     format!("'{letter}")
 }
 
-/// Every lifetime written in a type, by name, and whether a type macro in
-/// it may write more.
+/// Every lifetime written in a type, by name.
 #[derive(Default)]
-struct WrittenLifetimes {
-    names: HashSet<String>,
-    hidden: bool,
-}
+struct WrittenLifetimes(HashSet<String>);
 
 impl WrittenLifetimes {
     fn lacks(&self, name: &String) -> bool {
-        !self.names.contains(name)
+        !self.0.contains(name)
+    }
+
+    /// A name longer than every one written, for a context that writes all
+    /// of `'a` to `'z`.
+    fn longer_than_any(&self) -> String {
+        let longest = self.0.iter().map(String::len).max().unwrap_or_default();
+        format!("'{}", "z".repeat(longest))
     }
 }
 
 impl<'ast> Visit<'ast> for WrittenLifetimes {
     fn visit_lifetime(&mut self, lifetime: &'ast syn::Lifetime) {
-        self.names.insert(lifetime.to_string());
-    }
-
-    fn visit_macro(&mut self, _: &'ast syn::Macro) {
-        self.hidden = true;
+        self.0.insert(lifetime.to_string());
     }
 }
 

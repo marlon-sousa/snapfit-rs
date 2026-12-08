@@ -145,3 +145,48 @@ fn a_context_is_still_refused_beside_a_setting_darling_cannot_read() {
     assert!(found[0].contains("`context`"), "{found:?}");
     assert!(found[1].contains("context needs a type"), "{found:?}");
 }
+
+#[test]
+fn a_type_macro_anywhere_in_a_context_is_refused_at_the_field_naming_it() {
+    let message = |context: &str, type_macro: &str| {
+        format!(
+            "field 'report': '{context}' is written with the type macro {type_macro}, whose references, lifetimes and Self snapfit cannot check; write the type itself, such as context = &ReportRequest"
+        )
+    };
+    let cases = [
+        (
+            quote!(context = request_type!()),
+            message("request_type!()", "request_type!"),
+        ),
+        (
+            quote!(context = &request_type!()),
+            message("&request_type!()", "request_type!"),
+        ),
+        (
+            quote!(context = &Vec<types::request!()>),
+            message("&Vec<types::request!()>", "types::request!"),
+        ),
+        (
+            quote!(context = (Query, [request_type!(); 2])),
+            message("(Query, [request_type!() ; 2])", "request_type!"),
+        ),
+        (
+            quote!(context = Box<dyn Fn(first!()) -> second!()>),
+            message("Box<dyn Fn(first!()) -> second!()>", "first!"),
+        ),
+    ];
+    for (settings, expected) in cases {
+        assert_eq!(messages(settings.clone()), [expected], "{settings}");
+    }
+}
+
+#[test]
+fn a_type_macro_inside_a_type_a_macro_rules_passes_is_refused_too() {
+    let grouped = through_a_macro(quote!(&request_type!()));
+    let found = messages(quote!(context = #grouped));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].contains("the type macro request_type!"),
+        "{found:?}"
+    );
+}

@@ -92,13 +92,14 @@ Feature: Building transients with the context their caller passes
     And the compiler should report 1 errors
 
     Examples:
-      | fixture               | expected_error |
-      | bare_context          | field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest |
-      | quoted_context        | field 'report': context takes a type, not a string; write it unquoted: context = &ReportRequest |
-      | parenthesised_context | field 'report': 'context(&ReportRequest)' writes its type in parentheses; write it after an equals sign: context = &ReportRequest |
-      | context_not_a_type    | field 'report': '3' is not a type the container can name; write the type in full, such as context = &ReportRequest |
-      | context_inferred      | field 'report': 'impl Fn()' is not a type the container can name; write the type in full, such as context = &ReportRequest |
-      | repeated_context      | field 'report': context is given more than once; give the field one context |
+      | fixture                   | expected_error |
+      | bare_context              | field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest |
+      | quoted_context            | field 'report': context takes a type, not a string; write it unquoted: context = &ReportRequest |
+      | parenthesised_context     | field 'report': 'context(&ReportRequest)' writes its type in parentheses; write it after an equals sign: context = &ReportRequest |
+      | context_not_a_type        | field 'report': '3' is not a type the container can name; write the type in full, such as context = &ReportRequest |
+      | context_inferred          | field 'report': 'impl Fn()' is not a type the container can name; write the type in full, such as context = &ReportRequest |
+      | context_with_a_type_macro | field 'report': '&Vec<request_type!()>' is written with the type macro request_type!, whose references, lifetimes and Self snapfit cannot check; write the type itself, such as context = &ReportRequest |
+      | repeated_context          | field 'report': context is given more than once; give the field one context |
 
   @v0_4_0
   Scenario Outline: A context snapfit cannot follow is refused at its field
