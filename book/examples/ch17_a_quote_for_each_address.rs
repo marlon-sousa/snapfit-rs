@@ -5,7 +5,6 @@ use snapfit::container;
 use std::sync::Arc;
 
 // ANCHOR: config
-#[derive(Default)]
 pub struct ShopConfig {
     pub cents_per_km: u32,
 }
@@ -16,6 +15,12 @@ impl ShopConfig {
     }
 }
 // ANCHOR_END: config
+
+impl Default for ShopConfig {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 // ANCHOR: address
 pub struct Address {
