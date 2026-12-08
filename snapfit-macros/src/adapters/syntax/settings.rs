@@ -92,7 +92,6 @@ fn value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
     }
 }
 
-/// The value read as a type.
 fn type_value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
     input.parse::<syn::Type>().map(ToTokens::into_token_stream)
 }
