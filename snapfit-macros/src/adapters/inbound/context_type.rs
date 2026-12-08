@@ -26,19 +26,40 @@ pub(super) fn context_of(ty: &syn::Type) -> Result<Context<syn::Type>, DomainErr
         ),
         _ => (Borrowing::Owned, None, outer),
     };
+    let mut inner_strays = StrayLifetimes(Vec::new());
+    inner_strays.visit_type(inner);
+    let inner_holds_none = inner_strays.0.is_empty();
     let mut strays = StrayLifetimes(outer_lifetime.into_iter().collect());
-    strays.visit_type(inner);
+    inner_strays
+        .0
+        .into_iter()
+        .for_each(|stray| strays.keep(stray));
     let self_mention = match names_self(quote!(#ty)) {
         true => SelfMention::Present,
         false => SelfMention::Absent,
     };
-    Ok(Context::new(
-        compared(ty),
-        shown,
-        borrowing,
-        strays.0,
-        self_mention,
-    ))
+    let inner_plain = inner_holds_none && self_mention.is_absent();
+    let mut context = Context::new(compared(ty), shown, borrowing, strays.0, self_mention);
+    context.plain_reference = match outer {
+        syn::Type::Reference(reference) if inner_plain => Some(plain_reference(reference)?),
+        _ => None,
+    };
+    Ok(context)
+}
+
+/// `reference` written as a plain `&` to what it borrows, keeping only a
+/// `'static`, such as `&Address` for `&'a mut Address`.
+fn plain_reference(reference: &syn::TypeReference) -> Result<TypeName, DomainError> {
+    let plain = syn::TypeReference {
+        lifetime: reference.lifetime.clone().filter(is_static),
+        mutability: None,
+        ..reference.clone()
+    };
+    TypeName::new(compact_type_tokens(quote!(#plain)))
+}
+
+fn is_static(lifetime: &syn::Lifetime) -> bool {
+    lifetime.ident == "static"
 }
 
 fn borrowing(reference: &syn::TypeReference) -> Borrowing {

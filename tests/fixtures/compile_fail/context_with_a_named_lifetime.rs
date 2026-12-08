@@ -1,6 +1,6 @@
 use snapfit::container;
 
-pub struct ReportRequest;
+pub struct Address;
 
 pub struct Report;
 
@@ -12,6 +12,6 @@ impl Report {
 
 #[container]
 pub struct Desk {
-    #[transient(context = &'a ReportRequest)]
+    #[transient(context = &'a Address)]
     report: Report,
 }

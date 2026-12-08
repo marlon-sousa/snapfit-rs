@@ -29,7 +29,7 @@ pub(crate) use errors::{
     ArgumentProblem, AsyncProblem, AttributeProblem, BuildProblem, BuilderProblem, ContextFlaw,
     ContextProblem, DeclarationProblem, DispatchAttributeKind, DispatchProblem, DispatchSubject,
     DomainError, DomainErrors, Feature, FeatureProblem, GraphProblem, InfallibleBuild, ItemProblem,
-    StaticDispatchProblem, TraitObjectProblem, Unreadability,
+    StaticDispatchProblem, Suggestion, TraitObjectProblem, Unreadability,
 };
 pub(crate) use names::{
     ConstantName, ContainerName, DependencyName, FunctionName, MacroName, MethodName, SetterName,

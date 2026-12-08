@@ -159,3 +159,37 @@ fn the_context_is_shown_as_written() {
         "&'a Request<'_>"
     );
 }
+
+#[test]
+fn a_reference_whose_borrowed_type_holds_nothing_to_refuse_is_given_plainly() {
+    let plain = |tokens| {
+        read(tokens)
+            .plain_reference
+            .map(|name| name.as_str().to_string())
+    };
+    let given = [
+        (quote!(&mut Address), "&Address"),
+        (quote!(&'a Address), "&Address"),
+        (quote!(&'a mut Vec<Address>), "&Vec<Address>"),
+        (quote!(&'static mut Address), "&'static Address"),
+        (
+            quote!(&'_ dyn Fn(&str) -> String),
+            "&dyn Fn(&str) -> String",
+        ),
+    ];
+    for (written, expected) in given {
+        assert_eq!(
+            plain(written.clone()).as_deref(),
+            Some(expected),
+            "{written}"
+        );
+    }
+    for written in [
+        quote!(Address),
+        quote!(&mut &Address),
+        quote!(&'a Request<'a>),
+        quote!(&mut Self),
+    ] {
+        assert_eq!(plain(written.clone()), None, "{written}");
+    }
+}

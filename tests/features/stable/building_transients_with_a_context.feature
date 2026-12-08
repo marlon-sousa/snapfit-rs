@@ -112,8 +112,8 @@ Feature: Building transients with the context their caller passes
     Examples:
       | fixture                       | expected_error |
       | context_on_singleton          | field 'report' is a singleton, built once with no caller to pass it a context; remove context, or mark the field #[transient] to build it for each caller |
-      | exclusive_context             | field 'report' takes the context '&mut ReportRequest', a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as context = &ReportRequest, or take it owned |
-      | context_with_a_named_lifetime | field 'report' takes the context '&'a ReportRequest', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest |
+      | exclusive_context             | field 'report' takes the context '&mut Address', a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as context = &Address, or take it owned |
+      | context_with_a_named_lifetime | field 'report' takes the context '&'a Address', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &Address |
       | context_with_inner_lifetimes  | field 'report' takes the context '(&ReportRequest, &'_ ReportRequest)', which holds lifetimes snapfit cannot declare, the lifetime left out of an inner reference and '_; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest |
       | context_naming_self           | field 'report' takes the context 'Vec<Self>', which names Self, the container in its getter but another type in its provider and its factory's inputs; name the type itself |
 

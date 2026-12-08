@@ -28,7 +28,7 @@ pub(crate) use asynchrony::AsyncProblem;
 pub(crate) use attribute::AttributeProblem;
 pub(crate) use build::{BuildProblem, InfallibleBuild};
 pub(crate) use builder::BuilderProblem;
-pub(crate) use context::{ContextFlaw, ContextProblem};
+pub(crate) use context::{ContextFlaw, ContextProblem, Suggestion};
 pub(crate) use declaration::DeclarationProblem;
 pub(crate) use dispatched_trait::{DispatchProblem, ItemProblem};
 pub(crate) use feature::{Feature, FeatureProblem};

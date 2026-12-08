@@ -2,7 +2,7 @@
 
 use crate::domain::{
     ContainerDeclaration, Context, ContextFlaw, ContextProblem, DependencyDeclaration,
-    DependencyName, DomainError, Lifecycle,
+    DependencyName, DomainError, Lifecycle, Suggestion,
 };
 
 #[cfg(test)]
@@ -51,9 +51,9 @@ fn flaws<T>(context: &Context<T>) -> Vec<ContextFlaw> {
     let exclusive = context
         .borrowing
         .is_exclusive()
-        .then_some(ContextFlaw::Exclusive);
+        .then(|| ContextFlaw::Exclusive(suggestion(context)));
     let lifetimes = (!context.stray_lifetimes.is_empty())
-        .then(|| ContextFlaw::StrayLifetimes(context.stray_lifetimes.clone()));
+        .then(|| ContextFlaw::StrayLifetimes(context.stray_lifetimes.clone(), suggestion(context)));
     let names_self = context
         .self_mention
         .is_present()
@@ -62,6 +62,14 @@ fn flaws<T>(context: &Context<T>) -> Vec<ContextFlaw> {
         .into_iter()
         .flatten()
         .collect()
+}
+
+/// The user's own type as a plain `&`, when that would be accepted.
+fn suggestion<T>(context: &Context<T>) -> Suggestion {
+    context
+        .plain_reference
+        .clone()
+        .map_or(Suggestion::Example, Suggestion::Written)
 }
 
 /// A transient built by a factory, whose inputs struct would hold both its

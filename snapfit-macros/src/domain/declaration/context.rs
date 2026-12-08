@@ -57,4 +57,9 @@ pub(crate) struct Context<T> {
     /// Each once, in the order first met.
     pub(crate) stray_lifetimes: Vec<StrayLifetime>,
     pub(crate) self_mention: SelfMention,
+    /// The context as a plain `&` to the type it borrows, such as `&Address`
+    /// for `&'a mut Address`, when it is a reference whose borrowed type
+    /// holds no lifetime and no `Self` a policy refuses.
+    #[new(default)]
+    pub(crate) plain_reference: Option<TypeName>,
 }

@@ -124,3 +124,20 @@ fn a_dependency_named_context_is_refused_only_where_an_inputs_struct_holds_both(
         assert_eq!(messages_of(vec![dependency]), Vec::<String>::new());
     }
 }
+
+#[test]
+fn a_flaw_suggests_the_users_own_type_borrowed_plainly_when_the_adapter_gives_it() {
+    let mut report = transient_report();
+    let context = report.context.as_mut().unwrap();
+    context.borrowing = Borrowing::Exclusive;
+    context.stray_lifetimes = vec![StrayLifetime::Named("'a".to_string())];
+    context.plain_reference = Some(crate::domain::TypeName::new("&Address").unwrap());
+    let found = messages_of(vec![report]);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(
+        found
+            .iter()
+            .all(|message| message.contains("such as context = &Address")),
+        "{found:?}"
+    );
+}

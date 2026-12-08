@@ -29,19 +29,29 @@ pub(crate) enum ContextProblem {
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
 pub(crate) enum ContextFlaw {
     #[display(
-        "a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as context = &ReportRequest, or take it owned"
+        "a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as {_0}, or take it owned"
     )]
-    Exclusive,
+    Exclusive(Suggestion),
     #[display(
-        "which holds {} snapfit cannot declare, {}; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest",
+        "which holds {} snapfit cannot declare, {}; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as {_1}",
         lifetimes_noun(_0),
         joined(_0)
     )]
-    StrayLifetimes(Vec<StrayLifetime>),
+    StrayLifetimes(Vec<StrayLifetime>, Suggestion),
     #[display(
         "which names Self, the container in its getter but another type in its provider and its factory's inputs; name the type itself"
     )]
     NamesSelf,
+}
+
+/// The context an error suggests: the user's own type borrowed plainly
+/// when that would be accepted, or else an example.
+#[derive(Debug, Clone, PartialEq, Eq, Display)]
+pub(crate) enum Suggestion {
+    #[display("context = {_0}")]
+    Written(TypeName),
+    #[display("context = &ReportRequest")]
+    Example,
 }
 
 impl ContextProblem {
