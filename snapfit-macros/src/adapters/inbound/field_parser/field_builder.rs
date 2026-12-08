@@ -44,11 +44,9 @@ impl FieldBuilder<'_> {
     /// The declaration, or why the field cannot be one: it has no lifecycle
     /// attribute, or its settings do not read.
     pub(super) fn build(self) -> Result<FieldDeclaration, DomainErrors> {
-        let source = self.named;
         let Some(LifecycleAttribute { lifecycle, meta }) = self.attribute else {
-            return Err(unannotated(&source.name).into());
+            return Err(unannotated(&self.named.name).into());
         };
-        let is_async = meta.is_async;
         let Settings {
             build,
             deps,
@@ -56,7 +54,7 @@ impl FieldBuilder<'_> {
             implementation,
             context,
             error,
-        } = read_settings(&source.name, &meta)?;
+        } = read_settings(&self.named.name, &meta)?;
         let (context_type, context) = context.unzip();
         let fallibility = if fallible.is_some() {
             Fallibility::Fallible
@@ -92,11 +90,11 @@ impl FieldBuilder<'_> {
             context: context_type,
             error: error.clone(),
         };
-        let naming = variant_naming(&source.ident);
-        let syntax = field_syntax(source.field, source.ident.clone(), written);
-        let mut dependency = DependencyDeclaration::new(source.name.clone(), syntax);
+        let naming = variant_naming(&self.named.ident);
+        let syntax = field_syntax(self.named.field, self.named.ident.clone(), written);
+        let mut dependency = DependencyDeclaration::new(self.named.name.clone(), syntax);
         dependency.lifecycle = lifecycle;
-        dependency.execution = if is_async {
+        dependency.execution = if meta.is_async {
             Execution::Async
         } else {
             Execution::Sync
@@ -107,8 +105,8 @@ impl FieldBuilder<'_> {
         dependency.error = error;
         dependency.variant_naming = naming;
         dependency.construction = construction;
-        dependency.shape = type_shape(&source.field.ty);
-        dependency.written_type = written_type(&source.field.ty);
+        dependency.shape = type_shape(&self.named.field.ty);
+        dependency.written_type = written_type(&self.named.field.ty);
         dependency.prerequisites = siblings;
         dependency.parent_prerequisites = parents;
         Ok(dependency)
