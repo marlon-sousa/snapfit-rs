@@ -112,7 +112,7 @@ impl DependencyAttrMeta {
             implementations,
             contexts,
             errors,
-        } = syn::parse2(tokens)
+        } = FieldSettings::read(&tokens)
             .map_err(unreadable)
             .map_err(UnreadableAttribute::whole)?;
         let typed = Self {

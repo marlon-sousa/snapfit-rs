@@ -3,13 +3,14 @@
 //! read, since darling cannot read a type such as `Cache<Order>`.
 
 use darling::ast::NestedMeta;
+use proc_macro2::TokenStream;
 use syn::parse::{Parse, ParseStream};
-use syn::punctuated::Punctuated;
 
 use super::context_meta::ContextMeta;
 use super::error_meta::ErrorMeta;
 use super::implementation_meta::{ImplementationKey, ImplementationMeta};
 use super::unreadable_attribute::WrittenSetting;
+use crate::adapters::syntax::settings;
 use crate::domain::SettingPosition;
 
 #[derive(Default)]
@@ -28,17 +29,18 @@ enum Setting {
     Other(NestedMeta),
 }
 
-impl Parse for FieldSettings {
-    fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
-        let written = Punctuated::<Setting, syn::Token![,]>::parse_terminated(input)?;
+impl FieldSettings {
+    /// The settings between a field attribute's parentheses, split by the
+    /// `settings` the outbound adapter counts places with.
+    pub(super) fn read(tokens: &TokenStream) -> syn::Result<Self> {
+        let pieces = settings(tokens).into_iter().map(syn::parse2::<Setting>);
+        let written = pieces.collect::<syn::Result<Vec<_>>>()?;
         Ok(written
             .into_iter()
             .enumerate()
             .fold(Self::default(), Self::kept))
     }
-}
 
-impl FieldSettings {
     /// The settings with `setting` kept where it is read.
     fn kept(mut self, (index, setting): (usize, Setting)) -> Self {
         match setting {

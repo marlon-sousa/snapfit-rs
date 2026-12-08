@@ -7,6 +7,7 @@ use derive_new::new;
 use proc_macro2::TokenStream;
 
 use super::repeats::{self, Repeats};
+use crate::adapters::syntax::settings;
 use crate::domain::{ArgumentProblem, DomainError, SettingPlace, SettingPosition};
 
 /// A setting as the user wrote it, at its place among the attribute's settings.
@@ -70,11 +71,15 @@ impl<Settings> UnreadableAttribute<Settings> {
     }
 }
 
-/// The settings between an attribute's parentheses, each at its place.
+/// The settings between an attribute's parentheses, each at its place,
+/// split by the `settings` the outbound adapter counts places with.
 pub(in crate::adapters::inbound) fn written_settings(
     tokens: TokenStream,
 ) -> Result<Vec<WrittenSetting>, ArgumentProblem> {
-    let nested = NestedMeta::parse_meta_list(tokens).map_err(unreadable)?;
+    let pieces = settings(&tokens).into_iter().map(syn::parse2::<NestedMeta>);
+    let nested = pieces
+        .collect::<syn::Result<Vec<_>>>()
+        .map_err(unreadable)?;
     Ok(nested.into_iter().enumerate().map(written).collect())
 }
 
