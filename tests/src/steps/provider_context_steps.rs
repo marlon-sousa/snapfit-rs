@@ -1,9 +1,9 @@
 //! Steps of the front desk, whose transients take the guest being served
 //! and reach fields that cannot pass that guest on through their providers.
 
-use cucumber::{then, when};
-
 use std::thread;
+
+use cucumber::{then, when};
 
 use crate::provider_containers::front_desk::{Booking, Guest, Visitor};
 use crate::world::ContainerWorld;

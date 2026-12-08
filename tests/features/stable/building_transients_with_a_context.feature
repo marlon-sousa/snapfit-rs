@@ -143,8 +143,9 @@ Feature: Building transients with the context their caller passes
     When the fixture is compiled
     Then compilation should fail with "the trait bound `ReportRequest: Clone` is not satisfied"
     And the error should point at line 25 of the fixture
-    # Once for the getter and once for the provider's get, which build alike.
-    And the compiler should report 2 errors
+    # The getter and the provider's get clone it alike; rustc 1.97 reports it
+    # once, or twice with incremental compilation on, which CI turns off.
+    And the compiler should report 1 errors
 
   @v0_4_0
   Scenario: A library that warns on missing docs gets no warning for what a context adds to the generated code

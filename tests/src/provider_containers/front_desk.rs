@@ -1,6 +1,6 @@
 //! A front desk whose transients take the guest being served, borrowed,
 //! listed by fields that cannot pass that guest on, and so receive their
-//! providers: a singleton, a transient with no context, and one whose
+//! providers: a singleton, a transient with no context, one whose
 //! context is the guest under another name, and a factory whose context is
 //! a booking that holds the guest.
 

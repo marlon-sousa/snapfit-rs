@@ -31,11 +31,11 @@ pub(super) fn argument(
                 #built
             })
         }
-        // A dependent passes on only a context it has, which the
-        // resolver's delivery decides.
+        // The resolver delivers a context only from a dependent that has
+        // one, so a cloned context without one never reaches here.
         (Delivery::WithContext(ContextPassing::Shared | ContextPassing::Moved), _, _)
-        | (Delivery::WithContext(ContextPassing::Cloned), _, None)
-        | (Delivery::Value, Lifecycle::Transient, _) => construct(prerequisite, site),
+        | (Delivery::WithContext(ContextPassing::Cloned), _, None) => construct(prerequisite, site),
+        (Delivery::Value, Lifecycle::Transient, _) => construct(prerequisite, site),
         (Delivery::Value, Lifecycle::Singleton, _) => cloned(
             &prerequisite.syntax.ty,
             place(&prerequisite.syntax.ident, site.source),

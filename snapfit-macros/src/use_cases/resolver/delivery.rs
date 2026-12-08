@@ -4,8 +4,7 @@ use strum::EnumIs;
 
 use super::walk::Resolved;
 use crate::domain::{
-    Borrowing, Construction, Context, ContextPassing, Delivery, DependencyDeclaration, Lifecycle,
-    Link,
+    Borrowing, Context, ContextPassing, Delivery, DependencyDeclaration, Lifecycle, Link,
 };
 
 #[cfg(test)]
@@ -111,10 +110,7 @@ fn reach<F, T: PartialEq>(
     needed: Lifecycle,
     context: Option<&Context<T>>,
 ) -> Reach {
-    let factory = dependent
-        .construction
-        .as_ref()
-        .is_some_and(Construction::is_factory);
+    let factory = dependent.is_built_by_factory();
     match (dependent.lifecycle, needed, context) {
         (_, Lifecycle::Singleton, _) => Reach::Value,
         (Lifecycle::Singleton, Lifecycle::Transient, _) => Reach::Provider,
