@@ -86,14 +86,14 @@ A transient is built every way a singleton is. Its type's `new`, `build = defaul
 
 ### A transient that needs a transient
 
-Time to pay. A careful shop sends the payment gateway an **idempotency key** with every attempt at charging a card: a value that tells the gateway which attempt a request belongs to. When the network drops a reply and the attempt sends its request again, it keeps its key, and the gateway sees the same key and charges once. A new attempt, such as the next order, or paying again after the card was declined, needs a new key, or the gateway would take it for the first one and not charge it at all. So every attempt needs a key of its own, never shared: that's a transient. A real key is a random value, such as a UUID, so that it never repeats, even after the shop restarts; ours counts from 1, so that the output is the same on every run:
+Time to pay. A careful shop sends the payment gateway an **idempotency key** with every attempt at charging a card: a value that tells the gateway which attempt a request belongs to. When the network drops a reply and the attempt sends its request again, it keeps its key, and the gateway sees the same key and charges once. A new attempt, such as the next order, or paying again after the card was declined, needs a new key, or the gateway would answer it with the first attempt's result, or refuse it, and charge nothing. So every attempt needs a key of its own, never shared: that's a transient. A real key is a random value, such as a UUID, so that it never repeats, even after the shop restarts; ours counts from 1, so that the output is the same on every run:
 
 ```example
 name: ch16_a_key_for_each_attempt
 region: key
 ```
 
-A try at paying, a `PaymentAttempt`, needs the gateway, which the whole shop shares, and a key of its own:
+An attempt at paying, a `PaymentAttempt`, needs the gateway, which the whole shop shares, and a key of its own:
 
 ```example
 name: ch16_a_key_for_each_attempt
