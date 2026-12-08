@@ -103,7 +103,7 @@ It prints:
 name: ch16_a_checkout_for_each_cart
 ```
 
-Every checkout pays for a cart of its own, numbers 1 and 2. A transient that lists another transient, as the checkout lists the cart, receives a fresh value of it, built for it alone, every time the container builds the transient itself.
+Every checkout pays for a cart of its own, numbers 1 and 2. A transient that lists another transient, as the checkout lists the cart, receives a fresh value of it, built for it alone, every time the container builds the transient itself. The one exception is a transient that needs a value from its caller, which we'll meet in [Chapter 17](17-values-only-the-caller-knows.md).
 
 ## A till that serves many customers
 
@@ -210,7 +210,7 @@ Which form to choose is a question of taste and of how far the service travels. 
 
 1. A `#[transient]` field is built anew on every `get_<field>()`, from clones of the singletons it needs; it is left out of the container's struct, and its type doesn't need to be `Clone`.
 2. A transient is built every way a singleton is: `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `leaf_build`, `implementation` and static dispatch.
-3. Every transient in this chapter that lists another transient receives a fresh value of it; a singleton that lists a transient, and a singleton's factory, receive its provider instead.
+3. A transient that lists another transient receives a fresh value of it, unless it can't supply that transient's context ([Chapter 17](17-values-only-the-caller-knows.md)); a singleton that lists a transient, and a singleton's factory, receive its provider instead.
 4. The provider of `cart` in `ShopContainer` is `ShopContainerCartProvider`; its `get()` builds a new value, and `get_cart_provider()` hands one to code outside the container.
 5. A provider holds clones of the singletons it needs, not a borrow of the container, so it can be cloned, kept and sent to another thread when those singletons can.
 6. A service that shouldn't name the container's types can take a function instead, which a factory makes from the provider.

@@ -33,6 +33,7 @@
 14. [Choosing between static and dynamic dispatch](14-choosing-static-or-dynamic-dispatch.md)
 15. [When building can fail](15-when-building-can-fail.md)
 16. [A fresh value for every use](16-a-fresh-value-for-every-use.md)
+17. [Values only the caller knows](17-values-only-the-caller-knows.md)
 
 ## Part 4: Compile-time guarantees and agents
 

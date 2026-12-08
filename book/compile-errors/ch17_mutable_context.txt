@@ -1,0 +1,5 @@
+error: field 'quote' takes the context '&mut Address', a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as context = &ReportRequest, or take it owned
+  --> book/compile-errors/ch17_mutable_context.rs:13:5
+   |
+13 |     #[transient(context = &mut Address, build = factory)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
