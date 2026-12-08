@@ -60,7 +60,7 @@ name: ch17_a_quote_for_each_address
 
 Every call builds a new quote, as for any transient, and every quote is built for the address it was given. Because the context is borrowed, the caller keeps it: we passed `&ana` twice, and could have passed it to any other getter that takes an `&Address`.
 
-A context can also be owned, such as `context = Address`. The getter then takes the address by value and moves it into the factory, which may keep it in the value it builds. Choose a borrow when the caller still needs the value afterwards, and an owned context when what you build should keep it. An owned context that is passed on to several dependencies, as we'll do next, is cloned for each of them but the last, so its type must then be `Clone`.
+A context can also be owned, such as `context = Address`. The getter then takes the address by value and moves it into the factory, which may keep it in the value it builds. Choose a borrow when the caller still needs the value afterwards, and an owned context when what you build should keep it. An owned context that is passed on to several dependencies, the way the next section passes a borrowed one, is cloned for each of them but the last, so its type must then be `Clone`.
 
 A context is one type, so the caller passes one value. When a transient needs several things from its caller, put them in one struct, as `Address` puts the city and the distance together: two values of the same type can't be swapped by mistake, and adding a field later changes your struct, not every getter.
 
@@ -148,6 +148,34 @@ The error is the `snapfit::BuildError` of Chapter 15, and it names the field tha
 
 Notice what didn't change: the shop is still built with `ShopContainer::new()`. A transient is never built while the container is, so a transient that can fail can't make the container fail. Only a fallible singleton turns `new()` into `try_new()`.
 
+### Naming the error
+
+`downcast` works, but look at what our `deliver` had to write: a second `match`, and a branch for "something else went wrong" that we hope never runs. Worse, if someone later adds another field that can fail to the delivery's chain, that branch quietly starts catching its errors, and the customer reads "something else went wrong" instead of a sentence about what actually happened. Nothing tells us to write a better one.
+
+A transient can name its error type instead, with `error = <Type>` beside `fallible = true`. What builds it then returns that very type, so the factory returns `Result<ShippingQuote, OutsideDeliveryArea>`, with no `Box`:
+
+```example
+name: ch17_naming_the_error
+region: container
+```
+
+Now `try_get_delivery` returns an error enum the container writes, `ShopContainerDeliveryError`, named after the container and the field we asked for. It has one variant for every field of the delivery's chain that can fail, named after that field, holding that field's own error. Here that is one variant, `Quote`, holding an `OutsideDeliveryArea`, and `match` sees every case:
+
+```example
+name: ch17_naming_the_error
+region: run
+```
+
+It prints:
+
+```output
+name: ch17_naming_the_error
+```
+
+The enum is an enum even with one variant, and that's the point. If a field that can fail joins the chain later, the enum gains a variant, and our exhaustive `match` stops compiling until we say what the customer should read for it. The compiler keeps the list of failures and our handling of them in step, the way it does for any enum of our own.
+
+The enum is still an error: it implements `Display` and `Error`, its `source()` is the variant's own error, and `?` turns it into a `snapfit::BuildError` for code that doesn't care which field failed. A transient gets the enum only when every field of its chain that can fail names its `error`; if any of them doesn't, its getter returns `BuildError`, as before. The error a field names must be an `Error` that is `Send`, `Sync` and `'static`, so a `String` or an `anyhow::Error` can't be named; such a field leaves `error` out.
+
 ## What the compiler checks
 
 A context is checked while the program compiles, at the field that declares it:
@@ -169,7 +197,7 @@ Borrowing it with `&`, as our quote does, fixes it. If the quote really needs to
 
 1. **Mixed responsibilities** ([Chapter 1](01-a-service-that-builds-its-own-dependencies.md)): the till brings only the address; how a quote is priced from the shop's configuration stays in the quote's factory, and the till never sees the price per kilometre.
 2. **Ordering by hand** ([Chapter 3](03-who-builds-everything.md)): a delivery passes its address on to the quote it needs, so the caller never builds the quote first to hand it over.
-3. **An invisible graph** ([Chapter 3](03-who-builds-everything.md)): which components need a value from their caller, and which can fail, is written on their fields, next to everything else they need.
+3. **An invisible graph** ([Chapter 3](03-who-builds-everything.md)): which components need a value from their caller, which can fail, and with which error, is written on their fields, next to everything else they need.
 
 ## Remember
 
@@ -177,5 +205,6 @@ Borrowing it with `&`, as our quote does, fixes it. If the quote really needs to
 2. A transient built by a factory receives its context in its inputs, as `context`; a transient built any other way only passes it on, to the transients in its `deps` that take the same context type.
 3. A field that can't supply a transient's context, such as a singleton, a transient with no context or another one, or a transient's factory, receives that transient's provider, and gives the context to its `get`.
 4. A transient marked `fallible = true`, and every transient built from a fresh value of one, has `try_get_<field>()` instead of `get_<field>()`; it returns a `snapfit::BuildError` naming the field that failed, and `downcast` takes that field's own error back, when it is an error type.
-5. A transient that can fail never makes the container fail: `new()` stays `new()`.
-6. A context can't be `&mut`, can't be given to a singleton, and can have only its outer reference's lifetime, left out, `'_` or `'static`.
+5. With `error = <Type>` on every field of its chain that can fail, a transient's `try_get_<field>()` returns `<Container><Field>Error` instead, an enum with one variant per failing field, which a `match` must handle in full.
+6. A transient that can fail never makes the container fail: `new()` stays `new()`.
+7. A context can't be `&mut`, can't be given to a singleton, and can't name a lifetime other than `'static`; only its outer reference may leave its lifetime out or write `'_`.
