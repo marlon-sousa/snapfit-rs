@@ -21,35 +21,47 @@ use tokens::{Head, chunks, setting_name};
 type Declaration = DispatchedTypeDeclarationSyntax;
 type Extension = DispatchExtensionSyntax;
 
-/// Each `static_dispatch_for` and each `extend_static_dispatch`, in the
-/// order written, or every problem any of them has.
+/// The container's `static_dispatch_for` and `extend_static_dispatch`, each
+/// in the order written.
+#[derive(Debug)]
+pub(super) struct DispatchDeclarations {
+    pub(super) declarations: Vec<Declaration>,
+    pub(super) extensions: Vec<Extension>,
+}
+
+/// Each `static_dispatch_for` and each `extend_static_dispatch`, or every
+/// problem any of them has.
 pub(super) fn read_dispatch_declarations(
     attrs: &[syn::Attribute],
-) -> Result<(Vec<Declaration>, Vec<Extension>), DomainErrors> {
+) -> Result<DispatchDeclarations, DomainErrors> {
     let (declarations, extensions) = by_kind(attrs);
-    DomainErrors::both(
+    let (declarations, extensions) = DomainErrors::both(
         DomainErrors::collect(declarations.into_iter().map(read_declaration)),
         DomainErrors::collect(extensions.into_iter().map(read_extension)),
-    )
+    )?;
+    Ok(DispatchDeclarations {
+        declarations,
+        extensions,
+    })
 }
 
 /// Each `static_dispatch_for` whose trait and name can be read, and each
 /// `extend_static_dispatch` that can be read, leaving out the others.
 pub(super) fn read_readable_dispatch_declarations(
     attrs: &[syn::Attribute],
-) -> (Vec<Declaration>, Vec<Extension>) {
+) -> DispatchDeclarations {
     let (declarations, extensions) = by_kind(attrs);
-    (
-        declarations
+    DispatchDeclarations {
+        declarations: declarations
             .into_iter()
             .filter_map(readable_declaration)
             .collect(),
-        extensions
+        extensions: extensions
             .into_iter()
             .map(read_extension)
             .filter_map(Result::ok)
             .collect(),
-    )
+    }
 }
 
 type Placed<'a> = (usize, &'a syn::Attribute);

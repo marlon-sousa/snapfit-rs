@@ -97,17 +97,22 @@ fn repeated_prerequisites<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec
         .collect()
 }
 
-/// Each prerequisite as the field it passes and the setter that takes it.
-fn uses(prerequisites: &[Prerequisite]) -> Repeats<(&DependencyName, SetterName)> {
-    repeats(prerequisites.iter().map(field_and_setter))
+/// A prerequisite as the field it passes and the setter that takes it.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct SetterUse<'a> {
+    field: &'a DependencyName,
+    setter: SetterName,
 }
 
-fn repeated_prerequisite(
-    (dependency, (prerequisite, _)): (&DependencyName, (&DependencyName, SetterName)),
-) -> DomainError {
+/// Each prerequisite as a use of its setter.
+fn uses(prerequisites: &[Prerequisite]) -> Repeats<SetterUse<'_>> {
+    repeats(prerequisites.iter().map(setter_use))
+}
+
+fn repeated_prerequisite((dependency, repeated): (&DependencyName, SetterUse<'_>)) -> DomainError {
     GraphProblem::RepeatedPrerequisite {
         dependency: dependency.clone(),
-        prerequisite: prerequisite.clone(),
+        prerequisite: repeated.field.clone(),
     }
     .into()
 }
@@ -133,12 +138,15 @@ fn repeated_setters(prerequisites: &[Prerequisite]) -> Vec<SetterName> {
     repeats(uses(prerequisites).distinct.into_iter().map(setter_of)).repeated
 }
 
-fn field_and_setter(prerequisite: &Prerequisite) -> (&DependencyName, SetterName) {
-    (&prerequisite.field, prerequisite.setter())
+fn setter_use(prerequisite: &Prerequisite) -> SetterUse<'_> {
+    SetterUse {
+        field: &prerequisite.field,
+        setter: prerequisite.setter(),
+    }
 }
 
-fn setter_of((_, setter): (&DependencyName, SetterName)) -> SetterName {
-    setter
+fn setter_of(setter_use: SetterUse<'_>) -> SetterName {
+    setter_use.setter
 }
 
 fn duplicate_setter((dependency, setter): (&DependencyName, SetterName)) -> DomainError {

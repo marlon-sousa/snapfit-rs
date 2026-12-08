@@ -24,10 +24,10 @@ use crate::adapters::syntax::{
     is_user_attribute,
 };
 use crate::domain::{
-    ArgumentProblem, AttributeProblem, Constructor, ContainerDeclaration, ContainerName,
-    DeclarationProblem, DomainError, DomainErrors, Execution, Introspection, TypeName,
-    TypeParameters,
+    ArgumentProblem, AttributeProblem, ContainerDeclaration, ContainerName, DeclarationProblem,
+    DomainError, DomainErrors, Execution, Introspection, TypeName, TypeParameters,
 };
+use build_setting::LeafBuild;
 use darling_models::{ContainerAttrMeta, UnreadableAttribute};
 use dispatch_declarations::{read_dispatch_declarations, read_readable_dispatch_declarations};
 
@@ -39,24 +39,23 @@ pub(crate) fn parse_attribute(
     let header = container_meta(args, &item.attrs).and_then(|meta| container_header(item, meta));
     let dispatch = read_dispatch_declarations(&item.attrs);
     let fields = parse_fields(&item.fields);
-    let ((mut container, (dispatched_types, extensions)), dependencies) =
-        DomainErrors::both(DomainErrors::both(header, dispatch), fields)?;
+    let (mut container, dispatch, dependencies) = DomainErrors::all((header, dispatch, fields))?;
     container.dependencies = dependencies;
-    container.dispatched_types = dispatched_types;
-    container.extensions = extensions;
+    container.dispatched_types = dispatch.declarations;
+    container.extensions = dispatch.extensions;
     Ok(container)
 }
 
 /// The [`ReadableParts`] of `item`.
 pub(crate) fn read_readable_parts(item: &syn::ItemStruct) -> ReadableParts {
-    let (declarations, extensions) = read_readable_dispatch_declarations(&item.attrs);
+    let dispatch = read_readable_dispatch_declarations(&item.attrs);
     let fields = item
         .fields
         .iter()
         .map(field_parser::parse_field)
         .filter_map(Result::ok)
         .collect();
-    ReadableParts::new(declarations, extensions, fields)
+    ReadableParts::new(dispatch.declarations, dispatch.extensions, fields)
 }
 
 /// The container's name and settings, or every setting that cannot be read.
@@ -69,7 +68,7 @@ fn container_header(
     let (name, settings) = DomainErrors::both(name, container_settings(meta))?;
     let mut container = ContainerDeclaration::new(
         name,
-        container_syntax(item, settings.leaf_ident, settings.runtime),
+        container_syntax(item, settings.leaf.ident, settings.runtime),
     );
     container.type_parameters = type_parameters(&item.generics);
     container.mode = settings.mode;
@@ -79,7 +78,7 @@ fn container_header(
     } else {
         Introspection::Off
     };
-    container.leaf_constructor = settings.leaf_constructor;
+    container.leaf_constructor = settings.leaf.constructor;
     Ok(container)
 }
 
@@ -87,9 +86,7 @@ fn container_header(
 struct ContainerSettings {
     mode: Option<Execution>,
     parent: Option<TypeName>,
-    leaf_constructor: Constructor,
-    /// The function of `leaf_build = constructor(...)` as the user wrote it.
-    leaf_ident: Option<syn::Ident>,
+    leaf: LeafBuild,
     runtime: syn::Path,
 }
 
@@ -108,17 +105,13 @@ fn container_settings(meta: ContainerAttrMeta) -> Result<ContainerSettings, Doma
         .map(|parent| TypeName::new(parent.0))
         .transpose()
         .map_err(DomainErrors::from);
-    let leaf = build_setting::leaf_constructor(meta.leaf_build).map_err(DomainErrors::from);
+    let leaf = build_setting::leaf_build(meta.leaf_build).map_err(DomainErrors::from);
     let runtime = runtime_path::runtime_path(meta.runtime).map_err(DomainErrors::from);
-    let (mode, (parent, ((leaf_constructor, leaf_ident), runtime))) = DomainErrors::both(
-        mode,
-        DomainErrors::both(parent, DomainErrors::both(leaf, runtime)),
-    )?;
+    let (mode, parent, leaf, runtime) = DomainErrors::all((mode, parent, leaf, runtime))?;
     Ok(ContainerSettings {
         mode,
         parent,
-        leaf_constructor,
-        leaf_ident,
+        leaf,
         runtime,
     })
 }

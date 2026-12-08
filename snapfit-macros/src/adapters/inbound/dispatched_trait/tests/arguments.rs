@@ -10,22 +10,33 @@ fn the_arguments_are_counted_by_kind() {
         trait Database {}
     );
     let cases = [
-        (quote!(), (0, 0, 0)),
-        (quote!(remote = other::Store), (1, 0, 0)),
-        (quote!(remote), (0, 0, 1)),
-        (quote!(inline), (0, 0, 1)),
-        (quote!(remote = other::Store<u32>), (1, 0, 0)),
-        (quote!(remote = other::Store, inline), (1, 0, 1)),
-        (quote!(crate = di), (0, 1, 0)),
-        (quote!(crate = ::shop::di,), (0, 1, 0)),
-        (quote!(crate = di, crate = di), (0, 2, 0)),
-        (quote!(crate = "di"), (0, 0, 1)),
-        (quote!(crate = di, inline), (0, 1, 1)),
-        (quote!(crate), (0, 0, 1)),
+        (quote!(), DispatchArguments::new(0, 0, 0)),
+        (
+            quote!(remote = other::Store),
+            DispatchArguments::new(1, 0, 0),
+        ),
+        (quote!(remote), DispatchArguments::new(0, 0, 1)),
+        (quote!(inline), DispatchArguments::new(0, 0, 1)),
+        (
+            quote!(remote = other::Store<u32>),
+            DispatchArguments::new(1, 0, 0),
+        ),
+        (
+            quote!(remote = other::Store, inline),
+            DispatchArguments::new(1, 0, 1),
+        ),
+        (quote!(crate = di), DispatchArguments::new(0, 1, 0)),
+        (quote!(crate = ::shop::di,), DispatchArguments::new(0, 1, 0)),
+        (
+            quote!(crate = di, crate = di),
+            DispatchArguments::new(0, 2, 0),
+        ),
+        (quote!(crate = "di"), DispatchArguments::new(0, 0, 1)),
+        (quote!(crate = di, inline), DispatchArguments::new(0, 1, 1)),
+        (quote!(crate), DispatchArguments::new(0, 0, 1)),
     ];
-    for (args, (remote, runtime, other)) in cases {
+    for (args, arguments) in cases {
         let written = args.to_string();
-        let arguments = DispatchArguments::new(remote, runtime, other);
         assert_eq!(read(args, item.clone()).arguments, arguments, "{written}");
     }
 }

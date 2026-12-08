@@ -27,7 +27,7 @@ use super::build_setting::WrittenBuild;
 use deps::Deps;
 use implementation::WrittenImplementation;
 use rules::ensure_unconditional;
-use settings::{read_settings, unreadable_field_attribute};
+use settings::{Settings, read_settings, unreadable_field_attribute};
 use written::{WrittenField, field_syntax};
 
 /// The declaration, or every problem the field's attributes have.
@@ -36,16 +36,20 @@ pub(super) fn parse_field(field: &syn::Field) -> Result<FieldDeclaration, Domain
     let unconditional = ensure_unconditional(field, &name).map_err(DomainErrors::from);
     let lifecycle = lifecycle_attr(&field.attrs, &name);
     let old_dispatch = refuse_old_dispatch(field, &name).map_err(DomainErrors::from);
-    let ((_, lifecycle), _) =
-        DomainErrors::both(DomainErrors::both(unconditional, lifecycle), old_dispatch)?;
+    let (_, lifecycle, _) = DomainErrors::all((unconditional, lifecycle, old_dispatch))?;
     let Some((lifecycle, meta)) = lifecycle else {
         return Err(unannotated(&name).into());
     };
     let is_async = meta.is_async;
-    let (((((build, deps), fallible), implementation), context), error) =
-        read_settings(&name, meta)?;
+    let Settings {
+        build,
+        deps,
+        fallible,
+        implementation,
+        context,
+        error,
+    } = read_settings(&name, meta)?;
     let (context_type, context) = context.unzip();
-    // The word is kept exactly when the field is fallible: the wrapping is spanned at it.
     let fallibility = if fallible.is_some() {
         Fallibility::Fallible
     } else {

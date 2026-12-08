@@ -16,9 +16,9 @@ fn message(attr: syn::Attribute) -> String {
     field_build(attr).unwrap_err().to_string()
 }
 
-fn leaf(build: syn::Expr) -> Result<(Constructor, Option<syn::Ident>), DomainError> {
+fn leaf(build: syn::Expr) -> Result<LeafBuild, DomainError> {
     let meta = ContainerAttrMeta::from_tokens(quote::quote!(leaf_build = #build)).unwrap();
-    leaf_constructor(meta.leaf_build)
+    leaf_build(meta.leaf_build)
 }
 
 #[test]
@@ -133,14 +133,14 @@ fn a_function_name_must_be_written_bare() {
 
 #[test]
 fn leaf_build_takes_default_or_a_constructor_and_nothing_else() {
-    assert_eq!(leaf_constructor(None), Ok((Constructor::New, None)));
+    assert_eq!(leaf_build(None), Ok(LeafBuild::new(Constructor::New, None)));
     assert_eq!(
         leaf(parse_quote!(default)),
-        Ok((Constructor::Default, None))
+        Ok(LeafBuild::new(Constructor::Default, None))
     );
     assert_eq!(
         leaf(parse_quote!(constructor(open))),
-        Ok((
+        Ok(LeafBuild::new(
             Constructor::Named(FunctionName::new("open").unwrap()),
             Some(format_ident!("open"))
         ))

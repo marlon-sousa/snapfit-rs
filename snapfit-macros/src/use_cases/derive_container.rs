@@ -28,7 +28,6 @@ pub(crate) fn plan_container<C, F, S: Clone, T: Clone + PartialEq>(
     let execution = container_execution(&container);
     let fallibility = container_fallibility(&container);
     let steps = resolve(container);
-    let ((_, execution), steps) =
-        DomainErrors::both(DomainErrors::both(checked, execution), steps)?;
+    let (_, execution, steps) = DomainErrors::all((checked, execution, steps))?;
     Ok(steps.into_plan(execution, fallibility, types))
 }

@@ -4,8 +4,11 @@ use derive_new::new;
 
 use super::DomainError;
 
+mod all;
 #[cfg(test)]
 mod tests;
+
+use all::Gather;
 
 /// Every problem found in one expansion, never empty, so that the user fixes
 /// them all in one pass.
@@ -54,6 +57,12 @@ impl DomainErrors {
                 Err(errors)
             }
         }
+    }
+
+    /// Every value of a flat tuple of three to six results, as a flat tuple
+    /// in the same order, or every error of every result, in that order.
+    pub(crate) fn all<G: Gather>(results: G) -> Result<G::Values, Self> {
+        results.gather()
     }
 
     pub(crate) fn iter(&self) -> impl Iterator<Item = &DomainError> {

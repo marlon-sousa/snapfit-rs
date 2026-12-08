@@ -1,5 +1,6 @@
 //! Adapter: reads `build = ...` on a field and `leaf_build = ...` on the container.
 
+use derive_new::new;
 use quote::ToTokens;
 
 use super::darling_models::{BuildMeta, BuildWord, FunctionNameMeta};
@@ -124,26 +125,35 @@ fn function_name(
     }
 }
 
-/// How `leaf_build = ...` builds a field with no `deps` and no `build` of its
-/// own: `default`, or `constructor(...)`; leaving it out means `new`.
-/// The constructor's name comes back as the user wrote it, when there is one.
-pub(super) fn leaf_constructor(
-    leaf_build: Option<BuildMeta>,
-) -> Result<(Constructor, Option<syn::Ident>), DomainError> {
-    match leaf_build {
-        None => Ok((Constructor::New, None)),
+/// How `leaf_build = ...` builds a field with no `deps` and no `build` of its own.
+#[derive(new, Debug, PartialEq)]
+pub(super) struct LeafBuild {
+    pub(super) constructor: Constructor,
+    /// The function of `leaf_build = constructor(...)` as the user wrote it.
+    pub(super) ident: Option<syn::Ident>,
+}
+
+/// The container's `leaf_build`: `default`, or `constructor(...)`; leaving it
+/// out means `new`.
+pub(super) fn leaf_build(setting: Option<BuildMeta>) -> Result<LeafBuild, DomainError> {
+    match setting {
+        None => Ok(LeafBuild::new(Constructor::New, None)),
         Some(BuildMeta::Word {
             word: BuildWord::Default,
             ..
-        }) => Ok((Constructor::Default, None)),
+        }) => Ok(LeafBuild::new(Constructor::Default, None)),
         Some(BuildMeta::Constructor(FunctionNameMeta::Bare(ident))) => {
-            FunctionName::new(ident.to_string()).map(|name| (Constructor::Named(name), Some(ident)))
+            FunctionName::new(ident.to_string()).map(|name| named_leaf(name, ident))
         }
         Some(other) => Err(BuildProblem::InvalidLeafBuild {
             written: written(&other),
         }
         .into()),
     }
+}
+
+fn named_leaf(name: FunctionName, ident: syn::Ident) -> LeafBuild {
+    LeafBuild::new(Constructor::Named(name), Some(ident))
 }
 
 /// The value as the user wrote it, for a message that quotes it.

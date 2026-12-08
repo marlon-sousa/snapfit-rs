@@ -13,44 +13,42 @@ use crate::domain::{Context, DependencyName, DomainErrors};
 #[cfg(test)]
 mod tests;
 
-/// What the settings say: the build, the deps, the `fallible` word, the
-/// named implementation, the context as written with what a policy checks
-/// of it, and the error type.
-type Settings = (
-    (
-        (
-            ((WrittenBuild, Deps), Option<syn::Ident>),
-            Option<WrittenImplementation>,
-        ),
-        Option<(syn::Type, Context<syn::Type>)>,
-    ),
-    Option<syn::Type>,
-);
+/// What the settings of a field attribute say.
+pub(super) struct Settings {
+    pub(super) build: WrittenBuild,
+    pub(super) deps: Deps,
+    /// The `fallible` word, kept exactly when the field is fallible: the
+    /// wrapping is spanned at it.
+    pub(super) fallible: Option<syn::Ident>,
+    pub(super) implementation: Option<WrittenImplementation>,
+    /// The context as written, with what a policy checks of it.
+    pub(super) context: Option<(syn::Type, Context<syn::Type>)>,
+    pub(super) error: Option<syn::Type>,
+}
 
-/// The field's `build`, `deps`, `fallible`, `implementation`, `context` and
-/// `error`, or every problem they have.
+/// The field's settings, or every problem they have.
 /// Each setting must be checked apart from the others: one rescued from an
 /// attribute that does not read is checked alone.
 pub(super) fn read_settings(
     name: &DependencyName,
     meta: DependencyAttrMeta,
 ) -> Result<Settings, DomainErrors> {
-    let build = field_construction(name, meta.build).map_err(DomainErrors::from);
-    let deps = read_deps(name, meta.deps);
-    let fallible = read_fallible(name, meta.fallible).map_err(DomainErrors::from);
-    let implementation = read_implementation(name, meta.implementations);
-    let context = read_context(name, meta.contexts);
-    let error = read_error(name, meta.errors);
-    DomainErrors::both(
-        DomainErrors::both(
-            DomainErrors::both(
-                DomainErrors::both(DomainErrors::both(build, deps), fallible),
-                implementation,
-            ),
-            context,
-        ),
+    let (build, deps, fallible, implementation, context, error) = DomainErrors::all((
+        field_construction(name, meta.build).map_err(DomainErrors::from),
+        read_deps(name, meta.deps),
+        read_fallible(name, meta.fallible).map_err(DomainErrors::from),
+        read_implementation(name, meta.implementations),
+        read_context(name, meta.contexts),
+        read_error(name, meta.errors),
+    ))?;
+    Ok(Settings {
+        build,
+        deps,
+        fallible,
+        implementation,
+        context,
         error,
-    )
+    })
 }
 
 /// The attribute's problem, then the problems of each setting that reads on its own.
