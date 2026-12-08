@@ -10,10 +10,11 @@ use super::repeats::{self, Repeats};
 use crate::adapters::syntax::settings;
 use crate::domain::{ArgumentProblem, DomainError, SettingPlace, SettingPosition};
 
-/// A setting as the user wrote it, at its place among the attribute's settings.
+/// A setting as the user wrote it, at its place among the attribute's
+/// settings, or at the attribute's when its place cannot be counted.
 #[derive(new, Debug, Clone)]
 pub(in crate::adapters::inbound) struct WrittenSetting {
-    pub(in crate::adapters::inbound) position: SettingPosition,
+    pub(in crate::adapters::inbound) place: Place,
     pub(in crate::adapters::inbound) meta: NestedMeta,
 }
 
@@ -71,20 +72,44 @@ impl<Settings> UnreadableAttribute<Settings> {
     }
 }
 
-/// The settings between an attribute's parentheses, each at its place,
-/// split by the `settings` the outbound adapter counts places with.
+/// The settings between an attribute's parentheses, read as darling reads
+/// them, each at its place.
 pub(in crate::adapters::inbound) fn written_settings(
     tokens: TokenStream,
 ) -> Result<Vec<WrittenSetting>, ArgumentProblem> {
-    let pieces = settings(&tokens).into_iter().map(syn::parse2::<NestedMeta>);
-    let nested = pieces
-        .collect::<syn::Result<Vec<_>>>()
-        .map_err(unreadable)?;
-    Ok(nested.into_iter().enumerate().map(written).collect())
+    let whole = NestedMeta::parse_meta_list(tokens.clone()).map_err(unreadable)?;
+    let placed = placed_settings(&tokens, whole, syn::parse2::<NestedMeta>);
+    Ok(placed.into_iter().map(written).collect())
 }
 
-fn written((index, meta): (usize, NestedMeta)) -> WrittenSetting {
-    WrittenSetting::new(SettingPosition::new(index), meta)
+fn written(setting: Placed<NestedMeta>) -> WrittenSetting {
+    WrittenSetting::new(setting.place, setting.value)
+}
+
+/// Each of `whole`, the settings the attribute's own reading gives, at its
+/// place: at the position the outbound adapter counts it at, when reading
+/// each piece `settings` gives, with `read_piece`, gives as many settings,
+/// or else at the attribute, since the two would count them differently.
+pub(in crate::adapters::inbound) fn placed_settings<S>(
+    tokens: &TokenStream,
+    whole: Vec<S>,
+    read_piece: fn(TokenStream) -> syn::Result<S>,
+) -> Vec<Placed<S>> {
+    let pieces = settings(tokens).into_iter().map(read_piece);
+    match pieces.collect::<syn::Result<Vec<S>>>() {
+        Ok(pieces) if pieces.len() == whole.len() => {
+            pieces.into_iter().enumerate().map(at_position).collect()
+        }
+        _ => whole.into_iter().map(at_the_attribute).collect(),
+    }
+}
+
+fn at_position<S>((index, setting): (usize, S)) -> Placed<S> {
+    Placed::new(Place::Setting(SettingPosition::new(index)), setting)
+}
+
+fn at_the_attribute<S>(setting: S) -> Placed<S> {
+    Placed::new(Place::Attribute, setting)
 }
 
 pub(super) fn read_list<Settings: FromMeta>(
@@ -142,9 +167,12 @@ pub(in crate::adapters::inbound) fn read_alone<Settings: FromMeta>(
     setting: &WrittenSetting,
 ) -> Option<Placed<Settings>> {
     let settings = Settings::from_list(std::slice::from_ref(&setting.meta)).ok()?;
-    Some(Placed::new(Place::Setting(setting.position), settings))
+    Some(Placed::new(setting.place, settings))
 }
 
 pub(super) fn unreadable(err: impl std::fmt::Display) -> ArgumentProblem {
     ArgumentProblem::Unreadable(err.to_string())
 }
+
+#[cfg(test)]
+mod tests;

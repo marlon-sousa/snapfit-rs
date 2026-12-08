@@ -1,8 +1,8 @@
 use quote::quote;
 
 use super::*;
-use crate::adapters::inbound::darling_models::ContainerAttrMeta;
 use crate::adapters::inbound::darling_models::unreadable_attribute::written_settings;
+use crate::adapters::inbound::darling_models::{ContainerAttrMeta, Place};
 use crate::domain::SettingPosition;
 
 fn nested(tokens: proc_macro2::TokenStream) -> Vec<WrittenSetting> {

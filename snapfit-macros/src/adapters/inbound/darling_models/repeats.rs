@@ -9,7 +9,7 @@ use darling::ast::NestedMeta;
 use darling::util::path_to_string;
 
 use super::unreadable;
-use super::unreadable_attribute::{Place, Placed, WrittenSetting};
+use super::unreadable_attribute::{Placed, WrittenSetting};
 use crate::domain::ArgumentProblem;
 
 /// An attribute's settings, split by whether their name was written before.
@@ -43,7 +43,7 @@ pub(super) fn copy_refusals<Settings: FromMeta>(
         Err(err) if name.as_deref().is_some_and(|name| is_unknown(name, &err)) => Vec::new(),
         Err(err) => repeated(name).chain([unreadable(err)]).collect(),
     };
-    let place = Place::Setting(copy.position);
+    let place = copy.place;
     problems
         .into_iter()
         .map(|problem| Placed::new(place, problem))
