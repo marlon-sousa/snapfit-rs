@@ -202,7 +202,7 @@ Feature: Container Dependency Resolution
     And the error should point at line 31 of the fixture
     And the compiler should report 5 errors
 
-  @v0_1_0
+  @v0_1_0 @regression
   Scenario: A field whose type a macro passes on and has no new is rustc's own error where the user wrote the type
     Given an invalid container fixture "field_without_new_through_a_macro"
     When the fixture is compiled
@@ -227,6 +227,14 @@ Feature: Container Dependency Resolution
     When the fixture is compiled
     Then compilation should fail with "mismatched types"
     And the error should point at line 17 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_1_0 @regression
+  Scenario: A dependency of another type, whose type a macro passes on, is rustc's own error where the user wrote the type
+    Given an invalid container fixture "dependency_of_another_type_through_a_macro"
+    When the fixture is compiled
+    Then compilation should fail with "mismatched types"
+    And the error should point at line 24 of the fixture
     And the compiler should report 1 errors
 
   @v0_1_0 @regression
