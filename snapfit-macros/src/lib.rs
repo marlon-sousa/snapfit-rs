@@ -27,13 +27,15 @@ use proc_macro::TokenStream;
 /// chain that can fail names its error with `error = <Type>`, as the
 /// generated enum `<Container><Field>Error`, with one variant for each of
 /// those fields. A transient with `context = <Type>` takes that value as its
-/// getter's argument, owned or borrowed. A factory receives it in its
-/// inputs; a transient built any other way passes it to each transient it
-/// depends on whose context is the same type. A dependent that cannot pass
-/// the context on, such as a singleton or a transient built by a factory,
-/// receives that transient's provider, `<Container><Field>Provider`, whose
-/// `get` builds a fresh value as the getter does, and the container's
-/// `get_<field>_provider()` hands out one too.
+/// getter's argument, owned or borrowed. If a factory builds it, the factory
+/// receives the context as `context` in its inputs; otherwise it passes the
+/// context to each transient it depends on whose context is the same type.
+/// Every transient has a provider, `<Container><Field>Provider`, whose `get`
+/// builds a fresh value as the getter does, and the container's
+/// `get_<field>_provider()` hands one out. A singleton receives the provider
+/// of each transient it depends on. So does a transient that depends on one
+/// whose context it cannot supply: it has no context or a different one, or
+/// a factory builds it, which then passes any context it chooses.
 ///
 /// A field typed as a trait object, `Arc<dyn Trait>`, names the type the
 /// container builds with `implementation = <Type>`. A container can also
