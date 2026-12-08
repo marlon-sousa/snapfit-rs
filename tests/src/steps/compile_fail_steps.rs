@@ -53,6 +53,35 @@ fn then_compiler_output_does_not_mention(world: &mut ContainerWorld, unwanted: S
     );
 }
 
+/// rustc 1.85, the minimum version, may still suggest an edit inside the
+/// user's tokens at a span `located_at` them, where rustc 1.97 suggests none.
+#[then(expr = "on rustc 1.{int} or newer, the compiler output should not mention {string}")]
+fn then_newer_compiler_output_does_not_mention(
+    world: &mut ContainerWorld,
+    minor: u32,
+    unwanted: String,
+) {
+    if rustc_minor() >= minor {
+        then_compiler_output_does_not_mention(world, unwanted);
+    }
+}
+
+/// The minor version of the rustc that compiles the fixtures, as `rustc -V`
+/// prints it, such as 97 for `rustc 1.97.1 (8bab26f4f 2026-07-14)`.
+fn rustc_minor() -> u32 {
+    let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+    let output = std::process::Command::new(rustc)
+        .arg("-V")
+        .output()
+        .expect("rustc -V must run to learn which rustc compiles the fixtures");
+    String::from_utf8_lossy(&output.stdout)
+        .split(['.', ' '])
+        .nth(2)
+        .map(str::parse)
+        .and_then(Result::ok)
+        .expect("rustc -V must print a version such as rustc 1.97.1")
+}
+
 #[then(expr = "the error should point at line {int} of the fixture")]
 fn then_error_points_at_line(world: &mut ContainerWorld, line: usize) {
     let (fixture, outcome) = world.compiled_fixture();

@@ -42,7 +42,7 @@ fn every_way_of_building_a_fallible_field_is_wrapped_with_the_names_rust_reads()
         (
             "cache",
             wrapped(
-                "<Cache>::builder().config(<Configas::std::clone::Clone>::clone(&__snapfit_config)).build()",
+                "(<Cache>::builder()).config(<Configas::std::clone::Clone>::clone(&__snapfit_config)).build()",
                 "cache",
             ),
         ),

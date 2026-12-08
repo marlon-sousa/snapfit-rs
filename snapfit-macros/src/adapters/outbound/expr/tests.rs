@@ -152,10 +152,10 @@ fn a_builder_passes_each_dependency_to_its_setter_and_finishes_the_chain() {
 
     assert_eq!(
         built(item.clone(), "writer", ValueSource::Locals),
-        "::std::sync::Arc::new(<SiteWriter>::builder().memory(<Arc<MemoryFiles>as::std::clone::Clone>::clone(&__snapfit_memory_files)).disk(<Arc<FolderFiles>as::std::clone::Clone>::clone(&__snapfit_folder_files)).build())"
+        "::std::sync::Arc::new((<SiteWriter>::builder()).memory(<Arc<MemoryFiles>as::std::clone::Clone>::clone(&__snapfit_memory_files)).disk(<Arc<FolderFiles>as::std::clone::Clone>::clone(&__snapfit_folder_files)).build())"
     );
     assert_eq!(
         built(item, "reader", ValueSource::SelfFields),
-        "<Reader>::make().folder_files(<Arc<FolderFiles>as::std::clone::Clone>::clone(&self.folder_files)).done()"
+        "(<Reader>::make()).folder_files(<Arc<FolderFiles>as::std::clone::Clone>::clone(&self.folder_files)).done()"
     );
 }
