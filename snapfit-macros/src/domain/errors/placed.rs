@@ -1,11 +1,11 @@
 //! Error: a problem of one setting of the container's attribute or of a
 //! field's, with where that setting is, for the diagnostic to point at.
 
-use derive_new::new;
 use thiserror::Error;
 
 use super::DomainError;
 use crate::domain::dispatched_trait::SettingPosition;
+use crate::domain::names::DependencyName;
 
 #[cfg(test)]
 mod tests;
@@ -19,13 +19,20 @@ pub(crate) enum SettingPlace {
     Field(SettingPosition),
 }
 
-/// Another part's problem, about one setting. It never holds another
-/// `PlacedProblem`: placing a placed problem again moves it.
-#[derive(new, Error, Debug, Clone, PartialEq, Eq)]
+/// Another part's problem, about one setting. Only `DomainError::at_setting`
+/// makes one, so that it never holds another.
+#[derive(Error, Debug, Clone, PartialEq, Eq)]
 #[error("{problem}")]
 pub(crate) struct PlacedProblem {
-    pub(crate) place: SettingPlace,
-    pub(crate) problem: Box<DomainError>,
+    place: SettingPlace,
+    problem: Box<DomainError>,
+}
+
+impl PlacedProblem {
+    /// The dependency the placed problem is about, if any.
+    pub(crate) fn subject(&self) -> Option<&DependencyName> {
+        self.problem.subject()
+    }
 }
 
 impl DomainError {
@@ -35,7 +42,7 @@ impl DomainError {
             Self::Placed(placed) => placed.problem,
             other => Box::new(other),
         };
-        PlacedProblem::new(place, problem).into()
+        Self::Placed(PlacedProblem { place, problem })
     }
 
     /// The setting the error is about, if it is about one.

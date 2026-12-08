@@ -21,7 +21,7 @@ impl DomainError {
             Self::StaticDispatch(problem) => problem.subject(),
             Self::Feature(problem) => problem.subject(),
             Self::DispatchedTrait(_) => None,
-            Self::Placed(placed) => placed.problem.subject(),
+            Self::Placed(placed) => placed.subject(),
         }
     }
 }

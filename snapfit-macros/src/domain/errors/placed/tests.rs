@@ -10,10 +10,9 @@ fn placing_a_placed_problem_again_moves_it_instead_of_nesting_it() {
         .at_setting(SettingPlace::Field(SettingPosition::new(2)));
     assert_eq!(
         placed,
-        PlacedProblem::new(
-            SettingPlace::Field(SettingPosition::new(2)),
-            Box::new(problem)
-        )
-        .into()
+        DomainError::Placed(PlacedProblem {
+            place: SettingPlace::Field(SettingPosition::new(2)),
+            problem: Box::new(problem)
+        })
     );
 }

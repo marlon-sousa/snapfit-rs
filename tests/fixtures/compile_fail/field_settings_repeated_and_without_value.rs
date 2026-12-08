@@ -22,7 +22,7 @@ pub struct App {
     )]
     cache: Cache,
 
-    #[transient(context = std::collections::HashMap<String, u32>, deps = [config],
+    #[transient(context = std::collections::HashMap<String, fn(u8) -> u8>, deps = [config],
         deps = [config])]
     report: Cache,
 }
