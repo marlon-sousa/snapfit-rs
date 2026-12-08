@@ -62,6 +62,16 @@ fn both_builds_accept_a_transient() {
 }
 
 #[test]
+fn a_stable_build_does_not_offer_the_unstable_feature_for_an_async_transient() {
+    let mut request = dependency("request", &[]);
+    request.lifecycle = Lifecycle::Transient;
+    request.execution = Execution::Async;
+    let container = container(vec![request]);
+
+    assert!(FeatureGate::Stable.refusals(&container).is_empty());
+}
+
+#[test]
 fn every_build_reports_every_planned_feature() {
     let mut audit = dependency("audit", &[]);
     audit.parent_prerequisites = vec![DependencyName::new("db").unwrap()];

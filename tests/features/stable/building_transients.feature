@@ -48,11 +48,10 @@ Feature: Building transient fields afresh on every get
       | machine | machine |
       | dynamic | clerk   |
 
-  @v0_4_0
-  Scenario: An async transient is refused at its field, because its getter is synchronous
+  @v0_4_0 @regression
+  Scenario: An async transient is refused at its field, without being offered the unstable feature that refuses it too
     Given an invalid container fixture "async_transient"
     When the fixture is compiled
     Then compilation should fail with "transient dependency 'request' cannot be async because getters are synchronous"
-    And compilation should fail with "async dependency 'request' is unstable in this version of snapfit; enable the `unstable` feature of the `snapfit` crate to use it"
     And the error should point at line 17 of the fixture
-    And the compiler should report 2 errors
+    And the compiler should report 1 errors
