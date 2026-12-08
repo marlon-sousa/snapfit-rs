@@ -1,114 +1,113 @@
 //! Adapter: the settings of an attribute, as the user wrote them between its
 //! parentheses, which both adapters read. Plays the role of its parent.
 
-use proc_macro2::{Delimiter, Spacing, TokenStream, TokenTree};
+use proc_macro2::{Delimiter, TokenStream, TokenTree};
+use quote::ToTokens;
+use syn::ext::IdentExt;
+use syn::parse::{ParseStream, Parser};
+use syn::punctuated::Punctuated;
+use syn::{Token, parenthesized};
 
 /// The settings of an attribute, split at the commas between them, so that
 /// one that is no `name = value` a `syn::Meta` reads, such as
-/// `remote = other::Store<u32, u64>`, leaves the others readable. A comma
-/// between angle brackets, such as that one, is inside a setting. A trailing
-/// comma ends the last setting; any other comma leaves one, even empty,
-/// after it. A setting a `macro_rules!` passed as one `$setting:meta` is
-/// taken out of its invisible group, so that it is underlined where the
-/// user wrote it, not inside the macro.
+/// `remote = other::Store<u32, u64>`, leaves the others readable. A setting
+/// ends where syn reads it to: a name, then `= <value>` read as a type, or,
+/// if it is none, as an expression, or a group in parentheses, so that a
+/// comma among a type's generic arguments stays inside its setting, as it
+/// does for the inbound adapter. A setting syn cannot read so ends at the
+/// next comma outside a group. A trailing comma ends the last setting; any
+/// other comma leaves one, even empty, after it. A setting a `macro_rules!`
+/// passed as one `$setting:meta` is taken out of its invisible group, so that
+/// it is underlined where the user wrote it, not inside the macro.
 pub(crate) fn settings(args: &TokenStream) -> Vec<TokenStream> {
-    let tokens: Vec<TokenTree> = args.clone().into_iter().collect();
-    let written = match tokens.split_last() {
-        None => return Vec::new(),
-        Some((last, rest)) if is_comma(last) => rest,
-        Some(_) => &tokens,
+    let parser = Punctuated::<TokenStream, Token![,]>::parse_terminated_with;
+    let read = (|input: ParseStream<'_>| parser(input, setting)).parse2(args.clone());
+    read.into_iter().flatten().map(ungrouped).collect()
+}
+
+/// One setting, as syn reads it, or its tokens up to the next comma.
+fn setting(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+    if reads_to_its_end(input, named_setting) {
+        named_setting(input)
+    } else {
+        std::iter::from_fn(|| next_raw_token(input)).collect()
+    }
+}
+
+/// Whether `parse` reads the input up to the setting's end, a comma or the
+/// end of the attribute, without reading it. It reads a copy of the tokens
+/// left, since syn keeps a failed read inside a group as an error of the
+/// whole input, even on a fork.
+fn reads_to_its_end<T>(
+    input: ParseStream<'_>,
+    parse: fn(ParseStream<'_>) -> syn::Result<T>,
+) -> bool {
+    let left = input.fork().parse::<TokenStream>().unwrap_or_default();
+    let ends = move |copy: ParseStream<'_>| {
+        parse(copy)?;
+        let ends = copy.is_empty() || copy.peek(Token![,]);
+        copy.parse::<TokenStream>()?;
+        Ok(ends)
     };
-    split(written).into_iter().map(ungrouped).collect()
+    ends.parse2(left).unwrap_or(false)
 }
 
-/// `tokens` split at each comma that separates two settings.
-fn split(tokens: &[TokenTree]) -> Vec<&[TokenTree]> {
-    let mut commas = TopLevelCommas::default();
-    let separator = tokens
-        .iter()
-        .enumerate()
-        .position(|(index, token)| commas.separates(token, after(tokens, index)));
-    match separator.and_then(|index| tokens.split_at_checked(index)) {
-        Some((setting, [_comma, rest @ ..])) => {
-            std::iter::once(setting).chain(split(rest)).collect()
-        }
-        _ => vec![tokens],
+/// `name`, `name = <value>` or `name(...)`, with `name` a path.
+fn named_setting(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+    let mut tokens = name(input)?;
+    if input.peek(Token![=]) {
+        input.parse::<Token![=]>()?.to_tokens(&mut tokens);
+        value(input)?.to_tokens(&mut tokens);
+    } else if input.peek(syn::token::Paren) {
+        let inside;
+        let parentheses = parenthesized!(inside in input);
+        parentheses.surround(&mut tokens, |tokens| {
+            tokens.extend(inside.parse::<TokenStream>())
+        });
+    }
+    Ok(tokens)
+}
+
+/// A setting's name, a path whose segments may be keywords, such as `crate`.
+fn name(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+    let mut tokens = TokenStream::new();
+    input.call(syn::Ident::parse_any)?.to_tokens(&mut tokens);
+    while input.peek(Token![::]) {
+        input.parse::<Token![::]>()?.to_tokens(&mut tokens);
+        input.call(syn::Ident::parse_any)?.to_tokens(&mut tokens);
+    }
+    Ok(tokens)
+}
+
+/// A value that syn reads as a type up to the setting's end, such as
+/// `other::Store<u32, fn(u8) -> u8>`, or else as an expression, such as
+/// `a < b`.
+fn value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+    if reads_to_its_end(input, type_value) {
+        type_value(input)
+    } else {
+        input.parse::<syn::Expr>().map(ToTokens::into_token_stream)
     }
 }
 
-/// The tokens after the one at `index`.
-fn after(tokens: &[TokenTree], index: usize) -> &[TokenTree] {
-    tokens.get(index + 1..).unwrap_or_default()
+fn type_value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+    input.parse::<syn::Type>().map(ToTokens::into_token_stream)
 }
 
-/// Which commas, read in order, separate settings: those outside angle
-/// brackets, and those inside a `<` that nothing after them closes, so that
-/// a stray `<`, such as that of `a < b`, does not swallow the settings after
-/// it.
-#[derive(Default)]
-struct TopLevelCommas {
-    angles: AngleDepth,
-}
-
-impl TopLevelCommas {
-    /// Whether `token`, followed by `after`, separates two settings.
-    fn separates(&mut self, token: &TokenTree, after: &[TokenTree]) -> bool {
-        let open = self.angles.open;
-        self.angles.read(token);
-        is_comma(token) && (open == 0 || !AngleDepth::new(open).closes_within(after))
-    }
-}
-
-/// How many angle brackets are open, read token by token. The `>` of `->`
-/// closes none.
-#[derive(Default)]
-struct AngleDepth {
-    open: usize,
-    after_joint_dash: bool,
-}
-
-impl AngleDepth {
-    fn new(open: usize) -> Self {
-        Self {
-            open,
-            after_joint_dash: false,
-        }
-    }
-
-    fn read(&mut self, token: &TokenTree) {
-        let TokenTree::Punct(punct) = token else {
-            self.after_joint_dash = false;
-            return;
-        };
-        match punct.as_char() {
-            '<' => self.open += 1,
-            '>' if !self.after_joint_dash => self.open = self.open.saturating_sub(1),
-            _ => {}
-        }
-        self.after_joint_dash = punct.as_char() == '-' && punct.spacing() == Spacing::Joint;
-    }
-
-    /// Whether `tokens` close every bracket open now.
-    fn closes_within(mut self, tokens: &[TokenTree]) -> bool {
-        tokens.iter().any(|token| self.closed_by(token))
-    }
-
-    fn closed_by(&mut self, token: &TokenTree) -> bool {
-        self.read(token);
-        self.open == 0
-    }
+/// The next token of a setting syn cannot read, until a comma outside a group.
+fn next_raw_token(input: ParseStream<'_>) -> Option<syn::Result<TokenTree>> {
+    (!input.is_empty() && !input.peek(Token![,])).then(|| input.parse())
 }
 
 /// `setting`, or what it holds when it is one invisible group.
-fn ungrouped(setting: &[TokenTree]) -> TokenStream {
-    match setting {
-        [TokenTree::Group(group)] if group.delimiter() == Delimiter::None => group.stream(),
-        _ => setting.iter().cloned().collect(),
+fn ungrouped(setting: TokenStream) -> TokenStream {
+    let mut tokens = setting.clone().into_iter();
+    match (tokens.next(), tokens.next()) {
+        (Some(TokenTree::Group(group)), None) if group.delimiter() == Delimiter::None => {
+            group.stream()
+        }
+        _ => setting,
     }
-}
-
-fn is_comma(token: &TokenTree) -> bool {
-    matches!(token, TokenTree::Punct(punct) if punct.as_char() == ',')
 }
 
 #[cfg(test)]
