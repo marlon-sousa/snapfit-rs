@@ -1,6 +1,8 @@
 //! Policy: what the attribute and the trait as a whole must be for snapfit to
 //! dispatch the trait statically.
 
+use derive_new::new;
+
 use crate::domain::{
     ArgumentProblem, DispatchArguments, DispatchProblem, DispatchSetting, DomainError, Feature,
     FeatureProblem, RuntimeValue, Safety, SelfUse, SettingPosition, SettingProblem,
@@ -13,10 +15,11 @@ mod tests;
 /// The refusal of each setting the attribute was given, at that setting:
 /// `remote` is planned, `crate` takes a path, once, and nothing else is
 /// taken.
-pub(crate) fn arguments_refusals(arguments: DispatchArguments) -> Vec<DomainError> {
+pub(crate) fn arguments_refusals(arguments: &DispatchArguments) -> Vec<DomainError> {
     arguments
         .settings
-        .into_iter()
+        .iter()
+        .cloned()
         .scan(CrateSeen::No, with_repetition)
         .enumerate()
         .flat_map(setting_refusals)
@@ -37,11 +40,15 @@ enum Repetition {
     Repeated,
 }
 
-/// `setting` with whether it repeats a `crate` read before it.
-fn with_repetition(
-    seen: &mut CrateSeen,
+/// A setting, with whether it repeats a `crate` read before it.
+#[derive(new)]
+struct SeenSetting {
     setting: DispatchSetting,
-) -> Option<(DispatchSetting, Repetition)> {
+    repetition: Repetition,
+}
+
+/// `setting` with whether it repeats a `crate` read before it.
+fn with_repetition(seen: &mut CrateSeen, setting: DispatchSetting) -> Option<SeenSetting> {
     let repetition = match (&setting, *seen) {
         (DispatchSetting::Runtime(_), CrateSeen::Yes) => Repetition::Repeated,
         _ => Repetition::Not,
@@ -49,13 +56,15 @@ fn with_repetition(
     if setting.is_runtime() {
         *seen = CrateSeen::Yes;
     }
-    Some((setting, repetition))
+    Some(SeenSetting::new(setting, repetition))
 }
 
-fn setting_refusals(
-    (index, (setting, repetition)): (usize, (DispatchSetting, Repetition)),
-) -> Vec<DomainError> {
+fn setting_refusals((index, seen): (usize, SeenSetting)) -> Vec<DomainError> {
     let position = SettingPosition::new(index);
+    let SeenSetting {
+        setting,
+        repetition,
+    } = seen;
     setting_problems(setting, repetition)
         .into_iter()
         .map(|problem| setting_error(position, problem))

@@ -15,6 +15,8 @@ impl DomainError {
             Self::Build(problem) => problem.subject(),
             Self::Builder(problem) => Some(problem.subject()),
             Self::Async(problem) => Some(problem.subject()),
+            Self::Context(problem) => Some(problem.subject()),
+            Self::TypedError(problem) => Some(problem.subject()),
             Self::TraitObject { dependency, .. } => Some(dependency),
             Self::StaticDispatch(problem) => problem.subject(),
             Self::Feature(problem) => problem.subject(),

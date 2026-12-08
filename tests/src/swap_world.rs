@@ -58,13 +58,15 @@ macro_rules! desk_sources {
 }
 
 /// What a desk with a transient reader gave: whether two gets of the reader
-/// were the same value, and where they and the report read from.
+/// were the same value, and where they read from, and the same of two
+/// readers its ledger opened.
 #[cfg(feature = "unstable")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TransientReads {
     pub same_reader: bool,
     pub reader: Source,
-    pub report: Source,
+    pub same_ledger_reader: bool,
+    pub ledger: Source,
 }
 
 /// What each reader of the built desks reads from, by the way it was built,
@@ -109,10 +111,13 @@ impl SwapRuns {
         let desk = crate::swap_containers::transient_desk::TransientDesk::new();
         let (first, second): (Arc<dyn Reader>, Arc<dyn Reader>) =
             (desk.get_reader(), desk.get_reader());
+        let ledger = desk.get_ledger();
+        let (opened, reopened) = (ledger.open(), ledger.open());
         self.transient = Some(TransientReads {
             same_reader: Arc::ptr_eq(&first, &second),
             reader: Source::read(first.source()),
-            report: Source::read(desk.get_report().reader.source()),
+            same_ledger_reader: Arc::ptr_eq(&opened, &reopened),
+            ledger: Source::read(opened.source()),
         });
     }
 

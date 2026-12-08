@@ -11,9 +11,10 @@ mod plan;
 
 pub(crate) use build::FeatureGate;
 pub(crate) use declaration::{
-    BuilderMethods, Construction, Constructor, ContainerDeclaration, DependencyDeclaration,
-    Execution, Fallibility, Implementation, Introspection, Lifecycle, ParentSetting, Prerequisite,
-    TypeParameters, TypeShape,
+    BorrowedLifetimes, Borrowing, BuilderMethods, Construction, Constructor, ContainerDeclaration,
+    Context, DependencyDeclaration, Execution, Fallibility, Implementation, Introspection,
+    Lifecycle, ParentSetting, PlainReference, Prerequisite, SelfMention, StrayLifetime,
+    TypeParameters, TypeShape, VariantNaming,
 };
 pub(crate) use dispatch_plan::{DispatchPlan, ForwardedItem, Rebuilding};
 pub(crate) use dispatched_trait::{
@@ -26,13 +27,16 @@ pub(crate) use dispatched_type::{
     DispatchedTypeFallback, DispatchedTypePlan, Respelling, Variant, WrittenType,
 };
 pub(crate) use errors::{
-    ArgumentProblem, AsyncProblem, AttributeProblem, BuildProblem, BuilderProblem,
-    DeclarationProblem, DispatchAttributeKind, DispatchProblem, DispatchSubject, DomainError,
-    DomainErrors, Feature, FeatureProblem, GraphProblem, InfallibleBuild, ItemProblem,
-    SettingProblem, StaticDispatchProblem, TraitObjectProblem, Unreadability,
+    ArgumentProblem, AsyncProblem, AttributeProblem, BuildProblem, BuilderProblem, ContextFlaw,
+    ContextProblem, DeclarationProblem, DispatchAttributeKind, DispatchProblem, DispatchSubject,
+    DomainError, DomainErrors, Feature, FeatureProblem, GraphProblem, InfallibleBuild, ItemProblem,
+    Pipeline, SettingProblem, StaticDispatchProblem, Suggestion, TraitObjectProblem,
+    TypedErrorProblem, Unreadability,
 };
 pub(crate) use names::{
     ConstantName, ContainerName, DependencyName, FunctionName, MacroName, MethodName, SetterName,
     TraitName, TypeName,
 };
-pub(crate) use plan::{Call, ConstructionPlan, Step, Wrapping};
+pub(crate) use plan::{
+    Call, ConstructionPlan, ContextPassing, Delivery, ErrorReport, Link, Step, Wrapping,
+};

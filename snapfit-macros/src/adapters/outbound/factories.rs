@@ -1,20 +1,21 @@
 //! Adapter: the factories trait and one inputs struct per factory, when any field has `build = factory`.
 
-use std::rc::Rc;
-
-use heck::ToUpperCamelCase;
 use proc_macro2::TokenStream;
-use quote::{format_ident, quote};
+use quote::{ToTokens, format_ident, quote};
 use syn::ext::IdentExt;
 
 use super::getters::private_interfaces;
-use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{Fallibility, Step};
+use super::providers::provider_ident;
+use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
+use crate::domain::{Delivery, Fallibility, Link, Step};
 
+mod context;
 #[cfg(test)]
 mod tests;
 
-pub(super) fn emit_factories(plan: &Plan) -> TokenStream {
+use context::{ContextInput, context_input};
+
+pub(super) fn emit_factories(plan: &Plan<'_>) -> TokenStream {
     let factories: Vec<_> = plan
         .declaration_order
         .iter()
@@ -57,21 +58,23 @@ pub(super) fn method_ident(field: &syn::Ident) -> syn::Ident {
 
 /// `<Container><Field>Inputs`, the field's name in PascalCase.
 pub(super) fn inputs_ident(container: &syn::Ident, field: &syn::Ident) -> syn::Ident {
-    let field = field.unraw().to_string().to_upper_camel_case();
-    format_ident!("{}{}Inputs", container.unraw(), field)
+    format_ident!("{}{}Inputs", container.unraw(), pascal_case(field))
 }
 
 /// `fn build_<field>(inputs: <Container><Field>Inputs) -> <field's type>;`,
-/// or a `Result` of it, with a boxed error, for a fallible field.
-fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
+/// or a `Result` of it, with the error type the field names or a boxed
+/// error, for a fallible field.
+fn method(container: &syn::Ident, step: &Step<&FieldSyntax>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
     let method = method_ident(ident);
     let inputs = inputs_ident(container, ident);
+    let elided = context_input(step).as_ref().and_then(ContextInput::elided);
     let doc = format!("Builds `{}` from its inputs.", ident.unraw());
     let allow = private_interfaces(step);
-    let output = match step.fallibility {
-        Fallibility::Infallible => quote!(#ty),
-        Fallibility::Fallible => quote! {
+    let output = match (step.fallibility, &step.syntax.error) {
+        (Fallibility::Infallible, _) => quote!(#ty),
+        (Fallibility::Fallible, Some(error)) => quote!(::std::result::Result<#ty, #error>),
+        (Fallibility::Fallible, None) => quote! {
             ::std::result::Result<
                 #ty,
                 ::std::boxed::Box<dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync>,
@@ -81,7 +84,7 @@ fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
     quote! {
         #[doc = #doc]
         #allow
-        fn #method(inputs: #inputs) -> #output;
+        fn #method(inputs: #inputs #elided) -> #output;
     }
 }
 
@@ -89,7 +92,7 @@ fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
 fn inputs_struct(
     container: &syn::Ident,
     vis: &syn::Visibility,
-    step: &Step<FieldSyntax>,
+    step: &Step<&FieldSyntax>,
 ) -> TokenStream {
     let field = &step.syntax.ident;
     let inputs = inputs_ident(container, field);
@@ -99,19 +102,40 @@ fn inputs_struct(
         trait_ident(container),
         method_ident(field)
     );
-    let fields = step.prerequisites.iter().map(Rc::as_ref).map(input_field);
+    let fields = step
+        .prerequisites
+        .iter()
+        .map(|link| input_field(container, link));
+    let (lifetime, context) = context_input(step).map_or((None, None), into_parts);
     quote! {
         #[doc = #doc]
-        #vis struct #inputs {
+        #vis struct #inputs #lifetime {
             #(#fields,)*
+            #context
         }
     }
 }
 
-fn input_field(prerequisite: &Step<FieldSyntax>) -> TokenStream {
+fn into_parts(input: ContextInput) -> (Option<TokenStream>, Option<TokenStream>) {
+    (input.lifetime, Some(input.field))
+}
+
+/// The prerequisite's own type, or its provider's when the link delivers one.
+fn input_field(container: &syn::Ident, link: &Link<&FieldSyntax>) -> TokenStream {
+    let prerequisite = link.step.as_ref();
     let FieldSyntax { ident, ty, .. } = &prerequisite.syntax;
-    let doc = format!("The container's `{}`.", ident.unraw());
-    let allow = private_interfaces(prerequisite);
+    let (ty, doc, allow) = match link.delivery {
+        Delivery::Value | Delivery::WithContext(_) => (
+            ty.to_token_stream(),
+            format!("The container's `{}`.", ident.unraw()),
+            private_interfaces(prerequisite),
+        ),
+        Delivery::Provider => (
+            provider_ident(container, ident).to_token_stream(),
+            format!("A provider of the container's `{}`.", ident.unraw()),
+            TokenStream::new(),
+        ),
+    };
     quote! {
         #[doc = #doc]
         #allow

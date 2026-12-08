@@ -93,12 +93,13 @@ fn edges(graph: &Graph) -> HashSet<(String, String)> {
 proptest! {
     #[test]
     fn a_graph_is_ordered_exactly_when_it_has_no_cycle(graph in graphs()) {
-        prop_assert_eq!(resolve(container(declarations(&graph))).is_ok(), is_acyclic(&graph));
+        prop_assert_eq!(resolve(&container(declarations(&graph))).is_ok(), is_acyclic(&graph));
     }
 
     #[test]
     fn every_field_is_built_once_and_after_each_of_its_prerequisites(graph in acyclic_graphs()) {
-        let resolved = resolve(container(declarations(&graph))).unwrap();
+        let declared = container(declarations(&graph));
+        let resolved = resolve(&declared).unwrap();
         let order: Vec<String> = step_names(&resolved.into_plan::<(), ()>(Execution::Sync, Fallibility::Infallible, Vec::new()).construction_order)
             .into_iter()
             .map(str::to_string)
@@ -116,7 +117,7 @@ proptest! {
 
     #[test]
     fn every_cycle_reported_is_a_cycle_of_the_graph(graph in graphs()) {
-        let Err(errors) = resolve(container(declarations(&graph))) else {
+        let Err(errors) = resolve(&container(declarations(&graph))) else {
             return Ok(());
         };
         let edges = edges(&graph);

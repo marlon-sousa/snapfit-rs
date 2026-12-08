@@ -40,7 +40,7 @@ name: ch07_wiring_and_constructors
 
 ## How the container reads this
 
-1. **A field doesn't have to be an `Arc`.** A singleton only has to implement `Clone`. `tax` is declared as a plain `TaxRateTable`, so the container stores it as it is, and `get_tax()` returns a clone of it. This is also the right choice for types that already share their insides, such as a connection pool or an HTTP client: wrapping those in an `Arc` would add a second layer of sharing for nothing.
+1. **A field doesn't have to be an `Arc`.** A singleton only has to implement `Clone`. `tax` is declared as a plain `TaxRateTable`, so the container stores it as it is, `get_tax()` returns a clone of it, and every field that lists `tax` receives one: a copy of the table, not the table itself. That's fine for a small table nobody changes, since every copy says the same thing, but a component everyone must share and that changes, such as the shop's stock, stays an `Arc`. Leaving out the `Arc` is also the right choice for types that already share their insides, such as a connection pool or an HTTP client: wrapping those in an `Arc` would add a second layer of sharing for nothing.
 2. **Without `build`, the container calls `new`.** `tax` says nothing about how it is built, so the container calls `TaxRateTable::new()`.
 3. **`build = default` uses `Default`.** On `discounts`, the container calls `DiscountCodes::default()`. A value built this way receives nothing, so a field with `build = default` can't list `deps`.
 4. **`build = constructor(...)` names the function to call.** On `db`, `build = constructor(from_tax_table)` tells the container to call `CatalogDb::from_tax_table` instead of `CatalogDb::new`, and to wrap the result in an `Arc`. You write the name bare, as Rust, not in quotes.
@@ -81,7 +81,7 @@ Think of a hotel that makes every bed with the same white sheets unless the gues
 
 ## Remember
 
-1. Leave out the `Arc` when a type is already cheap to clone, such as a small configuration struct, a connection pool or an HTTP client.
+1. A singleton's getter hands out a clone. Leave out the `Arc` when a copy is as good as the original, such as a small configuration struct nobody changes, or when the type already shares its insides, such as a connection pool or an HTTP client; keep it when everyone must share one value.
 2. Without `build`, a field is built with `new`, which receives the fields `deps` lists, in that order.
 3. Use `build = default` for a type that derives `Default`, and `#[container(leaf_build = default)]` when most leaves of a container do; a field's own `build` always wins.
 4. Use `build = constructor(<fn_name>)` when a type's constructor has another name; it returns `T`, and you write the name without quotes.

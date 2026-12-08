@@ -7,9 +7,8 @@ use crate::test_support::compact;
 use crate::use_cases::plan_dispatch;
 
 fn emitted(item: syn::Item) -> proc_macro2::TokenStream {
-    let plan = read_dispatch_attribute(&quote!(), &item)
-        .and_then(plan_dispatch)
-        .unwrap();
+    let attribute = read_dispatch_attribute(&quote!(), &item).unwrap();
+    let plan = plan_dispatch(&attribute).unwrap();
     emit_dispatch_impls(&plan)
 }
 

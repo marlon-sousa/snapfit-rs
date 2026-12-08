@@ -1,59 +1,94 @@
-//! Adapter: the settings of `#[container(...)]`, read and checked. Plays the
-//! role of its parent.
+//! Adapter: reads the settings of `#[container(...)]`, each apart from the
+//! others. Plays the role of its parent.
 
-use proc_macro2::TokenStream;
+use derive_new::new;
 
-use super::build_setting::leaf_constructor;
-use super::darling_models::{ContainerAttrMeta, ModeMeta, ParentTypeMeta, UnreadableAttribute};
-use super::runtime_path::runtime_path;
-use crate::adapters::syntax::is_container_attribute;
+use super::build_setting::{self, LeafBuild};
+use super::darling_models::{ContainerAttrMeta, ModeMeta, ParentTypeMeta};
+use super::runtime_path::{default_runtime_path, runtime_path};
 use crate::domain::{
-    ArgumentProblem, AttributeProblem, Constructor, DeclarationProblem, DomainError, DomainErrors,
-    Execution, ParentSetting, TypeName,
+    ArgumentProblem, AttributeProblem, DomainError, DomainErrors, Execution, Introspection,
+    ParentSetting, Pipeline, TypeName,
 };
 
-/// The settings of `#[container(...)]` that are checked when they are read.
+/// What the settings of `#[container(...)]` say, each checked when it is
+/// read. A container that writes no `crate` reaches snapfit through
+/// `::snapfit`.
+#[derive(new)]
 pub(super) struct ContainerSettings {
+    #[new(default)]
     pub(super) mode: Option<Execution>,
+    #[new(default)]
     pub(super) parent: Option<ParentSetting>,
-    pub(super) leaf_constructor: Constructor,
-    /// The function of `leaf_build = constructor(...)` as the user wrote it.
-    pub(super) leaf_ident: Option<syn::Ident>,
+    #[new(default)]
+    pub(super) introspection: Introspection,
+    #[new(default)]
+    pub(super) leaf: LeafBuild,
+    #[new(value = "default_runtime_path()")]
     pub(super) runtime: syn::Path,
 }
 
-/// The container's `mode`, `parent` and `leaf_build`, or every problem they have.
-/// Each setting must be checked apart from the others: one rescued from an
-/// attribute that does not read is checked alone.
+/// The container's settings, or every problem they have. Each setting is
+/// checked apart from the others: one rescued from an attribute that does not
+/// read is checked alone.
 pub(super) fn container_settings(
-    meta: ContainerAttrMeta,
+    meta: &ContainerAttrMeta,
 ) -> Result<ContainerSettings, DomainErrors> {
-    let mode = meta
-        .mode
-        .map(execution_of)
-        .transpose()
-        .map_err(DomainErrors::from);
-    let parent = meta
-        .parent
-        .map(parent_of)
-        .transpose()
-        .map_err(DomainErrors::from);
-    let leaf = leaf_constructor(meta.leaf_build).map_err(DomainErrors::from);
-    let runtime = runtime_path(meta.runtime).map_err(DomainErrors::from);
-    let (mode, (parent, ((leaf_constructor, leaf_ident), runtime))) = DomainErrors::both(
-        mode,
-        DomainErrors::both(parent, DomainErrors::both(leaf, runtime)),
-    )?;
-    Ok(ContainerSettings {
-        mode,
-        parent,
-        leaf_constructor,
-        leaf_ident,
-        runtime,
-    })
+    Pipeline::new()
+        .step(read_mode)
+        .step(read_parent)
+        .step(read_introspection)
+        .step(read_leaf_build)
+        .step(read_runtime)
+        .process(meta, ContainerSettings::new())
 }
 
-fn container_problem(problem: ArgumentProblem) -> DomainError {
+fn read_mode(
+    meta: &ContainerAttrMeta,
+    settings: &mut ContainerSettings,
+) -> Result<(), DomainErrors> {
+    settings.mode = meta.mode.clone().map(execution_of).transpose()?;
+    Ok(())
+}
+
+fn read_parent(
+    meta: &ContainerAttrMeta,
+    settings: &mut ContainerSettings,
+) -> Result<(), DomainErrors> {
+    settings.parent = meta.parent.clone().map(parent_of).transpose()?;
+    Ok(())
+}
+
+fn read_introspection(
+    meta: &ContainerAttrMeta,
+    settings: &mut ContainerSettings,
+) -> Result<(), DomainErrors> {
+    settings.introspection = if meta.introspection {
+        Introspection::On
+    } else {
+        Introspection::Off
+    };
+    Ok(())
+}
+
+fn read_leaf_build(
+    meta: &ContainerAttrMeta,
+    settings: &mut ContainerSettings,
+) -> Result<(), DomainErrors> {
+    settings.leaf = build_setting::leaf_build(meta.leaf_build.clone())?;
+    Ok(())
+}
+
+fn read_runtime(
+    meta: &ContainerAttrMeta,
+    settings: &mut ContainerSettings,
+) -> Result<(), DomainErrors> {
+    settings.runtime = runtime_path(meta.runtime.clone())?;
+    Ok(())
+}
+
+/// The attribute's problem `problem`, as an error of `#[container]`.
+pub(super) fn container_problem(problem: ArgumentProblem) -> DomainError {
     AttributeProblem::Container { problem }.into()
 }
 
@@ -77,31 +112,4 @@ fn execution_of(mode: ModeMeta) -> Result<Execution, DomainError> {
         ModeMeta::Bare => ArgumentProblem::BareMode,
     };
     Err(container_problem(problem))
-}
-
-/// The settings are the macro's own arguments; another `#[container]` left
-/// on the struct is a second declaration.
-pub(super) fn container_meta(
-    args: TokenStream,
-    attrs: &[syn::Attribute],
-) -> Result<ContainerAttrMeta, DomainErrors> {
-    if attrs.iter().any(is_container_attribute) {
-        Err(DeclarationProblem::MultipleContainerAttributes)?;
-    }
-    ContainerAttrMeta::from_tokens(args).map_err(unreadable_container_attribute)
-}
-
-/// The attribute's problem, then the problems of each setting that reads on its own.
-fn unreadable_container_attribute(
-    unreadable: UnreadableAttribute<ContainerAttrMeta>,
-) -> DomainErrors {
-    let UnreadableAttribute {
-        problem,
-        repeated,
-        settings,
-    } = unreadable;
-    let found = settings.into_iter().map(container_settings);
-    let rest = found.filter_map(Result::err).flatten();
-    let repeated = repeated.into_iter().map(container_problem);
-    DomainErrors::new(container_problem(problem), repeated.chain(rest).collect())
 }

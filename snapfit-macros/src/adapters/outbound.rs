@@ -4,10 +4,12 @@
 mod diagnostics;
 mod dispatch_impls;
 mod dispatched_types;
+mod error_enums;
 mod expr;
 mod factories;
 mod getters;
 mod init_constructor;
+mod providers;
 mod spanned;
 mod struct_def;
 
@@ -27,7 +29,7 @@ pub(crate) use dispatched_types::emit_fallback_aliases;
 
 /// `#[container]` rewrites the struct, declares the types it dispatches
 /// statically, and adds its impls.
-pub(crate) fn emit_container(plan: &Plan) -> TokenStream {
+pub(crate) fn emit_container(plan: &Plan<'_>) -> TokenStream {
     let struct_def = struct_def::emit_struct_definition(plan);
     let dispatched_types = dispatched_types::emit_dispatched_types(
         &plan.syntax.ident,
@@ -44,16 +46,20 @@ pub(crate) fn emit_container(plan: &Plan) -> TokenStream {
     }
 }
 
-/// The constructor, the `Default` and `Container` impls, the getters, and the
-/// factories trait with its inputs structs.
-fn emit_impls(plan: &Plan) -> TokenStream {
+/// The constructor, the `Default` and `Container` impls, the getters, the
+/// factories trait with its inputs structs, the error enums and the providers.
+fn emit_impls(plan: &Plan<'_>) -> TokenStream {
     let init_impl = init_constructor::emit_init_impl(plan);
     let getters = getters::emit_getters_impl(plan);
     let factories = factories::emit_factories(plan);
+    let error_enums = error_enums::emit_error_enums(plan);
+    let providers = providers::emit_providers(plan);
 
     quote! {
         #init_impl
         #getters
         #factories
+        #error_enums
+        #providers
     }
 }

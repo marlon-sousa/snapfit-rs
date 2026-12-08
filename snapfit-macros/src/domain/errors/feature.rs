@@ -44,14 +44,12 @@ pub(crate) enum Feature {
     AsyncMode,
     #[display("async dependency '{dependency}'")]
     AsyncDependency { dependency: DependencyName },
-    #[display("transient dependency '{dependency}'")]
-    Transient { dependency: DependencyName },
     #[display("build = factory on async dependency '{dependency}'")]
     AsyncFactory { dependency: DependencyName },
     #[display("build = builder on async dependency '{dependency}'")]
     AsyncBuilder { dependency: DependencyName },
-    #[display("fallible = true on transient dependency '{dependency}'")]
-    FallibleTransient { dependency: DependencyName },
+    #[display("error = <Type> on singleton dependency '{dependency}'")]
+    SingletonError { dependency: DependencyName },
     #[display("#[snapfit::static_dispatch(remote = ...)]")]
     RemoteStaticDispatch,
 }
@@ -61,10 +59,9 @@ impl Feature {
         match self {
             Self::ParentDependency { dependency, .. }
             | Self::AsyncDependency { dependency }
-            | Self::Transient { dependency }
             | Self::AsyncFactory { dependency }
             | Self::AsyncBuilder { dependency }
-            | Self::FallibleTransient { dependency } => Some(dependency),
+            | Self::SingletonError { dependency } => Some(dependency),
             Self::ParentContainer
             | Self::Introspection
             | Self::GenericContainer { .. }

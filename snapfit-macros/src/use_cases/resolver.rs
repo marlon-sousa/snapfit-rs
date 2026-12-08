@@ -4,6 +4,9 @@
 
 mod call;
 mod cycle;
+mod delivery;
+mod error_report;
+mod prerequisites;
 mod refusals;
 mod resolved_steps;
 mod step;
@@ -11,18 +14,19 @@ mod step;
 mod tests;
 mod walk;
 
-use super::repeats::repeats;
-use refusals::{duplicate, unknown_prerequisites};
+pub(super) use delivery::receives_provider;
+use error_report::unnamed_variant;
+use refusals::duplicate;
 pub(crate) use resolved_steps::ResolvedSteps;
 use step::step_of;
-use walk::{Declared, OnPath, Outcome, Placed, is_unknown, name_of_outcome};
+use walk::{Declared, OnPath, Outcome, Placed, Resolved};
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::domain::{
     Constructor, ContainerDeclaration, DependencyDeclaration, DependencyName, DomainError,
-    DomainErrors, Step,
+    DomainErrors,
 };
 use crate::use_cases::static_dispatch::{DispatchedNames, dispatch_of};
 
@@ -32,16 +36,16 @@ use crate::use_cases::static_dispatch::{DispatchedNames, dispatch_of};
 /// Dependencies are visited in declaration order, each after its
 /// prerequisites, so the construction order follows the fields wherever the
 /// graph allows it.
-pub(crate) fn resolve<C, F, S, T>(
-    declaration: ContainerDeclaration<C, F, S, T>,
-) -> Result<ResolvedSteps<C, F>, DomainErrors> {
+pub(crate) fn resolve<C, F, S: Clone, T: Clone + PartialEq>(
+    declaration: &ContainerDeclaration<C, F, S, T>,
+) -> Result<ResolvedSteps<&C, &F>, DomainErrors> {
     let ContainerDeclaration {
         syntax,
         dependencies,
         leaf_constructor,
         dispatched_types,
         ..
-    } = declaration;
+    } = declaration.borrowed();
     let declared = dispatched_types.into_iter().collect();
     let mut resolver = Resolver::new(dependencies, leaf_constructor, declared);
     for name in resolver.declared.clone() {
@@ -57,7 +61,7 @@ struct Resolver<F, T> {
     pending: HashMap<DependencyName, Declared<F, T>>,
     /// The dependencies being built, each needed by the one before it.
     path: Vec<OnPath>,
-    built: HashMap<DependencyName, Rc<Step<F>>>,
+    built: HashMap<DependencyName, Resolved<F, T>>,
     failed: HashSet<DependencyName>,
     construction_order: Vec<Placed<F>>,
     errors: Vec<DomainError>,
@@ -67,7 +71,7 @@ struct Resolver<F, T> {
     dispatched: DispatchedNames,
 }
 
-impl<F, T> Resolver<F, T> {
+impl<F, T: Clone + PartialEq> Resolver<F, T> {
     fn new(
         dependencies: Vec<DependencyDeclaration<F, T>>,
         leaf: Constructor,
@@ -107,9 +111,9 @@ impl<F, T> Resolver<F, T> {
         );
     }
 
-    fn visit(&mut self, name: &DependencyName) -> Outcome<F> {
-        if let Some(step) = self.built.get(name) {
-            return Outcome::Built(Rc::clone(step));
+    fn visit(&mut self, name: &DependencyName) -> Outcome<F, T> {
+        if let Some(resolved) = self.built.get(name) {
+            return Outcome::Built(resolved.clone());
         }
         if self.failed.contains(name) {
             return Outcome::Failed;
@@ -124,7 +128,7 @@ impl<F, T> Resolver<F, T> {
             .map_or(Outcome::Unknown, |declared| self.build(declared))
     }
 
-    fn build(&mut self, declared: Declared<F, T>) -> Outcome<F> {
+    fn build(&mut self, declared: Declared<F, T>) -> Outcome<F, T> {
         let Declared {
             position,
             declaration,
@@ -139,8 +143,12 @@ impl<F, T> Resolver<F, T> {
         let call = call::call_for(&declaration, &self.leaf, dispatched);
         match (prerequisites, call) {
             (Some(prerequisites), Ok(call)) => {
+                let context = declaration.context.clone();
+                let naming = declaration.variant_naming;
                 let step = step_of(declaration, call, dispatch_of(dispatched), prerequisites);
-                self.finish(position, Rc::new(step))
+                self.errors.extend(unnamed_variant(&step, naming));
+                let step = Rc::new(step);
+                self.finish(position, Resolved { step, context })
             }
             (_, call) => {
                 self.errors.extend(call.err());
@@ -150,49 +158,13 @@ impl<F, T> Resolver<F, T> {
         }
     }
 
-    /// The steps of every prerequisite, or `None` when one of them is unknown
-    /// or failed; unknown ones are reported here, each named once, with what
-    /// could be wired.
-    fn prerequisites_of(
-        &mut self,
-        dependency: &DependencyDeclaration<F, T>,
-    ) -> Option<Vec<Rc<Step<F>>>> {
-        let outcomes: Vec<_> = dependency
-            .prerequisites
-            .iter()
-            .map(|prerequisite| self.visit(&prerequisite.field))
-            .collect();
-        let missing = repeats(
-            dependency
-                .prerequisites
-                .iter()
-                .zip(&outcomes)
-                .filter(is_unknown)
-                .map(name_of_outcome),
-        )
-        .distinct;
-        if !missing.is_empty() {
-            let available = self.others_than(&dependency.name);
-            let unknown = unknown_prerequisites(dependency.name.clone(), missing, available);
-            self.errors.push(unknown);
-        }
-        outcomes.into_iter().map(Outcome::into_step).collect()
-    }
-
-    fn others_than(&self, name: &DependencyName) -> Vec<DependencyName> {
-        self.declared
-            .iter()
-            .filter(|declared| *declared != name)
-            .cloned()
-            .collect()
-    }
-
-    fn finish(&mut self, position: usize, step: Rc<Step<F>>) -> Outcome<F> {
-        self.built.insert(step.name.clone(), Rc::clone(&step));
+    fn finish(&mut self, position: usize, resolved: Resolved<F, T>) -> Outcome<F, T> {
+        self.built
+            .insert(resolved.step.name.clone(), resolved.clone());
         self.construction_order.push(Placed {
             position,
-            step: Rc::clone(&step),
+            step: Rc::clone(&resolved.step),
         });
-        Outcome::Built(step)
+        Outcome::Built(resolved)
     }
 }
