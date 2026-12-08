@@ -11,7 +11,7 @@ use super::rules::attribute_error;
 use derive_new::new;
 
 use crate::domain::{
-    ArgumentProblem, Context, DependencyName, DomainError, DomainErrors, Pipeline,
+    ArgumentProblem, Context, DependencyName, DomainError, DomainErrors, Pipeline, SettingPlace,
 };
 
 #[cfg(test)]
@@ -119,7 +119,9 @@ pub(super) fn unreadable_field_attribute(
 }
 
 fn refused(name: &DependencyName, refusal: Placed<ArgumentProblem>) -> DomainError {
-    refusal.place.locate(attribute_error(name, refusal.value))
+    refusal
+        .place
+        .locate(attribute_error(name, refusal.value), SettingPlace::Field)
 }
 
 /// The problems of settings that read, at their place.
@@ -128,5 +130,7 @@ fn problems(name: &DependencyName, settings: &Placed<DependencyAttrMeta>) -> Vec
         .err()
         .into_iter()
         .flatten();
-    found.map(|error| settings.place.locate(error)).collect()
+    found
+        .map(|error| settings.place.locate(error, SettingPlace::Field))
+        .collect()
 }

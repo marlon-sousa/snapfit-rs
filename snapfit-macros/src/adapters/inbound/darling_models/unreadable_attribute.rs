@@ -7,7 +7,7 @@ use derive_new::new;
 use proc_macro2::TokenStream;
 
 use super::repeats::{self, Repeats};
-use crate::domain::{ArgumentProblem, DomainError, SettingPosition};
+use crate::domain::{ArgumentProblem, DomainError, SettingPlace, SettingPosition};
 
 /// A setting as the user wrote it, at its place among the attribute's settings.
 #[derive(new, Debug, Clone)]
@@ -25,11 +25,16 @@ pub(in crate::adapters::inbound) enum Place {
 }
 
 impl Place {
-    /// `error`, about this place: at the setting, when it is one.
-    pub(in crate::adapters::inbound) fn locate(self, error: DomainError) -> DomainError {
+    /// `error`, about this place: at the setting, when it is one, of the
+    /// attribute `of` names.
+    pub(in crate::adapters::inbound) fn locate(
+        self,
+        error: DomainError,
+        of: fn(SettingPosition) -> SettingPlace,
+    ) -> DomainError {
         match self {
             Self::Attribute => error,
-            Self::Setting(position) => error.at_setting(position),
+            Self::Setting(position) => error.at_setting(of(position)),
         }
     }
 }

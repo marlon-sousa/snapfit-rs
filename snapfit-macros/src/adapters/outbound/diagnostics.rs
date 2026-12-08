@@ -8,7 +8,7 @@ use syn::ext::IdentExt;
 use crate::adapters::syntax::{
     is_dispatch_attribute, is_snapfit_attribute, is_user_attribute, settings,
 };
-use crate::domain::{DomainError, DomainErrors, SettingPosition};
+use crate::domain::{DomainError, DomainErrors, SettingPlace};
 
 mod trait_origins;
 
@@ -77,8 +77,8 @@ impl Origins {
             .subject()
             .and_then(|name| self.fields.iter().find(|field| field.name == name.as_str()));
         let setting = error
-            .setting_position()
-            .and_then(|position| self.setting_at(field, position));
+            .setting_place()
+            .and_then(|place| self.setting_at(field, place));
         if let Some(setting) = setting {
             return syn::Error::new_spanned(setting, error);
         }
@@ -88,16 +88,17 @@ impl Origins {
         }
     }
 
-    /// The setting at `position` of the field's attribute, or of the
-    /// container's when the error is about no field.
+    /// The setting at `place`: of the container's attribute, or of the
+    /// attribute of `field`, the field the error is about.
     fn setting_at<'a>(
         &'a self,
         field: Option<&'a FieldOrigin>,
-        position: SettingPosition,
+        place: SettingPlace,
     ) -> Option<&'a TokenStream> {
-        field
-            .map_or(&self.settings, |field| &field.settings)
-            .get(position.0)
+        match place {
+            SettingPlace::Container(position) => self.settings.get(position.0),
+            SettingPlace::Field(position) => field?.settings.get(position.0),
+        }
     }
 }
 

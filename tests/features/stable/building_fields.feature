@@ -102,7 +102,8 @@ Feature: Choosing how a field is built
     And the error at line 18 of the fixture should say "field 'cache': the setting 'deps' is written more than once; keep one"
     And the error at line 20 of the fixture should say "field 'cache': the setting 'fallible' is written more than once; keep one"
     And the error at line 21 of the fixture should say "field 'cache': the setting 'deps' is written more than once; keep one"
-    And the compiler should report 4 errors
+    And the error at line 26 of the fixture should say "field 'report': the setting 'deps' is written more than once; keep one"
+    And the compiler should report 5 errors
 
   @v0_1_0
   Scenario Outline: A build setting that cannot be followed is refused at its field

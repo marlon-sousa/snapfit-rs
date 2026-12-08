@@ -26,7 +26,9 @@ use derive_new::new;
 use crate::adapters::syntax::{
     Declaration, FieldDeclaration, ReadableParts, is_container_attribute,
 };
-use crate::domain::{ArgumentProblem, DeclarationProblem, DomainError, DomainErrors, Pipeline};
+use crate::domain::{
+    ArgumentProblem, DeclarationProblem, DomainError, DomainErrors, Pipeline, SettingPlace,
+};
 use container_builder::ContainerBuilder;
 use container_settings::{container_problem, container_settings};
 use darling_models::{
@@ -83,7 +85,9 @@ fn setting_problems(setting: Placed<ContainerAttrMeta>) -> Vec<DomainError> {
         .err()
         .into_iter()
         .flatten();
-    found.map(|error| setting.place.locate(error)).collect()
+    found
+        .map(|error| setting.place.locate(error, SettingPlace::Container))
+        .collect()
 }
 
 fn read_dispatch(
@@ -139,7 +143,9 @@ fn unreadable_container_attribute(
 }
 
 fn refused(refusal: Placed<ArgumentProblem>) -> DomainError {
-    refusal.place.locate(container_problem(refusal.value))
+    refusal
+        .place
+        .locate(container_problem(refusal.value), SettingPlace::Container)
 }
 
 fn parse_fields(fields: &syn::Fields) -> Result<Vec<FieldDeclaration>, DomainErrors> {

@@ -13,6 +13,7 @@ mod declaration;
 mod dispatched_trait;
 mod feature;
 mod graph;
+mod placed;
 mod sentences;
 mod static_dispatch;
 mod subject;
@@ -21,7 +22,6 @@ mod typed_error;
 
 use thiserror::Error;
 
-use crate::domain::dispatched_trait::SettingPosition;
 use crate::domain::names::DependencyName;
 
 pub(crate) use accumulated::{DomainErrors, Pipeline};
@@ -35,6 +35,7 @@ pub(crate) use declaration::DeclarationProblem;
 pub(crate) use dispatched_trait::{DispatchProblem, ItemProblem, SettingProblem};
 pub(crate) use feature::{Feature, FeatureProblem};
 pub(crate) use graph::GraphProblem;
+pub(crate) use placed::{PlacedProblem, SettingPlace};
 pub(crate) use static_dispatch::{DispatchAttributeKind, StaticDispatchProblem, Unreadability};
 pub(crate) use subject::DispatchSubject;
 pub(crate) use trait_objects::TraitObjectProblem;
@@ -72,22 +73,6 @@ pub(crate) enum DomainError {
     StaticDispatch(#[from] StaticDispatchProblem),
     #[error(transparent)]
     Feature(#[from] FeatureProblem),
-    /// A problem of one setting of an attribute, read alone, which the
-    /// diagnostic points at: the container's setting, or, when the problem
-    /// is about a field, the field's.
-    #[error("{problem}")]
-    Setting {
-        position: SettingPosition,
-        problem: Box<DomainError>,
-    },
-}
-
-impl DomainError {
-    /// The error, about the setting at `position`.
-    pub(crate) fn at_setting(self, position: SettingPosition) -> Self {
-        Self::Setting {
-            position,
-            problem: Box::new(self),
-        }
-    }
+    #[error(transparent)]
+    Placed(#[from] PlacedProblem),
 }
