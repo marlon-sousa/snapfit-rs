@@ -39,7 +39,7 @@ This is the problem [Chapter 3](03-who-builds-everything.md) called **Sharing by
 
 Before we fix the cart, let's name what went wrong. Every component a container wires has a **lifecycle**: how often the container builds it, and who shares the value it built. Other dependency injection tools call the same idea a lifetime, a scope or an injection mode; we say lifecycle, so as not to mix it up with Rust's own lifetimes, such as `'a`. Three lifecycles come up again and again:
 
-1. **Singleton.** Built once, when the container is built, and handed to everyone who asks for it, for as long as the container lives. That's our configuration, our database pool and our payment gateway, which every service should see the same. It's the lifecycle we have used since [Chapter 5](05-installing-and-first-singleton.md).
+1. **Singleton.** Built once, when the container is built, kept for as long as the container lives, and handed to everyone who asks for it: as that one value when it is an `Arc` or shares its insides, and as a copy otherwise. That's our configuration, our database pool and our payment gateway, which every service should see the same. It's the lifecycle we have used since [Chapter 5](05-installing-and-first-singleton.md).
 2. **Transient.** Built anew every time someone asks for it, and owned by whoever asked. Nobody else ever sees that value. That's what a cart should be.
 3. **Scoped.** Built once for a piece of work, such as one web request, and shared by everyone taking part in that piece of work, but never between two pieces of work. `snapfit` doesn't have scoped components yet.
 
@@ -86,7 +86,7 @@ A transient is built every way a singleton is. Its type's `new`, `build = defaul
 
 ### A transient that needs a transient
 
-Time to pay. Every try at charging a card sends the payment gateway an **idempotency key**, a number that tells the gateway which try a request belongs to. When the network drops a reply and the request goes out again, the gateway sees the same key and charges once. So a key must never be shared between two tries, and the next try, a minute later, needs a new one. That's a transient:
+Time to pay. A careful shop sends the payment gateway an **idempotency key** with every attempt at charging a card: a value that tells the gateway which attempt a request belongs to. When the network drops a reply and the attempt sends its request again, it keeps its key, and the gateway sees the same key and charges once. A new attempt, such as the next order, or paying again after the card was declined, needs a new key, or the gateway would take it for the first one and not charge it at all. So every attempt needs a key of its own, never shared: that's a transient. A real key is a random value, such as a UUID, so that it never repeats, even after the shop restarts; ours counts from 1, so that the output is the same on every run:
 
 ```example
 name: ch16_a_key_for_each_attempt

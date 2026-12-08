@@ -5,19 +5,19 @@ use snapfit::container;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-pub struct PaymentGateway {
+pub struct StripeGateway {
     name: String,
 }
 
-impl PaymentGateway {
+impl StripeGateway {
     pub fn new() -> Self {
         Self {
-            name: "Northwind Pay".to_string(),
+            name: "Stripe".to_string(),
         }
     }
 }
 
-impl Default for PaymentGateway {
+impl Default for StripeGateway {
     fn default() -> Self {
         Self::new()
     }
@@ -28,7 +28,8 @@ impl Default for PaymentGateway {
 static NEXT_KEY: AtomicU32 = AtomicU32::new(1);
 
 /// Tells the gateway which attempt a request belongs to, so that a request
-/// sent twice is charged once.
+/// sent twice is charged once. A real key is a random value, such as a UUID;
+/// this one counts from 1, so that the book's output is the same on every run.
 pub struct IdempotencyKey {
     number: u32,
 }
@@ -44,12 +45,12 @@ impl IdempotencyKey {
 
 // ANCHOR: attempt
 pub struct PaymentAttempt {
-    gateway: Arc<PaymentGateway>,
+    gateway: Arc<StripeGateway>,
     key: IdempotencyKey,
 }
 
 impl PaymentAttempt {
-    pub fn new(gateway: Arc<PaymentGateway>, key: IdempotencyKey) -> Self {
+    pub fn new(gateway: Arc<StripeGateway>, key: IdempotencyKey) -> Self {
         Self { gateway, key }
     }
 
@@ -66,7 +67,7 @@ impl PaymentAttempt {
 #[container]
 pub struct ShopContainer {
     #[singleton]
-    gateway: Arc<PaymentGateway>,
+    gateway: Arc<StripeGateway>,
 
     #[transient(build = constructor(next))]
     key: IdempotencyKey,
