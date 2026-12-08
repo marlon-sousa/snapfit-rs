@@ -1,3 +1,4 @@
+use std::error::Error;
 use std::sync::Arc;
 
 use cucumber::{then, when};
@@ -91,10 +92,7 @@ fn then_second_sale_fails(world: &mut ContainerWorld, source: String) {
     let failure = &sales.sold_out;
     assert_eq!(failure.container(), "BoxOffice");
     assert_eq!(failure.field(), "ticket");
-    assert_eq!(
-        std::error::Error::source(failure).map(ToString::to_string),
-        Some(source)
-    );
+    assert_eq!(failure.source().map(ToString::to_string), Some(source));
 }
 
 #[when(
@@ -111,4 +109,43 @@ fn then_fields_named_like_providers_work(world: &mut ContainerWorld) {
     if let Err(error) = world.built.providers.named_like_providers() {
         panic!("a getter of the box office failed: {error}");
     }
+}
+
+#[when(
+    "the opening night, whose door check issues one ticket through the ticket's provider while the container is built, is opened"
+)]
+fn when_opening_night_opened(world: &mut ContainerWorld) {
+    world.built.providers.open_opening_night();
+}
+
+#[when(
+    "the sold-out night, whose door check issues one ticket through the ticket's provider while the container is built, is opened"
+)]
+fn when_sold_out_night_opened(world: &mut ContainerWorld) {
+    world.built.providers.open_sold_out_night();
+}
+
+#[then("try_new should open the theatre")]
+fn then_theatre_opens(world: &mut ContainerWorld) {
+    if let Err(error) = world.built.providers.opening() {
+        panic!("the theatre did not open: {error}");
+    }
+}
+
+#[then(
+    expr = "try_new should return a BuildError naming the door_check of SoldOutNight, whose source is the BuildError naming its ticket, whose source says {string}"
+)]
+fn then_theatre_fails_at_startup(world: &mut ContainerWorld, source: String) {
+    let Err(error) = world.built.providers.opening() else {
+        panic!("the sold-out theatre opened");
+    };
+    assert_eq!(error.container(), "SoldOutNight");
+    assert_eq!(error.field(), "door_check");
+    let ticket = error
+        .source()
+        .and_then(|cause| cause.downcast_ref::<snapfit::BuildError>())
+        .expect("the door check's error must be the ticket's BuildError");
+    assert_eq!(ticket.container(), "SoldOutNight");
+    assert_eq!(ticket.field(), "ticket");
+    assert_eq!(ticket.source().map(ToString::to_string), Some(source));
 }

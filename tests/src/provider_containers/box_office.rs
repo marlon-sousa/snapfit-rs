@@ -26,6 +26,13 @@ pub struct Stock {
 }
 
 impl Stock {
+    /// Stock for a show that sold out before the theatre opened.
+    pub fn sold_out() -> Self {
+        Self {
+            sold_out: AtomicBool::new(true),
+        }
+    }
+
     pub fn sell_out(&self) {
         self.sold_out.store(true, Ordering::SeqCst);
     }

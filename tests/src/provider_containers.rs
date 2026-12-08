@@ -8,6 +8,7 @@ use snapfit::container;
 
 pub mod box_office;
 pub mod front_desk;
+pub mod opening_night;
 
 static NEXT_CART_ID: AtomicUsize = AtomicUsize::new(1);
 

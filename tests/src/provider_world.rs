@@ -7,6 +7,7 @@ use snapfit::BuildError;
 use crate::provider_containers::box_office::{BoxOffice, Pass, Ticket};
 use crate::provider_containers::counters::Counters;
 use crate::provider_containers::front_desk::FrontDesk;
+use crate::provider_containers::opening_night::{OpeningNight, SoldOutNight};
 use crate::provider_containers::{Cart, Shop};
 
 /// What one cart read: its id, and whether it holds the container's config.
@@ -23,6 +24,7 @@ pub struct ProviderRuns {
     front_desk: Option<FrontDesk>,
     sales: Option<Sales>,
     named_like_providers: Option<Result<(), BuildError>>,
+    opening: Option<Result<(), BuildError>>,
 }
 
 /// The first sale, made while tickets remain, and the error of the next,
@@ -87,6 +89,20 @@ impl ProviderRuns {
         self.named_like_providers
             .as_ref()
             .expect("the box office's fields must be asked before Then assertions")
+    }
+
+    pub fn open_opening_night(&mut self) {
+        self.opening = Some(OpeningNight::try_new().map(drop));
+    }
+
+    pub fn open_sold_out_night(&mut self) {
+        self.opening = Some(SoldOutNight::try_new().map(drop));
+    }
+
+    pub fn opening(&self) -> &Result<(), BuildError> {
+        self.opening
+            .as_ref()
+            .expect("a theatre must be opened before Then assertions")
     }
 
     pub fn sales(&self) -> &Sales {

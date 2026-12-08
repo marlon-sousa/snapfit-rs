@@ -37,6 +37,16 @@ Feature: Providers make a transient's values wherever the container is not at ha
     When the box office's counter, holding the provider of a ticket that can fail, sells a ticket, then sells again once the show is sold out
     Then the first sale should succeed, and the second should return a BuildError naming the ticket of BoxOffice, whose source says "the show is sold out"
 
+  @v0_4_0
+  Scenario: A fallible singleton that asks a provider for a value while the container is built lets try_new open the container when the value is made
+    When the opening night, whose door check issues one ticket through the ticket's provider while the container is built, is opened
+    Then try_new should open the theatre
+
+  @v0_4_0
+  Scenario: A fallible singleton that asks a provider for a value while the container is built makes try_new fail when the value fails
+    When the sold-out night, whose door check issues one ticket through the ticket's provider while the container is built, is opened
+    Then try_new should return a BuildError naming the door_check of SoldOutNight, whose source is the BuildError naming its ticket, whose source says "the show is sold out"
+
   @v0_4_0 @regression
   Scenario: A transient named like a provider getter is accepted when its getter can fail, itself or through its chain
     When the box office's fields named like the provider getters of the ticket and the pass, and those providers, are each asked for a value while tickets remain
