@@ -127,6 +127,14 @@ Feature: Refusing a trait that static dispatch cannot follow
     And the error at line 5 of the fixture should say "#[snapfit::static_dispatch] takes no arguments but crate, given once"
     And the compiler should report 5 errors
 
+  @v0_4_0
+  Scenario: Arguments a macro passes on are each refused where the user wrote them
+    Given an invalid dispatched trait fixture "static_dispatch_arguments_through_a_macro"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "crate takes the path snapfit is reached through, and '3' is not a path"
+    And the error at line 12 of the fixture should say "#[snapfit::static_dispatch(remote = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the compiler should report 2 errors
+
   @v0_3_0
   Scenario: Every problem of the attribute and of the trait is reported in one compile
     Given an invalid dispatched trait fixture "static_dispatch_several_problems"

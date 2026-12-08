@@ -1,4 +1,5 @@
-use quote::quote;
+use proc_macro2::{Group, Span};
+use quote::{quote, quote_spanned};
 
 use super::*;
 
@@ -16,4 +17,18 @@ fn the_settings_are_split_at_the_commas_between_them() {
         let given = args.to_string();
         assert_eq!(settings(&args).len(), count, "{given}");
     }
+}
+
+#[test]
+fn a_setting_passed_whole_by_a_macro_is_taken_out_of_its_invisible_group() {
+    let setting = quote_spanned!(Span::call_site()=> crate = 3);
+    let group = TokenTree::Group(Group::new(Delimiter::None, setting.clone()));
+    let args: TokenStream = [group].into_iter().collect();
+    assert_eq!(
+        settings(&args)
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>(),
+        vec![setting.to_string()]
+    );
 }
