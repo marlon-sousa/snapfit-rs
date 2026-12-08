@@ -10,24 +10,26 @@ use crate::use_cases::forwarding::forwarding;
 #[cfg(test)]
 mod tests;
 
+/// The plan of the trait `attribute` marks, which borrows its syntax, or
+/// every problem the attribute and the trait have.
 pub(crate) fn plan_dispatch<T, M, A>(
-    attribute: DispatchAttribute<T, M, A>,
-) -> Result<DispatchPlan<T, M, A>, DomainErrors> {
+    attribute: &DispatchAttribute<T, M, A>,
+) -> Result<DispatchPlan<&T, &M, &A>, DomainErrors> {
     let arguments = arguments_refusal(attribute.arguments);
-    match attribute.annotated {
+    match &attribute.annotated {
         Annotated::Trait(declaration) => {
             let header = DomainErrors::check(
                 arguments
                     .into_iter()
-                    .chain(safety_refusal(&declaration))
-                    .chain(bounds_refusal(&declaration))
+                    .chain(safety_refusal(declaration))
+                    .chain(bounds_refusal(declaration))
                     .collect(),
             );
             DomainErrors::join(header, plan_items(declaration), |(), plan| plan)
         }
         // The trait's own problems are the last mark's to report, once.
         Annotated::MarkedAgain(name) => Err(DomainErrors::new(
-            DispatchProblem::MarkedAgain(name).into(),
+            DispatchProblem::MarkedAgain(name.clone()).into(),
             arguments.into_iter().collect(),
         )),
         Annotated::Other => Err(DomainErrors::new(
@@ -38,14 +40,13 @@ pub(crate) fn plan_dispatch<T, M, A>(
 }
 
 fn plan_items<T, M, A>(
-    declaration: TraitDeclaration<T, M, A>,
-) -> Result<DispatchPlan<T, M, A>, DomainErrors> {
-    let name = declaration.name;
+    declaration: &TraitDeclaration<T, M, A>,
+) -> Result<DispatchPlan<&T, &M, &A>, DomainErrors> {
     let items = DomainErrors::collect(
         declaration
             .items
-            .into_iter()
-            .map(|item| forwarding(&name, item)),
+            .iter()
+            .map(|item| forwarding(&declaration.name, item)),
     )?;
-    Ok(DispatchPlan::new(declaration.syntax, items))
+    Ok(DispatchPlan::new(&declaration.syntax, items))
 }

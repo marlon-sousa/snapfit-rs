@@ -6,6 +6,7 @@ mod extension;
 mod site;
 mod tokens;
 
+use derive_new::new;
 use proc_macro2::TokenStream;
 use syn::ext::IdentExt;
 
@@ -39,24 +40,29 @@ pub(super) fn read_dispatch_declarations(
     Pipeline::new()
         .step(read_declarations)
         .step(read_extensions)
-        .process(attrs, DispatchDeclarations::default())
+        .process(&by_kind(attrs), DispatchDeclarations::default())
 }
 
 fn read_declarations(
-    attrs: &[syn::Attribute],
+    attributes: &ByKind<'_>,
     read: &mut DispatchDeclarations,
 ) -> Result<(), DomainErrors> {
-    let (declarations, _) = by_kind(attrs);
-    read.declarations = DomainErrors::collect(declarations.into_iter().map(read_declaration))?;
+    read.declarations = DomainErrors::collect(
+        attributes
+            .declarations
+            .iter()
+            .copied()
+            .map(read_declaration),
+    )?;
     Ok(())
 }
 
 fn read_extensions(
-    attrs: &[syn::Attribute],
+    attributes: &ByKind<'_>,
     read: &mut DispatchDeclarations,
 ) -> Result<(), DomainErrors> {
-    let (_, extensions) = by_kind(attrs);
-    read.extensions = DomainErrors::collect(extensions.into_iter().map(read_extension))?;
+    read.extensions =
+        DomainErrors::collect(attributes.extensions.iter().copied().map(read_extension))?;
     Ok(())
 }
 
@@ -65,7 +71,10 @@ fn read_extensions(
 pub(super) fn read_readable_dispatch_declarations(
     attrs: &[syn::Attribute],
 ) -> DispatchDeclarations {
-    let (declarations, extensions) = by_kind(attrs);
+    let ByKind {
+        declarations,
+        extensions,
+    } = by_kind(attrs);
     DispatchDeclarations {
         declarations: declarations
             .into_iter()
@@ -83,12 +92,19 @@ type Placed<'a> = (usize, &'a syn::Attribute);
 
 /// The declarations and the extensions, each with its position among the
 /// attributes of either kind, which the diagnostics count the same way.
-fn by_kind(attrs: &[syn::Attribute]) -> (Vec<Placed<'_>>, Vec<Placed<'_>>) {
-    attrs
+#[derive(new)]
+struct ByKind<'a> {
+    declarations: Vec<Placed<'a>>,
+    extensions: Vec<Placed<'a>>,
+}
+
+fn by_kind(attrs: &[syn::Attribute]) -> ByKind<'_> {
+    let (declarations, extensions) = attrs
         .iter()
         .filter(|attr| is_dispatch_attribute(attr))
         .enumerate()
-        .partition(is_declaration)
+        .partition(is_declaration);
+    ByKind::new(declarations, extensions)
 }
 
 fn is_declaration((_, attr): &Placed<'_>) -> bool {
@@ -161,7 +177,7 @@ fn head(site: Site, first: TokenStream) -> Result<Declaration, DomainErrors> {
     ))
 }
 
-pub(super) fn type_name_of(ident: &syn::Ident) -> Result<TypeName, DomainErrors> {
+fn type_name_of(ident: &syn::Ident) -> Result<TypeName, DomainErrors> {
     Ok(TypeName::new(ident.unraw().to_string())?)
 }
 

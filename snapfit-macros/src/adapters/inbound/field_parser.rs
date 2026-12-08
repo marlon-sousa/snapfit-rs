@@ -58,7 +58,7 @@ fn check_old_dispatch(
     Ok(refuse_old_dispatch(named.field, &named.name)?)
 }
 
-/// The field with its name, which every problem about it names.
+/// The field with its name, or why it has none.
 fn named_field(field: &syn::Field) -> Result<NamedField<'_>, DomainError> {
     let ident = field.ident.clone().ok_or(DeclarationProblem::TupleStruct)?;
     let name = DependencyName::new(ident.unraw().to_string())?;

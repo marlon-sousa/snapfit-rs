@@ -1,35 +1,31 @@
 //! Adapter: reads the settings of `#[container(...)]`, each apart from the
 //! others. Plays the role of its parent.
 
+use derive_new::new;
+
 use super::build_setting::{self, LeafBuild};
-use super::darling_models::ContainerAttrMeta;
+use super::darling_models::{ContainerAttrMeta, ParentTypeMeta};
 use super::runtime_path::{default_runtime_path, runtime_path};
 use crate::domain::{
     ArgumentProblem, AttributeProblem, DomainError, DomainErrors, Execution, Introspection,
     Pipeline, TypeName,
 };
 
-/// What the settings of `#[container(...)]` say, each checked when it is read.
+/// What the settings of `#[container(...)]` say, each checked when it is
+/// read. A container that writes no `crate` reaches snapfit through
+/// `::snapfit`.
+#[derive(new)]
 pub(super) struct ContainerSettings {
+    #[new(default)]
     pub(super) mode: Option<Execution>,
+    #[new(default)]
     pub(super) parent: Option<TypeName>,
+    #[new(default)]
     pub(super) introspection: Introspection,
+    #[new(default)]
     pub(super) leaf: LeafBuild,
+    #[new(value = "default_runtime_path()")]
     pub(super) runtime: syn::Path,
-}
-
-/// Written by hand: a container that writes no `crate` reaches snapfit
-/// through `::snapfit`, which no derive can give a `syn::Path`.
-impl Default for ContainerSettings {
-    fn default() -> Self {
-        Self {
-            mode: None,
-            parent: None,
-            introspection: Introspection::default(),
-            leaf: LeafBuild::default(),
-            runtime: default_runtime_path(),
-        }
-    }
 }
 
 /// The container's settings, or every problem they have. Each setting is
@@ -44,7 +40,7 @@ pub(super) fn container_settings(
         .step(read_introspection)
         .step(read_leaf_build)
         .step(read_runtime)
-        .process(meta, ContainerSettings::default())
+        .process(meta, ContainerSettings::new())
 }
 
 fn read_mode(
@@ -91,7 +87,7 @@ fn read_runtime(
     Ok(())
 }
 
-fn parent_type(parent: &super::darling_models::ParentTypeMeta) -> Result<TypeName, DomainError> {
+fn parent_type(parent: &ParentTypeMeta) -> Result<TypeName, DomainError> {
     TypeName::new(parent.0.clone())
 }
 

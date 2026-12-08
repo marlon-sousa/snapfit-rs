@@ -12,7 +12,7 @@ use crate::domain::{ContainerDeclaration, ContainerName, DomainErrors, TypeParam
 #[derive(new)]
 pub(super) struct ContainerBuilder<'a> {
     item: &'a syn::ItemStruct,
-    #[new(default)]
+    #[new(value = "ContainerSettings::new()")]
     pub(super) settings: ContainerSettings,
     #[new(default)]
     pub(super) dispatch: DispatchDeclarations,

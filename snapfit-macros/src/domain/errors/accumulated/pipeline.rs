@@ -5,6 +5,9 @@ use derive_new::new;
 
 use super::DomainErrors;
 
+#[cfg(test)]
+mod tests;
+
 /// One step of a pipeline: adds its part of `input` to the model, or says
 /// what is wrong with it.
 pub(crate) type PipelineStep<Input, Model> = fn(&Input, &mut Model) -> Result<(), DomainErrors>;

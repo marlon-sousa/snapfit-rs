@@ -4,8 +4,7 @@
 use super::{ContainerDeclaration, DependencyDeclaration};
 
 impl<C, F, S: Clone, T: Clone> ContainerDeclaration<C, F, S, T> {
-    /// The declaration with every syntax borrowed from this one. Written by
-    /// hand: no derive changes the type a field is generic over.
+    /// The declaration with every syntax borrowed from this one.
     pub(crate) fn borrowed(&self) -> ContainerDeclaration<&C, &F, S, T> {
         ContainerDeclaration {
             name: self.name.clone(),
@@ -27,8 +26,7 @@ impl<C, F, S: Clone, T: Clone> ContainerDeclaration<C, F, S, T> {
 }
 
 impl<F, T: Clone> DependencyDeclaration<F, T> {
-    /// The declaration with its syntax borrowed from this one. Written by
-    /// hand: no derive changes the type a field is generic over.
+    /// The declaration with its syntax borrowed from this one.
     pub(crate) fn borrowed(&self) -> DependencyDeclaration<&F, T> {
         DependencyDeclaration {
             name: self.name.clone(),

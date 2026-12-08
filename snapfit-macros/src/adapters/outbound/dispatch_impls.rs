@@ -22,10 +22,10 @@ use trait_path::TraitPath;
 /// The trait's impl for `Either`, which holds the first implementation of a
 /// list or the rest of it, and for `Only`, which holds the last, with the
 /// check of each supertrait.
-pub(crate) fn emit_dispatch_impls(plan: &TraitPlan) -> TokenStream {
+pub(crate) fn emit_dispatch_impls(plan: &TraitPlan<'_>) -> TokenStream {
     let either = emit_impl(plan, Target::Either);
     let only = emit_impl(plan, Target::Only);
-    let supertraits = emit_supertrait_checks(&plan.syntax);
+    let supertraits = emit_supertrait_checks(plan.syntax);
     quote! {
         #either
         #only
@@ -33,8 +33,8 @@ pub(crate) fn emit_dispatch_impls(plan: &TraitPlan) -> TokenStream {
     }
 }
 
-fn emit_impl(plan: &TraitPlan, target: Target) -> TokenStream {
-    let path = TraitPath::of(&plan.syntax);
+fn emit_impl(plan: &TraitPlan<'_>, target: Target) -> TokenStream {
+    let path = TraitPath::of(plan.syntax);
     let associated: Vec<_> = plan.items.iter().filter_map(associated_type).collect();
     let mut generics = plan.syntax.generics.clone();
     generics.params.extend(target.parameters());
@@ -72,7 +72,7 @@ fn emit_impl(plan: &TraitPlan, target: Target) -> TokenStream {
 /// The forwarding item of `item`; a deprecated item is still forwarded,
 /// which is why the impl allows `deprecated`.
 fn forwarded_item(
-    item: &ForwardedItem<syn::TraitItemFn, syn::TraitItemType>,
+    item: &ForwardedItem<&syn::TraitItemFn, &syn::TraitItemType>,
     target: Target,
     path: &TraitPath,
 ) -> TokenStream {
@@ -94,7 +94,9 @@ fn forwarded_item(
     }
 }
 
-fn associated_type<M>(item: &ForwardedItem<M, syn::TraitItemType>) -> Option<&syn::Ident> {
+fn associated_type<'a, M>(
+    item: &ForwardedItem<M, &'a syn::TraitItemType>,
+) -> Option<&'a syn::Ident> {
     match item {
         ForwardedItem::AssociatedType(syntax) => Some(&syntax.ident),
         ForwardedItem::Method { .. } => None,

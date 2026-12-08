@@ -11,23 +11,23 @@ fn messages(errors: DomainErrors) -> Vec<String> {
 
 #[test]
 fn a_trait_of_forwardable_items_is_planned_in_the_order_it_declares_them() {
-    let plan = plan_dispatch(dispatch_attribute(vec![
+    let attribute = dispatch_attribute(vec![
         forwardable_method("find"),
         forwardable_method("count"),
-    ]))
-    .unwrap();
+    ]);
+    let plan = plan_dispatch(&attribute).unwrap();
 
     assert_eq!(
         plan.items,
         [
             ForwardedItem::Method {
-                syntax: "find",
+                syntax: &"find",
                 rebuilding: Rebuilding::None,
                 execution: Execution::Sync,
                 safety: Safety::Safe,
             },
             ForwardedItem::Method {
-                syntax: "count",
+                syntax: &"count",
                 rebuilding: Rebuilding::None,
                 execution: Execution::Sync,
                 safety: Safety::Safe,
@@ -55,7 +55,7 @@ fn every_problem_of_the_attribute_and_of_each_item_is_reported_together() {
     ]);
     attribute.arguments = DispatchArguments::new(0, 0, 1);
 
-    let errors = messages(plan_dispatch(attribute).unwrap_err());
+    let errors = messages(plan_dispatch(&attribute).unwrap_err());
 
     assert_eq!(errors.len(), 3);
     assert!(errors[0].contains("takes no arguments"));
@@ -71,7 +71,7 @@ fn a_trait_marked_again_is_refused_beside_its_arguments_alone() {
         Annotated::MarkedAgain(name),
     );
 
-    let errors = messages(plan_dispatch(attribute).unwrap_err());
+    let errors = messages(plan_dispatch(&attribute).unwrap_err());
 
     assert_eq!(errors.len(), 2);
     assert!(
@@ -86,7 +86,7 @@ fn an_attribute_on_something_other_than_a_trait_is_refused_beside_its_arguments(
     let attribute =
         DispatchAttribute::<(), &str, &str>::new(DispatchArguments::new(0, 0, 1), Annotated::Other);
 
-    let errors = messages(plan_dispatch(attribute).unwrap_err());
+    let errors = messages(plan_dispatch(&attribute).unwrap_err());
 
     assert_eq!(errors.len(), 2);
     assert!(errors[0].starts_with("#[snapfit::static_dispatch] goes on a trait"));
