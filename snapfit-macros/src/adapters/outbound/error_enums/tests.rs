@@ -25,7 +25,7 @@ fn shop() -> Plan {
 }
 
 #[test]
-fn a_typed_chain_gives_a_documented_enum_with_the_containers_visibility_and_a_variant_per_field_in_construction_order()
+fn a_typed_chain_gives_a_documented_enum_with_the_containers_visibility_allowing_private_interfaces_and_a_variant_per_field_in_construction_order()
  {
     let code = compact(emit_error_enums(&shop()));
 
