@@ -1,12 +1,14 @@
 use super::*;
 use crate::domain::{
-    ConstructionPlan, DeclarationProblem, Execution, Fallibility, GraphProblem, Lifecycle,
-    TypeShape,
+    Borrowing, ConstructionPlan, DeclarationProblem, Delivery, Execution, Fallibility,
+    GraphProblem, Lifecycle, Link, Step, TypeShape,
 };
-use crate::test_support::{container, dependency_with, name, names};
+use crate::test_support::{container, context, dependency_with, name, names};
 
+mod deliveries;
 mod errors;
 mod properties;
+mod value_fallibility;
 
 fn dependency(text: &str, prerequisites: &[&str]) -> DependencyDeclaration<&'static str> {
     dependency_with(text, prerequisites, "syntax")
@@ -14,6 +16,10 @@ fn dependency(text: &str, prerequisites: &[&str]) -> DependencyDeclaration<&'sta
 
 fn step_names<'a>(steps: &'a [Rc<Step<&'static str>>]) -> Vec<&'a str> {
     steps.iter().map(|step| step.name.as_str()).collect()
+}
+
+fn link_names<'a>(links: &'a [Link<&'static str>]) -> Vec<&'a str> {
+    links.iter().map(|link| link.step.name.as_str()).collect()
 }
 
 fn plan(
@@ -66,9 +72,9 @@ fn a_step_holds_the_steps_of_its_prerequisites_in_the_order_they_are_passed() {
     );
 
     let service = plan.declaration_order.last().unwrap();
-    assert_eq!(step_names(&service.prerequisites), ["db", "config", "db"]);
+    assert_eq!(link_names(&service.prerequisites), ["db", "config", "db"]);
     assert!(Rc::ptr_eq(
-        &service.prerequisites[1],
+        &service.prerequisites[1].step,
         &plan.construction_order[0]
     ));
     assert_eq!(plan.execution, Execution::Async);
@@ -102,7 +108,7 @@ fn a_shared_prerequisite_is_one_step() {
 
     assert_eq!(plan.construction_order.len(), 3);
     assert!(Rc::ptr_eq(
-        &plan.construction_order[1].prerequisites[0],
-        &plan.construction_order[2].prerequisites[0]
+        &plan.construction_order[1].prerequisites[0].step,
+        &plan.construction_order[2].prerequisites[0].step
     ));
 }

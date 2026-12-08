@@ -12,6 +12,7 @@ use crate::domain::{
     TypeName, Variant,
 };
 
+mod context;
 mod deps;
 mod fallible;
 mod implementation;
@@ -40,7 +41,8 @@ pub(super) fn parse_field(field: &syn::Field) -> Result<FieldDeclaration, Domain
         return Err(unannotated(&name).into());
     };
     let is_async = meta.is_async;
-    let (((build, deps), fallible), implementation) = read_settings(&name, meta)?;
+    let ((((build, deps), fallible), implementation), context) = read_settings(&name, meta)?;
+    let (context_type, context) = context.unzip();
     // The word is kept exactly when the field is fallible: the wrapping is spanned at it.
     let fallibility = if fallible.is_some() {
         Fallibility::Fallible
@@ -73,6 +75,7 @@ pub(super) fn parse_field(field: &syn::Field) -> Result<FieldDeclaration, Domain
         setters,
         fallible,
         implementation,
+        context: context_type,
     };
     let syntax = field_syntax(field, ident, written);
     let mut dependency = DependencyDeclaration::new(name, syntax);
@@ -84,6 +87,7 @@ pub(super) fn parse_field(field: &syn::Field) -> Result<FieldDeclaration, Domain
     };
     dependency.fallibility = fallibility;
     dependency.implementation = named;
+    dependency.context = context;
     dependency.construction = construction;
     dependency.shape = type_shape(&field.ty);
     dependency.written_type = written_type(&field.ty);

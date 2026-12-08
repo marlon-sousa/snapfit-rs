@@ -2,22 +2,39 @@
 
 use std::rc::Rc;
 
-use crate::domain::{DependencyDeclaration, DependencyName, Prerequisite, Step};
+use crate::domain::{Context, DependencyDeclaration, DependencyName, Prerequisite, Step};
 
 /// What visiting one name found.
-pub(super) enum Outcome<F> {
-    Built(Rc<Step<F>>),
+pub(super) enum Outcome<F, T> {
+    Built(Resolved<F, T>),
     /// No field of the container has this name.
     Unknown,
     /// Declared, but it or something it needs could not be built.
     Failed,
 }
 
-impl<F> Outcome<F> {
-    pub(super) fn into_step(self) -> Option<Rc<Step<F>>> {
+impl<F, T> Outcome<F, T> {
+    pub(super) fn into_resolved(self) -> Option<Resolved<F, T>> {
         match self {
-            Self::Built(step) => Some(step),
+            Self::Built(resolved) => Some(resolved),
             Self::Unknown | Self::Failed => None,
+        }
+    }
+}
+
+/// A built step, with the context its field declares, which a dependent's
+/// own context is compared with.
+pub(super) struct Resolved<F, T> {
+    pub(super) step: Rc<Step<F>>,
+    pub(super) context: Option<Context<T>>,
+}
+
+impl<F, T: Clone> Clone for Resolved<F, T> {
+    /// Shares the step rather than cloning it, which `F` need not allow.
+    fn clone(&self) -> Self {
+        Self {
+            step: Rc::clone(&self.step),
+            context: self.context.clone(),
         }
     }
 }
@@ -40,10 +57,10 @@ pub(super) struct Placed<F> {
     pub(super) step: Rc<Step<F>>,
 }
 
-pub(super) fn is_unknown<F>(pair: &(&Prerequisite, &Outcome<F>)) -> bool {
+pub(super) fn is_unknown<F, T>(pair: &(&Prerequisite, &Outcome<F, T>)) -> bool {
     matches!(pair.1, Outcome::Unknown)
 }
 
-pub(super) fn name_of_outcome<F>(pair: (&Prerequisite, &Outcome<F>)) -> DependencyName {
+pub(super) fn name_of_outcome<F, T>(pair: (&Prerequisite, &Outcome<F, T>)) -> DependencyName {
     pair.0.field.clone()
 }

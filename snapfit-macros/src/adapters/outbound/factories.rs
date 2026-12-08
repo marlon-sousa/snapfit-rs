@@ -1,18 +1,20 @@
 //! Adapter: the factories trait and one inputs struct per factory, when any field has `build = factory`.
 
-use std::rc::Rc;
-
 use heck::ToUpperCamelCase;
 use proc_macro2::TokenStream;
-use quote::{format_ident, quote};
+use quote::{ToTokens, format_ident, quote};
 use syn::ext::IdentExt;
 
 use super::getters::private_interfaces;
+use super::providers::provider_ident;
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{Fallibility, Step};
+use crate::domain::{Delivery, Fallibility, Link, Step};
 
+mod context;
 #[cfg(test)]
 mod tests;
+
+use context::{ContextInput, context_input};
 
 pub(super) fn emit_factories(plan: &Plan) -> TokenStream {
     let factories: Vec<_> = plan
@@ -67,6 +69,7 @@ fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
     let method = method_ident(ident);
     let inputs = inputs_ident(container, ident);
+    let elided = context_input(step).as_ref().and_then(ContextInput::elided);
     let doc = format!("Builds `{}` from its inputs.", ident.unraw());
     let allow = private_interfaces(step);
     let output = match step.fallibility {
@@ -81,7 +84,7 @@ fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
     quote! {
         #[doc = #doc]
         #allow
-        fn #method(inputs: #inputs) -> #output;
+        fn #method(inputs: #inputs #elided) -> #output;
     }
 }
 
@@ -99,19 +102,40 @@ fn inputs_struct(
         trait_ident(container),
         method_ident(field)
     );
-    let fields = step.prerequisites.iter().map(Rc::as_ref).map(input_field);
+    let fields = step
+        .prerequisites
+        .iter()
+        .map(|link| input_field(container, link));
+    let (lifetime, context) = context_input(step).map_or((None, None), into_parts);
     quote! {
         #[doc = #doc]
-        #vis struct #inputs {
+        #vis struct #inputs #lifetime {
             #(#fields,)*
+            #context
         }
     }
 }
 
-fn input_field(prerequisite: &Step<FieldSyntax>) -> TokenStream {
+fn into_parts(input: ContextInput) -> (Option<TokenStream>, Option<TokenStream>) {
+    (input.lifetime, Some(input.field))
+}
+
+/// The prerequisite's own type, or its provider's when the link delivers one.
+fn input_field(container: &syn::Ident, link: &Link<FieldSyntax>) -> TokenStream {
+    let prerequisite = link.step.as_ref();
     let FieldSyntax { ident, ty, .. } = &prerequisite.syntax;
-    let doc = format!("The container's `{}`.", ident.unraw());
-    let allow = private_interfaces(prerequisite);
+    let (ty, doc, allow) = match link.delivery {
+        Delivery::Value | Delivery::WithContext(_) => (
+            ty.to_token_stream(),
+            format!("The container's `{}`.", ident.unraw()),
+            private_interfaces(prerequisite),
+        ),
+        Delivery::Provider => (
+            provider_ident(container, ident).to_token_stream(),
+            format!("A provider of the container's `{}`.", ident.unraw()),
+            TokenStream::new(),
+        ),
+    };
     quote! {
         #[doc = #doc]
         #allow

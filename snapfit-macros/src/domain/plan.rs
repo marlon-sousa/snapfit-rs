@@ -5,7 +5,9 @@ use std::rc::Rc;
 use derive_new::new;
 use strum::EnumIs;
 
-use crate::domain::declaration::{BuilderMethods, Constructor, Execution, Fallibility, Lifecycle};
+use crate::domain::declaration::{
+    Borrowing, BuilderMethods, Constructor, Execution, Fallibility, Lifecycle,
+};
 use crate::domain::dispatched_type::{Dispatch, DispatchedTypePlan};
 use crate::domain::names::DependencyName;
 
@@ -50,15 +52,56 @@ pub(crate) struct Step<F> {
     pub(crate) call: Call,
     #[new(default)]
     pub(crate) dispatch: Dispatch,
-    /// The steps whose values are passed to the call, in the order `deps` lists them.
-    pub(crate) prerequisites: Vec<Rc<Step<F>>>,
+    /// How the getter of a transient with a `context` takes it, absent
+    /// when the field has none.
+    #[new(default)]
+    pub(crate) context: Option<Borrowing>,
+    /// Whether building one value can fail: its own build, or that of a fresh
+    /// value it receives, at any depth.
+    #[new(default)]
+    pub(crate) value_fallibility: Fallibility,
+    /// What is passed to the call, in the order `deps` lists it.
+    pub(crate) prerequisites: Vec<Link<F>>,
+    /// For a transient, the singletons building its value needs, directly or
+    /// through the transients it is passed, each once: what its provider
+    /// holds. Empty for a singleton, which has no provider.
+    #[new(default)]
+    pub(crate) held: Vec<Rc<Step<F>>>,
+}
+
+/// A prerequisite of a step: the step it needs, and how its value reaches the dependent.
+#[derive(new, Debug, PartialEq, Eq)]
+pub(crate) struct Link<F> {
+    pub(crate) step: Rc<Step<F>>,
+    pub(crate) delivery: Delivery,
+}
+
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Delivery {
+    /// A clone of a singleton, or a fresh value of a transient, built for the dependent alone.
+    Value,
+    /// The transient's provider, which makes its values whenever the dependent asks.
+    Provider,
+    /// A fresh value of a transient, built with the dependent's own context.
+    WithContext(ContextPassing),
+}
+
+/// How a dependent's context reaches a dependency built with it.
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ContextPassing {
+    /// The same reference, for a borrowed context.
+    Shared,
+    /// A clone of an owned context, which a later dependency takes too.
+    Cloned,
+    /// The owned context itself, to the last dependency that takes it.
+    Moved,
 }
 
 #[derive(new, Debug, PartialEq, Eq)]
 pub(crate) struct ConstructionPlan<C, F, S = (), T = ()> {
     pub(crate) syntax: C,
     pub(crate) execution: Execution,
-    /// Whether building the container can fail, which a fallible step makes it.
+    /// Whether building the container can fail, which a fallible singleton makes it.
     pub(crate) fallibility: Fallibility,
     /// Every step after the steps it needs.
     pub(crate) construction_order: Vec<Rc<Step<F>>>,

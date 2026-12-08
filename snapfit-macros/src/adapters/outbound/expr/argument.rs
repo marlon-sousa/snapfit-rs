@@ -1,0 +1,53 @@
+//! Adapter: the value each link passes to the call that builds its
+//! dependent, as the link delivers it. Plays the role of its parent.
+
+use proc_macro2::TokenStream;
+use quote::{ToTokens, quote};
+
+use super::{Site, ValueSource, cloned, construct, local_ident};
+use crate::adapters::outbound::providers::provider_value;
+use crate::adapters::syntax::FieldSyntax;
+use crate::domain::{ContextPassing, Delivery, Lifecycle, Link};
+
+/// A singleton is cloned from where it already lives; a transient is passed
+/// as its provider, or built fresh for every argument it is passed to, with
+/// the dependent's own `context` when the link passes it on, the same
+/// reference or the owned value itself, or, in a block of its own, a clone
+/// of the owned value, spanned at the dependent's context type so that a
+/// context that is not `Clone` is reported there.
+pub(super) fn argument(
+    link: &Link<FieldSyntax>,
+    dependent: &FieldSyntax,
+    site: Site<'_>,
+) -> TokenStream {
+    let prerequisite = link.step.as_ref();
+    match (link.delivery, prerequisite.lifecycle, &dependent.context) {
+        (Delivery::Provider, _, _) => provider_value(prerequisite, site),
+        (Delivery::WithContext(ContextPassing::Cloned), _, Some(context)) => {
+            let clone = cloned(context, quote!(context));
+            let built = construct(prerequisite, site);
+            quote!({
+                let context = #clone;
+                #built
+            })
+        }
+        // The resolver delivers a context only from a dependent that has
+        // one, so a cloned context without one never reaches here.
+        (Delivery::WithContext(ContextPassing::Shared | ContextPassing::Moved), _, _)
+        | (Delivery::WithContext(ContextPassing::Cloned), _, None) => construct(prerequisite, site),
+        (Delivery::Value, Lifecycle::Transient, _) => construct(prerequisite, site),
+        (Delivery::Value, Lifecycle::Singleton, _) => cloned(
+            &prerequisite.syntax.ty,
+            place(&prerequisite.syntax.ident, site.source),
+        ),
+    }
+}
+
+/// Where a built singleton is read from: its local in `new()` or `init()`,
+/// or the field of the container or of a provider that holds it.
+pub(in crate::adapters::outbound) fn place(field: &syn::Ident, source: ValueSource) -> TokenStream {
+    match source {
+        ValueSource::Locals => local_ident(field).into_token_stream(),
+        ValueSource::SelfFields => quote!(self.#field),
+    }
+}

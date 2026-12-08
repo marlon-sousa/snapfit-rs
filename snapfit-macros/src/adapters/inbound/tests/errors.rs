@@ -26,7 +26,7 @@ fn every_bad_field_is_reported_at_once() {
         errors,
         [
             "constructor \"connect\" on field 'db' must be written without quotes: build = constructor(connect)",
-            "field 'config' has no snapfit attribute; add #[singleton] to have the container build it",
+            "field 'config' has no snapfit attribute; add #[singleton] to have the container build it once, or #[transient] for a fresh value on every get",
             "field 'metrics' cannot use #[cfg] or #[cfg_attr]; conditional dependencies are not supported",
         ]
     );
@@ -120,7 +120,7 @@ fn every_bad_container_setting_is_reported_beside_one_that_does_not_read() {
             "leaf_build = frobnicate cannot build the container's fields that have no deps; write leaf_build = default, or leaf_build = constructor with the function's name in brackets, such as leaf_build = constructor(open)",
             "invalid container mode 'threaded': write mode = \"sync\", or leave mode out",
             "a type name cannot be blank",
-            "field 'config': Unknown field: `bogus`. Available values: `async`, `build`, `deps`, `fallible`, `implementation`, `implementations`",
+            "field 'config': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `fallible`, `implementation`, `implementations`",
             "build = frobnicate on field 'config' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(frobnicate) to call a function of that name",
         ]
     );

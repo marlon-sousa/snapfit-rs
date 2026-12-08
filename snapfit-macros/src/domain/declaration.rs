@@ -10,10 +10,12 @@ use strum::EnumIs;
 use crate::domain::dispatched_type::{DispatchExtension, DispatchedTypeDeclaration, WrittenType};
 use crate::domain::names::{ContainerName, DependencyName, FunctionName, SetterName, TypeName};
 
+mod context;
 mod field_type;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use context::{Borrowing, Context, SelfMention, StrayLifetime};
 pub(crate) use field_type::{Implementation, TypeShape};
 
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -133,6 +135,9 @@ pub(crate) struct DependencyDeclaration<F, T = ()> {
     pub(crate) written_type: WrittenType,
     #[new(default)]
     pub(crate) implementation: Implementation<T>,
+    /// `context = <Type>`, absent when the field writes none.
+    #[new(default)]
+    pub(crate) context: Option<Context<T>>,
     /// The siblings the field is built from: passed to a constructor in order,
     /// by name to a factory, and each to its own setter of a builder.
     #[new(default)]
@@ -140,6 +145,15 @@ pub(crate) struct DependencyDeclaration<F, T = ()> {
     /// `parent(name)` entries of `deps`, which name a parent container's dependency.
     #[new(default)]
     pub(crate) parent_prerequisites: Vec<DependencyName>,
+}
+
+impl<F, T> DependencyDeclaration<F, T> {
+    /// Whether the field writes `build = factory`.
+    pub(crate) fn is_built_by_factory(&self) -> bool {
+        self.construction
+            .as_ref()
+            .is_some_and(Construction::is_factory)
+    }
 }
 
 #[derive(new, Debug, Clone, PartialEq, Eq)]
