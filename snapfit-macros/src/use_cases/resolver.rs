@@ -36,16 +36,16 @@ use crate::use_cases::static_dispatch::{DispatchedNames, dispatch_of};
 /// Dependencies are visited in declaration order, each after its
 /// prerequisites, so the construction order follows the fields wherever the
 /// graph allows it.
-pub(crate) fn resolve<C, F, S, T: Clone + PartialEq>(
-    declaration: ContainerDeclaration<C, F, S, T>,
-) -> Result<ResolvedSteps<C, F>, DomainErrors> {
+pub(crate) fn resolve<C, F, S: Clone, T: Clone + PartialEq>(
+    declaration: &ContainerDeclaration<C, F, S, T>,
+) -> Result<ResolvedSteps<&C, &F>, DomainErrors> {
     let ContainerDeclaration {
         syntax,
         dependencies,
         leaf_constructor,
         dispatched_types,
         ..
-    } = declaration;
+    } = declaration.borrowed();
     let declared = dispatched_types.into_iter().collect();
     let mut resolver = Resolver::new(dependencies, leaf_constructor, declared);
     for name in resolver.declared.clone() {

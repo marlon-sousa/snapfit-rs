@@ -6,15 +6,13 @@ use crate::test_support::{container, dependency};
 
 #[test]
 fn a_valid_container_is_planned_in_dependency_order() {
-    let plan = plan_container(
-        container(vec![
-            dependency("service", &["db"]),
-            dependency("db", &["config"]),
-            dependency("config", &[]),
-        ]),
-        FeatureGate::Stable,
-    )
-    .unwrap();
+    let declared = container(vec![
+        dependency("service", &["db"]),
+        dependency("db", &["config"]),
+        dependency("config", &[]),
+    ]);
+
+    let plan = plan_container(&declared, FeatureGate::Stable).unwrap();
 
     let order: Vec<_> = plan
         .construction_order
@@ -30,7 +28,9 @@ fn an_async_dependency_makes_the_plan_async() {
     let mut db = dependency("db", &[]);
     db.execution = Execution::Async;
 
-    let plan = plan_container(container(vec![db]), FeatureGate::Unstable).unwrap();
+    let declared = container(vec![db]);
+
+    let plan = plan_container(&declared, FeatureGate::Unstable).unwrap();
 
     assert_eq!(plan.execution, Execution::Async);
 }
@@ -42,7 +42,7 @@ fn refusals_mode_errors_and_graph_errors_are_reported_together() {
     let mut declared = container(vec![db, dependency("loop", &["loop"])]);
     declared.mode = Some(Execution::Sync);
 
-    let errors: Vec<_> = plan_container(declared, FeatureGate::Stable)
+    let errors: Vec<_> = plan_container(&declared, FeatureGate::Stable)
         .unwrap_err()
         .into_iter()
         .collect();
@@ -71,7 +71,7 @@ fn both_builds_refuse_a_trait_object_without_a_factory_with_the_same_advice() {
     let mut store = dependency("store", &[]);
     store.shape = TypeShape::TraitObject;
     let refusal = |gate| {
-        plan_container(container(vec![store.clone()]), gate)
+        plan_container(&container(vec![store.clone()]), gate)
             .unwrap_err()
             .into_iter()
             .collect::<Vec<_>>()

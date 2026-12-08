@@ -1,8 +1,7 @@
 //! Entity: a container as the user declared it, before snapfit checks or plans it.
 //!
 //! `C` and `F` are the syntax of the container and of each field, which the
-//! domain carries without reading so that the emitter gets them back with
-//! each decision.
+//! domain carries unread so that the emitter gets them back with each decision.
 
 use derive_new::new;
 use strum::EnumIs;
@@ -10,6 +9,7 @@ use strum::EnumIs;
 use crate::domain::dispatched_type::{DispatchExtension, DispatchedTypeDeclaration, WrittenType};
 use crate::domain::names::{ContainerName, DependencyName, FunctionName, SetterName, TypeName};
 
+mod borrowed;
 mod context;
 mod field_type;
 #[cfg(test)]

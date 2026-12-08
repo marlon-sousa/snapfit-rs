@@ -12,11 +12,11 @@ use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, Plan};
 
 /// The container's error functions, in one `impl` block, or nothing when
 /// no field names an error.
-pub(super) fn error_sources(plan: &Plan) -> Option<TokenStream> {
+pub(super) fn error_sources(plan: &Plan<'_>) -> Option<TokenStream> {
     let functions = plan
         .declaration_order
         .iter()
-        .filter_map(|step| error_functions(&plan.syntax, &step.syntax))
+        .filter_map(|step| error_functions(plan.syntax, step.syntax))
         .collect::<Vec<_>>();
     let container = &plan.syntax.ident;
     (!functions.is_empty()).then(|| {

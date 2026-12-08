@@ -126,7 +126,7 @@ fn function_name(
 }
 
 /// How `leaf_build = ...` builds a field with no `deps` and no `build` of its own.
-#[derive(new, Debug, PartialEq)]
+#[derive(new, Debug, Default, PartialEq)]
 pub(super) struct LeafBuild {
     pub(super) constructor: Constructor,
     /// The function of `leaf_build = constructor(...)` as the user wrote it.

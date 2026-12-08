@@ -51,7 +51,6 @@ fn trait_declaration(
 ) -> Result<TraitDeclaration<TraitSyntax, syn::TraitItemFn, syn::TraitItemType>, DomainErrors> {
     let name = trait_name(item);
     let items = DomainErrors::collect(item.items.iter().enumerate().filter_map(placed_item));
-    let (name, items) = DomainErrors::both(name, items)?;
     let syntax = TraitSyntax {
         ident: item.ident.clone(),
         generics: item.generics.clone(),
@@ -59,13 +58,9 @@ fn trait_declaration(
         runtime,
     };
     let safety = item.unsafety.map_or(Safety::Safe, |_| Safety::Unsafe);
-    Ok(TraitDeclaration::new(
-        name,
-        syntax,
-        safety,
-        bounds(item),
-        items,
-    ))
+    DomainErrors::join(name, items, |name, items| {
+        TraitDeclaration::new(name, syntax, safety, bounds(item), items)
+    })
 }
 
 fn trait_name(item: &syn::ItemTrait) -> Result<TraitName, DomainErrors> {

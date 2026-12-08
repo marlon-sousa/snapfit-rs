@@ -40,8 +40,7 @@ impl Site {
         } else {
             Err(self.unreadable(Unreadability::AfterName(compact_type_tokens(rest))))
         };
-        let (name, ()) = DomainErrors::both(name, after)?;
-        Ok((trait_path, name))
+        DomainErrors::join(name, after, |name, ()| (trait_path, name))
     }
 
     /// The name of a dispatched type, which is a single identifier.

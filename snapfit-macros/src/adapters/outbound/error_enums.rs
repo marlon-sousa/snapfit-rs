@@ -15,7 +15,7 @@ mod sources;
 #[cfg(test)]
 mod tests;
 
-pub(super) fn emit_error_enums(plan: &Plan) -> TokenStream {
+pub(super) fn emit_error_enums(plan: &Plan<'_>) -> TokenStream {
     let enums = plan
         .declaration_order
         .iter()
@@ -40,7 +40,7 @@ struct Variant<'a> {
 
 /// The fields of the step's chain that can fail, each once, the step itself
 /// last when it can fail itself, or none when its report is boxed.
-fn variants(step: &Step<FieldSyntax>) -> Option<Vec<Variant<'_>>> {
+fn variants<'a>(step: &'a Step<&'a FieldSyntax>) -> Option<Vec<Variant<'a>>> {
     let ErrorReport::Typed(received) = &step.error_report else {
         return None;
     };
@@ -54,13 +54,13 @@ fn variants(step: &Step<FieldSyntax>) -> Option<Vec<Variant<'_>>> {
 }
 
 /// Every field of a typed chain names its error, as the policy decided.
-fn variant(step: &Step<FieldSyntax>) -> Option<Variant<'_>> {
+fn variant<'a>(step: &'a Step<&'a FieldSyntax>) -> Option<Variant<'a>> {
     let field = &step.syntax;
     let error = field.error.as_ref()?;
     Some(Variant { field, error })
 }
 
-fn error_enum(plan: &Plan, step: &Step<FieldSyntax>) -> Option<TokenStream> {
+fn error_enum(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> Option<TokenStream> {
     let variants = variants(step)?;
     let container = &plan.syntax.ident;
     let vis = &plan.syntax.vis;

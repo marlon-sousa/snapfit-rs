@@ -5,7 +5,7 @@ use super::*;
 use crate::adapters::outbound::test_support::plan_for;
 use crate::test_support::compact;
 
-fn shop() -> Plan {
+fn shop() -> Plan<'static> {
     plan_for(parse_quote! {
         pub(crate) struct Shop {
             #[singleton]

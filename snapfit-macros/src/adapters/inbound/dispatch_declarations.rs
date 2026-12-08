@@ -2,6 +2,7 @@
 //! `extend_static_dispatch`, through syn, into the declarations of the types
 //! it dispatches statically.
 
+mod extension;
 mod site;
 mod tokens;
 
@@ -13,8 +14,9 @@ use crate::adapters::syntax::{
     DispatchExtensionSyntax, DispatchSyntax, DispatchedTypeDeclarationSyntax, is_dispatch_attribute,
 };
 use crate::domain::{
-    AttributePosition, DispatchAttributeKind, DomainErrors, TypeName, Unreadability,
+    AttributePosition, DispatchAttributeKind, DomainErrors, Pipeline, TypeName, Unreadability,
 };
+use extension::extension;
 use site::Site;
 use tokens::{Head, chunks, setting_name};
 
@@ -23,7 +25,7 @@ type Extension = DispatchExtensionSyntax;
 
 /// The container's `static_dispatch_for` and `extend_static_dispatch`, each
 /// in the order written.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub(super) struct DispatchDeclarations {
     pub(super) declarations: Vec<Declaration>,
     pub(super) extensions: Vec<Extension>,
@@ -34,15 +36,28 @@ pub(super) struct DispatchDeclarations {
 pub(super) fn read_dispatch_declarations(
     attrs: &[syn::Attribute],
 ) -> Result<DispatchDeclarations, DomainErrors> {
-    let (declarations, extensions) = by_kind(attrs);
-    let (declarations, extensions) = DomainErrors::both(
-        DomainErrors::collect(declarations.into_iter().map(read_declaration)),
-        DomainErrors::collect(extensions.into_iter().map(read_extension)),
-    )?;
-    Ok(DispatchDeclarations {
-        declarations,
-        extensions,
-    })
+    Pipeline::new()
+        .step(read_declarations)
+        .step(read_extensions)
+        .process(attrs, DispatchDeclarations::default())
+}
+
+fn read_declarations(
+    attrs: &[syn::Attribute],
+    read: &mut DispatchDeclarations,
+) -> Result<(), DomainErrors> {
+    let (declarations, _) = by_kind(attrs);
+    read.declarations = DomainErrors::collect(declarations.into_iter().map(read_declaration))?;
+    Ok(())
+}
+
+fn read_extensions(
+    attrs: &[syn::Attribute],
+    read: &mut DispatchDeclarations,
+) -> Result<(), DomainErrors> {
+    let (_, extensions) = by_kind(attrs);
+    read.extensions = DomainErrors::collect(extensions.into_iter().map(read_extension))?;
+    Ok(())
 }
 
 /// Each `static_dispatch_for` whose trait and name can be read, and each
@@ -131,8 +146,7 @@ fn declaration(
     rest: &[TokenStream],
 ) -> Result<Declaration, DomainErrors> {
     let settings = DomainErrors::collect(rest.iter().map(|setting| unknown_setting(site, setting)));
-    let (declaration, _) = DomainErrors::both(head(site, first), settings)?;
-    Ok(declaration)
+    DomainErrors::join(head(site, first), settings, |declaration, _| declaration)
 }
 
 /// `<Trait> as <Name>`.
@@ -147,7 +161,7 @@ fn head(site: Site, first: TokenStream) -> Result<Declaration, DomainErrors> {
     ))
 }
 
-fn type_name_of(ident: &syn::Ident) -> Result<TypeName, DomainErrors> {
+pub(super) fn type_name_of(ident: &syn::Ident) -> Result<TypeName, DomainErrors> {
     Ok(TypeName::new(ident.unraw().to_string())?)
 }
 
@@ -157,29 +171,6 @@ fn unknown_setting(site: Site, setting: &TokenStream) -> Result<(), DomainErrors
         Some((name, _)) => site.unknown_setting(name.to_string()),
         None => site.unknown_setting(compact_type_tokens(setting.clone())),
     })
-}
-
-/// `<Name>, [...]`.
-fn extension(
-    site: Site,
-    first: TokenStream,
-    rest: &[TokenStream],
-) -> Result<Extension, DomainErrors> {
-    let name = syn::parse2::<syn::Path>(first)
-        .map_err(|error| site.syn_error(&error))
-        .and_then(|path| site.single_name(&path));
-    let type_name = name.and_then(|ident| type_name_of(&ident));
-    let list =
-        match rest {
-            [] => Ok(None),
-            [list] => site.type_list(list.clone()).map(Some),
-            [_, second, ..] => Err(site.unreadable(Unreadability::SecondList(
-                compact_type_tokens(second.clone()),
-            ))),
-        };
-    let (type_name, list) = DomainErrors::both(type_name, list)?;
-    let variants = list.ok_or_else(|| site.without_list(&type_name))?;
-    Ok(Extension::new(type_name, site.position, variants))
 }
 
 #[cfg(test)]

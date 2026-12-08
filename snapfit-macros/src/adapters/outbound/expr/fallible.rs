@@ -16,7 +16,7 @@ use crate::domain::Step;
 // Every check here is spanned at the `fallible` word, with each local bound
 // at the span it is used with, or rustc reports at `#[container]`, or cannot
 // resolve a local when the word and `#[container]` have different hygiene.
-pub(super) fn value(built: TokenStream, step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
+pub(super) fn value(built: TokenStream, step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let field = &step.syntax;
     let span = field.fallible.as_ref().unwrap_or(&field.ident).span();
     let runtime = spanned_runtime(&site.container.runtime, span);

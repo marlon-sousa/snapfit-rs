@@ -1,0 +1,72 @@
+//! Adapter: the container read so far, which each step of reading adds a
+//! part to, and the declaration it builds. Plays the role of its parent.
+
+use derive_new::new;
+
+use super::container_settings::ContainerSettings;
+use super::dispatch_declarations::DispatchDeclarations;
+use crate::adapters::syntax::{ContainerSyntax, Declaration, FieldDeclaration, is_user_attribute};
+use crate::domain::{ContainerDeclaration, ContainerName, DomainErrors, TypeParameters};
+
+/// The container's struct, with the parts each step has read.
+#[derive(new)]
+pub(super) struct ContainerBuilder<'a> {
+    item: &'a syn::ItemStruct,
+    #[new(default)]
+    pub(super) settings: ContainerSettings,
+    #[new(default)]
+    pub(super) dispatch: DispatchDeclarations,
+    #[new(default)]
+    pub(super) dependencies: Vec<FieldDeclaration>,
+}
+
+impl ContainerBuilder<'_> {
+    /// The declaration, or why the struct's name cannot name a container.
+    pub(super) fn build(self) -> Result<Declaration, DomainErrors> {
+        let name = ContainerName::new(self.item.ident.to_string())?;
+        let ContainerSettings {
+            mode,
+            parent,
+            introspection,
+            leaf,
+            runtime,
+        } = self.settings;
+        let mut container = ContainerDeclaration::new(name, syntax(self.item, leaf.ident, runtime));
+        container.type_parameters = type_parameters(&self.item.generics);
+        container.mode = mode;
+        container.parent = parent;
+        container.introspection = introspection;
+        container.leaf_constructor = leaf.constructor;
+        container.dispatched_types = self.dispatch.declarations;
+        container.extensions = self.dispatch.extensions;
+        container.dependencies = self.dependencies;
+        Ok(container)
+    }
+}
+
+fn syntax(
+    item: &syn::ItemStruct,
+    leaf_constructor: Option<syn::Ident>,
+    runtime: syn::Path,
+) -> ContainerSyntax {
+    ContainerSyntax {
+        ident: item.ident.clone(),
+        leaf_constructor,
+        runtime,
+        vis: item.vis.clone(),
+        attrs: item
+            .attrs
+            .iter()
+            .filter(is_user_attribute)
+            .cloned()
+            .collect(),
+    }
+}
+
+fn type_parameters(generics: &syn::Generics) -> TypeParameters {
+    if generics.params.is_empty() && generics.where_clause.is_none() {
+        TypeParameters::None
+    } else {
+        TypeParameters::Declared
+    }
+}

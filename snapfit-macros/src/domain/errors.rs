@@ -23,7 +23,7 @@ use thiserror::Error;
 
 use crate::domain::names::DependencyName;
 
-pub(crate) use accumulated::DomainErrors;
+pub(crate) use accumulated::{DomainErrors, Pipeline};
 pub(crate) use arguments::ArgumentProblem;
 pub(crate) use asynchrony::AsyncProblem;
 pub(crate) use attribute::AttributeProblem;

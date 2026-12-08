@@ -3,7 +3,8 @@ use syn::parse_quote;
 
 use super::*;
 use crate::domain::{
-    Construction, Constructor, FunctionName, Prerequisite, TypeShape, WrittenType,
+    Construction, Constructor, Execution, FunctionName, Prerequisite, TypeName, TypeShape,
+    WrittenType,
 };
 use crate::test_support::{labelled, prerequisites};
 

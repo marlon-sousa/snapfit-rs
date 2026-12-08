@@ -16,10 +16,10 @@ use crate::domain::{ErrorReport, Fallibility, Lifecycle, Link, Step};
 #[cfg(test)]
 mod tests;
 
-pub(super) fn emit_getters_impl(plan: &Plan) -> TokenStream {
+pub(super) fn emit_getters_impl(plan: &Plan<'_>) -> TokenStream {
     let container_ident = &plan.syntax.ident;
     let site = Site {
-        container: &plan.syntax,
+        container: plan.syntax,
         source: ValueSource::SelfFields,
         errors: ErrorTarget::Boxed,
     };
@@ -35,7 +35,7 @@ pub(super) fn emit_getters_impl(plan: &Plan) -> TokenStream {
     }
 }
 
-fn emit_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
+fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
     let field = ident.unraw();
     let (signature, body, doc) = match (step.lifecycle, step.value_fallibility) {
@@ -94,7 +94,7 @@ pub(super) struct TransientValue {
     pub(super) unused: Option<TokenStream>,
 }
 
-pub(super) fn transient_value(step: &Step<FieldSyntax>, site: Site<'_>) -> TransientValue {
+pub(super) fn transient_value(step: &Step<&FieldSyntax>, site: Site<'_>) -> TransientValue {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
     let field = ident.unraw();
     let with_context = match step.syntax.context {
@@ -135,7 +135,7 @@ pub(super) fn transient_value(step: &Step<FieldSyntax>, site: Site<'_>) -> Trans
 }
 
 /// `get_<field>_provider()`, a provider holding clones of the container's singletons.
-fn emit_provider_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
+fn emit_provider_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let ident = &step.syntax.ident;
     let getter = format_ident!("get_{}_provider", ident.unraw());
     let provider = provider_ident(&site.container.ident, ident);
@@ -159,18 +159,18 @@ fn context_parameter(context: &syn::Type) -> TokenStream {
 
 /// `let _ = context;` for a getter that takes a context nothing it builds
 /// receives, which it drops once the value is built.
-fn unused_context(step: &Step<FieldSyntax>) -> Option<TokenStream> {
+fn unused_context(step: &Step<&FieldSyntax>) -> Option<TokenStream> {
     let passed = step.call.is_factory() || step.prerequisites.iter().any(passes_context);
     (step.syntax.context.is_some() && !passed).then(|| quote!(let _ = context;))
 }
 
-fn passes_context(link: &Link<FieldSyntax>) -> bool {
+fn passes_context(link: &Link<&FieldSyntax>) -> bool {
     link.delivery.is_with_context()
 }
 
 /// A dispatched type may hold an implementation more private than an item
 /// that names it, which rustc reports at the user's own items instead.
-pub(super) fn private_interfaces(step: &Step<FieldSyntax>) -> TokenStream {
+pub(super) fn private_interfaces(step: &Step<&FieldSyntax>) -> TokenStream {
     if step.dispatch.is_static() {
         quote!(#[allow(private_interfaces)])
     } else {

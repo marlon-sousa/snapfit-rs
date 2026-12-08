@@ -13,7 +13,7 @@ fn built(item: syn::ItemStruct, name: &str, source: ValueSource) -> String {
     compact(construct(
         step(&plan, name),
         Site {
-            container: &plan.syntax,
+            container: plan.syntax,
             source,
             errors: ErrorTarget::Boxed,
         },

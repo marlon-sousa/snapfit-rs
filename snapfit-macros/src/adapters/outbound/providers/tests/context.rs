@@ -6,7 +6,7 @@ use crate::adapters::outbound::test_support::plan_for;
 use crate::adapters::syntax::Plan;
 use crate::test_support::compact;
 
-fn desk() -> Plan {
+fn desk() -> Plan<'static> {
     plan_for(parse_quote! {
         struct Desk {
             #[transient(context = &Guest, build = factory)]

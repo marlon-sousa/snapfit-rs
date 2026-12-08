@@ -28,7 +28,7 @@ fn deliveries(fields: Vec<Field>) -> Vec<Delivery> {
     let mut container =
         ContainerDeclaration::<(), _, (), _>::new(ContainerName::new("App").unwrap(), ());
     container.dependencies = fields;
-    let plan = resolve(container).unwrap().into_plan::<(), &'static str>(
+    let plan = resolve(&container).unwrap().into_plan::<(), &'static str>(
         Execution::Sync,
         Fallibility::Infallible,
         Vec::new(),

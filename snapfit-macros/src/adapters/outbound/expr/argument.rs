@@ -16,7 +16,7 @@ use crate::domain::{ContextPassing, Delivery, Lifecycle, Link};
 /// of the owned value, spanned at the dependent's context type so that a
 /// context that is not `Clone` is reported there.
 pub(super) fn argument(
-    link: &Link<FieldSyntax>,
+    link: &Link<&FieldSyntax>,
     dependent: &FieldSyntax,
     site: Site<'_>,
 ) -> TokenStream {

@@ -15,25 +15,29 @@ fn dependency(text: &str, prerequisites: &[&str]) -> DependencyDeclaration<&'sta
     dependency_with(text, prerequisites, "syntax")
 }
 
-fn step_names<'a>(steps: &'a [Rc<Step<&'static str>>]) -> Vec<&'a str> {
+fn step_names<F>(steps: &[Rc<Step<F>>]) -> Vec<&str> {
     steps.iter().map(|step| step.name.as_str()).collect()
 }
 
-fn link_names<'a>(links: &'a [Link<&'static str>]) -> Vec<&'a str> {
+fn link_names<F>(links: &[Link<F>]) -> Vec<&str> {
     links.iter().map(|link| link.step.name.as_str()).collect()
 }
 
+/// The plan of `container`, which is leaked so that the plan, which borrows
+/// it, lives as long as the test.
 fn plan(
     container: ContainerDeclaration<(), &'static str>,
     execution: Execution,
-) -> ConstructionPlan<(), &'static str> {
-    resolve(container)
-        .unwrap()
-        .into_plan(execution, Fallibility::Infallible, Vec::new())
+) -> ConstructionPlan<&'static (), &'static &'static str> {
+    resolve(Box::leak(Box::new(container))).unwrap().into_plan(
+        execution,
+        Fallibility::Infallible,
+        Vec::new(),
+    )
 }
 
 fn errors_of(dependencies: Vec<DependencyDeclaration<&'static str>>) -> Vec<DomainError> {
-    resolve(container(dependencies))
+    resolve(&container(dependencies))
         .unwrap_err()
         .into_iter()
         .collect()
@@ -91,7 +95,7 @@ fn a_step_keeps_the_declaration_s_syntax_lifecycle_and_execution() {
     let plan = plan(container(vec![request]), Execution::Async);
 
     let step = &plan.construction_order[0];
-    assert_eq!(step.syntax, "syntax");
+    assert_eq!(*step.syntax, "syntax");
     assert_eq!(step.lifecycle, Lifecycle::Transient);
     assert_eq!(step.execution, Execution::Async);
 }

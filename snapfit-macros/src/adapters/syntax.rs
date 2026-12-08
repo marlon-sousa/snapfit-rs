@@ -88,7 +88,8 @@ pub(crate) type DispatchDeclaration =
     DispatchAttribute<TraitSyntax, syn::TraitItemFn, syn::TraitItemType>;
 pub(crate) type TraitPlan = DispatchPlan<TraitSyntax, syn::TraitItemFn, syn::TraitItemType>;
 pub(crate) type FieldDeclaration = DependencyDeclaration<FieldSyntax, syn::Type>;
-pub(crate) type Plan = ConstructionPlan<ContainerSyntax, FieldSyntax, DispatchSyntax, syn::Type>;
+pub(crate) type Plan<'a> =
+    ConstructionPlan<&'a ContainerSyntax, &'a FieldSyntax, DispatchSyntax, syn::Type>;
 pub(crate) type DispatchedTypeSyntax = DispatchedTypePlan<DispatchSyntax, syn::Type>;
 pub(crate) type DispatchedTypeFallbackSyntax = DispatchedTypeFallback<DispatchSyntax, syn::Type>;
 pub(crate) type DispatchedTypeDeclarationSyntax = DispatchedTypeDeclaration<DispatchSyntax>;

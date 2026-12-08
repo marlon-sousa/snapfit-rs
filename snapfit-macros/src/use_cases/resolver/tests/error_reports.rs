@@ -24,7 +24,7 @@ fn variants(dependencies: Vec<DependencyDeclaration<&'static str>>) -> Vec<Optio
     plan.declaration_order.iter().map(variant_names).collect()
 }
 
-fn variant_names(step: &Rc<Step<&'static str>>) -> Option<Vec<String>> {
+fn variant_names<F>(step: &Rc<Step<F>>) -> Option<Vec<String>> {
     let ErrorReport::Typed(received) = &step.error_report else {
         return None;
     };
@@ -96,8 +96,8 @@ fn a_field_that_would_be_a_variant_needs_a_name_that_gives_one() {
     });
 
     assert_eq!(errors_of(vec![unnamed(Some(true))]), [refused]);
-    assert!(resolve(container(vec![unnamed(Some(false))])).is_ok());
-    assert!(resolve(container(vec![unnamed(None)])).is_ok());
+    assert!(resolve(&container(vec![unnamed(Some(false))])).is_ok());
+    assert!(resolve(&container(vec![unnamed(None)])).is_ok());
 }
 
 #[test]
@@ -106,7 +106,7 @@ fn a_field_whose_own_chain_is_boxed_is_no_variant_and_keeps_its_name() {
     first.variant_naming = VariantNaming::NotAnIdentifier;
 
     assert!(
-        resolve(container(vec![
+        resolve(&container(vec![
             transient("untyped", &[], Some(false)),
             first
         ]))

@@ -27,7 +27,7 @@ impl ContextInput {
 }
 
 /// The context input of a step whose field takes a context, or none.
-pub(super) fn context_input(step: &Step<FieldSyntax>) -> Option<ContextInput> {
+pub(super) fn context_input(step: &Step<&FieldSyntax>) -> Option<ContextInput> {
     let written = step.syntax.context.as_ref()?;
     let doc = format!(
         "The context the caller passed to build `{}` with.",

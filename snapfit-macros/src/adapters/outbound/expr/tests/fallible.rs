@@ -93,7 +93,7 @@ fn a_field_naming_its_error_is_checked_to_return_it_then_boxed_or_held_by_its_va
         let code = compact(construct(
             step(&plan, "session"),
             Site {
-                container: &plan.syntax,
+                container: plan.syntax,
                 source: ValueSource::SelfFields,
                 errors,
             },

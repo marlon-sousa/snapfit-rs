@@ -4,11 +4,11 @@ use derive_new::new;
 
 use super::DomainError;
 
-mod all;
+mod pipeline;
 #[cfg(test)]
 mod tests;
 
-use all::Gather;
+pub(crate) use pipeline::Pipeline;
 
 /// Every problem found in one expansion, never empty, so that the user fixes
 /// them all in one pass.
@@ -44,25 +44,21 @@ impl DomainErrors {
         Ok(values.into_iter().filter_map(Result::ok).collect())
     }
 
-    /// Both values, or the errors of either or both.
-    pub(crate) fn both<A, B>(
+    /// `make` given both values, or every error of both results, the first's
+    /// before the second's.
+    pub(crate) fn join<A, B, T>(
         first: Result<A, Self>,
         second: Result<B, Self>,
-    ) -> Result<(A, B), Self> {
+        make: impl FnOnce(A, B) -> T,
+    ) -> Result<T, Self> {
         match (first, second) {
-            (Ok(first), Ok(second)) => Ok((first, second)),
+            (Ok(first), Ok(second)) => Ok(make(first, second)),
             (Err(errors), Ok(_)) | (Ok(_), Err(errors)) => Err(errors),
             (Err(mut errors), Err(more)) => {
                 errors.rest.extend(more);
                 Err(errors)
             }
         }
-    }
-
-    /// Every value of a flat tuple of three to six results, as a flat tuple
-    /// in the same order, or every error of every result, in that order.
-    pub(crate) fn all<G: Gather>(results: G) -> Result<G::Values, Self> {
-        results.gather()
     }
 
     pub(crate) fn iter(&self) -> impl Iterator<Item = &DomainError> {

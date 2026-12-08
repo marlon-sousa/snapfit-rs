@@ -11,7 +11,7 @@ mod tests;
 
 /// Keeps the attributes, docs, visibility and field order as written. A
 /// transient is built on demand and needs no storage.
-pub(super) fn emit_struct_definition(plan: &Plan) -> TokenStream {
+pub(super) fn emit_struct_definition(plan: &Plan<'_>) -> TokenStream {
     let ContainerSyntax {
         ident, vis, attrs, ..
     } = &plan.syntax;
@@ -29,7 +29,7 @@ pub(super) fn emit_struct_definition(plan: &Plan) -> TokenStream {
     }
 }
 
-fn emit_field(step: &Step<FieldSyntax>) -> TokenStream {
+fn emit_field(step: &Step<&FieldSyntax>) -> TokenStream {
     let FieldSyntax {
         ident,
         ty,

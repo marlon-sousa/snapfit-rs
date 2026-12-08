@@ -12,7 +12,7 @@ use crate::domain::{Execution, Fallibility, Step};
 #[cfg(test)]
 mod tests;
 
-pub(super) fn emit_init_impl(plan: &Plan) -> TokenStream {
+pub(super) fn emit_init_impl(plan: &Plan<'_>) -> TokenStream {
     match (plan.execution, plan.fallibility) {
         (Execution::Sync, Fallibility::Infallible) => emit_sync_new_impl(plan),
         (Execution::Sync, Fallibility::Fallible) => emit_sync_try_new_impl(plan),
@@ -20,7 +20,7 @@ pub(super) fn emit_init_impl(plan: &Plan) -> TokenStream {
     }
 }
 
-fn emit_sync_new_impl(plan: &Plan) -> TokenStream {
+fn emit_sync_new_impl(plan: &Plan<'_>) -> TokenStream {
     let container_ident = &plan.syntax.ident;
     let runtime = &plan.syntax.runtime;
     let body = emit_construction_body(plan);
@@ -53,7 +53,7 @@ fn emit_sync_new_impl(plan: &Plan) -> TokenStream {
 
 /// `try_new()`, which returns the first field's error; the container has no
 /// `new()`, `Default` or `Container`, which promise that building it succeeds.
-fn emit_sync_try_new_impl(plan: &Plan) -> TokenStream {
+fn emit_sync_try_new_impl(plan: &Plan<'_>) -> TokenStream {
     let container_ident = &plan.syntax.ident;
     let runtime = &plan.syntax.runtime;
     let body = emit_construction_body(plan);
@@ -78,7 +78,7 @@ fn emit_sync_try_new_impl(plan: &Plan) -> TokenStream {
     }
 }
 
-fn emit_async_init_impl(plan: &Plan) -> TokenStream {
+fn emit_async_init_impl(plan: &Plan<'_>) -> TokenStream {
     let container_ident = &plan.syntax.ident;
     let body = emit_construction_body(plan);
     let doc = format!(
@@ -100,9 +100,9 @@ fn emit_async_init_impl(plan: &Plan) -> TokenStream {
 }
 
 /// Binds every singleton in construction order, then assembles `Self`.
-fn emit_construction_body(plan: &Plan) -> TokenStream {
+fn emit_construction_body(plan: &Plan<'_>) -> TokenStream {
     let site = Site {
-        container: &plan.syntax,
+        container: plan.syntax,
         source: ValueSource::Locals,
         errors: ErrorTarget::Boxed,
     };
@@ -118,7 +118,7 @@ fn emit_construction_body(plan: &Plan) -> TokenStream {
 }
 
 /// `let __snapfit_db: Arc<Database> = ...;`
-fn binding(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
+fn binding(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let local = local_ident(&step.syntax.ident);
     let ty = &step.syntax.ty;
     let value = construct(step, site);
@@ -126,7 +126,7 @@ fn binding(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
 }
 
 /// `db: __snapfit_db`
-fn field_init(step: &Step<FieldSyntax>) -> TokenStream {
+fn field_init(step: &Step<&FieldSyntax>) -> TokenStream {
     let ident = &step.syntax.ident;
     let local = local_ident(ident);
     quote!(#ident: #local)

@@ -8,7 +8,7 @@ use crate::test_support::compact;
 
 mod context;
 
-fn shop() -> Plan {
+fn shop() -> Plan<'static> {
     plan_for(parse_quote! {
         pub(crate) struct Shop {
             #[singleton]
@@ -85,7 +85,7 @@ fn every_transient_has_a_provider_and_no_singleton_does() {
 fn a_singleton_is_passed_a_provider_built_from_the_locals_of_new() {
     let plan = shop();
     let site = Site {
-        container: &plan.syntax,
+        container: plan.syntax,
         source: ValueSource::Locals,
         errors: ErrorTarget::Boxed,
     };

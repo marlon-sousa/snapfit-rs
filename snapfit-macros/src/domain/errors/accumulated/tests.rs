@@ -33,62 +33,48 @@ fn collecting_successes_keeps_every_value() {
 }
 
 #[test]
-fn both_keeps_the_errors_of_both_sides_in_order() {
-    let errors = DomainErrors::both(failed::<()>("a"), failed::<()>("b")).unwrap_err();
+fn joining_keeps_the_errors_of_both_results_in_order() {
+    let errors = DomainErrors::join(failed::<()>("a"), failed::<()>("b"), |(), ()| ()).unwrap_err();
 
     assert_eq!(subjects(&errors), [&name("a"), &name("b")]);
 }
 
 #[test]
-fn both_gives_both_values_when_neither_failed() {
-    let pair = DomainErrors::both(Ok::<_, DomainErrors>(1), Ok::<_, DomainErrors>("two"));
-
-    assert_eq!(pair, Ok((1, "two")));
-}
-
-#[test]
-fn all_keeps_every_error_in_order_for_three_to_six_results() {
-    let ok = Ok::<_, DomainErrors>;
-    let fail = failed::<()>;
-
-    assert_eq!(
-        subjects(&DomainErrors::all((fail("a"), ok(2), fail("c"))).unwrap_err()),
-        [&name("a"), &name("c")]
-    );
-    assert_eq!(
-        subjects(&DomainErrors::all((fail("a"), ok(2), fail("c"), fail("d"))).unwrap_err()),
-        [&name("a"), &name("c"), &name("d")]
-    );
-    assert_eq!(
-        subjects(&DomainErrors::all((ok(1), fail("b"), ok(3), ok(4), fail("e"))).unwrap_err()),
-        [&name("b"), &name("e")]
-    );
-    assert_eq!(
-        subjects(&DomainErrors::all((ok(1), ok(2), ok(3), ok(4), ok(5), fail("f"))).unwrap_err()),
-        [&name("f")]
-    );
-}
-
-#[test]
-fn all_gives_every_value_flat_in_order_for_three_to_six_results() {
-    let ok = Ok::<_, DomainErrors>;
-
-    assert_eq!(DomainErrors::all((ok(1), ok(2), ok(3))), Ok((1, 2, 3)));
-    assert_eq!(
-        DomainErrors::all((ok(1), ok(2), ok(3), ok(4))),
-        Ok((1, 2, 3, 4))
-    );
-    assert_eq!(
-        DomainErrors::all((ok(1), ok(2), ok(3), ok(4), ok(5))),
-        Ok((1, 2, 3, 4, 5))
-    );
-    let values = DomainErrors::all((
+fn joining_makes_the_value_from_both_results_when_neither_failed() {
+    let sum = DomainErrors::join(
         Ok::<_, DomainErrors>(1),
-        Ok::<_, DomainErrors>("two"),
-        Ok::<_, DomainErrors>(3.0),
-        Ok::<_, DomainErrors>('4'),
-        Ok::<_, DomainErrors>(5_u8),
-        Ok::<_, DomainErrors>([6]),
-    ));
-    assert_eq!(values, Ok((1, "two", 3.0, '4', 5_u8, [6])));
+        Ok::<_, DomainErrors>(2),
+        |one, two| one + two,
+    );
+
+    assert_eq!(sum, Ok(3));
+}
+
+fn add_one(_: &str, total: &mut Vec<u8>) -> Result<(), DomainErrors> {
+    total.push(1);
+    Ok(())
+}
+
+fn fail_a(_: &str, _: &mut Vec<u8>) -> Result<(), DomainErrors> {
+    failed("a")
+}
+
+fn fail_c(_: &str, _: &mut Vec<u8>) -> Result<(), DomainErrors> {
+    failed("c")
+}
+
+#[test]
+fn a_pipeline_gives_the_model_with_every_step_s_part_when_none_failed() {
+    let pipeline = Pipeline::new().step(add_one).step(add_one).step(add_one);
+
+    assert_eq!(pipeline.process("", vec![0]), Ok(vec![0, 1, 1, 1]));
+}
+
+#[test]
+fn a_pipeline_runs_every_step_and_keeps_every_error_in_order() {
+    let pipeline = Pipeline::new().step(fail_a).step(add_one).step(fail_c);
+
+    let errors = pipeline.process("", Vec::new()).unwrap_err();
+
+    assert_eq!(subjects(&errors), [&name("a"), &name("c")]);
 }

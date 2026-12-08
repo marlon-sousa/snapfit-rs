@@ -50,11 +50,11 @@ pub(super) struct Site<'a> {
     pub(super) errors: ErrorTarget<'a>,
 }
 
-pub(super) fn construct(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
+pub(super) fn construct(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let args = step
         .prerequisites
         .iter()
-        .map(|link| argument(link, &step.syntax, site));
+        .map(|link| argument(link, step.syntax, site));
     let field = &step.syntax;
     let (call, wrapping) = match &step.call {
         Call::Constructor {

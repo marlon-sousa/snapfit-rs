@@ -14,7 +14,7 @@ use crate::domain::{Link, Step};
 /// container is named, at the field's span, since inside a provider's `get`
 /// `Self` is the provider.
 pub(super) fn factory_call(
-    step: &Step<FieldSyntax>,
+    step: &Step<&FieldSyntax>,
     site: Site<'_>,
     args: impl Iterator<Item = TokenStream>,
 ) -> TokenStream {
@@ -44,6 +44,6 @@ fn context_input() -> TokenStream {
     quote!(context)
 }
 
-fn field_ident(link: &Link<FieldSyntax>) -> &syn::Ident {
+fn field_ident<'a>(link: &'a Link<&'a FieldSyntax>) -> &'a syn::Ident {
     &link.step.syntax.ident
 }

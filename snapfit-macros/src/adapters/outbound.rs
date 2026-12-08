@@ -29,7 +29,7 @@ pub(crate) use dispatched_types::emit_fallback_aliases;
 
 /// `#[container]` rewrites the struct, declares the types it dispatches
 /// statically, and adds its impls.
-pub(crate) fn emit_container(plan: &Plan) -> TokenStream {
+pub(crate) fn emit_container(plan: &Plan<'_>) -> TokenStream {
     let struct_def = struct_def::emit_struct_definition(plan);
     let dispatched_types = dispatched_types::emit_dispatched_types(
         &plan.syntax.ident,
@@ -48,7 +48,7 @@ pub(crate) fn emit_container(plan: &Plan) -> TokenStream {
 
 /// The constructor, the `Default` and `Container` impls, the getters, the
 /// factories trait with its inputs structs, the error enums and the providers.
-fn emit_impls(plan: &Plan) -> TokenStream {
+fn emit_impls(plan: &Plan<'_>) -> TokenStream {
     let init_impl = init_constructor::emit_init_impl(plan);
     let getters = getters::emit_getters_impl(plan);
     let factories = factories::emit_factories(plan);

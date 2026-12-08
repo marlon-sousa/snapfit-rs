@@ -16,9 +16,9 @@ use crate::domain::Step;
 #[cfg(test)]
 mod tests;
 
-pub(super) fn emit_providers(plan: &Plan) -> TokenStream {
+pub(super) fn emit_providers(plan: &Plan<'_>) -> TokenStream {
     let site = Site {
-        container: &plan.syntax,
+        container: plan.syntax,
         source: ValueSource::SelfFields,
         errors: ErrorTarget::Boxed,
     };
@@ -37,7 +37,7 @@ pub(super) fn provider_ident(container: &syn::Ident, field: &syn::Ident) -> syn:
 
 /// `ShopCartProvider { config: <clone of config>, ... }`, holding a clone of
 /// each singleton the transient's chain needs, read from `site`.
-pub(super) fn provider_value(transient: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
+pub(super) fn provider_value(transient: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let provider = provider_ident(&site.container.ident, &transient.syntax.ident);
     let fields = transient
         .held
@@ -47,19 +47,19 @@ pub(super) fn provider_value(transient: &Step<FieldSyntax>, site: Site<'_>) -> T
 }
 
 /// `config: <clone of config>`, read from `source`.
-fn held_value(singleton: &Step<FieldSyntax>, source: ValueSource) -> TokenStream {
+fn held_value(singleton: &Step<&FieldSyntax>, source: ValueSource) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &singleton.syntax;
     let value = cloned(ty, place(ident, source));
     quote!(#ident: #value)
 }
 
 /// `config: Arc<Config>`, private to the provider.
-fn held_field(singleton: &Step<FieldSyntax>) -> TokenStream {
+fn held_field(singleton: &Step<&FieldSyntax>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &singleton.syntax;
     quote!(#ident: #ty)
 }
 
-fn emit_provider(step: &Step<FieldSyntax>, vis: &syn::Visibility, site: Site<'_>) -> TokenStream {
+fn emit_provider(step: &Step<&FieldSyntax>, vis: &syn::Visibility, site: Site<'_>) -> TokenStream {
     let ident = &step.syntax.ident;
     let container = &site.container.ident;
     let provider = provider_ident(container, ident);

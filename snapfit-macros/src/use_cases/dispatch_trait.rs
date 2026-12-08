@@ -23,8 +23,7 @@ pub(crate) fn plan_dispatch<T, M, A>(
                     .chain(bounds_refusal(&declaration))
                     .collect(),
             );
-            let (_, plan) = DomainErrors::both(header, plan_items(declaration))?;
-            Ok(plan)
+            DomainErrors::join(header, plan_items(declaration), |(), plan| plan)
         }
         // The trait's own problems are the last mark's to report, once.
         Annotated::MarkedAgain(name) => Err(DomainErrors::new(

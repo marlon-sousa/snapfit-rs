@@ -15,7 +15,7 @@ mod tests;
 
 use context::{ContextInput, context_input};
 
-pub(super) fn emit_factories(plan: &Plan) -> TokenStream {
+pub(super) fn emit_factories(plan: &Plan<'_>) -> TokenStream {
     let factories: Vec<_> = plan
         .declaration_order
         .iter()
@@ -64,7 +64,7 @@ pub(super) fn inputs_ident(container: &syn::Ident, field: &syn::Ident) -> syn::I
 /// `fn build_<field>(inputs: <Container><Field>Inputs) -> <field's type>;`,
 /// or a `Result` of it, with the error type the field names or a boxed
 /// error, for a fallible field.
-fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
+fn method(container: &syn::Ident, step: &Step<&FieldSyntax>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
     let method = method_ident(ident);
     let inputs = inputs_ident(container, ident);
@@ -92,7 +92,7 @@ fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
 fn inputs_struct(
     container: &syn::Ident,
     vis: &syn::Visibility,
-    step: &Step<FieldSyntax>,
+    step: &Step<&FieldSyntax>,
 ) -> TokenStream {
     let field = &step.syntax.ident;
     let inputs = inputs_ident(container, field);
@@ -121,7 +121,7 @@ fn into_parts(input: ContextInput) -> (Option<TokenStream>, Option<TokenStream>)
 }
 
 /// The prerequisite's own type, or its provider's when the link delivers one.
-fn input_field(container: &syn::Ident, link: &Link<FieldSyntax>) -> TokenStream {
+fn input_field(container: &syn::Ident, link: &Link<&FieldSyntax>) -> TokenStream {
     let prerequisite = link.step.as_ref();
     let FieldSyntax { ident, ty, .. } = &prerequisite.syntax;
     let (ty, doc, allow) = match link.delivery {
