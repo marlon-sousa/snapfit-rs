@@ -85,6 +85,7 @@ fn error_enum(plan: &Plan, step: &Step<FieldSyntax>) -> Option<TokenStream> {
     Some(quote! {
         #[doc = #doc]
         #[derive(::std::fmt::Debug)]
+        #[allow(private_interfaces)]
         #vis enum #error_enum {
             #(#declared)*
         }

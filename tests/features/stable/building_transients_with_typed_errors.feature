@@ -137,7 +137,7 @@ Feature: Building transients that name their errors
     And the compiler should report 3 errors
 
   @v0_4_0
-  Scenario: A library that warns on missing docs gets no warning for what an error adds to the generated code
+  Scenario: A library that warns on missing docs gets no warning for what an error adds to the generated code, even for an error type private to it
     Given a container fixture "typed_error_container" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning

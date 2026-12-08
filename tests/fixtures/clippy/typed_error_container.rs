@@ -1,8 +1,8 @@
 //! A public library whose crate warns on every public item without a doc,
 //! holding transients that name their errors, through a constructor, a
 //! factory and a context, a transient that cannot fail built from them, and
-//! one whose chain holds a field naming no error, none of whose generated
-//! items may be reported.
+//! one whose chain holds a field naming no error, and one naming an error
+//! type private to the crate, none of whose generated items may be reported.
 #![warn(missing_docs)]
 
 use std::fmt;
@@ -20,6 +20,27 @@ impl fmt::Display for OpenFailed {
 }
 
 impl std::error::Error for OpenFailed {}
+
+/// Why the drawer stayed shut, an error private to this crate.
+#[derive(Debug)]
+struct Jammed;
+
+impl fmt::Display for Jammed {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("the drawer is jammed")
+    }
+}
+
+impl std::error::Error for Jammed {}
+
+/// A cash drawer, whose error is private to this crate.
+pub struct Drawer;
+
+impl Drawer {
+    fn open() -> Result<Self, Jammed> {
+        Ok(Self)
+    }
+}
 
 /// The server sessions open.
 #[derive(Default)]
@@ -91,6 +112,9 @@ pub struct Terminal {
 
     #[transient(deps = [session, monitor])]
     dashboard: Dashboard,
+
+    #[transient(fallible = true, error = Jammed, build = constructor(open))]
+    drawer: Drawer,
 }
 
 impl TerminalFactories for Terminal {

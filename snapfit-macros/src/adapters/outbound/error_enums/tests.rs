@@ -32,6 +32,7 @@ fn a_typed_chain_gives_a_documented_enum_with_the_containers_visibility_and_a_va
     assert!(code.contains(&compact(quote! {
         #[doc = "The field whose build failed while `archive` of `Shop` was built, holding that field's own error."]
         #[derive(::std::fmt::Debug)]
+        #[allow(private_interfaces)]
         pub(crate) enum ShopArchiveError {
             #[doc = "`session` failed to build, with this error."]
             Session(OpenFailed),
