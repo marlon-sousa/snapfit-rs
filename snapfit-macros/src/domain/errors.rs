@@ -74,5 +74,5 @@ pub(crate) enum DomainError {
     #[error(transparent)]
     Feature(#[from] FeatureProblem),
     #[error(transparent)]
-    Placed(#[from] PlacedProblem),
+    Placed(PlacedProblem),
 }
