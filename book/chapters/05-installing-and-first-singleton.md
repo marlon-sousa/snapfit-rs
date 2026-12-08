@@ -15,7 +15,7 @@ name: ch05_first_singleton
 region: domain
 ```
 
-Now the container. We mark the struct with `#[container]`, and the `config` field with `#[singleton]`. A singleton is a component the container builds once and then shares; [Chapter 16](16-a-fresh-value-for-every-use.md) meets the components it builds more often:
+Now the container. We mark the struct with `#[container]`, and the `config` field with `#[singleton]`. A singleton is a component the container builds once and then shares (components it builds more often come in [Chapter 16](16-a-fresh-value-for-every-use.md)):
 
 ```example
 name: ch05_first_singleton

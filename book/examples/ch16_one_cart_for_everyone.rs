@@ -49,7 +49,7 @@ impl Cart {
     pub fn add(&self, item: &str) {
         self.items
             .lock()
-            .expect("no one panicked while adding to the cart")
+            .expect("no one panicked while holding the cart")
             .push(item.to_string());
     }
 
@@ -60,7 +60,7 @@ impl Cart {
             self.config.store_name,
             self.items
                 .lock()
-                .expect("no one panicked while adding to the cart")
+                .expect("no one panicked while holding the cart")
                 .join(", ")
         )
     }
