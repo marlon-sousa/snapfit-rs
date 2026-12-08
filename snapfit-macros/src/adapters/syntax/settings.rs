@@ -36,8 +36,10 @@ fn setting(input: ParseStream<'_>) -> syn::Result<TokenStream> {
 
 /// Whether `parse` reads the input up to the setting's end, a comma or the
 /// end of the attribute, without reading it. It reads a copy of the tokens
-/// left, since syn keeps a failed read inside a group as an error of the
-/// whole input, even on a fork.
+/// left, not a fork: a read that leaves tokens unread inside a group, such
+/// as a type read of `(a b)`, succeeds on a fork, and syn keeps the error for
+/// the end of the read, so that repeating it on the input would make the
+/// whole input fail.
 fn reads_to_its_end<T>(
     input: ParseStream<'_>,
     parse: fn(ParseStream<'_>) -> syn::Result<T>,
@@ -90,6 +92,7 @@ fn value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
     }
 }
 
+/// The value read as a type.
 fn type_value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
     input.parse::<syn::Type>().map(ToTokens::into_token_stream)
 }
