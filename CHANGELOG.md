@@ -2,6 +2,34 @@
 
 Every release of snapfit and snapfit-macros, which share one version. Each section is written in the release's pull request, from the changelog entries its commits carry as trailers, except 0.1.0's, written by hand for those meeting snapfit for the first time, as [docs/WORKFLOW.md](docs/WORKFLOW.md), "Releases", describes, and becomes the notes of its [GitHub release](https://github.com/marlon-sousa/snapfit-rs/releases). Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.0]
+
+Transients: a field built anew on every get, providers that make fresh values for the components that need them, contexts the caller passes, and transients that can fail, with errors of their own.
+
+### Added
+
+- `#[transient]` fields are stable, and no longer need the `unstable` feature: each `get_<field>()` builds a new value, owned by whoever asked.
+- Every transient has a provider, `<Container><Field>Provider`, whose `get()` builds a new value, and the container's `get_<field>_provider()` returns one; a singleton that lists a transient in its `deps` receives its provider. A field whose getter would have a provider getter's name is refused at that field, naming both.
+- `context = <Type>` on a transient, owned or borrowed, makes its getter and its provider's `get` take that value. A factory receives it as `context` in its inputs, a transient built any other way passes it on to the dependencies that take the same context type, and a dependent that cannot supply it, such as a singleton or a transient built by a factory, receives the provider.
+- `fallible = true` on a transient gives it `try_get_<field>()` in place of `get_<field>()`, which returns the first failure as a `snapfit::BuildError`; so does every transient that receives a fresh value of it, and its provider's `get`. The container keeps `new()`.
+- `error = <Type>` on a transient that can fail makes what builds it, such as its factory, return `Result<T, Type>` with that very type; when every field of its chain that can fail names its error, `try_get_<field>()` returns `<Container><Field>Error`, an enum with one variant per such field, which converts into a `snapfit::BuildError`.
+- `BuildError::downcast::<E>()` takes the error of the field that failed back by value, or gives the `BuildError` back when that error is not an `E`.
+- The book's 0.4 edition teaches transients, providers and how often each component is built in chapter 16, which also says what a singleton's getter hands out, and contexts, transients that can fail and their typed errors in chapter 17; the chapters on compile errors and on coding agents are now chapters 18 and 19.
+
+### Changed
+
+- The error for a field with no snapfit attribute also offers `#[transient]`, for a fresh value on every get.
+- With the `unstable` feature of 0.3.0, a singleton that listed a transient received one value built with the container; it now receives the transient's provider.
+- An error about a setting of `#[container(...)]` points at that setting instead of the container's name, where its settings can be told apart, and each copy of a setting written again, on the container or on a field, is reported at that copy.
+- The function `leaf_build = constructor(...)` names is called at each leaf's type, so that its errors point at each field, and an editor no longer resolves it inside `leaf_build`.
+
+### Fixed
+
+- A type with no `new`, or whose `new` or `leaf_build` function takes another number of arguments, is reported at each field or `implementation` that names it, and a dependency of the wrong type at that dependency, instead of at `#[container]`, also when a macro passes the type on.
+- A planned `remote = ...` in `#[snapfit::static_dispatch]` is reported beside the attribute's other mistakes, each at its own setting, and a quoted `crate` there, or one that is not a path, gets the words `#[container]` gives it.
+- A refused setting of `#[snapfit::static_dispatch]` that a macro passes on is reported where the user wrote it, not inside the macro.
+- A setting of `#[container]` or of a field's attribute written more than once, or written with no value, is refused in snapfit's words instead of darling's, and so is a repeated or bare `crate` in `#[snapfit::static_dispatch]`.
+
 ## [0.3.0]
 
 Static dispatch: a field typed with a name the container declares holds one of a closed list of a trait's implementations, and calls it through a `match` instead of a vtable.
