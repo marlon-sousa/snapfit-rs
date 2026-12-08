@@ -1,5 +1,11 @@
 [
   {
+    "version": "v0.4.0",
+    "date": "2026-12-08",
+    "summary": "Transients: a field built anew on every get, providers that make fresh values for singletons and other code, contexts the caller passes, and transients that can fail, with typed errors.",
+    "prerelease": false
+  },
+  {
     "version": "v0.3.0",
     "date": "2026-11-26",
     "summary": "Static dispatch: a trait marked once with #[snapfit::static_dispatch] is dispatched through a match over a closed list of its implementations, each field naming the one it holds, instead of through a trait object.",
