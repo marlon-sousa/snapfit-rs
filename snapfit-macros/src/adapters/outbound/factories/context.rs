@@ -105,7 +105,7 @@ impl WrittenLifetimes {
 
 impl<'ast> Visit<'ast> for WrittenLifetimes {
     fn visit_lifetime(&mut self, lifetime: &'ast syn::Lifetime) {
-        self.0.insert(lifetime.to_string());
+        self.0.insert(format!("'{}", lifetime.ident.unraw()));
     }
 }
 

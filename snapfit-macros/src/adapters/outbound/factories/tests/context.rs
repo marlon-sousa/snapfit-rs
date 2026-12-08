@@ -100,8 +100,7 @@ fn a_context_that_binds_its_own_a_gives_the_inputs_struct_another_lifetime() {
 
 #[test]
 fn a_context_that_writes_every_letter_gives_the_inputs_struct_a_longer_lifetime() {
-    let letters = ('a'..='z')
-        .map(|letter| syn::Lifetime::new(&format!("'{letter}"), proc_macro2::Span::call_site()));
+    let letters = ('a'..='z').map(lifetime);
     let plan = plan_for(parse_quote! {
         pub struct App {
             #[transient(context = &for<#(#letters),*> fn(), build = factory)]
@@ -112,4 +111,23 @@ fn a_context_that_writes_every_letter_gives_the_inputs_struct_a_longer_lifetime(
     let code = compact(emit_factories(&plan));
 
     assert!(code.contains("pubstructAppGreetingInputs<'zz>{"), "{code}");
+    assert!(code.contains("pubcontext:&'zzfor<'a,"), "{code}");
+}
+
+#[test]
+fn a_context_that_binds_a_raw_a_gives_the_inputs_struct_another_lifetime() {
+    let plan = plan_for(parse_quote! {
+        pub struct App {
+            #[transient(context = &dyn for<'r#a> Fn(&'r#a str) -> String, build = factory)]
+            greeting: Greeting,
+        }
+    });
+
+    let code = compact(emit_factories(&plan));
+
+    assert!(code.contains("pubstructAppGreetingInputs<'b>{"), "{code}");
+}
+
+fn lifetime(letter: char) -> syn::Lifetime {
+    syn::Lifetime::new(&format!("'{letter}"), proc_macro2::Span::call_site())
 }

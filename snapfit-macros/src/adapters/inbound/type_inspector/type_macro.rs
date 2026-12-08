@@ -11,7 +11,7 @@ use super::compact_type_tokens;
 /// whose type snapfit cannot see. A group a `macro_rules!` puts around a
 /// `$t:ty` is not one: its type is read as written.
 pub(in crate::adapters::inbound) fn type_macro_in(ty: &syn::Type) -> Option<String> {
-    let mut found = TypeMacro(None);
+    let mut found = FirstTypeMacro(None);
     found.visit_type(ty);
     found.0
 }
@@ -35,9 +35,9 @@ fn join_macro_call(text: String, (compacted, by_hand): &(&str, &str)) -> String 
 }
 
 /// The name of the first type macro a visited type holds, with its `!`.
-struct TypeMacro(Option<String>);
+struct FirstTypeMacro(Option<String>);
 
-impl<'ast> Visit<'ast> for TypeMacro {
+impl<'ast> Visit<'ast> for FirstTypeMacro {
     fn visit_type_macro(&mut self, written: &'ast syn::TypeMacro) {
         let path = &written.mac.path;
         self.0
