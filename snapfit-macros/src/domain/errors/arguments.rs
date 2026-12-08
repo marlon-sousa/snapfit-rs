@@ -125,6 +125,11 @@ pub(crate) enum ArgumentProblem {
         "'{_0}' is not a type the container can name; write the type in full, such as context = &ReportRequest"
     )]
     NotAContextType(String),
+    /// The context as written, and the type macro in it, such as `request_type!`.
+    #[display(
+        "'{context}' is written with the type macro '{type_macro}', and snapfit cannot check the references, lifetimes or Self it writes; write the type itself, such as context = &ReportRequest"
+    )]
+    TypeMacroInContext { context: String, type_macro: String },
     #[display("context is given more than once; give the field one context")]
     RepeatedContext,
     #[display(

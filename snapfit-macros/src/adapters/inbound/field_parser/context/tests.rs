@@ -6,6 +6,8 @@ use super::super::parse_field;
 use crate::domain::Borrowing;
 use crate::test_support::through_a_macro;
 
+mod type_macro;
+
 /// The field `report` with `settings` in its `#[transient(...)]`.
 fn field(settings: TokenStream) -> syn::Field {
     parse_quote!(#[transient(#settings)] report: Report)

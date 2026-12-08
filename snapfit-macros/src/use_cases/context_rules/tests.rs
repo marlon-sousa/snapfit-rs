@@ -1,7 +1,7 @@
 use super::context_violations;
 use crate::domain::{
-    Borrowing, Construction, Context, DependencyDeclaration, DomainError, Lifecycle, SelfMention,
-    StrayLifetime,
+    BorrowedLifetimes, Borrowing, Construction, Context, DependencyDeclaration, DomainError,
+    Lifecycle, PlainReference, SelfMention, StrayLifetime, TypeName,
 };
 use crate::test_support::{container, context, dependency, prerequisites};
 
@@ -122,5 +122,48 @@ fn a_dependency_named_context_is_refused_only_where_an_inputs_struct_holds_both(
     factory_without_context.prerequisites = prerequisites(&["context"]);
     for dependency in [built_by_new, factory_without_context] {
         assert_eq!(messages_of(vec![dependency]), Vec::<String>::new());
+    }
+}
+
+#[test]
+fn a_flaw_suggests_the_users_own_type_borrowed_plainly_when_the_adapter_gives_it() {
+    let mut report = transient_report();
+    let context = report.context.as_mut().unwrap();
+    context.borrowing = Borrowing::Exclusive;
+    context.stray_lifetimes = vec![StrayLifetime::Named("'a".to_string())];
+    context.plain_reference = Some(PlainReference::new(
+        TypeName::new("&Address").unwrap(),
+        BorrowedLifetimes::None,
+    ));
+    let found = messages_of(vec![report]);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(
+        found
+            .iter()
+            .all(|message| message.contains("such as context = &Address")),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn a_flaw_keeps_the_example_when_the_plain_spelling_holds_a_lifetime_or_self() {
+    let cases = [
+        (BorrowedLifetimes::Held, SelfMention::Absent),
+        (BorrowedLifetimes::None, SelfMention::Present),
+    ];
+    for (borrowed_lifetimes, self_mention) in cases {
+        let mut report = transient_report();
+        let context = report.context.as_mut().unwrap();
+        context.borrowing = Borrowing::Exclusive;
+        context.self_mention = self_mention;
+        context.plain_reference = Some(PlainReference::new(
+            TypeName::new("&dyn Fn(&'a str)").unwrap(),
+            borrowed_lifetimes,
+        ));
+        let found = messages_of(vec![report]);
+        assert!(
+            found[0].contains("such as context = &ReportRequest"),
+            "{found:?}"
+        );
     }
 }

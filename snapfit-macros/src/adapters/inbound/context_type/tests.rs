@@ -5,6 +5,8 @@ use super::context_of;
 use crate::domain::{Borrowing, SelfMention, StrayLifetime};
 use crate::test_support::through_a_macro;
 
+mod plain;
+
 fn read(tokens: TokenStream) -> crate::domain::Context<syn::Type> {
     context_of(&syn::parse2(tokens).unwrap()).unwrap()
 }

@@ -2,6 +2,7 @@
 //! `implementation` or `context`, which darling cannot read, as written.
 
 use proc_macro2::{TokenStream, TokenTree};
+use quote::quote;
 use syn::parse::ParseStream;
 
 use super::super::type_inspector::compact_type_tokens;
@@ -58,7 +59,7 @@ pub(super) fn entry_value(input: ParseStream<'_>, accepts: Accepts) -> syn::Resu
         let ty: syn::Type = input.parse()?;
         return Ok(match accepts(&ty) {
             true => TypeEntry::Type(ty),
-            false => not_a_type(quote::quote!(#ty)),
+            false => not_a_type(quote!(#ty)),
         });
     }
     rest_of_setting(input).map(not_a_type)

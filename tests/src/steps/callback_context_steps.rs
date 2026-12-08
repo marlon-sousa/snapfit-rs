@@ -106,3 +106,15 @@ fn then_toast_in_capitals(world: &mut ContainerWorld, toast: String) {
     let got = world.built.contexts.greeting_desk().get_toast(&in_capitals);
     assert_eq!(got.text, toast);
 }
+
+#[then(
+    expr = "the toast got with a callback that binds its own raw lifetime and writes names in capitals should read {string}"
+)]
+fn then_raw_toast_in_capitals(world: &mut ContainerWorld, toast: String) {
+    let got = world
+        .built
+        .contexts
+        .greeting_desk()
+        .get_raw_toast(&in_capitals);
+    assert_eq!(got.text, toast);
+}

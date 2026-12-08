@@ -73,6 +73,11 @@ Feature: Building transients with the context their caller passes
     When the greeting desk is opened
     Then the toast got with a callback that binds its own lifetime and writes names in capitals should read "To ADA!"
 
+  @v0_4_0 @regression
+  Scenario: A borrowed callback that binds its own raw 'r#a reaches a factory
+    When the greeting desk is opened
+    Then the toast got with a callback that binds its own raw lifetime and writes names in capitals should read "Cheers, ADA!"
+
   @v0_4_0
   Scenario Outline: A context that a macro_rules! passes as a type is the same type as one written by hand
     When the desk that a macro_rules! writes with the context type it is passed as "<written>" is opened
@@ -92,13 +97,14 @@ Feature: Building transients with the context their caller passes
     And the compiler should report 1 errors
 
     Examples:
-      | fixture               | expected_error |
-      | bare_context          | field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest |
-      | quoted_context        | field 'report': context takes a type, not a string; write it unquoted: context = &ReportRequest |
-      | parenthesised_context | field 'report': 'context(&ReportRequest)' writes its type in parentheses; write it after an equals sign: context = &ReportRequest |
-      | context_not_a_type    | field 'report': '3' is not a type the container can name; write the type in full, such as context = &ReportRequest |
-      | context_inferred      | field 'report': 'impl Fn()' is not a type the container can name; write the type in full, such as context = &ReportRequest |
-      | repeated_context      | field 'report': context is given more than once; give the field one context |
+      | fixture                   | expected_error |
+      | bare_context              | field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest |
+      | quoted_context            | field 'report': context takes a type, not a string; write it unquoted: context = &ReportRequest |
+      | parenthesised_context     | field 'report': 'context(&ReportRequest)' writes its type in parentheses; write it after an equals sign: context = &ReportRequest |
+      | context_not_a_type        | field 'report': '3' is not a type the container can name; write the type in full, such as context = &ReportRequest |
+      | context_inferred          | field 'report': 'impl Fn()' is not a type the container can name; write the type in full, such as context = &ReportRequest |
+      | context_with_a_type_macro | field 'report': '&Vec<request_type!()>' is written with the type macro 'request_type!', and snapfit cannot check the references, lifetimes or Self it writes; write the type itself, such as context = &ReportRequest |
+      | repeated_context          | field 'report': context is given more than once; give the field one context |
 
   @v0_4_0
   Scenario Outline: A context snapfit cannot follow is refused at its field
@@ -111,8 +117,8 @@ Feature: Building transients with the context their caller passes
     Examples:
       | fixture                       | expected_error |
       | context_on_singleton          | field 'report' is a singleton, built once with no caller to pass it a context; remove context, or mark the field #[transient] to build it for each caller |
-      | exclusive_context             | field 'report' takes the context '&mut ReportRequest', a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as context = &ReportRequest, or take it owned |
-      | context_with_a_named_lifetime | field 'report' takes the context '&'a ReportRequest', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest |
+      | exclusive_context             | field 'report' takes the context '&mut Address', a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as context = &Address, or take it owned |
+      | context_with_a_named_lifetime | field 'report' takes the context '&'a Address', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &Address |
       | context_with_inner_lifetimes  | field 'report' takes the context '(&ReportRequest, &'_ ReportRequest)', which holds lifetimes snapfit cannot declare, the lifetime left out of an inner reference and '_; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest |
       | context_naming_self           | field 'report' takes the context 'Vec<Self>', which names Self, the container in its getter but another type in its provider and its factory's inputs; name the type itself |
 

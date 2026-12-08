@@ -3,7 +3,7 @@
 //! transient built by `new`, or owned in a box whose callback takes any
 //! lifetime; a signature whose factory can fail, got by `try_get_` and
 //! passed its context by a letter built by `new`; and a toast whose
-//! callback binds its own `'a`.
+//! callback binds its own `'a`, plain or raw.
 
 use std::error::Error;
 use std::fmt;
@@ -84,6 +84,9 @@ pub struct GreetingDesk {
 
     #[transient(context = &dyn for<'a> Fn(&'a str) -> String, build = factory)]
     toast: Toast,
+
+    #[transient(context = &dyn for<'r#a> Fn(&'r#a str) -> String, build = factory)]
+    raw_toast: Toast,
 }
 
 impl GreetingDeskFactories for GreetingDesk {
@@ -108,6 +111,12 @@ impl GreetingDeskFactories for GreetingDesk {
     fn build_toast(inputs: GreetingDeskToastInputs<'_>) -> Toast {
         Toast {
             text: format!("To {}!", (inputs.context)("Ada")),
+        }
+    }
+
+    fn build_raw_toast(inputs: GreetingDeskRawToastInputs<'_>) -> Toast {
+        Toast {
+            text: format!("Cheers, {}!", (inputs.context)("Ada")),
         }
     }
 

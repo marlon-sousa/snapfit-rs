@@ -1,7 +1,10 @@
 //! Adapter: reads `context = <type>` on a field.
 
+use quote::quote;
+
 use super::super::context_type::context_of;
 use super::super::darling_models::{ContextMeta, TypeEntry};
+use super::super::type_inspector::{compact_with_macros, type_macro_in};
 use super::rules::attribute_error;
 use crate::domain::{ArgumentProblem, Context, DependencyName, DomainError, DomainErrors};
 
@@ -43,10 +46,21 @@ fn declared(ty: syn::Type) -> Result<(syn::Type, Context<syn::Type>), DomainErro
 
 fn context_type(ContextMeta(entry): ContextMeta) -> Result<syn::Type, ArgumentProblem> {
     match entry {
-        TypeEntry::Type(ty) => Ok(ty),
+        TypeEntry::Type(ty) => without_type_macro(ty),
         TypeEntry::Bare => Err(ArgumentProblem::BareContext),
         TypeEntry::InParentheses(written) => Err(ArgumentProblem::ContextInParentheses(written)),
         TypeEntry::Quoted(text) => Err(ArgumentProblem::QuotedContext(text)),
         TypeEntry::NotAType(written) => Err(ArgumentProblem::NotAContextType(written)),
+    }
+}
+
+/// The context, unless a type macro anywhere in it hides what it writes.
+fn without_type_macro(ty: syn::Type) -> Result<syn::Type, ArgumentProblem> {
+    match type_macro_in(&ty) {
+        None => Ok(ty),
+        Some(type_macro) => Err(ArgumentProblem::TypeMacroInContext {
+            context: compact_with_macros(quote!(#ty)),
+            type_macro,
+        }),
     }
 }
