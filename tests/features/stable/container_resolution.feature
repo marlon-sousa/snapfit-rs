@@ -202,6 +202,14 @@ Feature: Container Dependency Resolution
     And the error should point at line 31 of the fixture
     And the compiler should report 5 errors
 
+  @v0_1_0
+  Scenario: A field whose type a macro passes on and has no new is rustc's own error where the user wrote the type
+    Given an invalid container fixture "field_without_new_through_a_macro"
+    When the fixture is compiled
+    Then compilation should fail with "named `new` found for struct `Config`"
+    And the error should point at line 16 of the fixture
+    And the compiler should report 1 errors
+
   @v0_3_0 @regression
   Scenario: Each implementation of a dispatched field that has no new is rustc's own error at its implementation
     Given an invalid container fixture "dispatched_field_without_new"

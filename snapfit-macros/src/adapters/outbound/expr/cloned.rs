@@ -1,4 +1,4 @@
-//! Adapter: the clone of a stored singleton, spanned at its field's type.
+//! Adapter: the clone of a stored singleton, located at its field's type.
 
 use proc_macro2::TokenStream;
 use quote::quote_spanned;
