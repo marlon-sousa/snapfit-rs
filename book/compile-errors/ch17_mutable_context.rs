@@ -8,16 +8,16 @@ pub struct Address {
 
 pub struct ShippingQuote;
 
-#[container]
-pub struct ShopContainer {
-    #[transient(context = &mut Address, build = factory)]
-    quote: ShippingQuote,
+impl ShippingQuote {
+    pub fn new() -> Self {
+        Self
+    }
 }
 
-impl ShopContainerFactories for ShopContainer {
-    fn build_quote(_inputs: ShopContainerQuoteInputs<'_>) -> ShippingQuote {
-        ShippingQuote
-    }
+#[container]
+pub struct ShopContainer {
+    #[transient(context = &mut Address)]
+    quote: ShippingQuote,
 }
 
 fn main() {}
