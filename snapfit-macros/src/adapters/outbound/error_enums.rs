@@ -91,7 +91,7 @@ fn error_enum(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> Option<TokenStream>
         }
 
         impl ::std::fmt::Display for #error_enum {
-            fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            fn fmt(&self, __snapfit_formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
                 match self {
                     #(#sentences)*
                 }
@@ -107,8 +107,8 @@ fn error_enum(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> Option<TokenStream>
         }
 
         impl ::std::convert::From<#error_enum> for #runtime::BuildError {
-            fn from(error: #error_enum) -> Self {
-                match error {
+            fn from(__snapfit_error: #error_enum) -> Self {
+                match __snapfit_error {
                     #(#conversions)*
                 }
             }
@@ -137,13 +137,13 @@ fn sentence_arm(container: &syn::Ident, variant: &Variant<'_>) -> TokenStream {
         variant.field.ident.unraw(),
         container.unraw()
     );
-    quote!(Self::#ident(_) => formatter.write_str(#sentence),)
+    quote!(Self::#ident(_) => __snapfit_formatter.write_str(#sentence),)
 }
 
 fn source_arm(container: &syn::Ident, variant: &Variant<'_>) -> TokenStream {
     let ident = variant_ident(&variant.field.ident);
     let function = error_source_ident(&variant.field.ident);
-    quote!(Self::#ident(error) => ::std::option::Option::Some(#container::#function(error)),)
+    quote!(Self::#ident(__snapfit_error) => ::std::option::Option::Some(#container::#function(__snapfit_error)),)
 }
 
 /// A `BuildError` naming the variant's field, whose source is the field's
@@ -155,5 +155,5 @@ fn conversion_arm(
 ) -> TokenStream {
     let ident = variant_ident(&variant.field.ident);
     let function = error_into_ident(&variant.field.ident);
-    quote!(#error_enum::#ident(error) => #container::#function(error),)
+    quote!(#error_enum::#ident(__snapfit_error) => #container::#function(__snapfit_error),)
 }

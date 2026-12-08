@@ -69,18 +69,18 @@ fn the_enum_says_the_sentence_of_build_error_and_its_source_is_the_fields_own_er
 
     assert!(code.contains(&compact(quote! {
         impl ::std::fmt::Display for ShopArchiveError {
-            fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            fn fmt(&self, __snapfit_formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
                 match self {
-                    Self::Session(_) => formatter.write_str("snapfit could not build the field `session` of `Shop`"),
-                    Self::Archive(_) => formatter.write_str("snapfit could not build the field `archive` of `Shop`"),
+                    Self::Session(_) => __snapfit_formatter.write_str("snapfit could not build the field `session` of `Shop`"),
+                    Self::Archive(_) => __snapfit_formatter.write_str("snapfit could not build the field `archive` of `Shop`"),
                 }
             }
         }
     })));
     assert!(code.contains(&compact(quote! {
         match self {
-            Self::Session(error) => ::std::option::Option::Some(Shop::__snapfit_error_source_session(error)),
-            Self::Archive(error) => ::std::option::Option::Some(Shop::__snapfit_error_source_archive(error)),
+            Self::Session(__snapfit_error) => ::std::option::Option::Some(Shop::__snapfit_error_source_session(__snapfit_error)),
+            Self::Archive(__snapfit_error) => ::std::option::Option::Some(Shop::__snapfit_error_source_archive(__snapfit_error)),
         }
     })));
 }
@@ -91,10 +91,10 @@ fn the_enum_converts_into_a_build_error_naming_the_variants_field() {
 
     assert!(code.contains(&compact(quote! {
         impl ::std::convert::From<ShopArchiveError> for ::snapfit::BuildError {
-            fn from(error: ShopArchiveError) -> Self {
-                match error {
-                    ShopArchiveError::Session(error) => Shop::__snapfit_error_into_session(error),
-                    ShopArchiveError::Archive(error) => Shop::__snapfit_error_into_archive(error),
+            fn from(__snapfit_error: ShopArchiveError) -> Self {
+                match __snapfit_error {
+                    ShopArchiveError::Session(__snapfit_error) => Shop::__snapfit_error_into_session(__snapfit_error),
+                    ShopArchiveError::Archive(__snapfit_error) => Shop::__snapfit_error_into_archive(__snapfit_error),
                 }
             }
         }
@@ -130,7 +130,7 @@ fn each_error_type_a_field_names_is_made_a_source_and_a_build_error_by_one_funct
     assert_eq!(code.matches("fn__snapfit_error_source_").count(), 2);
     assert_eq!(code.matches("fn__snapfit_error_into_").count(), 2);
     assert_eq!(
-        code.matches("Self::Session(error)=>::std::option::Option::Some(Shop::__snapfit_error_source_session(error)),").count(),
+        code.matches("Self::Session(__snapfit_error)=>::std::option::Option::Some(Shop::__snapfit_error_source_session(__snapfit_error)),").count(),
         3
     );
 }
