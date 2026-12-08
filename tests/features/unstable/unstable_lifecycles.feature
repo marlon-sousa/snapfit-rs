@@ -18,11 +18,11 @@ Feature: Unstable lifecycles behind the `unstable` feature
     Then every payment should be a new one, made through the connected gateway
 
   @unstable @regression
-  Scenario: Transients can feed other transients and singletons, and factories can make trait objects
+  Scenario: A transient feeds a transient its value and a singleton its provider, and factories can make trait objects
     Given a container where a transient price list feeds a transient quote and a singleton catalog
     When the container is instantiated
     Then every quote should get its own fresh price list
-    And the catalog should keep the price list it was built with
+    And the catalog, built once, should make a fresh price list through its provider every time
     And the trait-object notifier made by its factory should send through "email:northwind"
 
   @unstable
@@ -76,4 +76,4 @@ Feature: Unstable lifecycles behind the `unstable` feature
   Scenario: A transient trait-object field is built afresh from the implementation it names
     When the desk whose transient reader names its implementation is opened
     Then every get of its reader should build a new trait object, reading from disk
-    And its report, built from a reader of its own, should read from disk
+    And its ledger should open a new reader through the reader's provider every time, reading from disk

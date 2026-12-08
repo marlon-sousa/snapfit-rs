@@ -25,8 +25,8 @@ fn a_getter_with_a_borrowed_context_takes_it_and_passes_the_same_reference_on() 
             #[doc = "Builds a new `report` for this call, with the context it is given."]
             pub fn get_report(&self, context: &Request) -> Report {
                 <Report>::new(
-                    <Self as AppFactories>::build_filter(AppFilterInputs { context }),
-                    <Self as AppFactories>::build_page(AppPageInputs { context })
+                    <App as AppFactories>::build_filter(AppFilterInputs { context }),
+                    <App as AppFactories>::build_page(AppPageInputs { context })
                 )
             }
         })),
@@ -35,7 +35,7 @@ fn a_getter_with_a_borrowed_context_takes_it_and_passes_the_same_reference_on() 
     assert!(
         code.contains(&compact(quote! {
             pub fn get_filter(&self, context: &Request) -> Filter {
-                <Self as AppFactories>::build_filter(AppFilterInputs { context })
+                <App as AppFactories>::build_filter(AppFilterInputs { context })
             }
         })),
         "{code}"
@@ -63,9 +63,9 @@ fn an_owned_context_is_cloned_for_each_dependency_but_the_last_which_takes_it() 
                 <Search>::new(
                     {
                         let context = <Query as ::std::clone::Clone>::clone(&context);
-                        <Self as AppFactories>::build_first(AppFirstInputs { context })
+                        <App as AppFactories>::build_first(AppFirstInputs { context })
                     },
-                    <Self as AppFactories>::build_second(AppSecondInputs { context })
+                    <App as AppFactories>::build_second(AppSecondInputs { context })
                 )
             }
         })),
@@ -138,4 +138,36 @@ fn a_fallible_getter_with_a_context_tries_it_with_the_context_it_is_given() {
         pub fn try_get_report(&self, context: &Request) -> ::std::result::Result<Report, ::snapfit::BuildError>
     });
     assert!(code.contains(&format!("{doc}{signature}{{")), "{code}");
+}
+
+#[test]
+fn a_transient_with_no_context_or_another_receives_the_provider() {
+    let code = compact(emit_getters_impl(&plan_for(parse_quote! {
+        struct Desk {
+            #[transient(context = &Guest, build = factory)]
+            greeting: Greeting,
+            #[transient(deps = [greeting])]
+            bellhop: Bellhop,
+            #[transient(deps = [greeting], context = &Visitor)]
+            usher: Usher,
+        }
+    })));
+
+    assert!(
+        code.contains(&compact(quote! {
+            pub fn get_bellhop(&self) -> Bellhop {
+                <Bellhop>::new(DeskGreetingProvider {})
+            }
+        })),
+        "{code}"
+    );
+    assert!(
+        code.contains(&compact(quote! {
+            pub fn get_usher(&self, context: &Visitor) -> Usher {
+                let _ = context;
+                <Usher>::new(DeskGreetingProvider {})
+            }
+        })),
+        "{code}"
+    );
 }

@@ -64,6 +64,11 @@ pub(crate) struct Step<F> {
     pub(crate) error_report: ErrorReport<F>,
     /// What is passed to the call, in the order `deps` lists it.
     pub(crate) prerequisites: Vec<Link<F>>,
+    /// For a transient, the singletons building its value needs, directly or
+    /// through the transients it is passed, each once: what its provider
+    /// holds. Empty for a singleton, which has no provider.
+    #[new(default)]
+    pub(crate) held: Vec<Rc<Step<F>>>,
 }
 
 /// How a transient's getter reports the first failure of its value.

@@ -161,6 +161,15 @@ pub(crate) struct DependencyDeclaration<F, T = ()> {
     pub(crate) parent_prerequisites: Vec<DependencyName>,
 }
 
+impl<F, T> DependencyDeclaration<F, T> {
+    /// Whether the field writes `build = factory`.
+    pub(crate) fn is_built_by_factory(&self) -> bool {
+        self.construction
+            .as_ref()
+            .is_some_and(Construction::is_factory)
+    }
+}
+
 #[derive(new, Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ContainerDeclaration<C, F, S = (), T = ()> {
     pub(crate) name: ContainerName,

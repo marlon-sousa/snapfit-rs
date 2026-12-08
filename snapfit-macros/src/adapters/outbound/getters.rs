@@ -1,5 +1,7 @@
 //! Adapter: one getter per dependency, which clones a singleton or builds a
-//! transient, returning the first error of a transient whose value can fail.
+//! transient, returning the first error of a transient whose value can fail,
+//! with what a transient returns, which its provider's `get` shares, and the
+//! getter of each transient's provider.
 
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
@@ -7,6 +9,7 @@ use syn::ext::IdentExt;
 
 use super::error_enums::error_enum_ident;
 use super::expr::{ErrorTarget, Site, ValueSource, cloned, construct};
+use super::providers::{provider_ident, provider_value};
 use crate::adapters::syntax::{FieldSyntax, Plan};
 use crate::domain::{ErrorReport, Fallibility, Lifecycle, Link, Step};
 
@@ -35,24 +38,80 @@ pub(super) fn emit_getters_impl(plan: &Plan) -> TokenStream {
 fn emit_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
     let field = ident.unraw();
+    let (signature, body, doc) = match (step.lifecycle, step.value_fallibility) {
+        (Lifecycle::Singleton, _) => {
+            let getter = format_ident!("get_{field}");
+            (
+                quote!(#getter(&self) -> #ty),
+                cloned(ty, quote!(self.#ident)),
+                format!("Returns a clone of `{field}`, built once with the container."),
+            )
+        }
+        (Lifecycle::Transient, fallibility) => {
+            let TransientValue {
+                output,
+                body,
+                doc,
+                parameter,
+                unused,
+            } = transient_value(step, site);
+            let getter = match fallibility {
+                Fallibility::Infallible => format_ident!("get_{field}"),
+                Fallibility::Fallible => format_ident!("try_get_{field}"),
+            };
+            (
+                quote!(#getter(&self #parameter) -> #output),
+                quote!(#unused #body),
+                doc,
+            )
+        }
+    };
+    let allow = private_interfaces(step);
+    let provider_getter = match step.lifecycle {
+        Lifecycle::Singleton => TokenStream::new(),
+        Lifecycle::Transient => emit_provider_getter(step, site),
+    };
+
+    quote! {
+        #[doc = #doc]
+        #allow
+        pub fn #signature {
+            #body
+        }
+
+        #provider_getter
+    }
+}
+
+/// What a transient's getter and its provider's `get` share: the context
+/// parameter, the value or a `Result` of it when building it can fail, the
+/// body that builds it, and their doc.
+pub(super) struct TransientValue {
+    pub(super) output: TokenStream,
+    pub(super) body: TokenStream,
+    pub(super) doc: String,
+    pub(super) parameter: Option<TokenStream>,
+    pub(super) unused: Option<TokenStream>,
+}
+
+pub(super) fn transient_value(step: &Step<FieldSyntax>, site: Site<'_>) -> TransientValue {
+    let FieldSyntax { ident, ty, .. } = &step.syntax;
+    let field = ident.unraw();
     let with_context = match step.syntax.context {
         Some(_) => ", with the context it is given",
         None => "",
     };
-    let (getter, output, body, doc) = match (step.lifecycle, step.value_fallibility) {
-        (Lifecycle::Singleton, _) => (
-            format_ident!("get_{field}"),
-            quote!(#ty),
-            cloned(ty, quote!(self.#ident)),
-            format!("Returns a clone of `{field}`, built once with the container."),
-        ),
-        (Lifecycle::Transient, Fallibility::Infallible) => (
-            format_ident!("get_{field}"),
-            quote!(#ty),
-            construct(step, site),
-            format!("Builds a new `{field}` for this call{with_context}."),
-        ),
-        (Lifecycle::Transient, Fallibility::Fallible) => {
+    let parameter = step.syntax.context.as_ref().map(context_parameter);
+    let unused = unused_context(step);
+    match step.value_fallibility {
+        Fallibility::Infallible => TransientValue {
+            output: quote!(#ty),
+            body: construct(step, site),
+            doc: format!("Builds a new `{field}` for this call{with_context}."),
+            parameter,
+            unused,
+        },
+        Fallibility::Fallible => {
             let error_enum = error_enum_ident(&site.container.ident, ident);
             let (errors, error) = match step.error_report {
                 ErrorReport::Boxed => {
@@ -62,26 +121,33 @@ fn emit_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
                 ErrorReport::Typed(_) => (ErrorTarget::Typed(&error_enum), quote!(#error_enum)),
             };
             let value = construct(step, Site { errors, ..site });
-            (
-                format_ident!("try_get_{field}"),
-                quote!(::std::result::Result<#ty, #error>),
-                quote!(::std::result::Result::Ok(#value)),
-                format!(
+            TransientValue {
+                output: quote!(::std::result::Result<#ty, #error>),
+                body: quote!(::std::result::Result::Ok(#value)),
+                doc: format!(
                     "Builds a new `{field}` for this call{with_context}, or returns the error of the first field that fails to build."
                 ),
-            )
+                parameter,
+                unused,
+            }
         }
-    };
-    let allow = private_interfaces(step);
-    let parameter = step.syntax.context.as_ref().map(context_parameter);
-    let unused = unused_context(step);
+    }
+}
 
+/// `get_<field>_provider()`, a provider holding clones of the container's singletons.
+fn emit_provider_getter(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
+    let ident = &step.syntax.ident;
+    let getter = format_ident!("get_{}_provider", ident.unraw());
+    let provider = provider_ident(&site.container.ident, ident);
+    let doc = format!(
+        "Returns a provider that makes a new `{}` whenever it is asked.",
+        ident.unraw()
+    );
+    let value = provider_value(step, site);
     quote! {
         #[doc = #doc]
-        #allow
-        pub fn #getter(&self #parameter) -> #output {
-            #unused
-            #body
+        pub fn #getter(&self) -> #provider {
+            #value
         }
     }
 }

@@ -4,7 +4,7 @@ use strum::EnumIs;
 
 use super::walk::Resolved;
 use crate::domain::{
-    Borrowing, Call, Context, ContextPassing, Delivery, DependencyDeclaration, Lifecycle, Link,
+    Borrowing, Context, ContextPassing, Delivery, DependencyDeclaration, Lifecycle, Link,
 };
 
 #[cfg(test)]
@@ -31,12 +31,11 @@ enum Reach {
 /// context itself.
 pub(super) fn links_of<F, T: PartialEq>(
     dependent: &DependencyDeclaration<F, T>,
-    call: &Call,
     prerequisites: Vec<Resolved<F, T>>,
 ) -> Vec<Link<F>> {
     let reaches: Vec<_> = prerequisites
         .iter()
-        .map(|prerequisite| reach(dependent, call, prerequisite))
+        .map(|prerequisite| reach_of(dependent, prerequisite))
         .collect();
     let passing = Passing {
         borrowing: dependent.context.as_ref().map(borrowing_of),
@@ -84,27 +83,44 @@ fn link<F, T>((prerequisite, delivery): (Resolved<F, T>, Delivery)) -> Link<F> {
     Link::new(prerequisite.step, delivery)
 }
 
-fn reach<F, T: PartialEq>(
+/// Whether `needed`, a field `dependent` lists, reaches it as its
+/// provider; read from the declarations, before they are resolved.
+pub(in crate::use_cases) fn receives_provider<F, T: PartialEq>(
     dependent: &DependencyDeclaration<F, T>,
-    call: &Call,
+    needed: &DependencyDeclaration<F, T>,
+) -> bool {
+    reach(dependent, needed.lifecycle, needed.context.as_ref()).is_provider()
+}
+
+fn reach_of<F, T: PartialEq>(
+    dependent: &DependencyDeclaration<F, T>,
     prerequisite: &Resolved<F, T>,
 ) -> Reach {
-    match (
-        dependent.lifecycle,
+    reach(
+        dependent,
         prerequisite.step.lifecycle,
-        &prerequisite.context,
-    ) {
+        prerequisite.context.as_ref(),
+    )
+}
+
+/// How a field whose lifecycle is `needed`, and which takes `context`,
+/// reaches `dependent`.
+fn reach<F, T: PartialEq>(
+    dependent: &DependencyDeclaration<F, T>,
+    needed: Lifecycle,
+    context: Option<&Context<T>>,
+) -> Reach {
+    let factory = dependent.is_built_by_factory();
+    match (dependent.lifecycle, needed, context) {
         (_, Lifecycle::Singleton, _) => Reach::Value,
         (Lifecycle::Singleton, Lifecycle::Transient, _) => Reach::Provider,
         (Lifecycle::Transient, Lifecycle::Transient, None) => Reach::Value,
-        (Lifecycle::Transient, Lifecycle::Transient, Some(_)) if call.is_factory() => {
-            Reach::Provider
-        }
-        (Lifecycle::Transient, Lifecycle::Transient, Some(needed))
+        (Lifecycle::Transient, Lifecycle::Transient, Some(_)) if factory => Reach::Provider,
+        (Lifecycle::Transient, Lifecycle::Transient, Some(taken))
             if dependent
                 .context
                 .as_ref()
-                .is_some_and(|own| own.compared == needed.compared) =>
+                .is_some_and(|own| own.compared == taken.compared) =>
         {
             Reach::WithContext
         }

@@ -56,6 +56,11 @@ fn when_session_asked(world: &mut ContainerWorld) {
     world.built.typed_errors.ask_session();
 }
 
+#[when("a session is asked for from the session's provider")]
+fn when_session_asked_from_provider(world: &mut ContainerWorld) {
+    world.built.typed_errors.ask_session_from_provider();
+}
+
 #[when("a report, built from a session, is asked for from the terminal")]
 fn when_report_asked(world: &mut ContainerWorld) {
     world.built.typed_errors.ask_report();

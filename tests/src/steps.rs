@@ -10,6 +10,8 @@ mod dispatched_container_steps;
 mod fallible_steps;
 mod fallible_transient_steps;
 mod lint_steps;
+mod provider_context_steps;
+mod provider_steps;
 mod swap_steps;
 mod transient_steps;
 mod typed_error_conversion_steps;

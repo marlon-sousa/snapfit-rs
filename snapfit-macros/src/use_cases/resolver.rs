@@ -14,6 +14,7 @@ mod step;
 mod tests;
 mod walk;
 
+pub(super) use delivery::receives_provider;
 use error_report::unnamed_variant;
 use refusals::duplicate;
 pub(crate) use resolved_steps::ResolvedSteps;

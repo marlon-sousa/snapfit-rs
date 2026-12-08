@@ -26,7 +26,7 @@ fn every_bad_field_is_reported_at_once() {
         errors,
         [
             "constructor \"connect\" on field 'db' must be written without quotes: build = constructor(connect)",
-            "field 'config' has no snapfit attribute; add #[singleton] to have the container build it",
+            "field 'config' has no snapfit attribute; add #[singleton] to have the container build it once, or #[transient] for a fresh value on every get",
             "field 'metrics' cannot use #[cfg] or #[cfg_attr]; conditional dependencies are not supported",
         ]
     );

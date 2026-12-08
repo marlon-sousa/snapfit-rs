@@ -13,6 +13,13 @@ Feature: Building transients that name their errors
     And the session's own error should say "The server refused the password"
 
   @v0_4_0
+  Scenario: A transient's provider returns the same enum as its getter
+    Given the terminal, whose session names the error it fails with, is built by new
+    And the server refuses the password
+    When a session is asked for from the session's provider
+    Then the error should be the session variant, holding the session's own error
+
+  @v0_4_0
   Scenario: A container a macro declares reads the error type the macro passes on as loose tokens
     When a session is asked for from a container a macro declared, passing the error type as loose tokens, whose server refuses the password
     Then the macro's container's error should be the session variant, holding the session's own error

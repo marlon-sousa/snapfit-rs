@@ -5,6 +5,7 @@ use crate::adapters::outbound::test_support::plan_for;
 use crate::test_support::compact;
 
 mod context;
+mod providers;
 mod typed_error;
 
 #[test]

@@ -1,10 +1,15 @@
-//! Policy: the step that builds a declared dependency, which the resolver
-//! places, and whether building one of its values can fail.
+//! Policy: the step that builds a declared dependency, which the resolver places.
+
+mod held;
+mod value_fallibility;
 
 use super::delivery::links_of;
 use super::error_report::error_report;
 use super::walk::Resolved;
-use crate::domain::{Call, Delivery, DependencyDeclaration, Dispatch, Fallibility, Link, Step};
+use crate::domain::{Call, DependencyDeclaration, Dispatch, Lifecycle, Step};
+use held::held_by;
+pub(super) use value_fallibility::is_fallible_fresh_value;
+use value_fallibility::value_fallibility;
 
 /// The step that builds `declaration` by `call`, from the steps of its prerequisites.
 pub(super) fn step_of<F, T: PartialEq>(
@@ -13,7 +18,11 @@ pub(super) fn step_of<F, T: PartialEq>(
     dispatch: Dispatch,
     prerequisites: Vec<Resolved<F, T>>,
 ) -> Step<F> {
-    let links = links_of(&declaration, &call, prerequisites);
+    let links = links_of(&declaration, prerequisites);
+    let held = match declaration.lifecycle {
+        Lifecycle::Transient => held_by(&links),
+        Lifecycle::Singleton => Vec::new(),
+    };
     let DependencyDeclaration {
         name,
         syntax,
@@ -31,25 +40,6 @@ pub(super) fn step_of<F, T: PartialEq>(
     if step.value_fallibility.is_fallible() {
         step.error_report = error_report(fallibility, error.as_ref(), &step.prerequisites);
     }
+    step.held = held;
     step
-}
-
-/// A value can fail when its own build can, or when a fresh value of a
-/// transient it receives can.
-fn value_fallibility<F>(own: Fallibility, links: &[Link<F>]) -> Fallibility {
-    if own.is_fallible() || links.iter().any(is_fallible_fresh_value) {
-        Fallibility::Fallible
-    } else {
-        Fallibility::Infallible
-    }
-}
-
-/// A transient passed a context is built afresh for the dependent, like one
-/// it receives as a value.
-pub(super) fn is_fallible_fresh_value<F>(link: &Link<F>) -> bool {
-    let fresh = match link.delivery {
-        Delivery::Value | Delivery::WithContext(_) => link.step.lifecycle.is_transient(),
-        Delivery::Provider => false,
-    };
-    fresh && link.step.value_fallibility.is_fallible()
 }

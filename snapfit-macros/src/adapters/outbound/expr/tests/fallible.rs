@@ -49,7 +49,7 @@ fn every_way_of_building_a_fallible_field_is_wrapped_with_the_names_rust_reads()
         (
             "gateway",
             wrapped(
-                "<SelfasAppFactories>::build_gateway(AppGatewayInputs{config:<Configas::std::clone::Clone>::clone(&__snapfit_config)})",
+                "<r#AppasAppFactories>::build_gateway(AppGatewayInputs{config:<Configas::std::clone::Clone>::clone(&__snapfit_config)})",
                 "gateway",
             ),
         ),

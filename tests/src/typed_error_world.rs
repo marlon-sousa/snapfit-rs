@@ -50,6 +50,12 @@ impl TypedErrorRuns {
             .map(Failure::Session);
     }
 
+    /// Asks the session's provider, which builds it as its getter does.
+    pub fn ask_session_from_provider(&mut self) {
+        let provider = self.terminal().get_session_provider();
+        self.failure = provider.get().err().map(Failure::Session);
+    }
+
     pub fn ask_report(&mut self) {
         match self.terminal().try_get_report() {
             Ok(report) => self.report = Some(report),

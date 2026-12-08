@@ -16,6 +16,8 @@ mod fallible_transient_containers;
 mod fallible_transient_world;
 mod fallible_world;
 mod fixture_outcomes;
+mod provider_containers;
+mod provider_world;
 mod services;
 mod stale_library;
 mod steps;
