@@ -11,7 +11,10 @@ mod tests;
 
 /// The error `try_new()` returns when a singleton marked `fallible = true`
 /// fails to build, and `try_get_<field>()` returns when a transient, or a
-/// fresh value it receives, fails to build.
+/// fresh value it receives, fails to build, unless every field of that
+/// chain that can fail names its `error`: `try_get_<field>()` then returns
+/// the generated `<Container><Field>Error` enum, which converts into this
+/// error.
 ///
 /// Its message names the container and the field, and the error the field's
 /// constructor, builder or factory returned is kept whole as its
