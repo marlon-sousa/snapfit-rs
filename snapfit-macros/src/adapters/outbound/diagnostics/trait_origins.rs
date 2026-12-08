@@ -109,9 +109,14 @@ impl TraitOrigins {
     fn setting_at(&self, position: SettingPosition) -> &TokenStream {
         self.settings
             .get(position.0)
-            .filter(|setting| !setting.is_empty())
+            .filter(is_written)
             .unwrap_or(&self.arguments)
     }
+}
+
+/// Whether a setting has tokens, unlike the one between two commas.
+fn is_written(setting: &&TokenStream) -> bool {
+    !setting.is_empty()
 }
 
 /// A method is underlined at its signature, so that a long default body
