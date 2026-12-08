@@ -14,7 +14,7 @@ pub(super) fn value_fallibility<F>(own: Fallibility, links: &[Link<F>]) -> Falli
 
 /// A transient passed a context is built afresh for the dependent, like one
 /// it receives as a value.
-fn is_fallible_fresh_value<F>(link: &Link<F>) -> bool {
+pub(in crate::use_cases::resolver) fn is_fallible_fresh_value<F>(link: &Link<F>) -> bool {
     let fresh = match link.delivery {
         Delivery::Value | Delivery::WithContext(_) => link.step.lifecycle.is_transient(),
         Delivery::Provider => false,

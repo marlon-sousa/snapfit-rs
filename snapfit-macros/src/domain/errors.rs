@@ -17,6 +17,7 @@ mod sentences;
 mod static_dispatch;
 mod subject;
 mod trait_objects;
+mod typed_error;
 
 use thiserror::Error;
 
@@ -36,6 +37,7 @@ pub(crate) use graph::GraphProblem;
 pub(crate) use static_dispatch::{DispatchAttributeKind, StaticDispatchProblem, Unreadability};
 pub(crate) use subject::DispatchSubject;
 pub(crate) use trait_objects::TraitObjectProblem;
+pub(crate) use typed_error::TypedErrorProblem;
 
 #[cfg(test)]
 mod tests;
@@ -56,6 +58,8 @@ pub(crate) enum DomainError {
     Async(#[from] AsyncProblem),
     #[error(transparent)]
     Context(#[from] ContextProblem),
+    #[error(transparent)]
+    TypedError(#[from] TypedErrorProblem),
     #[error("field '{dependency}' {}", problem.worded(dependency))]
     TraitObject {
         dependency: DependencyName,

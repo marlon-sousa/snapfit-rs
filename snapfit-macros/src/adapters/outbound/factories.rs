@@ -1,13 +1,12 @@
 //! Adapter: the factories trait and one inputs struct per factory, when any field has `build = factory`.
 
-use heck::ToUpperCamelCase;
 use proc_macro2::TokenStream;
 use quote::{ToTokens, format_ident, quote};
 use syn::ext::IdentExt;
 
 use super::getters::private_interfaces;
 use super::providers::provider_ident;
-use crate::adapters::syntax::{FieldSyntax, Plan};
+use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::{Delivery, Fallibility, Link, Step};
 
 mod context;
@@ -59,12 +58,12 @@ pub(super) fn method_ident(field: &syn::Ident) -> syn::Ident {
 
 /// `<Container><Field>Inputs`, the field's name in PascalCase.
 pub(super) fn inputs_ident(container: &syn::Ident, field: &syn::Ident) -> syn::Ident {
-    let field = field.unraw().to_string().to_upper_camel_case();
-    format_ident!("{}{}Inputs", container.unraw(), field)
+    format_ident!("{}{}Inputs", container.unraw(), pascal_case(field))
 }
 
 /// `fn build_<field>(inputs: <Container><Field>Inputs) -> <field's type>;`,
-/// or a `Result` of it, with a boxed error, for a fallible field.
+/// or a `Result` of it, with the error type the field names or a boxed
+/// error, for a fallible field.
 fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
     let method = method_ident(ident);
@@ -72,9 +71,10 @@ fn method(container: &syn::Ident, step: &Step<FieldSyntax>) -> TokenStream {
     let elided = context_input(step).as_ref().and_then(ContextInput::elided);
     let doc = format!("Builds `{}` from its inputs.", ident.unraw());
     let allow = private_interfaces(step);
-    let output = match step.fallibility {
-        Fallibility::Infallible => quote!(#ty),
-        Fallibility::Fallible => quote! {
+    let output = match (step.fallibility, &step.syntax.error) {
+        (Fallibility::Infallible, _) => quote!(#ty),
+        (Fallibility::Fallible, Some(error)) => quote!(::std::result::Result<#ty, #error>),
+        (Fallibility::Fallible, None) => quote! {
             ::std::result::Result<
                 #ty,
                 ::std::boxed::Box<dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync>,

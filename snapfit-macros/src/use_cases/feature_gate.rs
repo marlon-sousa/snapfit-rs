@@ -61,11 +61,21 @@ fn planned_features_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<Fe
         }
         _ => None,
     };
+    let singleton_error =
+        (dependency.lifecycle.is_singleton() && dependency.error.is_some()).then(|| {
+            Feature::SingletonError {
+                dependency: dependency.name.clone(),
+            }
+        });
     let parents = dependency
         .parent_prerequisites
         .iter()
         .map(|parent| parent_dependency(parent, dependency));
-    async_build.into_iter().chain(parents).collect()
+    async_build
+        .into_iter()
+        .chain(singleton_error)
+        .chain(parents)
+        .collect()
 }
 
 fn parent_dependency<F, T>(

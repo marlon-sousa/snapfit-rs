@@ -5,15 +5,16 @@ use syn::ext::IdentExt;
 
 use super::darling_models::DependencyAttrMeta;
 use super::type_inspector::{compact_type_tokens, type_shape, written_type};
-use crate::adapters::syntax::FieldDeclaration;
+use crate::adapters::syntax::{FieldDeclaration, pascal_case};
 use crate::domain::{
     AttributeProblem, DeclarationProblem, DependencyDeclaration, DependencyName, DomainError,
     DomainErrors, Execution, Fallibility, Implementation, Lifecycle, StaticDispatchProblem,
-    TypeName, Variant,
+    TypeName, Variant, VariantNaming,
 };
 
 mod context;
 mod deps;
+mod error;
 mod fallible;
 mod implementation;
 mod rules;
@@ -41,7 +42,8 @@ pub(super) fn parse_field(field: &syn::Field) -> Result<FieldDeclaration, Domain
         return Err(unannotated(&name).into());
     };
     let is_async = meta.is_async;
-    let ((((build, deps), fallible), implementation), context) = read_settings(&name, meta)?;
+    let (((((build, deps), fallible), implementation), context), error) =
+        read_settings(&name, meta)?;
     let (context_type, context) = context.unzip();
     // The word is kept exactly when the field is fallible: the wrapping is spanned at it.
     let fallibility = if fallible.is_some() {
@@ -76,7 +78,9 @@ pub(super) fn parse_field(field: &syn::Field) -> Result<FieldDeclaration, Domain
         fallible,
         implementation,
         context: context_type,
+        error: error.clone(),
     };
+    let naming = variant_naming(&ident);
     let syntax = field_syntax(field, ident, written);
     let mut dependency = DependencyDeclaration::new(name, syntax);
     dependency.lifecycle = lifecycle;
@@ -88,6 +92,8 @@ pub(super) fn parse_field(field: &syn::Field) -> Result<FieldDeclaration, Domain
     dependency.fallibility = fallibility;
     dependency.implementation = named;
     dependency.context = context;
+    dependency.error = error;
+    dependency.variant_naming = naming;
     dependency.construction = construction;
     dependency.shape = type_shape(&field.ty);
     dependency.written_type = written_type(&field.ty);
@@ -168,4 +174,12 @@ fn implementation_list(types: Vec<syn::Type>) -> Result<Implementation<syn::Type
         .map(implementation_variant)
         .collect::<Result<_, _>>();
     Ok(Implementation::Listed(variants?))
+}
+
+/// Whether the field's name in PascalCase can name a variant of an error enum.
+fn variant_naming(ident: &syn::Ident) -> VariantNaming {
+    match syn::parse_str::<syn::Ident>(&pascal_case(ident)) {
+        Ok(_) => VariantNaming::Identifier,
+        Err(_) => VariantNaming::NotAnIdentifier,
+    }
 }

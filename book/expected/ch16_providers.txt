@@ -1,0 +1,4 @@
+Ana: cart #1 at Northwind Books: a teapot, a tea towel
+Bruno: cart #2 at Northwind Books: a novel
+Till { carts: ShopContainerCartProvider { .. } }
+web order: cart #3 at Northwind Books: a gift card

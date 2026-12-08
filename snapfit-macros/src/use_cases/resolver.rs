@@ -5,6 +5,7 @@
 mod call;
 mod cycle;
 mod delivery;
+mod error_report;
 mod prerequisites;
 mod refusals;
 mod resolved_steps;
@@ -14,6 +15,7 @@ mod tests;
 mod walk;
 
 pub(super) use delivery::receives_provider;
+use error_report::unnamed_variant;
 use refusals::duplicate;
 pub(crate) use resolved_steps::ResolvedSteps;
 use step::step_of;
@@ -142,7 +144,9 @@ impl<F, T: Clone + PartialEq> Resolver<F, T> {
         match (prerequisites, call) {
             (Some(prerequisites), Ok(call)) => {
                 let context = declaration.context.clone();
+                let naming = declaration.variant_naming;
                 let step = step_of(declaration, call, dispatch_of(dispatched), prerequisites);
+                self.errors.extend(unnamed_variant(&step, naming));
                 let step = Rc::new(step);
                 self.finish(position, Resolved { step, context })
             }

@@ -10,6 +10,7 @@ use crate::fallible_world::FallibleRuns;
 use crate::provider_world::ProviderRuns;
 use crate::swap_world::SwapRuns;
 use crate::transient_world::TransientRuns;
+use crate::typed_error_world::TypedErrorRuns;
 
 #[derive(Default)]
 pub struct BuildContainers {
@@ -30,6 +31,7 @@ pub struct BuildContainers {
     pub transient_failures: TransientFailures,
     pub swaps: SwapRuns,
     pub transients: TransientRuns,
+    pub typed_errors: TypedErrorRuns,
 }
 
 impl BuildContainers {
