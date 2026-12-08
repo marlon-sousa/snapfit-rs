@@ -33,11 +33,12 @@
 14. [Choosing between static and dynamic dispatch](14-choosing-static-or-dynamic-dispatch.md)
 15. [When building can fail](15-when-building-can-fail.md)
 16. [A fresh value for every use](16-a-fresh-value-for-every-use.md)
+17. [Values only the caller knows](17-values-only-the-caller-knows.md)
 
 ## Part 4: Compile-time guarantees and agents
 
-17. [Mistakes caught by the compiler](17-mistakes-caught-by-the-compiler.md)
-18. [Working with coding agents](18-working-with-coding-agents.md)
+18. [Mistakes caught by the compiler](18-mistakes-caught-by-the-compiler.md)
+19. [Working with coding agents](19-working-with-coding-agents.md)
 
 ## Appendices
 

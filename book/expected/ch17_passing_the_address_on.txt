@@ -1,0 +1,3 @@
+booked, shipping to Porto: 600 cents
+Ana: shipping to Porto: 600 cents
+Bruno: shipping to Braga: 1350 cents

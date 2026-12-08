@@ -1,0 +1,2 @@
+booked, shipping to Porto: 600 cents
+we don't deliver to Faro yet; offer pickup in the shop instead
