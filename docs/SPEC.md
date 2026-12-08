@@ -38,7 +38,7 @@ Enable the unstable APIs with:
 
 ```toml
 [dependencies]
-snapfit = { version = "0.3", features = ["unstable"] }
+snapfit = { version = "0.4", features = ["unstable"] }
 ```
 
 ### Removed from the 0.1.0 runtime crate (to restore later)
@@ -162,7 +162,7 @@ pub struct AppContainer {
 | **`parent`** | Type Identifier | None | Marks this container as a Child Scope copying/inheriting singletons from a parent container. |
 | **`leaf_build`** | `default`, `constructor(<fn>)` | `constructor(new)` | How every field with no `deps` and no `build` of its own is built (§5). |
 | **`introspection`** | `bool` | `false` | When `true`, generates `.dependency_graph()` and runtime inspection methods for BDD testing or runtime visualization. |
-| **`crate`** | A path, unquoted | `::snapfit` | The path the generated code reaches snapfit's runtime crate through, for a crate that depends on snapfit under another name, such as `di = { package = "snapfit", version = "0.3" }`, or reaches it through another crate that re-exports it: `#[container(crate = di)]` ([#162](https://github.com/marlon-sousa/snapfit-rs/issues/162)). |
+| **`crate`** | A path, unquoted | `::snapfit` | The path the generated code reaches snapfit's runtime crate through, for a crate that depends on snapfit under another name, such as `di = { package = "snapfit", version = "0.4" }`, or reaches it through another crate that re-exports it: `#[container(crate = di)]` ([#162](https://github.com/marlon-sousa/snapfit-rs/issues/162)). |
 
 `crate` takes a path written as Rust writes one, such as `di`, `::di` or `my_app::di`, and every path the generated code writes to snapfit, such as `::snapfit::Container`, then starts from it instead. A quoted value, such as `crate = "di"`, is refused, asking for it unquoted, and so is a value that is not a path, such as `crate = 3`. A crate that renames snapfit writes the macros through the name it gives, such as `#[di::container(crate = di)]`.
 
@@ -667,7 +667,7 @@ The container's macro sees only the container, never a trait's methods, so the t
   * a method with no receiver, such as `fn create() -> Self`, because no value says which implementation to call;
   * an associated const, because the implementations could disagree;
   * a receiver other than `self`, `&self` or `&mut self`, such as `self: Box<Self>` or `self: Pin<&mut Self>`;
-  * a generic associated type, such as `type Rows<'a>`, which 0.3.0 does not forward;
+  * a generic associated type, such as `type Rows<'a>`, which snapfit does not forward;
   * `Self` anywhere in a method's signature other than its receiver, its whole return type, `Self::` paths and `where Self: Sized`, such as an argument `other: Self` or a return `Option<Self>`, because two values could hold different variants;
   * a method that bounds `Self` by a trait other than `Sized`, such as `where Self: Clone`, because snapfit cannot promise the bound of every implementation on the list; the message asks for the bound to go, or to become a supertrait;
   * an associated type that names `Self` in its bounds, such as `type Twin: PartialEq<Self>`, because the bound would be about the dispatched type rather than about each implementation, and one whose `where` clause bounds `Self` by anything but `Sized`, such as `type Pair where Self: Clone` or `type Kept where Self: 'static`, because the type each impl gives it is the first implementation's, which the bound does not reach; a lifetime bound on `Self` is forwarded on a method only, and a generic associated type is refused as generic alone;
@@ -716,7 +716,7 @@ A field's type decides how it is dispatched, so one container can hold both kind
 * **A closed list:** adding an implementation means a field or an extension names it, and the container is compiled again.
 * **Size:** a value of the type is at least as large as its largest implementation. It is kept as the field declares it: in an `Arc`, it is shared as a dynamic one is; as a value, every dependent receives a clone.
 * **Naming the type:** a dependent that takes `Arc<Db>` names the container's alias, so it depends on the module that declares the container. A dependent generic over the trait, such as `Orders<D: Database>`, does not, and accepts the dispatched type and any single implementation alike.
-* **Dynamic dispatch instead:** a trait of another crate, or a set of implementations that is open, such as plugins, uses `Arc<dyn Trait>` (§5.E), which needs no attribute on the trait, when a trait object can hold the trait. Of what static dispatch refuses, a trait object accepts only other receivers, such as `self: Box<Self>`, a supertrait of another crate that a trait object can hold, such as `Display`, and a refused method or generic associated type bounded by `where Self: Sized`, which the trait object leaves out. A trait with anything else static dispatch refuses has no dispatched form in 0.3.0: its field holds one implementation, named by its type or returned by a factory.
+* **Dynamic dispatch instead:** a trait of another crate, or a set of implementations that is open, such as plugins, uses `Arc<dyn Trait>` (§5.E), which needs no attribute on the trait, when a trait object can hold the trait. Of what static dispatch refuses, a trait object accepts only other receivers, such as `self: Box<Self>`, a supertrait of another crate that a trait object can hold, such as `Display`, and a refused method or generic associated type bounded by `where Self: Sized`, which the trait object leaves out. A trait with anything else static dispatch refuses has no dispatched form: its field holds one implementation, named by its type or returned by a factory.
 
 ---
 

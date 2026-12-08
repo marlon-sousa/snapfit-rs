@@ -51,15 +51,17 @@ use proc_macro::TokenStream;
 /// implementation it holds through a `match`.
 ///
 /// A crate that depends on snapfit under another name, such as
-/// `di = { package = "snapfit", version = "0.3" }`, writes
+/// `di = { package = "snapfit", version = "0.4" }`, writes
 /// `#[di::container(crate = di)]`, so that the code the macro writes reaches
 /// snapfit through `di` instead of `::snapfit`.
 ///
 /// Use it through the `snapfit` crate, as `snapfit::container`.
-/// [The Snapfit Book](https://marlon-sousa.github.io/snapfit-rs/book/v0.3.0/), in the
+/// [The Snapfit Book](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/), in the
 /// edition of this release, teaches it step by step, with
-/// [fields typed as their trait](https://marlon-sousa.github.io/snapfit-rs/book/v0.3.0/11-choosing-an-implementation/)
-/// and [static dispatch](https://marlon-sousa.github.io/snapfit-rs/book/v0.3.0/13-static-dispatch/).
+/// [fields typed as their trait](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/11-choosing-an-implementation/),
+/// [static dispatch](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/13-static-dispatch/),
+/// [transients and providers](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/16-a-fresh-value-for-every-use/)
+/// and [contexts and transients that can fail](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/17-values-only-the-caller-knows/).
 #[proc_macro_attribute]
 pub fn container(args: TokenStream, input: TokenStream) -> TokenStream {
     expansion::container_attribute(args.into(), input.into()).into()
@@ -81,9 +83,9 @@ pub fn container(args: TokenStream, input: TokenStream) -> TokenStream {
 /// with `#[static_dispatch_for(Database as Db)]` under `#[container]`, and
 /// its fields typed `Db` or `Arc<Db>` name them; `Db::of(value)` wraps an
 /// implementation into its variant, such as a mock a test builds by hand.
-/// [The Snapfit Book](https://marlon-sousa.github.io/snapfit-rs/book/v0.3.0/13-static-dispatch/), in the
+/// [The Snapfit Book](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/13-static-dispatch/), in the
 /// edition of this release, teaches it, and
-/// [how to choose it over a trait object](https://marlon-sousa.github.io/snapfit-rs/book/v0.3.0/14-choosing-static-or-dynamic-dispatch/).
+/// [how to choose it over a trait object](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/14-choosing-static-or-dynamic-dispatch/).
 ///
 /// Use it through the `snapfit` crate, as `snapfit::static_dispatch`.
 #[proc_macro_attribute]
