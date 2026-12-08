@@ -24,10 +24,6 @@ pub enum ScenarioBlueprint {
     #[cfg(feature = "unstable")]
     AsyncShop,
     #[cfg(feature = "unstable")]
-    TransientShop,
-    #[cfg(feature = "unstable")]
-    TransientFactoryShop,
-    #[cfg(feature = "unstable")]
     LayeredShop,
 }
 
@@ -82,10 +78,6 @@ impl ContainerWorld {
             ScenarioBlueprint::AsyncShop => {
                 panic!("async containers are initialized with initialize_async_selected()")
             }
-            #[cfg(feature = "unstable")]
-            ScenarioBlueprint::TransientShop => self.unstable.new_transient_shop(),
-            #[cfg(feature = "unstable")]
-            ScenarioBlueprint::TransientFactoryShop => self.unstable.new_transient_factory_shop(),
             #[cfg(feature = "unstable")]
             ScenarioBlueprint::LayeredShop => self.unstable.new_layered_shop(),
         }

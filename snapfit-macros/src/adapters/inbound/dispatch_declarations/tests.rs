@@ -5,7 +5,7 @@ use crate::domain::{DomainError, StaticDispatchProblem, Variant};
 
 mod refusals;
 
-fn read(attrs: Vec<syn::Attribute>) -> Result<(Vec<Declaration>, Vec<Extension>), DomainErrors> {
+fn read(attrs: Vec<syn::Attribute>) -> Result<DispatchDeclarations, DomainErrors> {
     read_dispatch_declarations(&attrs)
 }
 
@@ -26,7 +26,10 @@ fn problems(attrs: Vec<syn::Attribute>) -> Vec<String> {
 
 #[test]
 fn a_declaration_reads_its_trait_and_its_name() {
-    let (declarations, extensions) = read(vec![
+    let DispatchDeclarations {
+        declarations,
+        extensions,
+    } = read(vec![
         parse_quote!(#[derive(Debug)]),
         parse_quote!(#[static_dispatch_for(shop::Store<Order> as Orders,)]),
         parse_quote!(#[extend_static_dispatch(Orders, [Mock])]),
@@ -56,7 +59,10 @@ fn a_declaration_reads_its_trait_and_its_name() {
 
 #[test]
 fn a_comma_between_angle_brackets_belongs_to_its_type() {
-    let (declarations, extensions) = read(vec![
+    let DispatchDeclarations {
+        declarations,
+        extensions,
+    } = read(vec![
         parse_quote!(#[static_dispatch_for(Store<u8, u16> as Pair)]),
         parse_quote!(#[extend_static_dispatch(Pair, [Boxed<dyn Fn(u8) -> u16, u8>])]),
     ])
@@ -78,7 +84,10 @@ fn a_comma_between_angle_brackets_belongs_to_its_type() {
 
 #[test]
 fn only_what_reads_is_kept_for_a_refused_container_a_declaration_s_name_without_its_settings() {
-    let (declarations, extensions) = read_readable_dispatch_declarations(&[
+    let DispatchDeclarations {
+        declarations,
+        extensions,
+    } = read_readable_dispatch_declarations(&[
         parse_quote!(#[static_dispatch_for(Database as Db, extra = [MySql])]),
         parse_quote!(#[static_dispatch_for(Clock as Clocks)]),
         parse_quote!(#[extend_static_dispatch(Clocks)]),
@@ -99,7 +108,7 @@ fn only_what_reads_is_kept_for_a_refused_container_a_declaration_s_name_without_
 #[test]
 fn an_extension_reads_a_list_a_macro_passes_as_one_value_and_an_empty_one() {
     let list = proc_macro2::Group::new(proc_macro2::Delimiter::None, quote::quote!([Mock]));
-    let (_, extensions) = read(vec![
+    let DispatchDeclarations { extensions, .. } = read(vec![
         parse_quote!(#[extend_static_dispatch(Db, #list)]),
         parse_quote!(#[extend_static_dispatch(Db, [])]),
     ])

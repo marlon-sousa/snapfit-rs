@@ -5,18 +5,28 @@ mod build_world;
 mod builder_containers;
 mod codegen_containers;
 mod containers;
+mod context_containers;
+mod context_world;
 mod dispatch_world;
 mod dispatched_containers;
 mod dispatched_traits;
 mod factory_containers;
 mod fallible_containers;
+mod fallible_transient_containers;
+mod fallible_transient_world;
 mod fallible_world;
 mod fixture_outcomes;
+mod provider_containers;
+mod provider_world;
 mod services;
 mod stale_library;
 mod steps;
 mod swap_containers;
 mod swap_world;
+mod transient_containers;
+mod transient_world;
+mod typed_error_containers;
+mod typed_error_world;
 #[cfg(feature = "unstable")]
 mod unstable_build_containers;
 #[cfg(feature = "unstable")]

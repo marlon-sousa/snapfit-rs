@@ -29,7 +29,7 @@ name: ch15_when_building_can_fail
 region: container
 ```
 
-`fallible = true` tells the container: "what builds this field returns a `Result`, so be ready for an error." That changes what the container gives us. A container with a fallible field has no `new()`, because `new()` promises a container that is always there. Instead it has `try_new()`, which returns a `Result` too: the container, when every field was built, or the first error, when one wasn't.
+`fallible = true` tells the container: "what builds this field returns a `Result`, so be ready for an error." That changes what the container gives us. Every field we have met so far is a singleton, and a container with a fallible singleton has no `new()`, because `new()` promises a container that is always there. Instead it has `try_new()`, which returns a `Result` too: the container, when every field was built, or the first error, when one wasn't.
 
 The payment gateway is built by a factory, as in [Chapter 11](11-choosing-an-implementation.md). Because the field is fallible, its factory returns a `Result` as well, and says no when the configuration names a provider we don't have:
 
@@ -90,7 +90,7 @@ Writing `build = constructor(new)` on `config` fixes it: the field now says, in 
 ## Remember
 
 1. Mark a field `fallible = true` when what builds it, `new`, a named constructor, a builder or a factory, returns a `Result`; its error can be any error type, a `String` or an `anyhow::Error`.
-2. A container with a fallible field is built with `try_new()`, which returns the container or the first `snapfit::BuildError`; it has no `new()`.
+2. A container with a fallible singleton is built with `try_new()`, which returns the container or the first `snapfit::BuildError`; it has no `new()`.
 3. A `BuildError` names the field and the container, and its `source()` is the field's own error, kept whole.
 4. A fallible factory returns `Result<FieldType, Box<dyn Error + Send + Sync>>`.
 5. `build = default` can't build a fallible field, and neither can a `leaf_build` other than `constructor(new)`; give the field a `build` of its own, such as `build = constructor(new)`.

@@ -1,0 +1,216 @@
+# A fresh value for every use
+
+Every component we have wired so far has been built once, when the container is built, and shared by everyone who asks for it. That is exactly right for a configuration, a database pool or a payment gateway. But our shop is about to get something that must never be shared: the customer's cart. Let's see what goes wrong when we wire it like everything else, and then teach the container to build a new one whenever someone asks.
+
+## One cart for everyone
+
+A cart belongs to one customer. It has a number of its own, taken from a counter when the cart is made, and the items that customer puts in it:
+
+```example
+name: ch16_one_cart_for_everyone
+region: cart
+```
+
+Let's wire it the way we know, as a singleton that needs the configuration. A singleton must be `Clone`, so `Cart` derives it:
+
+```example
+name: ch16_one_cart_for_everyone
+region: container
+```
+
+Ana and Bruno arrive, each asks the shop for a cart, and each puts something in it:
+
+```example
+name: ch16_one_cart_for_everyone
+region: run
+```
+
+It prints:
+
+```output
+name: ch16_one_cart_for_everyone
+```
+
+Both carts are number 1. The container built one cart when the shop opened, and `get_cart()` handed each customer a copy of it. Their items didn't mix, because each copy has a list of its own, but as far as the rest of the shop can tell, Ana and Bruno are filling the same cart: when one of them pays for cart number 1, which cart was paid for? We also had to make `Cart` cloneable only so that the container could hand out copies, although no part of the shop ever wants two copies of one cart.
+
+This is the problem [Chapter 3](03-who-builds-everything.md) called **Sharing by convention**. A singleton was the only kind of field we had, so the container did what it does for every singleton: it built one cart and shared it.
+
+## A cart for each customer
+
+Think of the baskets at the entrance of a supermarket. Nobody hands the first customer of the day a basket and asks everyone else to share it. There is a stack of baskets by the door, and every customer takes a new one.
+
+A field says that it is that kind of component with `#[transient]`, instead of `#[singleton]`. The cart no longer needs to be `Clone`:
+
+```example
+name: ch16_a_cart_for_each_customer
+region: cart
+```
+
+Here is the container. Only the attribute on `cart` changed:
+
+```example
+name: ch16_a_cart_for_each_customer
+region: container
+```
+
+Let's welcome Ana and Bruno again:
+
+```example
+name: ch16_a_cart_for_each_customer
+region: run
+```
+
+It prints:
+
+```output
+name: ch16_a_cart_for_each_customer
+```
+
+Now every call to `get_cart()` builds a new cart, with a number of its own. Three things happened:
+
+1. **The getter builds the value.** `get_cart()` takes a clone of the singleton `config` and calls `Cart::new` with it, on every call, and hands the cart over. Nothing is cloned from a cart kept somewhere, which is why `Cart` doesn't need to be `Clone`.
+2. **The singletons are still shared.** Both carts hold the same `ShopConfig`, as `Arc::ptr_eq` shows. A transient is made fresh, but what it needs from the singletons is the shop's one copy.
+3. **The container keeps no cart.** A transient field is left out of the container's struct, so `ShopContainer` is as big as its one singleton, `config`, and no bigger.
+
+A transient is built every way a singleton is. Its type's `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `leaf_build`, `implementation` and static dispatch ([Chapter 13](13-static-dispatch.md)) all work on it, and the container calls them again for every value.
+
+### A transient that needs a transient
+
+Paying is a short job of its own, so let's make a `Checkout` that takes one cart, adds the last item and pays:
+
+```example
+name: ch16_a_checkout_for_each_cart
+region: checkout
+```
+
+A checkout is made for one payment, so it is a transient too, and it lists `cart` in its `deps`:
+
+```example
+name: ch16_a_checkout_for_each_cart
+region: container
+```
+
+Let's pay twice:
+
+```example
+name: ch16_a_checkout_for_each_cart
+region: run
+```
+
+It prints:
+
+```output
+name: ch16_a_checkout_for_each_cart
+```
+
+Every checkout pays for a cart of its own, numbers 1 and 2. A transient that lists another transient, as the checkout lists the cart, receives a fresh value of it, built for it alone, every time the container builds the transient itself. The one exception is a transient that can't supply the value another transient needs from its caller, its context, which we'll meet in [Chapter 17](17-values-only-the-caller-knows.md); it receives the provider instead.
+
+## A till that serves many customers
+
+Our shop now has a till. The till is opened once, when the shop opens, and stays there all day, so it is a singleton. But it serves many customers, and every customer needs a new cart. What should the till receive?
+
+It can't receive a cart. A singleton is built once, so a cart built for it would be built once too, when the shop opens, and the till would hand that one cart to every customer: the same problem we just solved, hidden one level down. So the container never gives a singleton a transient's value. It gives it something better: the transient's **provider**, an object that makes a new cart every time we call its `get()`. Back at the supermarket, the till doesn't keep one basket; it keeps the stack.
+
+Here is the till. It takes the provider of `cart` in its constructor, and asks it for a new cart for every customer it serves:
+
+```example
+name: ch16_providers
+region: till
+```
+
+The container writes the provider's type for every transient, and names it after the container and the field: the provider of `cart` in `ShopContainer` is `ShopContainerCartProvider`. In the container, the till lists `cart` in its `deps`, exactly as before; because the till is a singleton, the container passes it the provider instead of a value:
+
+```example
+name: ch16_providers
+region: container
+```
+
+Ana and Bruno go to the till:
+
+```example
+name: ch16_providers
+region: run
+```
+
+The program prints four lines; we'll come to the last one in a moment:
+
+```output
+name: ch16_providers
+```
+
+In the first two lines, each customer gets a new cart, numbers 1 and 2, from a till that was built only once. Notice what didn't happen, too: no cart was built when the shop opened. A provider builds its first cart when someone first calls `get()`.
+
+The third line is the till printed with `{:?}`. A provider prints only its name, `ShopContainerCartProvider { .. }`, so a service that holds one can derive `Debug`, as `Till` does.
+
+### What a provider holds
+
+A provider doesn't borrow the container. It holds its own clones of the singletons it needs to build a cart, here the configuration. That has two consequences:
+
+1. **It can go anywhere.** A provider is `Clone`, and it lives as long as you keep it, not as long as the container. When the singletons it holds can be sent to another thread, so can the provider.
+2. **It is ready while the container is being built.** The container builds `config` first, then the till with a provider that holds `config`. A singleton that takes a provider is always built after the singletons that provider holds, and a provider that would lead back to the singleton taking it is a cycle, refused while compiling like any other cycle ([Chapter 18](18-mistakes-caught-by-the-compiler.md)).
+
+### A provider from the container
+
+Code outside the container can ask for a provider too. For every transient, the container has a `get_<field>_provider()` method. Here, the shop takes a web order on a thread of its own:
+
+```example
+name: ch16_providers
+region: thread
+```
+
+The last line of the output above is that web order's cart, number 3, built on the other thread from the same provider. Code that only needs carts can be handed the provider, and never sees the rest of the container.
+
+## A till that doesn't know the container
+
+There's one thing we gave up. `Till` names `ShopContainerCartProvider`, a type the container writes. In [Chapter 6](06-pure-domain-types.md), we kept our services free of anything `snapfit` writes, so that they could be built in a test, or in another program, without the container. The till can't be built without a `ShopContainer` any more.
+
+If that matters for a service, it can ask for what it really needs: some way to make a cart. Here the till takes any function that returns a `Cart`:
+
+```example
+name: ch16_till_without_provider
+region: till
+```
+
+Now the container has to turn the provider into such a function, and turning one thing into another is the job of a factory ([Chapter 10](10-passing-dependencies-by-name.md)). A singleton's factory receives the providers of the transients it lists in its inputs, the same way the singleton itself would:
+
+```example
+name: ch16_till_without_provider
+region: container
+```
+
+The till works as before:
+
+```example
+name: ch16_till_without_provider
+region: run
+```
+
+It prints:
+
+```output
+name: ch16_till_without_provider
+```
+
+And a test can build the till on its own, with a function of its choosing that makes carts:
+
+```example
+name: ch16_till_without_provider
+region: test
+```
+
+Which form to choose is a question of taste and of how far the service travels. Taking the provider is shorter, and fine for a service that lives in the same crate as its container. Taking a function keeps the service as plain as the rest of the shop, for the price of a factory.
+
+## Which problem this solves
+
+1. **Sharing by convention** ([Chapter 3](03-who-builds-everything.md)): whether a component is shared or made for each use is written on its field, `#[singleton]` or `#[transient]`, and a singleton that needs a transient receives its provider, so it can never keep one value by accident.
+2. **Hidden dependencies** ([Chapter 3](03-who-builds-everything.md)): a service that needs new values over time receives the provider of exactly one transient, not the container, so it still says what it needs and can't ask for anything else.
+3. **Hard to test** ([Chapter 1](01-a-service-that-builds-its-own-dependencies.md)): a service that makes values over time can take a plain function, which a test writes in one line, instead of a provider that only the container builds.
+
+## Remember
+
+1. A `#[transient]` field is built anew on every `get_<field>()`, from clones of the singletons it needs; it is left out of the container's struct, and its type doesn't need to be `Clone`.
+2. A transient is built every way a singleton is: `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `leaf_build`, `implementation` and static dispatch.
+3. A transient that lists another transient receives a fresh value of it, unless it can't supply that transient's context ([Chapter 17](17-values-only-the-caller-knows.md)); a singleton that lists a transient, and a singleton's factory, receive its provider instead.
+4. The provider of `cart` in `ShopContainer` is `ShopContainerCartProvider`; its `get()` builds a new value, and `get_cart_provider()` hands one to code outside the container.
+5. A provider holds clones of the singletons it needs, not a borrow of the container, so it can be cloned, kept and sent to another thread when those singletons can.
+6. A service that shouldn't name the container's types can take a function instead, which a factory makes from the provider.

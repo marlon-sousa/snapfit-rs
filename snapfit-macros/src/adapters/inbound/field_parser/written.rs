@@ -10,6 +10,8 @@ pub(super) struct WrittenField {
     pub(super) setters: Vec<syn::Ident>,
     pub(super) fallible: Option<syn::Ident>,
     pub(super) implementation: Option<syn::Type>,
+    pub(super) context: Option<syn::Type>,
+    pub(super) error: Option<syn::Type>,
 }
 
 pub(super) fn field_syntax(
@@ -23,6 +25,8 @@ pub(super) fn field_syntax(
         setters,
         fallible,
         implementation,
+        context,
+        error,
     } = written;
     FieldSyntax {
         ident,
@@ -31,6 +35,8 @@ pub(super) fn field_syntax(
         setters,
         fallible,
         implementation,
+        context,
+        error,
         ty: field.ty.clone(),
         arc_inner: arc_inner_type(&field.ty).unwrap_or(&field.ty).clone(),
         vis: field.vis.clone(),

@@ -4,17 +4,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use snapfit::container;
 
-pub struct ShopConfig {
-    pub store_name: &'static str,
-}
-
-impl ShopConfig {
-    pub fn new() -> Self {
-        Self {
-            store_name: "Northwind",
-        }
-    }
-}
+use crate::services::ShopConfig;
 
 pub struct PaymentGateway {
     pub connected_to: &'static str,
@@ -52,62 +42,25 @@ pub struct AsyncShopContainer {
 
     #[singleton(deps = [gateway])]
     orders: Arc<OrderService>,
+
+    #[transient(deps = [gateway])]
+    payment: Payment,
 }
 
-static NEXT_CART_ID: AtomicU32 = AtomicU32::new(1);
+static NEXT_PAYMENT_ID: AtomicU32 = AtomicU32::new(1);
 
-pub struct Cart {
+/// A payment made afresh on every get, through the gateway the async
+/// container connected at startup.
+pub struct Payment {
     pub id: u32,
-    config: Arc<ShopConfig>,
+    pub gateway: Arc<PaymentGateway>,
 }
 
-impl Cart {
-    pub fn new(config: Arc<ShopConfig>) -> Self {
+impl Payment {
+    pub fn new(gateway: Arc<PaymentGateway>) -> Self {
         Self {
-            id: NEXT_CART_ID.fetch_add(1, Ordering::Relaxed),
-            config,
-        }
-    }
-
-    pub fn config_ref(&self) -> Arc<ShopConfig> {
-        Arc::clone(&self.config)
-    }
-}
-
-#[container]
-pub struct TransientShopContainer {
-    #[singleton]
-    config: Arc<ShopConfig>,
-
-    #[transient(deps = [config])]
-    cart: Cart,
-}
-
-static NEXT_SESSION_ID: AtomicU32 = AtomicU32::new(1);
-
-pub struct AuthSession {
-    pub id: u32,
-    pub realm: String,
-    pub config: Arc<ShopConfig>,
-}
-
-/// A transient built by its factory on every get.
-#[container]
-pub struct TransientFactoryShopContainer {
-    #[singleton]
-    config: Arc<ShopConfig>,
-
-    #[transient(deps = [config], build = factory)]
-    session: AuthSession,
-}
-
-impl TransientFactoryShopContainerFactories for TransientFactoryShopContainer {
-    fn build_session(inputs: TransientFactoryShopContainerSessionInputs) -> AuthSession {
-        let TransientFactoryShopContainerSessionInputs { config } = inputs;
-        AuthSession {
-            id: NEXT_SESSION_ID.fetch_add(1, Ordering::Relaxed),
-            realm: format!("{}-auth", config.store_name),
-            config,
+            id: NEXT_PAYMENT_ID.fetch_add(1, Ordering::Relaxed),
+            gateway,
         }
     }
 }
@@ -136,13 +89,18 @@ impl Quote {
     }
 }
 
+/// Built once, it makes a fresh price list through its provider whenever it is asked.
 pub struct Catalog {
-    pub prices: PriceList,
+    prices: LayeredShopContainerPricesProvider,
 }
 
 impl Catalog {
-    pub fn new(prices: PriceList) -> Self {
+    pub fn new(prices: LayeredShopContainerPricesProvider) -> Self {
         Self { prices }
+    }
+
+    pub fn price_list(&self) -> PriceList {
+        self.prices.get()
     }
 }
 
@@ -160,8 +118,8 @@ impl Notifier for EmailNotifier {
     }
 }
 
-/// A transient that feeds another transient and a singleton, plus a
-/// trait-object singleton that only a factory can make.
+/// A transient that feeds another transient a value and a singleton its
+/// provider, plus a trait-object singleton that only a factory can make.
 #[container]
 pub struct LayeredShopContainer {
     #[singleton]
