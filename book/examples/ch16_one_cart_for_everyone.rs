@@ -6,7 +6,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 // ANCHOR: config
-#[derive(Default)]
 pub struct ShopConfig {
     pub store_name: String,
 }
@@ -19,6 +18,12 @@ impl ShopConfig {
     }
 }
 // ANCHOR_END: config
+
+impl Default for ShopConfig {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 // ANCHOR: cart
 /// The number the next cart takes, counted from 1.

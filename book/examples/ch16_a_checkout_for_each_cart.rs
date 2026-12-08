@@ -5,7 +5,6 @@ use snapfit::container;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-#[derive(Default)]
 pub struct ShopConfig {
     pub store_name: String,
 }
@@ -15,6 +14,12 @@ impl ShopConfig {
         Self {
             store_name: "Northwind Books".to_string(),
         }
+    }
+}
+
+impl Default for ShopConfig {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

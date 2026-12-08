@@ -5,7 +5,6 @@ use snapfit::container;
 use std::sync::Arc;
 
 // ANCHOR: domain_step
-#[derive(Default)]
 pub struct ShopConfig {
     pub max_order_cents: u64,
 }
@@ -73,3 +72,9 @@ fn main() {
     println!("{}", checkout.process(202, 75_000));
 }
 // ANCHOR_END: run
+
+impl Default for ShopConfig {
+    fn default() -> Self {
+        Self::new()
+    }
+}

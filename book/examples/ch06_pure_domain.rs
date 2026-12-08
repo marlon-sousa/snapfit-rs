@@ -5,7 +5,6 @@ use snapfit::container;
 use std::sync::Arc;
 
 // ANCHOR: domain
-#[derive(Default)]
 pub struct PricingConfig {
     pub tax_basis_points: u64,
 }
@@ -61,3 +60,9 @@ fn main() {
     println!("container total: {} cents", wired.total_with_tax(10_000));
 }
 // ANCHOR_END: run
+
+impl Default for PricingConfig {
+    fn default() -> Self {
+        Self::new()
+    }
+}

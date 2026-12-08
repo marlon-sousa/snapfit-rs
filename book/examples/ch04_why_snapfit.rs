@@ -5,7 +5,6 @@ use snapfit::container;
 use std::sync::Arc;
 
 // ANCHOR: domain
-#[derive(Default)]
 pub struct ShopConfig {
     pub database_url: &'static str,
     pub stripe_key: &'static str,
@@ -135,3 +134,9 @@ fn main() {
     );
 }
 // ANCHOR_END: run
+
+impl Default for ShopConfig {
+    fn default() -> Self {
+        Self::new()
+    }
+}
