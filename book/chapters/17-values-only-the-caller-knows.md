@@ -148,6 +148,8 @@ The error is the `snapfit::BuildError` of Chapter 15, and it names the field tha
 
 Notice what didn't change: the shop is still built with `ShopContainer::new()`. A transient is never built while the container is, so a transient that can fail can't make the container fail. Only a fallible singleton turns `new()` into `try_new()`.
 
+The other side of that is worth saying plainly: a quote that can't be made is found when someone asks for one, not when the shop opens. A `new()` that succeeds promises nothing about the next quote. Most of the time that's exactly right, since whether a quote can be made depends on the address the customer brings. But when something must be checked before the shop opens its doors, such as reading the shop's configuration, which every quote needs, the check belongs to a singleton. That can be the configuration itself, read by a constructor that returns a `Result` and marked `fallible = true`, the way [Chapter 15](15-when-building-can-fail.md) marks its database. Or it can be a fallible singleton whose constructor calls a provider's `get` once, with a context it chooses, such as the shop's own address, then drops the value and returns any error. Either one turns `new()` into `try_new()`, so the shop fails before it opens instead of in front of its first customer.
+
 ### Naming the error
 
 `downcast` works, but look at what our `deliver` had to write: a second `match`, and a branch for "something else went wrong" that we hope never runs. Worse, if someone later adds another field that can fail to the delivery's chain, that branch quietly starts catching its errors, and the customer reads "something else went wrong" instead of a sentence about what actually happened. Nothing tells us to write a better one.
@@ -206,5 +208,5 @@ Borrowing it with `&`, as our quote does, fixes it. If the quote really needs to
 3. A field that can't supply a transient's context, such as a singleton, a transient with no context or another one, or a transient's factory, receives that transient's provider, and gives the context to its `get`.
 4. A transient marked `fallible = true`, and every transient built from a fresh value of one, has `try_get_<field>()` instead of `get_<field>()`; it returns a `snapfit::BuildError` naming the field that failed, and `downcast` takes that field's own error back, when it is an error type.
 5. With `error = <Type>` on every field of its chain that can fail, a transient's `try_get_<field>()` returns `<Container><Field>Error` instead, an enum with one variant per failing field, which a `match` must handle in full.
-6. A transient that can fail never makes the container fail: `new()` stays `new()`.
+6. A transient that can fail never makes the container fail: `new()` stays `new()`, and its failure shows when a value is asked for. A check that must run before the container is ready belongs to a fallible singleton.
 7. A context can't be `&mut`, can't be given to a singleton, and can't name a lifetime other than `'static`; only its outer reference may leave its lifetime out or write `'_`, outside a function type such as `Fn(&str)`.
