@@ -1,29 +1,13 @@
 //! Policy: what the attribute and the trait as a whole must be for snapfit to
 //! dispatch the trait statically.
 
-use crate::domain::{
-    DispatchArguments, DispatchProblem, DomainError, Feature, FeatureProblem, Safety, SelfUse,
-    TraitDeclaration,
-};
+use crate::domain::{DispatchProblem, DomainError, Safety, SelfUse, TraitDeclaration};
 
+mod arguments;
 #[cfg(test)]
 mod tests;
 
-/// The refusal of what the attribute was given, if any: `remote` is planned,
-/// whatever else is given, and anything but one `crate` is not taken.
-pub(crate) fn arguments_refusal(arguments: DispatchArguments) -> Option<DomainError> {
-    match arguments {
-        DispatchArguments { remote: 1.., .. } => {
-            Some(FeatureProblem::NotYetImplemented(Feature::RemoteStaticDispatch).into())
-        }
-        DispatchArguments {
-            runtime: 0 | 1,
-            other: 0,
-            ..
-        } => None,
-        DispatchArguments { .. } => Some(DispatchProblem::Arguments.into()),
-    }
-}
+pub(crate) use arguments::arguments_refusals;
 
 /// The refusal of the trait's own header, if any.
 pub(crate) fn safety_refusal<T, M, A>(

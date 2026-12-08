@@ -4,11 +4,11 @@
 use derive_new::new;
 
 use super::build_setting::{self, LeafBuild};
-use super::darling_models::{ContainerAttrMeta, ParentTypeMeta};
+use super::darling_models::{ContainerAttrMeta, ModeMeta, ParentTypeMeta};
 use super::runtime_path::{default_runtime_path, runtime_path};
 use crate::domain::{
     ArgumentProblem, AttributeProblem, DomainError, DomainErrors, Execution, Introspection,
-    Pipeline, TypeName,
+    ParentSetting, Pipeline, TypeName,
 };
 
 /// What the settings of `#[container(...)]` say, each checked when it is
@@ -19,7 +19,7 @@ pub(super) struct ContainerSettings {
     #[new(default)]
     pub(super) mode: Option<Execution>,
     #[new(default)]
-    pub(super) parent: Option<TypeName>,
+    pub(super) parent: Option<ParentSetting>,
     #[new(default)]
     pub(super) introspection: Introspection,
     #[new(default)]
@@ -47,7 +47,7 @@ fn read_mode(
     meta: &ContainerAttrMeta,
     settings: &mut ContainerSettings,
 ) -> Result<(), DomainErrors> {
-    settings.mode = meta.mode.as_deref().map(execution_of).transpose()?;
+    settings.mode = meta.mode.as_ref().map(execution_of).transpose()?;
     Ok(())
 }
 
@@ -55,7 +55,7 @@ fn read_parent(
     meta: &ContainerAttrMeta,
     settings: &mut ContainerSettings,
 ) -> Result<(), DomainErrors> {
-    settings.parent = meta.parent.as_ref().map(parent_type).transpose()?;
+    settings.parent = meta.parent.as_ref().map(parent_of).transpose()?;
     Ok(())
 }
 
@@ -87,19 +87,29 @@ fn read_runtime(
     Ok(())
 }
 
-fn parent_type(parent: &ParentTypeMeta) -> Result<TypeName, DomainError> {
-    TypeName::new(parent.0.clone())
+/// The attribute's problem `problem`, as an error of `#[container]`.
+pub(super) fn container_problem(problem: ArgumentProblem) -> DomainError {
+    AttributeProblem::Container { problem }.into()
+}
+
+/// The parent container's type, which the feature gate then refuses as planned.
+fn parent_of(parent: &ParentTypeMeta) -> Result<ParentSetting, DomainError> {
+    match parent {
+        ParentTypeMeta::Named(name) => TypeName::new(name.clone()).map(ParentSetting::Named),
+        ParentTypeMeta::Bare => Ok(ParentSetting::Bare),
+    }
 }
 
 /// `mode = "..."`, read by the adapter so that its error names the mode
 /// without darling's location.
-fn execution_of(mode: &str) -> Result<Execution, DomainError> {
-    match mode {
-        "sync" => Ok(Execution::Sync),
-        "async" => Ok(Execution::Async),
-        other => Err(AttributeProblem::Container {
-            problem: ArgumentProblem::InvalidMode(other.to_string()),
-        }
-        .into()),
-    }
+fn execution_of(mode: &ModeMeta) -> Result<Execution, DomainError> {
+    let problem = match mode {
+        ModeMeta::Written(mode) => match mode.as_str() {
+            "sync" => return Ok(Execution::Sync),
+            "async" => return Ok(Execution::Async),
+            _ => ArgumentProblem::InvalidMode(mode.clone()),
+        },
+        ModeMeta::Bare => ArgumentProblem::BareMode,
+    };
+    Err(container_problem(problem))
 }

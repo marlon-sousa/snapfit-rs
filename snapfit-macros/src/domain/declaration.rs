@@ -7,14 +7,16 @@ use derive_new::new;
 use strum::EnumIs;
 
 use crate::domain::dispatched_type::{DispatchExtension, DispatchedTypeDeclaration, WrittenType};
-use crate::domain::names::{ContainerName, DependencyName, FunctionName, SetterName, TypeName};
+use crate::domain::names::{ContainerName, DependencyName, FunctionName, SetterName};
 
 mod borrowed;
+mod container_settings;
 mod context;
 mod field_type;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use container_settings::{Introspection, ParentSetting, TypeParameters};
 pub(crate) use context::{
     BorrowedLifetimes, Borrowing, Context, PlainReference, SelfMention, StrayLifetime,
 };
@@ -112,21 +114,6 @@ pub(crate) enum VariantNaming {
     NotAnIdentifier,
 }
 
-/// Whether the container struct declares type or lifetime parameters.
-#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum TypeParameters {
-    #[default]
-    None,
-    Declared,
-}
-
-#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum Introspection {
-    #[default]
-    Off,
-    On,
-}
-
 #[derive(new, Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DependencyDeclaration<F, T = ()> {
     pub(crate) name: DependencyName,
@@ -182,7 +169,7 @@ pub(crate) struct ContainerDeclaration<C, F, S = (), T = ()> {
     #[new(default)]
     pub(crate) mode: Option<Execution>,
     #[new(default)]
-    pub(crate) parent: Option<TypeName>,
+    pub(crate) parent: Option<ParentSetting>,
     #[new(default)]
     pub(crate) introspection: Introspection,
     /// `leaf_build = ...`: how a field with no `deps` and no `build` of its own is built.

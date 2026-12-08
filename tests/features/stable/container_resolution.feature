@@ -68,7 +68,7 @@ Feature: Container Dependency Resolution
     Given an invalid container fixture "invalid_container_mode"
     When the fixture is compiled
     Then compilation should fail with "invalid container mode 'threaded': write mode = "sync", or leave mode out"
-    And the error should point at line 7 of the fixture
+    And the error should point at line 6 of the fixture
     And the compiler output should not mention "async"
 
   @v0_1_0

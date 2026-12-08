@@ -1,0 +1,116 @@
+//! Adapter: the settings of an attribute, as the user wrote them between its
+//! parentheses, which both adapters read. Plays the role of its parent.
+
+use proc_macro2::{Delimiter, TokenStream, TokenTree};
+use quote::ToTokens;
+use syn::ext::IdentExt;
+use syn::parse::{ParseStream, Parser};
+use syn::punctuated::Punctuated;
+use syn::{Token, parenthesized};
+
+/// The settings of an attribute, split at the commas between them, so that
+/// one that is no `name = value` a `syn::Meta` reads, such as
+/// `remote = other::Store<u32, u64>`, leaves the others readable. A setting
+/// ends where syn reads it to: a name, then `= <value>` read as a type, or,
+/// if it is none, as an expression, or a group in parentheses, so that a
+/// comma among a type's generic arguments stays inside its setting, as it
+/// does for the inbound adapter. A setting syn cannot read so ends at the
+/// next comma outside a group. A trailing comma ends the last setting; any
+/// other comma leaves one, even empty, after it. A setting a `macro_rules!`
+/// passed as one `$setting:meta` is taken out of its invisible group, so that
+/// it is underlined where the user wrote it, not inside the macro.
+pub(crate) fn settings(args: &TokenStream) -> Vec<TokenStream> {
+    let parser = Punctuated::<TokenStream, Token![,]>::parse_terminated_with;
+    let read = (|input: ParseStream<'_>| parser(input, setting)).parse2(args.clone());
+    read.into_iter().flatten().map(ungrouped).collect()
+}
+
+/// One setting, as syn reads it, or its tokens up to the next comma.
+fn setting(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+    if reads_to_its_end(input, named_setting) {
+        named_setting(input)
+    } else {
+        std::iter::from_fn(|| next_raw_token(input)).collect()
+    }
+}
+
+/// Whether `parse` reads the input up to the setting's end, a comma or the
+/// end of the attribute, without reading it. It reads a copy of the tokens
+/// left, not a fork: a read that leaves tokens unread inside a group, such
+/// as a type read of `(a b)`, succeeds on a fork, and syn keeps the error for
+/// the end of the read, so that repeating it on the input would make the
+/// whole input fail.
+fn reads_to_its_end<T>(
+    input: ParseStream<'_>,
+    parse: fn(ParseStream<'_>) -> syn::Result<T>,
+) -> bool {
+    let left = input.fork().parse::<TokenStream>().unwrap_or_default();
+    let ends = move |copy: ParseStream<'_>| {
+        parse(copy)?;
+        let ends = copy.is_empty() || copy.peek(Token![,]);
+        copy.parse::<TokenStream>()?;
+        Ok(ends)
+    };
+    ends.parse2(left).unwrap_or(false)
+}
+
+/// `name`, `name = <value>` or `name(...)`, with `name` a path.
+fn named_setting(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+    let mut tokens = name(input)?;
+    if input.peek(Token![=]) {
+        input.parse::<Token![=]>()?.to_tokens(&mut tokens);
+        value(input)?.to_tokens(&mut tokens);
+    } else if input.peek(syn::token::Paren) {
+        let inside;
+        let parentheses = parenthesized!(inside in input);
+        parentheses.surround(&mut tokens, |tokens| {
+            tokens.extend(inside.parse::<TokenStream>())
+        });
+    }
+    Ok(tokens)
+}
+
+/// A setting's name, a path whose segments may be keywords, such as `crate`.
+fn name(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+    let mut tokens = TokenStream::new();
+    input.call(syn::Ident::parse_any)?.to_tokens(&mut tokens);
+    while input.peek(Token![::]) {
+        input.parse::<Token![::]>()?.to_tokens(&mut tokens);
+        input.call(syn::Ident::parse_any)?.to_tokens(&mut tokens);
+    }
+    Ok(tokens)
+}
+
+/// A value that syn reads as a type up to the setting's end, such as
+/// `other::Store<u32, fn(u8) -> u8>`, or else as an expression, such as
+/// `a < b`.
+fn value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+    if reads_to_its_end(input, type_value) {
+        type_value(input)
+    } else {
+        input.parse::<syn::Expr>().map(ToTokens::into_token_stream)
+    }
+}
+
+fn type_value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+    input.parse::<syn::Type>().map(ToTokens::into_token_stream)
+}
+
+/// The next token of a setting syn cannot read, until a comma outside a group.
+fn next_raw_token(input: ParseStream<'_>) -> Option<syn::Result<TokenTree>> {
+    (!input.is_empty() && !input.peek(Token![,])).then(|| input.parse())
+}
+
+/// `setting`, or what it holds when it is one invisible group.
+fn ungrouped(setting: TokenStream) -> TokenStream {
+    let mut tokens = setting.clone().into_iter();
+    match (tokens.next(), tokens.next()) {
+        (Some(TokenTree::Group(group)), None) if group.delimiter() == Delimiter::None => {
+            group.stream()
+        }
+        _ => setting,
+    }
+}
+
+#[cfg(test)]
+mod tests;

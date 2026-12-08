@@ -21,7 +21,7 @@ fn item() -> syn::ItemStruct {
 #[test]
 fn every_error_becomes_one_compile_error_in_order() {
     let item = item();
-    let origins = Origins::new(&item);
+    let origins = Origins::new(&quote!(), &item);
     let first = DomainError::Declaration(DeclarationProblem::TupleStruct);
     let second = DomainError::Declaration(DeclarationProblem::MultipleContainerAttributes);
     let errors = DomainErrors::check(vec![first, second]).unwrap_err();
