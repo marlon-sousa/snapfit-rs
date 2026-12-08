@@ -1,8 +1,12 @@
-//! Tests: the value of a field marked `fallible = true`, wrapped into a `BuildError`.
+//! Tests: the value of a field marked `fallible = true`, wrapped into a
+//! `BuildError` or held by its variant of the getter's error enum.
 
 use syn::parse_quote;
 
+use super::super::{ErrorTarget, Site, construct};
 use super::{ValueSource, built};
+use crate::adapters::outbound::test_support::{plan_for, step};
+use crate::test_support::compact;
 
 #[test]
 fn every_way_of_building_a_fallible_field_is_wrapped_with_the_names_rust_reads() {
@@ -57,5 +61,45 @@ fn every_way_of_building_a_fallible_field_is_wrapped_with_the_names_rust_reads()
             expected,
             "{field}"
         );
+    }
+}
+
+#[test]
+fn a_field_naming_its_error_is_checked_to_return_it_then_boxed_or_held_by_its_variant() {
+    let plan = plan_for(parse_quote! {
+        struct App {
+            #[transient(fallible = true, error = OpenFailed)]
+            session: Session,
+        }
+    });
+    let error_enum = quote::format_ident!("AppSessionError");
+    let pinned = "let__snapfit_built=<Session>::new();let__snapfit_built:::std::result::Result<_,OpenFailed>=::snapfit::__private::TypedBuildResult::into_result(__snapfit_built);";
+    let cases = [
+        (
+            ErrorTarget::Boxed,
+            format!(
+                "match{{{pinned}::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"App\",\"session\")}}"
+            ),
+            "Err(::std::convert::From::from(__snapfit_error))",
+        ),
+        (
+            ErrorTarget::Typed(&error_enum),
+            format!("match{{{pinned}__snapfit_built}}"),
+            "Err(AppSessionError::Session(__snapfit_error))",
+        ),
+    ];
+
+    for (errors, taken, failure) in cases {
+        let code = compact(construct(
+            step(&plan, "session"),
+            Site {
+                container: &plan.syntax,
+                source: ValueSource::SelfFields,
+                errors,
+            },
+        ));
+
+        assert!(code.starts_with(&taken), "{code}");
+        assert!(code.contains(failure), "{code}");
     }
 }

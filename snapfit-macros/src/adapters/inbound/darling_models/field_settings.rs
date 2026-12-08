@@ -7,6 +7,7 @@ use syn::parse::{Parse, ParseStream};
 use syn::punctuated::Punctuated;
 
 use super::context_meta::ContextMeta;
+use super::error_meta::ErrorMeta;
 use super::implementation_meta::{ImplementationKey, ImplementationMeta};
 
 #[derive(Default)]
@@ -15,11 +16,13 @@ pub(super) struct FieldSettings {
     pub(super) settings: Vec<NestedMeta>,
     pub(super) implementations: Vec<ImplementationMeta>,
     pub(super) contexts: Vec<ContextMeta>,
+    pub(super) errors: Vec<ErrorMeta>,
 }
 
 enum Setting {
     Implementation(ImplementationMeta),
     Context(ContextMeta),
+    Error(ErrorMeta),
     Other(NestedMeta),
 }
 
@@ -36,6 +39,7 @@ impl FieldSettings {
         match setting {
             Setting::Implementation(meta) => self.implementations.push(meta),
             Setting::Context(meta) => self.contexts.push(meta),
+            Setting::Error(meta) => self.errors.push(meta),
             Setting::Other(meta) => self.settings.push(meta),
         }
         self
@@ -55,6 +59,10 @@ impl Parse for Setting {
         if word == ContextMeta::WORD {
             input.parse::<syn::Ident>()?;
             return ContextMeta::parse_value(input).map(Self::Context);
+        }
+        if word == ErrorMeta::WORD {
+            input.parse::<syn::Ident>()?;
+            return ErrorMeta::parse_value(input).map(Self::Error);
         }
         input.parse().map(Self::Other)
     }

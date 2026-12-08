@@ -60,6 +60,8 @@ pub(crate) struct Step<F> {
     /// value it receives, at any depth.
     #[new(default)]
     pub(crate) value_fallibility: Fallibility,
+    #[new(default)]
+    pub(crate) error_report: ErrorReport<F>,
     /// What is passed to the call, in the order `deps` lists it.
     pub(crate) prerequisites: Vec<Link<F>>,
     /// For a transient, the singletons building its value needs, directly or
@@ -67,6 +69,18 @@ pub(crate) struct Step<F> {
     /// holds. Empty for a singleton, which has no provider.
     #[new(default)]
     pub(crate) held: Vec<Rc<Step<F>>>,
+}
+
+/// How a transient's getter reports the first failure of its value.
+#[derive(EnumIs, Debug, PartialEq, Eq, Default)]
+pub(crate) enum ErrorReport<F> {
+    /// Boxed into `BuildError`, also when the value cannot fail.
+    #[default]
+    Boxed,
+    /// In the getter's own error enum: the fallible steps of the chain it
+    /// receives as fresh values, in construction order, each once. The step
+    /// itself follows them when it can fail itself.
+    Typed(Vec<Rc<Step<F>>>),
 }
 
 /// A prerequisite of a step: the step it needs, and how its value reaches the dependent.

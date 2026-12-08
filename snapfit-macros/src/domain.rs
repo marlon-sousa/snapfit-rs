@@ -13,7 +13,7 @@ pub(crate) use build::FeatureGate;
 pub(crate) use declaration::{
     Borrowing, BuilderMethods, Construction, Constructor, ContainerDeclaration, Context,
     DependencyDeclaration, Execution, Fallibility, Implementation, Introspection, Lifecycle,
-    Prerequisite, SelfMention, StrayLifetime, TypeParameters, TypeShape,
+    Prerequisite, SelfMention, StrayLifetime, TypeParameters, TypeShape, VariantNaming,
 };
 pub(crate) use dispatch_plan::{DispatchPlan, ForwardedItem, Rebuilding};
 pub(crate) use dispatched_trait::{
@@ -29,10 +29,12 @@ pub(crate) use errors::{
     ArgumentProblem, AsyncProblem, AttributeProblem, BuildProblem, BuilderProblem, ContextFlaw,
     ContextProblem, DeclarationProblem, DispatchAttributeKind, DispatchProblem, DispatchSubject,
     DomainError, DomainErrors, Feature, FeatureProblem, GraphProblem, InfallibleBuild, ItemProblem,
-    StaticDispatchProblem, TraitObjectProblem, Unreadability,
+    StaticDispatchProblem, TraitObjectProblem, TypedErrorProblem, Unreadability,
 };
 pub(crate) use names::{
     ConstantName, ContainerName, DependencyName, FunctionName, MacroName, MethodName, SetterName,
     TraitName, TypeName,
 };
-pub(crate) use plan::{Call, ConstructionPlan, ContextPassing, Delivery, Link, Step, Wrapping};
+pub(crate) use plan::{
+    Call, ConstructionPlan, ContextPassing, Delivery, ErrorReport, Link, Step, Wrapping,
+};

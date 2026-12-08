@@ -87,6 +87,7 @@ fn a_singleton_is_passed_a_provider_built_from_the_locals_of_new() {
     let site = Site {
         container: &plan.syntax,
         source: ValueSource::Locals,
+        errors: ErrorTarget::Boxed,
     };
     let checkout = crate::adapters::outbound::test_support::step(&plan, "checkout");
 
@@ -146,6 +147,29 @@ fn the_provider_of_a_transient_that_can_fail_returns_what_its_getter_returns() {
     assert!(
         code.contains(
             "BuildError>{::std::result::Result::Ok(match{let__snapfit_built=<Ticket>::new("
+        )
+    );
+}
+
+#[test]
+fn the_provider_of_a_transient_whose_chain_names_every_error_returns_its_getter_s_enum() {
+    let plan = plan_for(parse_quote! {
+        struct Office {
+            #[singleton]
+            stock: Arc<Stock>,
+            #[transient(deps = [stock], fallible = true, error = SoldOut)]
+            ticket: Ticket,
+        }
+    });
+
+    let code = compact(emit_providers(&plan));
+
+    assert!(code.contains(&compact(quote! {
+        pub fn get(&self) -> ::std::result::Result<Ticket, OfficeTicketError>
+    })));
+    assert!(
+        code.contains(
+            "return::std::result::Result::Err(OfficeTicketError::Ticket(__snapfit_error))"
         )
     );
 }

@@ -4,14 +4,13 @@
 
 use std::rc::Rc;
 
-use heck::ToUpperCamelCase;
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
-use super::expr::{Site, ValueSource, cloned, place};
+use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
 use super::getters::{TransientValue, private_interfaces, transient_value};
-use crate::adapters::syntax::{FieldSyntax, Plan};
+use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::Step;
 
 #[cfg(test)]
@@ -21,6 +20,7 @@ pub(super) fn emit_providers(plan: &Plan) -> TokenStream {
     let site = Site {
         container: &plan.syntax,
         source: ValueSource::SelfFields,
+        errors: ErrorTarget::Boxed,
     };
     let providers = plan
         .declaration_order
@@ -32,8 +32,7 @@ pub(super) fn emit_providers(plan: &Plan) -> TokenStream {
 
 /// `<Container><Field>Provider`, the field's name in PascalCase.
 pub(super) fn provider_ident(container: &syn::Ident, field: &syn::Ident) -> syn::Ident {
-    let field = field.unraw().to_string().to_upper_camel_case();
-    format_ident!("{}{}Provider", container.unraw(), field)
+    format_ident!("{}{}Provider", container.unraw(), pascal_case(field))
 }
 
 /// `ShopCartProvider { config: <clone of config>, ... }`, holding a clone of

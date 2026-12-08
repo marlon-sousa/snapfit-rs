@@ -25,6 +25,8 @@ mod swap_containers;
 mod swap_world;
 mod transient_containers;
 mod transient_world;
+mod typed_error_containers;
+mod typed_error_world;
 #[cfg(feature = "unstable")]
 mod unstable_build_containers;
 #[cfg(feature = "unstable")]

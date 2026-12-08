@@ -6,6 +6,7 @@ use crate::test_support::compact;
 
 mod context;
 mod providers;
+mod typed_error;
 
 #[test]
 fn no_factory_field_generates_nothing() {

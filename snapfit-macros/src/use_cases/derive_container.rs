@@ -3,6 +3,7 @@
 use crate::domain::{ConstructionPlan, ContainerDeclaration, DomainErrors, FeatureGate};
 use crate::use_cases::context_rules::context_violations;
 use crate::use_cases::declaration_rules::rule_violations;
+use crate::use_cases::error_rules::error_violations;
 use crate::use_cases::execution::container_execution;
 use crate::use_cases::fallibility::container_fallibility;
 use crate::use_cases::provider_names::provider_getter_clashes;
@@ -19,6 +20,7 @@ pub(crate) fn plan_container<C, F, S: Clone, T: Clone + PartialEq>(
     let mut refusals = gate.refusals(&container);
     refusals.extend(rule_violations(&container));
     refusals.extend(context_violations(&container));
+    refusals.extend(error_violations(&container));
     refusals.extend(dispatch_violations(&container));
     refusals.extend(provider_getter_clashes(&container));
     let types = dispatched_types(&container);

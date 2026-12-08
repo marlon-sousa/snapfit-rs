@@ -10,6 +10,7 @@ mod build_result;
 mod container;
 mod dispatch;
 mod fallible_container;
+mod typed_build_result;
 
 #[cfg(test)]
 mod tests;
@@ -28,4 +29,5 @@ pub mod __private {
     pub use crate::dispatch::{
         Either, Here, Holds, NotOnTheList, Only, SameType, There, same_type,
     };
+    pub use crate::typed_build_result::TypedBuildResult;
 }
