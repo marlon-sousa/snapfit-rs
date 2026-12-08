@@ -20,7 +20,7 @@ This edition of **The Snapfit Book** covers the **`0.4`** releases of `snapfit`.
 | **Static dispatch** | `#[snapfit::static_dispatch]` on a trait of your own, and `static_dispatch_for` on the container, give one type for a closed list of implementations, whose calls are a `match` the compiler can inline; test stand-ins join the list under `cfg_attr(test, ...)` ([Chapter 13](13-static-dispatch.md), [Chapter 14](14-choosing-static-or-dynamic-dispatch.md)). |
 | **Components that can fail** | A field marked `fallible = true` is built by a constructor, builder or factory that returns a `Result`; the container is built by `try_new()`, which returns the first failure as a `BuildError` naming its field ([Chapter 15](15-when-building-can-fail.md)). |
 | **Components made for every use** | A `#[transient]` field is built anew by every `get_<field>()`; a singleton that needs one receives its provider, whose `get()` builds a new value, and `get_<field>_provider()` hands one to code outside the container ([Chapter 16](16-a-fresh-value-for-every-use.md)). |
-| **Mistakes refused when compiling** | Unknown dependencies and cycles, every one in the same build, each at its field ([Chapter 17](17-mistakes-caught-by-the-compiler.md)). |
+| **Mistakes refused when compiling** | Unknown dependencies and cycles, every one in the same build, each at its field ([Chapter 18](18-mistakes-caught-by-the-compiler.md)). |
 
 ## What it doesn't do
 

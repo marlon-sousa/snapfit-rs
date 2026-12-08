@@ -147,7 +147,7 @@ The third line is the till printed with `{:?}`. A provider prints only its name,
 A provider doesn't borrow the container. It holds its own clones of the singletons it needs to build a cart, here the configuration. That has two consequences:
 
 1. **It can go anywhere.** A provider is `Clone`, and it lives as long as you keep it, not as long as the container. When the singletons it holds can be sent to another thread, so can the provider.
-2. **It is ready while the container is being built.** The container builds `config` first, then the till with a provider that holds `config`. A singleton that takes a provider is always built after the singletons that provider holds, and a provider that would lead back to the singleton taking it is a cycle, refused while compiling like any other cycle ([Chapter 17](17-mistakes-caught-by-the-compiler.md)).
+2. **It is ready while the container is being built.** The container builds `config` first, then the till with a provider that holds `config`. A singleton that takes a provider is always built after the singletons that provider holds, and a provider that would lead back to the singleton taking it is a cycle, refused while compiling like any other cycle ([Chapter 18](18-mistakes-caught-by-the-compiler.md)).
 
 ### A provider from the container
 
