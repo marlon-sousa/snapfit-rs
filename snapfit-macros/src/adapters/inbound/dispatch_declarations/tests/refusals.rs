@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn each_attribute_that_cannot_be_read_is_refused_with_what_it_lacks() {
-    let cases: [(syn::Attribute, &str); 13] = [
+    let cases: [(syn::Attribute, &str); 14] = [
         (
             parse_quote!(#[static_dispatch_for]),
             "static_dispatch_for cannot be read: it needs its settings in parentheses",
@@ -52,6 +52,10 @@ fn each_attribute_that_cannot_be_read_is_refused_with_what_it_lacks() {
         (
             parse_quote!(#[extend_static_dispatch(Db)]),
             "extend_static_dispatch(Db) needs the implementations it adds",
+        ),
+        (
+            parse_quote!(#[extend_static_dispatch(Db, [A, , B])]),
+            "extend_static_dispatch cannot be read: its list has an empty entry, a comma with no type before it",
         ),
         (
             parse_quote!(#[extend_static_dispatch(Db, [A], [B])]),

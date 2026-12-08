@@ -34,13 +34,13 @@ fn setting(input: ParseStream<'_>) -> syn::Result<TokenStream> {
     }
 }
 
-/// Whether `parse` reads the input up to the setting's end, a comma or the
-/// end of the attribute, without reading it. It reads a copy of the tokens
-/// left, not a fork: a read that leaves tokens unread inside a group, such
-/// as a type read of `(a b)`, succeeds on a fork, and syn keeps the error for
-/// the end of the read, so that repeating it on the input would make the
-/// whole input fail.
-fn reads_to_its_end<T>(
+/// Whether `parse` reads the input up to the end of the setting or of the
+/// list entry, a comma or the end of the input, without reading it. It reads
+/// a copy of the tokens left, not a fork: a read that leaves tokens unread
+/// inside a group, such as a type read of `(a b)`, succeeds on a fork, and
+/// syn keeps the error for the end of the read, so that repeating it on the
+/// input would make the whole input fail.
+pub(crate) fn reads_to_its_end<T>(
     input: ParseStream<'_>,
     parse: fn(ParseStream<'_>) -> syn::Result<T>,
 ) -> bool {
@@ -92,12 +92,14 @@ fn value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
     }
 }
 
-fn type_value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+/// A type, as the tokens syn reads it into.
+pub(crate) fn type_value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
     input.parse::<syn::Type>().map(ToTokens::into_token_stream)
 }
 
-/// The next token of a setting syn cannot read, until a comma outside a group.
-fn next_raw_token(input: ParseStream<'_>) -> Option<syn::Result<TokenTree>> {
+/// The next token of a setting or a value syn cannot read, until a comma
+/// outside a group.
+pub(crate) fn next_raw_token(input: ParseStream<'_>) -> Option<syn::Result<TokenTree>> {
     (!input.is_empty() && !input.peek(Token![,])).then(|| input.parse())
 }
 

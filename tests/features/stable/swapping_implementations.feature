@@ -89,6 +89,21 @@ Feature: Swapping a field for another implementation of its trait
       | implementation_not_a_type    | 1      | field 'reader': '3' is not a type the container can build; write the type in full, such as implementation = StripeGateway |
       | repeated_implementation      | 2      | field 'reader': implementation is given more than once; give the field one type to build |
 
+  @v0_3_0 @regression
+  Scenario Outline: An implementation whose type syn cannot read inside a group is refused beside the field's other problems
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "<expected_error>"
+    And compilation should fail with "field 'reader': fallible takes true or false, not maybe; write fallible = true, or fallible = false"
+    And the error should point at line 24 of the fixture
+    And the compiler should report 2 errors
+    And the compiler output should not mention "unexpected token"
+
+    Examples:
+      | fixture                         | expected_error |
+      | implementation_malformed_type   | field 'reader': '(a b)' is not a type the container can build; write the type in full, such as implementation = StripeGateway |
+      | implementations_malformed_entry | field 'reader': '(a b)' is not a type the container can build; write each type in full, such as implementations = [Postgres, Sqlite] |
+
   @v0_3_0
   Scenario Outline: A service that keeps the trait object inside its own type is built by its constructor
     When the desks whose services keep the reader's trait object inside their own type are opened

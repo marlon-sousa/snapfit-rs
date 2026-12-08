@@ -97,6 +97,16 @@ Feature: Building transients that name their errors
       | error_naming_self   | field 'session': 'Box<Self>' is not a type the container can name; write the error type in full, without Self, such as error = OpenFailed |
       | repeated_error      | field 'session': error is given more than once; give the field one error type |
 
+  @v0_4_0 @regression
+  Scenario: An error whose type syn cannot read inside a group is refused beside the field's other problems
+    Given an invalid container fixture "error_malformed_type"
+    When the fixture is compiled
+    Then compilation should fail with "field 'session': '(a b)' is not a type the container can name; write the error type in full, without Self, such as error = OpenFailed"
+    And compilation should fail with "field 'session': the setting 'deps' is written more than once; keep one"
+    And the error should point at line 13 of the fixture
+    And the compiler should report 2 errors
+    And the compiler output should not mention "unexpected token"
+
   @v0_4_0
   Scenario Outline: An error snapfit cannot follow is refused at its field
     Given an invalid container fixture "<fixture>"

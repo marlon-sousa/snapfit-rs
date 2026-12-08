@@ -4,6 +4,9 @@
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use syn::parse::{Parse, ParseStream};
 
+use super::super::unread_type::{AngleDepth, to_next_comma};
+use crate::adapters::syntax::{reads_to_its_end, type_value};
+
 use derive_new::new;
 
 /// `<Trait>`, then `as <Name>` when it is written, then whatever follows
@@ -39,37 +42,25 @@ pub(super) fn chunks(tokens: TokenStream) -> Vec<TokenStream> {
     chunks
 }
 
-/// The chunks cut so far, how deep in angle brackets the next token is, and
-/// whether the token before it was a `-`, whose `>` closes no bracket.
+/// The chunks cut so far, and the angle brackets open before the next token.
 #[derive(new)]
 struct Cut {
     #[new(value = "vec![TokenStream::new()]")]
     chunks: Vec<TokenStream>,
     #[new(default)]
-    depth: usize,
-    #[new(default)]
-    after_dash: bool,
+    depth: AngleDepth,
 }
 
 impl Cut {
     fn with(mut self, tree: TokenTree) -> Self {
-        let punct = match &tree {
-            TokenTree::Punct(punct) => Some(punct.as_char()),
-            _ => None,
-        };
-        match punct {
-            Some(',') if self.depth == 0 => self.chunks.push(TokenStream::new()),
-            Some('<') => self.depth += 1,
-            Some('>') if !self.after_dash => self.depth = self.depth.saturating_sub(1),
-            _ => {}
+        let cuts = matches!(&tree, TokenTree::Punct(punct) if punct.as_char() == ',')
+            && self.depth.is_closed();
+        self.depth.pass(&tree);
+        match (cuts, self.chunks.last_mut()) {
+            (true, _) => self.chunks.push(TokenStream::new()),
+            (false, Some(chunk)) => chunk.extend([tree]),
+            (false, None) => {}
         }
-        if let (false, Some(chunk)) = (
-            punct == Some(',') && self.depth == 0,
-            self.chunks.last_mut(),
-        ) {
-            chunk.extend([tree]);
-        }
-        self.after_dash = punct == Some('-');
         self
     }
 }
@@ -97,4 +88,15 @@ pub(super) fn bracketed(value: TokenStream) -> Option<TokenStream> {
         Delimiter::None => bracketed(group.stream()),
         Delimiter::Parenthesis | Delimiter::Brace => None,
     }
+}
+
+/// One entry of a list: a type up to the next comma, so that a comma among
+/// its generic arguments stays inside it, or else the tokens of a value that
+/// is no type, read as `to_next_comma` says, which are none for an empty
+/// entry.
+pub(super) fn entry(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+    if reads_to_its_end(input, type_value) {
+        return type_value(input);
+    }
+    to_next_comma(input)
 }
