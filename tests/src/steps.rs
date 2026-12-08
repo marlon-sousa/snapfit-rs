@@ -14,5 +14,7 @@ mod provider_context_steps;
 mod provider_steps;
 mod swap_steps;
 mod transient_steps;
+mod typed_error_conversion_steps;
+mod typed_error_steps;
 #[cfg(feature = "unstable")]
 mod unstable_steps;

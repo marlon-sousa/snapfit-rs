@@ -2,6 +2,8 @@
 //! declaration and the outbound adapter writes back out.
 
 use derive_new::new;
+use heck::ToUpperCamelCase;
+use syn::ext::IdentExt;
 
 use crate::domain::{
     ConstructionPlan, ContainerDeclaration, DependencyDeclaration, DispatchAttribute,
@@ -47,6 +49,8 @@ pub(crate) struct FieldSyntax {
     pub(crate) implementation: Option<syn::Type>,
     /// The type of `context = ...` as written, which the field's getter takes.
     pub(crate) context: Option<syn::Type>,
+    /// The type of `error = ...` as written, which what builds the field returns.
+    pub(crate) error: Option<syn::Type>,
     pub(crate) vis: syn::Visibility,
     pub(crate) attrs: Vec<syn::Attribute>,
 }
@@ -151,3 +155,8 @@ pub(crate) fn is_bare_self(ty: &syn::Type) -> bool {
 
 #[cfg(test)]
 mod tests;
+
+/// The field's name in PascalCase, without `r#`, as generated names write it.
+pub(crate) fn pascal_case(field: &syn::Ident) -> String {
+    field.unraw().to_string().to_upper_camel_case()
+}

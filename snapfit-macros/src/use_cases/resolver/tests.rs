@@ -6,6 +6,7 @@ use crate::domain::{
 use crate::test_support::{container, context, dependency_with, name, names};
 
 mod deliveries;
+mod error_reports;
 mod errors;
 mod properties;
 mod value_fallibility;

@@ -169,3 +169,23 @@ fn a_fallible_transient_and_a_fallible_singleton_are_accepted_by_every_build() {
     assert!(FeatureGate::Unstable.refusals(&declared).is_empty());
     assert!(FeatureGate::Stable.refusals(&declared).is_empty());
 }
+
+#[test]
+fn an_error_type_on_a_singleton_is_planned_on_every_build_and_on_a_transient_accepted() {
+    let mut config = dependency("config", &[]);
+    config.fallibility = Fallibility::Fallible;
+    config.error = Some(());
+    let mut request = dependency("request", &[]);
+    request.lifecycle = Lifecycle::Transient;
+    request.fallibility = Fallibility::Fallible;
+    request.error = Some(());
+    let declared = container(vec![config, request]);
+
+    for gate in [FeatureGate::Stable, FeatureGate::Unstable] {
+        assert_eq!(
+            features(&gate.refusals(&declared)),
+            [planned("error = <Type> on singleton dependency 'config'")],
+            "{gate:?}"
+        );
+    }
+}

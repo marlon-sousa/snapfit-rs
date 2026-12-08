@@ -7,10 +7,11 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
-use super::expr::{Site, ValueSource, cloned, construct};
+use super::error_enums::error_enum_ident;
+use super::expr::{ErrorTarget, Site, ValueSource, cloned, construct};
 use super::providers::{provider_ident, provider_value};
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{Fallibility, Lifecycle, Link, Step};
+use crate::domain::{ErrorReport, Fallibility, Lifecycle, Link, Step};
 
 #[cfg(test)]
 mod tests;
@@ -20,6 +21,7 @@ pub(super) fn emit_getters_impl(plan: &Plan) -> TokenStream {
     let site = Site {
         container: &plan.syntax,
         source: ValueSource::SelfFields,
+        errors: ErrorTarget::Boxed,
     };
     let getters = plan
         .declaration_order
@@ -99,21 +101,28 @@ pub(super) fn transient_value(step: &Step<FieldSyntax>, site: Site<'_>) -> Trans
         Some(_) => ", with the context it is given",
         None => "",
     };
-    let value = construct(step, site);
     let parameter = step.syntax.context.as_ref().map(context_parameter);
     let unused = unused_context(step);
     match step.value_fallibility {
         Fallibility::Infallible => TransientValue {
             output: quote!(#ty),
-            body: value,
+            body: construct(step, site),
             doc: format!("Builds a new `{field}` for this call{with_context}."),
             parameter,
             unused,
         },
         Fallibility::Fallible => {
-            let runtime = &site.container.runtime;
+            let error_enum = error_enum_ident(&site.container.ident, ident);
+            let (errors, error) = match step.error_report {
+                ErrorReport::Boxed => {
+                    let runtime = &site.container.runtime;
+                    (ErrorTarget::Boxed, quote!(#runtime::BuildError))
+                }
+                ErrorReport::Typed(_) => (ErrorTarget::Typed(&error_enum), quote!(#error_enum)),
+            };
+            let value = construct(step, Site { errors, ..site });
             TransientValue {
-                output: quote!(::std::result::Result<#ty, #runtime::BuildError>),
+                output: quote!(::std::result::Result<#ty, #error>),
                 body: quote!(::std::result::Result::Ok(#value)),
                 doc: format!(
                     "Builds a new `{field}` for this call{with_context}, or returns the error of the first field that fails to build."

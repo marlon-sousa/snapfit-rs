@@ -101,6 +101,15 @@ impl Constructor {
     }
 }
 
+/// Whether the field's name in PascalCase can name a variant of an error enum.
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum VariantNaming {
+    #[default]
+    Identifier,
+    /// Such as `_1`, which gives `1`, or `self_`, which gives `Self`.
+    NotAnIdentifier,
+}
+
 /// Whether the container struct declares type or lifetime parameters.
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum TypeParameters {
@@ -138,6 +147,11 @@ pub(crate) struct DependencyDeclaration<F, T = ()> {
     /// `context = <Type>`, absent when the field writes none.
     #[new(default)]
     pub(crate) context: Option<Context<T>>,
+    /// `error = <Type>`, absent when the field writes none.
+    #[new(default)]
+    pub(crate) error: Option<T>,
+    #[new(default)]
+    pub(crate) variant_naming: VariantNaming,
     /// The siblings the field is built from: passed to a constructor in order,
     /// by name to a factory, and each to its own setter of a builder.
     #[new(default)]

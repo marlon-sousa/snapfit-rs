@@ -6,6 +6,7 @@ mod declaration_rules;
 mod derive_container;
 mod dispatch_rules;
 mod dispatch_trait;
+mod error_rules;
 mod execution;
 mod fallibility;
 mod feature_gate;
