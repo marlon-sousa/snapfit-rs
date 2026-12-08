@@ -134,7 +134,7 @@ Feature: Refusing a trait that static dispatch cannot follow
     And the error at line 5 of the fixture should say "#[snapfit::static_dispatch] takes no arguments but crate, given once"
     And the compiler should report 5 errors
 
-  @v0_3_0 @regression
+  @v0_3_0
   Scenario: A remote whose type has several generic arguments is one setting, refused only as planned
     Given an invalid dispatched trait fixture "static_dispatch_remote_with_generic_arguments"
     When the fixture is compiled
