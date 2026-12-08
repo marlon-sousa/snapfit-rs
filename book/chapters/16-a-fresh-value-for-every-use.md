@@ -31,7 +31,7 @@ It prints:
 name: ch16_one_cart_for_everyone
 ```
 
-Ana and Bruno are filling the same cart: number 1, with the teapot and the novel in it. The container built one cart when the shop opened, and `get_cart()` handed each customer a clone of the `Arc`, which points to that one cart, as `Arc::ptr_eq` shows. When Ana pays, she pays for Bruno's novel too. Leaving out the `Arc` wouldn't help: a singleton's getter hands out a clone of what the container built, so a plain `Cart` field would give each customer a copy of cart number 1, two carts with one number.
+Ana and Bruno are filling the same cart: number 1, with the teapot and the novel in it. The container built one cart when the shop opened, and `get_cart()` handed each customer a clone of the `Arc`, which points to that one cart, as `Arc::ptr_eq` shows. When Ana pays, she pays for Bruno's novel too. Leaving out the `Arc` wouldn't help: a singleton's getter hands out a clone of what the container built, so a plain `Cart` field would have to be `Clone`, and would then give each customer a copy of cart number 1, two carts with one number.
 
 This is the problem [Chapter 3](03-who-builds-everything.md) called **Sharing by convention**. A singleton was the only kind of field we had, so the container did what it does for every singleton: it built one cart and shared it.
 
@@ -39,7 +39,7 @@ This is the problem [Chapter 3](03-who-builds-everything.md) called **Sharing by
 
 Before we fix the cart, let's name what went wrong. Every component a container wires has a **lifecycle**: how often the container builds it, and who shares the value it built. Other dependency injection tools call the same idea a lifetime, a scope or an injection mode; we say lifecycle, so as not to mix it up with Rust's own lifetimes, such as `'a`. Three lifecycles come up again and again:
 
-1. **Singleton.** Built once, when the container is built, and shared by everyone who asks for it, for as long as the container lives. That's our configuration, our database pool and our payment gateway, which every service should see the same. It's the lifecycle we have used since [Chapter 5](05-installing-and-first-singleton.md).
+1. **Singleton.** Built once, when the container is built, and handed to everyone who asks for it, for as long as the container lives. That's our configuration, our database pool and our payment gateway, which every service should see the same. It's the lifecycle we have used since [Chapter 5](05-installing-and-first-singleton.md).
 2. **Transient.** Built anew every time someone asks for it, and owned by whoever asked. Nobody else ever sees that value. That's what a cart should be.
 3. **Scoped.** Built once for a piece of work, such as one web request, and shared by everyone taking part in that piece of work, but never between two pieces of work. `snapfit` doesn't have scoped components yet.
 
@@ -86,34 +86,41 @@ A transient is built every way a singleton is. Its type's `new`, `build = defaul
 
 ### A transient that needs a transient
 
-Paying is a short job of its own, so let's make a `Checkout` that takes one cart, adds the last item and pays:
+Time to pay. Every try at charging a card sends the payment gateway an **idempotency key**, a number that tells the gateway which try a request belongs to. When the network drops a reply and the request goes out again, the gateway sees the same key and charges once. So a key must never be shared between two tries, and the next try, a minute later, needs a new one. That's a transient:
 
 ```example
-name: ch16_a_checkout_for_each_cart
-region: checkout
+name: ch16_a_key_for_each_attempt
+region: key
 ```
 
-A checkout is made for one payment, so it is a transient too, and it lists `cart` in its `deps`:
+A try at paying, a `PaymentAttempt`, needs the gateway, which the whole shop shares, and a key of its own:
 
 ```example
-name: ch16_a_checkout_for_each_cart
+name: ch16_a_key_for_each_attempt
+region: attempt
+```
+
+An attempt is made for one payment, so it is a transient too. It lists the singleton `gateway` and the transient `key` in its `deps`, and the key is built by its `next` constructor:
+
+```example
+name: ch16_a_key_for_each_attempt
 region: container
 ```
 
 Let's pay twice:
 
 ```example
-name: ch16_a_checkout_for_each_cart
+name: ch16_a_key_for_each_attempt
 region: run
 ```
 
 It prints:
 
 ```output
-name: ch16_a_checkout_for_each_cart
+name: ch16_a_key_for_each_attempt
 ```
 
-Every checkout pays for a cart of its own, numbers 1 and 2. A transient that lists another transient, as the checkout lists the cart, receives a fresh value of it, built for it alone, every time the container builds the transient itself. The one exception is a transient that can't supply the value another transient needs from its caller, its context, which we'll meet in [Chapter 17](17-values-only-the-caller-knows.md); it receives the provider instead.
+Both attempts went through the same gateway, but each with a key of its own, numbers 1 and 2. A transient that lists another transient, as the attempt lists the key, receives a fresh value of it, built for it alone, every time the container builds the transient itself. The one exception is a transient that can't supply the value another transient needs from its caller, its context, which we'll meet in [Chapter 17](17-values-only-the-caller-knows.md); it receives the provider instead.
 
 ## A till that serves many customers
 
@@ -218,7 +225,7 @@ Which form to choose is a question of taste and of how far the service travels. 
 
 ## Remember
 
-1. Every component has a lifecycle: a singleton is built once and shared by everyone who asks, through an `Arc` or a type that shares its insides; a transient is built for every use and owned by whoever asked.
+1. Every component has a lifecycle: a singleton is built once, and everyone who asks shares that one value when it is an `Arc` or a type that shares its insides, or gets a copy of it otherwise; a transient is built for every use and owned by whoever asked.
 2. A `#[transient]` field is built anew on every `get_<field>()`, from clones of the singletons it needs; it is left out of the container's struct, and its type doesn't need to be `Clone`.
 3. A transient is built every way a singleton is: `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `leaf_build`, `implementation` and static dispatch.
 4. A transient that lists another transient receives a fresh value of it, unless it can't supply that transient's context ([Chapter 17](17-values-only-the-caller-knows.md)); a singleton that lists a transient, and a singleton's factory, receive its provider instead.
