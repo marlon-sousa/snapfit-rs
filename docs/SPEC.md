@@ -21,7 +21,7 @@ This document describes the full design. Only part of it ships as a stable API, 
 | Fallible fields: `fallible = true`, `try_new()`, the `FallibleContainer` trait and `BuildError` | Not in 0.1.0; stable from 0.2.0 | §5.D |
 | Fields typed as their trait: `implementation = <Type>` on an `Arc<dyn Trait>` field | Not in 0.1.0; stable from 0.2.0 | §5.E |
 | Async containers: `mode = "async"`, `#[singleton(async)]`, `init().await` (sequential) | Unstable | §8 |
-| `#[transient]` dependencies | Unstable until 0.3.0; stable from 0.4.0 | §4.A |
+| `#[transient]` dependencies | Unstable in 0.1.0 to 0.3.0; stable from 0.4.0 | §4.A |
 | Providers (`<ContainerName><Field>Provider`, `get_<field>_provider()`), contexts (`context = <Type>`), transients that can fail (`try_get_<field>()`, `error = <Type>`) and `BuildError::downcast` | Not in 0.3.0; stable from 0.4.0 | §4.B to §4.D |
 | Concurrent async boot (`join!` over independent async singletons) | Planned | §8 |
 | Static dispatch of a trait of another crate (`remote = <path>`) | Planned | §7 |
