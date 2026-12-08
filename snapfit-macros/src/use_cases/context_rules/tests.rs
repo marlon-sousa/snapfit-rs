@@ -1,8 +1,7 @@
 use super::context_violations;
-use crate::domain::{BorrowedLifetimes, PlainReference, TypeName};
 use crate::domain::{
-    Borrowing, Construction, Context, DependencyDeclaration, DomainError, Lifecycle, SelfMention,
-    StrayLifetime,
+    BorrowedLifetimes, Borrowing, Construction, Context, DependencyDeclaration, DomainError,
+    Lifecycle, PlainReference, SelfMention, StrayLifetime, TypeName,
 };
 use crate::test_support::{container, context, dependency, prerequisites};
 

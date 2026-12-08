@@ -69,9 +69,11 @@ pub(crate) struct PlainReference {
     pub(crate) borrowed_lifetimes: BorrowedLifetimes,
 }
 
-/// Whether the type a reference borrows holds a lifetime the plain spelling
-/// would leave undeclared: a stray one, or the outer reference's own named
-/// lifetime, even inside a `fn` or `Fn` form.
+/// Whether the type a reference borrows holds a stray lifetime, or the outer
+/// reference's own named lifetime even inside a `fn` or `Fn` form, which the
+/// plain spelling would leave undeclared. A lifetime the user's type already
+/// leaves undeclared, such as `'b` in `&'a mut dyn Fn(&'b str)`, stays
+/// rustc's to report.
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BorrowedLifetimes {
     None,

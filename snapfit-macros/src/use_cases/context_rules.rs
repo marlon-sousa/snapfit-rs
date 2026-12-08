@@ -64,8 +64,9 @@ fn flaws<T>(context: &Context<T>) -> Vec<ContextFlaw> {
         .collect()
 }
 
-/// The user's own type as a plain `&`, when that spelling holds no lifetime
-/// or `Self` to refuse, or else the example.
+/// The user's own type as a plain `&`, when what it borrows leaves neither
+/// a stray lifetime nor the outer one undeclared and the context names no
+/// `Self`, or else the example.
 fn suggestion<T>(context: &Context<T>) -> Suggestion {
     match &context.plain_reference {
         Some(plain) if plain.borrowed_lifetimes.is_none() && context.self_mention.is_absent() => {

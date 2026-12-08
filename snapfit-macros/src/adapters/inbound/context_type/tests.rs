@@ -5,6 +5,8 @@ use super::context_of;
 use crate::domain::{Borrowing, SelfMention, StrayLifetime};
 use crate::test_support::through_a_macro;
 
+mod plain;
+
 fn read(tokens: TokenStream) -> crate::domain::Context<syn::Type> {
     context_of(&syn::parse2(tokens).unwrap()).unwrap()
 }
@@ -158,41 +160,4 @@ fn the_context_is_shown_as_written() {
         read(quote!(&'a Request<'_>)).shown.as_str(),
         "&'a Request<'_>"
     );
-}
-
-#[test]
-fn a_reference_whose_borrowed_type_holds_nothing_to_refuse_is_given_plainly() {
-    let plain = |tokens| {
-        read(tokens)
-            .plain_reference
-            .filter(|plain| plain.borrowed_lifetimes.is_none())
-            .map(|plain| plain.spelling.as_str().to_string())
-    };
-    let given = [
-        (quote!(&mut Address), "&Address"),
-        (quote!(&'a Address), "&Address"),
-        (quote!(&'a mut Vec<Address>), "&Vec<Address>"),
-        (quote!(&'static mut Address), "&'static Address"),
-        (
-            quote!(&'_ dyn Fn(&str) -> String),
-            "&dyn Fn(&str) -> String",
-        ),
-    ];
-    for (written, expected) in given {
-        assert_eq!(
-            plain(written.clone()).as_deref(),
-            Some(expected),
-            "{written}"
-        );
-    }
-    for written in [
-        quote!(Address),
-        quote!(&mut &Address),
-        quote!(&'a Request<'a>),
-        quote!(&'a mut dyn Fn(&'a str)),
-        quote!(&'a mut fn(&'a str)),
-        quote!(&'r#a mut fn(&'a str)),
-    ] {
-        assert_eq!(plain(written.clone()), None, "{written}");
-    }
 }
