@@ -172,9 +172,9 @@ It prints:
 name: ch17_naming_the_error
 ```
 
-The enum is an enum even with one variant, and that's the point. If a field that can fail joins the chain later, the enum gains a variant, and our exhaustive `match` stops compiling until we say what the customer should read for it. The compiler keeps the list of failures and our handling of them in step, the way it does for any enum of our own.
+The enum is an enum even with one variant, and that's the point. If a field that can fail joins the chain later, the enum gains a variant, or, if that field names no `error`, the getter returns `BuildError` instead; either way our exhaustive `match` stops compiling until we say what the customer should read for it. The compiler keeps the list of failures and our handling of them in step, the way it does for any enum of our own.
 
-The enum is still an error: it implements `Display` and `Error`, its `source()` is the variant's own error, and `?` turns it into a `snapfit::BuildError` for code that doesn't care which field failed. A transient gets the enum only when every field of its chain that can fail names its `error`; if any of them doesn't, its getter returns `BuildError`, as before. The error a field names must be an `Error` that is `Send`, `Sync` and `'static`, so a `String` or an `anyhow::Error` can't be named; such a field leaves `error` out.
+The enum is still an error: it implements `Display` and `Error`, its `source()` is the variant's own error, and `?` turns it into a `snapfit::BuildError` for code that doesn't care which field failed. A transient gets the enum only when every field of its chain that can fail names its `error`; if any of them doesn't, its getter returns `BuildError`, as before. The error a field names must be an `Error` that is `Send`, `Sync` and `'static`, so a `String` or an `anyhow::Error` can't be named; such a field leaves `error` out. Only a transient can name its error, for now: a singleton can't, and `try_new()` still returns a `BuildError`.
 
 ## What the compiler checks
 
@@ -207,4 +207,4 @@ Borrowing it with `&`, as our quote does, fixes it. If the quote really needs to
 4. A transient marked `fallible = true`, and every transient built from a fresh value of one, has `try_get_<field>()` instead of `get_<field>()`; it returns a `snapfit::BuildError` naming the field that failed, and `downcast` takes that field's own error back, when it is an error type.
 5. With `error = <Type>` on every field of its chain that can fail, a transient's `try_get_<field>()` returns `<Container><Field>Error` instead, an enum with one variant per failing field, which a `match` must handle in full.
 6. A transient that can fail never makes the container fail: `new()` stays `new()`.
-7. A context can't be `&mut`, can't be given to a singleton, and can't name a lifetime other than `'static`; only its outer reference may leave its lifetime out or write `'_`.
+7. A context can't be `&mut`, can't be given to a singleton, and can't name a lifetime other than `'static`; only its outer reference may leave its lifetime out or write `'_`, outside a function type such as `Fn(&str)`.
