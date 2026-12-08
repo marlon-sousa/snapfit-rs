@@ -12,25 +12,27 @@ use proc_macro::TokenStream;
 
 /// Turns a struct into a dependency injection container.
 ///
-/// Each field is marked `#[singleton]`, whose settings say how it is built
-/// and which other fields it depends on, by name, such as
-/// `#[singleton(deps = [config])]`. The macro checks the whole graph at
-/// compile time, makes a synchronous container implement
+/// Each field is marked `#[singleton]` or `#[transient]`. A singleton's
+/// settings say how it is built and which other fields it depends on, by
+/// name, such as `#[singleton(deps = [config])]`. The macro checks the whole
+/// graph at compile time, makes a synchronous container implement
 /// `snapfit::Container`, or `snapfit::FallibleContainer` when a singleton
 /// says `fallible = true`, and gives each field a getter, `get_<field>()`.
 ///
-/// A field marked `#[transient]`, with the same settings but never `async`,
-/// is left out of the struct and built afresh on every call of its getter. A
-/// transient that can fail, itself or through a fresh value it receives, has
-/// `try_get_<field>()` instead, which returns the first error as a
-/// `snapfit::BuildError`, or, when every field of its chain that can fail
-/// names its error with `error = <Type>`, as the generated enum
-/// `<Container><Field>Error`, with one variant for each of those fields.
-/// A transient with `context = <Type>` takes that value as its getter's
-/// argument, owned or borrowed, and hands it to its factory and to the
-/// transients it depends on that take the same type. A singleton that
-/// depends on a transient receives its provider, `<Container><Field>Provider`,
-/// whose `get` builds a fresh value as the getter does, and the container's
+/// A field marked `#[transient]`, with the same settings, plus `context` and
+/// `error`, but never `async`, is left out of the struct and built afresh on
+/// every call of its getter. A transient that can fail, itself or through a
+/// fresh value it receives, has `try_get_<field>()` instead, which returns
+/// the first error as a `snapfit::BuildError`, or, when every field of its
+/// chain that can fail names its error with `error = <Type>`, as the
+/// generated enum `<Container><Field>Error`, with one variant for each of
+/// those fields. A transient with `context = <Type>` takes that value as its
+/// getter's argument, owned or borrowed. A factory receives it in its
+/// inputs; a transient built any other way passes it to each transient it
+/// depends on whose context is the same type. A dependent that cannot pass
+/// the context on, such as a singleton or a transient built by a factory,
+/// receives that transient's provider, `<Container><Field>Provider`, whose
+/// `get` builds a fresh value as the getter does, and the container's
 /// `get_<field>_provider()` hands out one too.
 ///
 /// A field typed as a trait object, `Arc<dyn Trait>`, names the type the
