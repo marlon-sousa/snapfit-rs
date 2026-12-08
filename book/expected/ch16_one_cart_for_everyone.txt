@@ -1,0 +1,2 @@
+Ana: cart #1 at Northwind Books: a teapot
+Bruno: cart #1 at Northwind Books: a novel
