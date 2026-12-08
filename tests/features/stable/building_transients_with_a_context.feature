@@ -98,7 +98,7 @@ Feature: Building transients with the context their caller passes
       | parenthesised_context     | field 'report': 'context(&ReportRequest)' writes its type in parentheses; write it after an equals sign: context = &ReportRequest |
       | context_not_a_type        | field 'report': '3' is not a type the container can name; write the type in full, such as context = &ReportRequest |
       | context_inferred          | field 'report': 'impl Fn()' is not a type the container can name; write the type in full, such as context = &ReportRequest |
-      | context_with_a_type_macro | field 'report': '&Vec<request_type!()>' is written with the type macro request_type!, whose references, lifetimes and Self snapfit cannot check; write the type itself, such as context = &ReportRequest |
+      | context_with_a_type_macro | field 'report': '&Vec<request_type!()>' is written with the type macro 'request_type!', and snapfit cannot check the references, lifetimes or Self it writes; write the type itself, such as context = &ReportRequest |
       | repeated_context          | field 'report': context is given more than once; give the field one context |
 
   @v0_4_0

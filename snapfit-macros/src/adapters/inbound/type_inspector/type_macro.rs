@@ -16,10 +16,22 @@ pub(in crate::adapters::inbound) fn type_macro_in(ty: &syn::Type) -> Option<Stri
     found.0
 }
 
-/// A type written with a type macro, compacted with each macro's `!` kept
-/// beside its name, as in `&request_type!()`.
+/// A type written with a type macro, compacted with each macro call's `!`
+/// joined to its name and its delimiter, as in `&request_type!()`, `m![]`
+/// or `m!{}`; the never type of `-> !` is left as written.
 pub(in crate::adapters::inbound) fn compact_with_macros(tokens: TokenStream) -> String {
-    compact_type_tokens(tokens).replace(" !", "!")
+    MACRO_CALLS
+        .iter()
+        .fold(compact_type_tokens(tokens), join_macro_call)
+}
+
+/// How each macro call, and the empty braces of one, reads once its
+/// type's tokens are compacted, and how it is written by hand.
+const MACRO_CALLS: [(&str, &str); 4] =
+    [(" !(", "!("), (" ! [", "!["), (" ! {", "!{"), ("{ }", "{}")];
+
+fn join_macro_call(text: String, (compacted, by_hand): &(&str, &str)) -> String {
+    text.replace(compacted, by_hand)
 }
 
 /// The name of the first type macro a visited type holds, with its `!`.
@@ -29,6 +41,6 @@ impl<'ast> Visit<'ast> for TypeMacro {
     fn visit_type_macro(&mut self, written: &'ast syn::TypeMacro) {
         let path = &written.mac.path;
         self.0
-            .get_or_insert_with(|| compact_with_macros(quote!(#path!)));
+            .get_or_insert_with(|| format!("{}!", compact_type_tokens(quote!(#path))));
     }
 }
