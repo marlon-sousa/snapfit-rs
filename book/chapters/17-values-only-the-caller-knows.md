@@ -182,7 +182,7 @@ A context is checked while the program compiles, at the field that declares it:
 
 1. **Only a transient takes one.** A singleton is built once, when the container is, with no caller to bring a context.
 2. **A borrow is shared, never exclusive.** A borrowed context may be passed to several dependencies, so it can't be a `&mut` reference.
-3. **One type, written in full.** A context names a type the container can write, and a field has one. `impl Trait` or `_` in a context, and a context given twice, are refused at the field.
+3. **One type, written in full.** A context names a type the container can write, and a field has one. `impl Trait`, `_` or a type macro in a context, and a context given twice, are refused at the field: a macro could hide a `&mut` or a lifetime the compiler would then meet only in code we never wrote.
 4. **One lifetime at most.** A borrowed context may leave its lifetime out, or write `'_` or `'static`, but not name another. The value the transient builds can't keep the borrow, either: what it needs from a borrowed context, it copies or clones, as `ShippingQuote::new` copies the city.
 
 Here is the second rule at work, on a quote that asks to borrow the address exclusively:
