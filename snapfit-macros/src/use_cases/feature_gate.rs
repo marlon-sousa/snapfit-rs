@@ -96,10 +96,10 @@ fn unstable_features<C, F, S, T>(container: &ContainerDeclaration<C, F, S, T>) -
         .collect()
 }
 
+/// An async transient is refused by every build, so the stable build does
+/// not offer the `unstable` feature for it.
 fn unstable_features_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Option<Feature> {
-    dependency
-        .execution
-        .is_async()
+    (dependency.execution.is_async() && dependency.lifecycle.is_singleton())
         .then(|| async_dependency(&dependency.name))
 }
 

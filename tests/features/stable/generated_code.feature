@@ -18,6 +18,12 @@ Feature: Generated code follows the container as written
     When the container is instantiated
     Then that field's getter should return the same singleton every time
 
+  @v0_4_0 @regression
+  Scenario: Unit structs named error, formatter and f in scope do not clash with the error enums and providers snapfit writes
+    Given a container fixture "generated_names_in_scope" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
   @v0_1_0 @regression
   Scenario Outline: Derives on the container are kept whichever side of #[container] they are written
     Given a container that derives Clone and Debug <placement> #[container]

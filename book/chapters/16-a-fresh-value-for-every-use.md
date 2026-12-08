@@ -41,7 +41,7 @@ Before we fix the cart, let's name what went wrong. Every component a container 
 
 1. **Singleton.** Built once, when the container is built, kept for as long as the container lives, and handed to everyone who asks for it: as that one value when it is an `Arc` or shares its insides, and as a copy otherwise. That's our configuration, our database pool and our payment gateway, which every service should see the same. It's the lifecycle we have used since [Chapter 5](05-installing-and-first-singleton.md).
 2. **Transient.** Built anew every time someone asks for it, and owned by whoever asked. Nobody else ever sees that value. That's what a cart should be.
-3. **Scoped.** Built once for a piece of work, such as one web request, and shared by everyone taking part in that piece of work, but never between two pieces of work. `snapfit` doesn't have scoped components yet.
+3. **Scoped.** Built once for a piece of work, such as one web request, and shared by everyone taking part in that piece of work, but never between two pieces of work. `snapfit` doesn't offer scoped components.
 
 So the question to ask about every component is: who should see the same value? Everyone means a singleton, held in an `Arc`, or in a type that shares its insides, such as a pool, so that every clone is that one value. Only the one who asked means a transient. Our cart got the wrong answer, because a singleton was the only lifecycle we knew how to write.
 

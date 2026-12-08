@@ -176,7 +176,7 @@ name: ch17_naming_the_error
 
 The enum is an enum even with one variant, and that's the point. If a field that can fail joins the chain later, the enum gains a variant, or, if that field names no `error`, the getter returns `BuildError` instead; either way our exhaustive `match` stops compiling until we say what the customer should read for it. The compiler keeps the list of failures and our handling of them in step, the way it does for any enum of our own.
 
-The enum is still an error: it implements `Display` and `Error`, its `source()` is the variant's own error, and `?` turns it into a `snapfit::BuildError` for code that doesn't care which field failed. A transient gets the enum only when every field of its chain that can fail names its `error`; if any of them doesn't, its getter returns `BuildError`, as before. The error a field names must be an `Error` that is `Send`, `Sync` and `'static`, so a `String` or an `anyhow::Error` can't be named; such a field leaves `error` out. Only a transient can name its error, for now: a singleton can't, and `try_new()` still returns a `BuildError`.
+The enum is still an error: it implements `Display` and `Error`, its `source()` is the variant's own error, and `?` turns it into a `snapfit::BuildError` for code that doesn't care which field failed. A transient gets the enum only when every field of its chain that can fail names its `error`; if any of them doesn't, its getter returns `BuildError`, as before. The error a field names must be an `Error` that is `Send`, `Sync` and `'static`, so a `String` or an `anyhow::Error` can't be named; such a field leaves `error` out. Only a transient can name its error: a singleton can't, and `try_new()` still returns a `BuildError`.
 
 ## What the compiler checks
 
@@ -184,8 +184,8 @@ A context is checked while the program compiles, at the field that declares it:
 
 1. **Only a transient takes one.** A singleton is built once, when the container is, with no caller to bring a context.
 2. **A borrow is shared, never exclusive.** A borrowed context may be passed to several dependencies, so it can't be a `&mut` reference.
-3. **One type, written in full.** A context names a type the container can write, and a field has one. `impl Trait`, `_` or a type macro in a context, and a context given twice, are refused at the field: a macro could hide a `&mut` or a lifetime the compiler would then meet only in code we never wrote.
-4. **One lifetime at most.** A borrowed context may leave its lifetime out, or write `'_` or `'static`, but not name another. The value the transient builds can't keep the borrow, either: what it needs from a borrowed context, it copies or clones, as `ShippingQuote::new` copies the city.
+3. **One type, written in full.** A context names a type the container can write, and a field has one. `impl Trait`, `_`, `Self` or a type macro in a context, and a context given twice, are refused at the field: `Self` would mean the container in its getter but another type in its provider, and a macro could hide a `&mut` or a lifetime the compiler would then meet only in code we never wrote.
+4. **One lifetime at most.** A borrowed context may leave its lifetime out, or write `'_` or `'static`, but not name another. Only its outer reference may leave its lifetime out or write `'_`: `&&Address` is refused, and so is `Order<'_>` for a type of ours that borrows, while the lifetimes inside a function type, such as `Fn(&str)`, belong to that type and are fine. The value the transient builds can't keep the borrow, either: what it needs from a borrowed context, it copies or clones, as `ShippingQuote::new` copies the city.
 
 Here is the second rule at work, on a quote that asks to borrow the address exclusively:
 

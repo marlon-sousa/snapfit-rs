@@ -90,8 +90,8 @@ fn emit_provider(step: &Step<&FieldSyntax>, vis: &syn::Visibility, site: Site<'_
         }
 
         impl ::std::fmt::Debug for #provider {
-            fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-                f.debug_struct(#shown).finish_non_exhaustive()
+            fn fmt(&self, __snapfit_formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+                __snapfit_formatter.debug_struct(#shown).finish_non_exhaustive()
             }
         }
 
