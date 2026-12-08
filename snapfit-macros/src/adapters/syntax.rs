@@ -1,6 +1,15 @@
 //! Adapter: the user's own syntax, which the inbound adapter puts in the
 //! declaration and the outbound adapter writes back out.
 
+mod attributes;
+mod settings;
+
+pub(crate) use attributes::{
+    is_container_attribute, is_dispatch_attribute, is_snapfit_attribute,
+    is_static_dispatch_attribute, is_user_attribute,
+};
+pub(crate) use settings::settings;
+
 use derive_new::new;
 use heck::ToUpperCamelCase;
 use syn::ext::IdentExt;
@@ -103,42 +112,6 @@ pub(crate) struct ReadableParts {
     pub(crate) declarations: Vec<DispatchedTypeDeclarationSyntax>,
     pub(crate) extensions: Vec<DispatchExtensionSyntax>,
     pub(crate) fields: Vec<FieldDeclaration>,
-}
-
-/// The field attributes snapfit reads, and removes from the struct it writes.
-pub(crate) fn is_snapfit_attribute(attr: &syn::Attribute) -> bool {
-    ["singleton", "transient", "dispatch"]
-        .iter()
-        .any(|name| attr.path().is_ident(name))
-}
-
-/// An attribute snapfit writes back as the user wrote it.
-pub(crate) fn is_user_attribute(attr: &&syn::Attribute) -> bool {
-    !is_snapfit_attribute(attr) && !is_container_attribute(attr) && !is_dispatch_attribute(attr)
-}
-
-/// `static_dispatch_for` or `extend_static_dispatch`, which `#[container]`
-/// reads and removes from the struct it writes.
-pub(crate) fn is_dispatch_attribute(attr: &syn::Attribute) -> bool {
-    ["static_dispatch_for", "extend_static_dispatch"]
-        .iter()
-        .any(|name| attr.path().is_ident(name))
-}
-
-/// An attribute named `static_dispatch` through any path, such as
-/// `#[snapfit::static_dispatch]`, `#[di::static_dispatch]` or, imported,
-/// `#[static_dispatch]`; one imported under another name cannot be told
-/// from any other attribute.
-pub(crate) fn is_static_dispatch_attribute(attr: &syn::Attribute) -> bool {
-    attr.path()
-        .segments
-        .last()
-        .is_some_and(|segment| segment.ident == "static_dispatch")
-}
-
-/// `#[container]`, with or without settings.
-pub(crate) fn is_container_attribute(attr: &syn::Attribute) -> bool {
-    attr.path().is_ident("container")
 }
 
 /// The type inside the invisible group a `macro_rules!` puts around `$t:ty`,
