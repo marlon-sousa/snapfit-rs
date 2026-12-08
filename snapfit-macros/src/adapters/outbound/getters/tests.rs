@@ -95,6 +95,30 @@ fn a_transient_whose_value_can_fail_has_a_documented_try_get_returning_the_build
         "BuildError>{::std::result::Result::Ok(<Report>::new(match{let__snapfit_built=<Session>::new("
     ));
     assert!(code.contains("pubfnget_receipt(&self)->Receipt{<Receipt>::new("));
-    assert!(!code.contains("fnget_session"));
-    assert!(!code.contains("fnget_report"));
+    assert!(!code.contains("fnget_session("));
+    assert!(!code.contains("fnget_report("));
+}
+
+#[test]
+fn a_transient_has_a_documented_getter_of_its_provider_and_a_singleton_has_none() {
+    let plan = plan_for(parse_quote! {
+        struct Shop {
+            #[singleton]
+            config: std::sync::Arc<Config>,
+            #[transient(deps = [config])]
+            r#cart: Cart,
+        }
+    });
+
+    let code = compact(emit_getters_impl(&plan));
+
+    assert!(code.contains(&compact(quote! {
+        #[doc = "Returns a provider that makes a new `cart` whenever it is asked."]
+        pub fn get_cart_provider(&self) -> ShopCartProvider {
+            ShopCartProvider {
+                config: <std::sync::Arc<Config> as ::std::clone::Clone>::clone(&self.config)
+            }
+        }
+    })));
+    assert!(!code.contains("get_config_provider"));
 }

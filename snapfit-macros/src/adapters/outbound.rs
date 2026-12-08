@@ -8,6 +8,7 @@ mod expr;
 mod factories;
 mod getters;
 mod init_constructor;
+mod providers;
 mod spanned;
 mod struct_def;
 
@@ -44,16 +45,18 @@ pub(crate) fn emit_container(plan: &Plan) -> TokenStream {
     }
 }
 
-/// The constructor, the `Default` and `Container` impls, the getters, and the
-/// factories trait with its inputs structs.
+/// The constructor, the `Default` and `Container` impls, the getters, the
+/// factories trait with its inputs structs, and the providers.
 fn emit_impls(plan: &Plan) -> TokenStream {
     let init_impl = init_constructor::emit_init_impl(plan);
     let getters = getters::emit_getters_impl(plan);
     let factories = factories::emit_factories(plan);
+    let providers = providers::emit_providers(plan);
 
     quote! {
         #init_impl
         #getters
         #factories
+        #providers
     }
 }

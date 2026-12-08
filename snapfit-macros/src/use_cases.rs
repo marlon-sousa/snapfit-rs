@@ -11,6 +11,7 @@ mod fallibility;
 mod feature_gate;
 mod forwarding;
 mod leaf;
+mod provider_names;
 mod repeats;
 mod resolver;
 mod static_dispatch;

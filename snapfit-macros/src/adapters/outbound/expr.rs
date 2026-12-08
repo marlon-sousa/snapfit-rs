@@ -18,6 +18,7 @@ mod fallible;
 mod tests;
 
 use argument::argument;
+pub(super) use argument::place;
 pub(super) use cloned::cloned;
 use factory::factory_call;
 
@@ -26,7 +27,7 @@ use factory::factory_call;
 pub(super) enum ValueSource {
     /// Local `let` bindings inside `new()` / `init()`.
     Locals,
-    /// The container's own fields inside a getter.
+    /// The fields of the container inside a getter, or of a provider inside its `get`.
     SelfFields,
 }
 
