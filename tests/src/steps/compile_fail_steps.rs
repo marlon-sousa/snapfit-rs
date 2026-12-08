@@ -75,7 +75,7 @@ fn then_error_at_line_says(world: &mut ContainerWorld, line: usize, expected_err
     let said = outcome
         .errors()
         .iter()
-        .any(|error| points_at(error, &file_name, line) && error.message.contains(&expected_error));
+        .any(|error| says_at(error, &file_name, line, &expected_error));
     assert!(
         said,
         "Expected an error at line {line} of {file_name} to contain:\n  {expected_error}\nThe compiler said:\n{}",
@@ -92,6 +92,11 @@ fn then_compiler_reports_errors(world: &mut ContainerWorld, count: usize) {
         "Expected the compiler to report {count} errors for fixture '{fixture}'. The compiler said:\n{}",
         rendered(outcome)
     );
+}
+
+/// Whether `diagnostic` points at `line` of `file_name` and its message holds `expected`.
+fn says_at(diagnostic: &Diagnostic, file_name: &str, line: usize, expected: &str) -> bool {
+    points_at(diagnostic, file_name, line) && diagnostic.message.contains(expected)
 }
 
 fn points_at(diagnostic: &Diagnostic, file_name: &str, line: usize) -> bool {
