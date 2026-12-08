@@ -49,23 +49,24 @@ fn both_gives_both_values_when_neither_failed() {
 #[test]
 fn all_keeps_every_error_in_order_for_three_to_six_results() {
     let ok = Ok::<_, DomainErrors>;
-    let three = DomainErrors::all((failed::<()>("a"), ok(2), failed::<()>("c")));
-    let four = DomainErrors::all((
-        failed::<()>("a"),
-        ok(2),
-        failed::<()>("c"),
-        failed::<()>("d"),
-    ));
-    let five = DomainErrors::all((ok(1), failed::<()>("b"), ok(3), ok(4), failed::<()>("e")));
-    let six = DomainErrors::all((ok(1), ok(2), ok(3), ok(4), ok(5), failed::<()>("f")));
+    let fail = failed::<()>;
 
-    assert_eq!(subjects(&three.unwrap_err()), [&name("a"), &name("c")]);
     assert_eq!(
-        subjects(&four.unwrap_err()),
+        subjects(&DomainErrors::all((fail("a"), ok(2), fail("c"))).unwrap_err()),
+        [&name("a"), &name("c")]
+    );
+    assert_eq!(
+        subjects(&DomainErrors::all((fail("a"), ok(2), fail("c"), fail("d"))).unwrap_err()),
         [&name("a"), &name("c"), &name("d")]
     );
-    assert_eq!(subjects(&five.unwrap_err()), [&name("b"), &name("e")]);
-    assert_eq!(subjects(&six.unwrap_err()), [&name("f")]);
+    assert_eq!(
+        subjects(&DomainErrors::all((ok(1), fail("b"), ok(3), ok(4), fail("e"))).unwrap_err()),
+        [&name("b"), &name("e")]
+    );
+    assert_eq!(
+        subjects(&DomainErrors::all((ok(1), ok(2), ok(3), ok(4), ok(5), fail("f"))).unwrap_err()),
+        [&name("f")]
+    );
 }
 
 #[test]

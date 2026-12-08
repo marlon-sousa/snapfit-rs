@@ -145,8 +145,8 @@ fn setter_use(prerequisite: &Prerequisite) -> SetterUse<'_> {
     }
 }
 
-fn setter_of(setter_use: SetterUse<'_>) -> SetterName {
-    setter_use.setter
+fn setter_of(SetterUse { setter, .. }: SetterUse<'_>) -> SetterName {
+    setter
 }
 
 fn duplicate_setter((dependency, setter): (&DependencyName, SetterName)) -> DomainError {
