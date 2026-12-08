@@ -82,10 +82,11 @@ pub(in crate::adapters::inbound) fn written_settings(
     Ok(placed_settings(&tokens, whole, syn::parse2::<NestedMeta>))
 }
 
-/// `whole`, the settings the attribute's own reading gives, each at the
-/// position the outbound adapter counts it at, when reading each piece
-/// `settings` gives with `read_piece` gives as many settings, or else each
-/// at the attribute, since the two would count them differently.
+/// `whole`, the settings the attribute's own reading gives, each at its
+/// position as the outbound adapter counts it, when each piece `settings`
+/// gives reads as one setting with `read_piece` and there are as many;
+/// otherwise each at the attribute, since the two would count them
+/// differently.
 pub(super) fn placed_settings<S>(
     tokens: &TokenStream,
     whole: Vec<S>,

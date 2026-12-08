@@ -14,4 +14,6 @@ impl Config { pub fn new() -> Self { Self } }
 pub struct App {
     #[singleton]
     config: Config,
+    #[singleton(fallible = false, fallible = false, fallible = false, build = a < b, deps = c > ::D)]
+    cache: Config,
 }

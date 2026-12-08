@@ -4,11 +4,7 @@ use super::*;
 use crate::adapters::inbound::darling_models::Place;
 
 fn places(read: &FieldSettings) -> Vec<Place> {
-    read.settings.iter().map(place).collect()
-}
-
-fn place(setting: &WrittenSetting) -> Place {
-    setting.place
+    read.settings.iter().map(|setting| setting.place).collect()
 }
 
 #[test]
