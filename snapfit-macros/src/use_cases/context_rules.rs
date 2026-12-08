@@ -1,8 +1,8 @@
 //! Policy: what a field's `context` may not be, once it reads.
 
 use crate::domain::{
-    Construction, ContainerDeclaration, Context, ContextFlaw, ContextProblem,
-    DependencyDeclaration, DependencyName, DomainError, Lifecycle,
+    ContainerDeclaration, Context, ContextFlaw, ContextProblem, DependencyDeclaration,
+    DependencyName, DomainError, Lifecycle,
 };
 
 #[cfg(test)]
@@ -68,7 +68,7 @@ fn flaws<T>(context: &Context<T>) -> Vec<ContextFlaw> {
 /// context and a dependency named `context`, written `r#context` or not.
 fn has_input_named_context<F, T>(dependency: &DependencyDeclaration<F, T>) -> bool {
     dependency.lifecycle == Lifecycle::Transient
-        && dependency.construction == Some(Construction::Factory)
+        && dependency.is_built_by_factory()
         && dependency
             .prerequisites
             .iter()

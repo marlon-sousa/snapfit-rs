@@ -2,12 +2,13 @@
 
 use heck::ToUpperCamelCase;
 use proc_macro2::TokenStream;
-use quote::{format_ident, quote};
+use quote::{ToTokens, format_ident, quote};
 use syn::ext::IdentExt;
 
 use super::getters::private_interfaces;
+use super::providers::provider_ident;
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{Fallibility, Link, Step};
+use crate::domain::{Delivery, Fallibility, Link, Step};
 
 mod context;
 #[cfg(test)]
@@ -101,7 +102,10 @@ fn inputs_struct(
         trait_ident(container),
         method_ident(field)
     );
-    let fields = step.prerequisites.iter().map(input_field);
+    let fields = step
+        .prerequisites
+        .iter()
+        .map(|link| input_field(container, link));
     let (lifetime, context) = context_input(step).map_or((None, None), into_parts);
     quote! {
         #[doc = #doc]
@@ -116,11 +120,22 @@ fn into_parts(input: ContextInput) -> (Option<TokenStream>, Option<TokenStream>)
     (input.lifetime, Some(input.field))
 }
 
-fn input_field(link: &Link<FieldSyntax>) -> TokenStream {
+/// The prerequisite's own type, or its provider's when the link delivers one.
+fn input_field(container: &syn::Ident, link: &Link<FieldSyntax>) -> TokenStream {
     let prerequisite = link.step.as_ref();
     let FieldSyntax { ident, ty, .. } = &prerequisite.syntax;
-    let doc = format!("The container's `{}`.", ident.unraw());
-    let allow = private_interfaces(prerequisite);
+    let (ty, doc, allow) = match link.delivery {
+        Delivery::Value | Delivery::WithContext(_) => (
+            ty.to_token_stream(),
+            format!("The container's `{}`.", ident.unraw()),
+            private_interfaces(prerequisite),
+        ),
+        Delivery::Provider => (
+            provider_ident(container, ident).to_token_stream(),
+            format!("A provider of the container's `{}`.", ident.unraw()),
+            TokenStream::new(),
+        ),
+    };
     quote! {
         #[doc = #doc]
         #allow

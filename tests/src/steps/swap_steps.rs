@@ -73,9 +73,16 @@ fn then_transient_reader_is_fresh(world: &mut ContainerWorld, source: Source) {
 }
 
 #[cfg(feature = "unstable")]
-#[then(expr = "its report, built from a reader of its own, should read from {source}")]
-fn then_transient_report_reads_from(world: &mut ContainerWorld, source: Source) {
-    assert_eq!(world.built.swaps.transient().report, source);
+#[then(
+    expr = "its ledger should open a new reader through the reader's provider every time, reading from {source}"
+)]
+fn then_ledger_opens_new_readers(world: &mut ContainerWorld, source: Source) {
+    let reads = world.built.swaps.transient();
+    assert!(
+        !reads.same_ledger_reader,
+        "the ledger opened the same reader twice"
+    );
+    assert_eq!(reads.ledger, source);
 }
 
 #[when("the desk whose reader is neither Send nor Sync is opened")]

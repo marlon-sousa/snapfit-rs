@@ -37,7 +37,7 @@ Feature: Generated code follows the container as written
     Then compilation should fail with "struct `HiddenContainer` is private"
 
   @v0_3_0 @regression
-  Scenario: A library that warns on missing docs gets none for the constructors, getters and dispatched types snapfit writes
+  Scenario: A library that warns on missing docs gets none for the constructors, getters, dispatched types and providers snapfit writes
     Given a container fixture "documented_container" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning

@@ -9,14 +9,18 @@ use super::Site;
 use crate::adapters::syntax::FieldSyntax;
 use crate::domain::{Link, Step};
 
-/// `<Self as AppFactories>::build_auth(AppAuthInputs { config: ..., db: ... })`, at
-/// the field, where a missing implementation of the trait is reported.
+/// `<App as AppFactories>::build_auth(AppAuthInputs { config: ..., db: ... })`, at
+/// the field, where a missing implementation of the trait is reported. The
+/// container is named, at the field's span, since inside a provider's `get`
+/// `Self` is the provider.
 pub(super) fn factory_call(
     step: &Step<FieldSyntax>,
     site: Site<'_>,
     args: impl Iterator<Item = TokenStream>,
 ) -> TokenStream {
     let field = &step.syntax.ident;
+    let mut container = site.container.ident.clone();
+    container.set_span(field.span());
     let factories_trait = trait_ident(&site.container.ident);
     let method = method_ident(field);
     let inputs = inputs_ident(&site.container.ident, field);
@@ -27,7 +31,7 @@ pub(super) fn factory_call(
         .zip(args)
         .map(input)
         .chain(step.syntax.context.is_some().then(context_input));
-    quote_spanned!(field.span()=> <Self as #factories_trait>::#method(#inputs { #(#fields),* }))
+    quote_spanned!(field.span()=> <#container as #factories_trait>::#method(#inputs { #(#fields),* }))
 }
 
 /// `config: <its value>`, a field of the inputs struct.
