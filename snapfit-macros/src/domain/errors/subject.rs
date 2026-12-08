@@ -21,6 +21,16 @@ impl DomainError {
             Self::StaticDispatch(problem) => problem.subject(),
             Self::Feature(problem) => problem.subject(),
             Self::DispatchedTrait(_) => None,
+            Self::Setting { problem, .. } => problem.subject(),
+        }
+    }
+
+    /// The setting the error is about, among those of the attribute of the
+    /// field it is about, or of the container's.
+    pub(crate) fn setting_position(&self) -> Option<SettingPosition> {
+        match self {
+            Self::Setting { position, .. } => Some(*position),
+            _ => None,
         }
     }
 }

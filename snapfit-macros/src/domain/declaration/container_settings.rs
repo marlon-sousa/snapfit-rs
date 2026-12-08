@@ -1,5 +1,5 @@
-//! Value: the settings of a declaration that belong to the container as a
-//! whole, rather than to one of its fields.
+//! Entity: what a declaration says of the container as a whole, rather than
+//! of one of its fields. Plays the role of its parent.
 
 use strum::EnumIs;
 

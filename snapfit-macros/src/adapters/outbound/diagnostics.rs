@@ -5,8 +5,10 @@ use proc_macro2::{Span, TokenStream};
 use quote::ToTokens;
 use syn::ext::IdentExt;
 
-use crate::adapters::syntax::{is_dispatch_attribute, is_snapfit_attribute, is_user_attribute};
-use crate::domain::{DomainError, DomainErrors};
+use crate::adapters::syntax::{
+    is_dispatch_attribute, is_snapfit_attribute, is_user_attribute, settings,
+};
+use crate::domain::{DomainError, DomainErrors, SettingPosition};
 
 mod trait_origins;
 
@@ -15,12 +17,16 @@ mod tests;
 
 pub(crate) use trait_origins::TraitOrigins;
 
-/// The tokens a diagnostic underlines: a field's snapfit attribute, or its
-/// name when it has none, a dispatch attribute of the container, and the
-/// container's name for the rest.
+/// The tokens a diagnostic underlines: a setting of the container's or of a
+/// field's attribute, a field's snapfit attribute, or its name when it has
+/// none, a dispatch attribute of the container, and the container's name for
+/// the rest.
 #[derive(Debug, Clone)]
 pub(crate) struct Origins {
     container: Span,
+    /// Each setting of `#[container(...)]`, in order, so that a setting's
+    /// position finds it.
+    settings: Vec<TokenStream>,
     fields: Vec<FieldOrigin>,
     /// Every `static_dispatch_for` and `extend_static_dispatch`, in order, so
     /// that an attribute's position finds it. The inbound adapter counts
@@ -33,12 +39,15 @@ pub(crate) struct Origins {
 struct FieldOrigin {
     name: String,
     tokens: TokenStream,
+    /// Each setting of the field's snapfit attribute, in order.
+    settings: Vec<TokenStream>,
 }
 
 impl Origins {
-    pub(crate) fn new(item: &syn::ItemStruct) -> Self {
+    pub(crate) fn new(args: &TokenStream, item: &syn::ItemStruct) -> Self {
         Self {
             container: item.ident.span(),
+            settings: settings(args),
             fields: item.fields.iter().filter_map(FieldOrigin::of).collect(),
             dispatch_attributes: item
                 .attrs
@@ -67,25 +76,50 @@ impl Origins {
         let field = error
             .subject()
             .and_then(|name| self.fields.iter().find(|field| field.name == name.as_str()));
+        let setting = error
+            .setting_position()
+            .and_then(|position| self.setting_at(field, position));
+        if let Some(setting) = setting {
+            return syn::Error::new_spanned(setting, error);
+        }
         match field {
             Some(field) => syn::Error::new_spanned(&field.tokens, error),
             None => syn::Error::new(self.container, error),
         }
+    }
+
+    /// The setting at `position` of the field's attribute, or of the
+    /// container's when the error is about no field.
+    fn setting_at<'a>(
+        &'a self,
+        field: Option<&'a FieldOrigin>,
+        position: SettingPosition,
+    ) -> Option<&'a TokenStream> {
+        field
+            .map_or(&self.settings, |field| &field.settings)
+            .get(position.0)
     }
 }
 
 impl FieldOrigin {
     fn of(field: &syn::Field) -> Option<Self> {
         let ident = field.ident.as_ref()?;
-        let tokens = field
-            .attrs
-            .iter()
-            .find(|attr| is_snapfit_attribute(attr))
-            .map_or_else(|| ident.to_token_stream(), ToTokens::to_token_stream);
+        let attribute = field.attrs.iter().find(|attr| is_snapfit_attribute(attr));
+        let tokens = attribute.map_or_else(|| ident.to_token_stream(), ToTokens::to_token_stream);
+        let settings = attribute.map(attribute_settings).unwrap_or_default();
         Some(Self {
             name: ident.unraw().to_string(),
             tokens,
+            settings,
         })
+    }
+}
+
+/// The settings between the attribute's parentheses, none when it has none.
+fn attribute_settings(attribute: &syn::Attribute) -> Vec<TokenStream> {
+    match &attribute.meta {
+        syn::Meta::List(list) => settings(&list.tokens),
+        syn::Meta::Path(_) | syn::Meta::NameValue(_) => Vec::new(),
     }
 }
 

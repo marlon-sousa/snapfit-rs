@@ -166,7 +166,6 @@ fn written(build: &BuildMeta) -> String {
         BuildMeta::Constructor(function) => format!("constructor({})", written_function(function)),
         BuildMeta::Quoted(text) => format!("\"{text}\""),
         BuildMeta::Invalid(text) => text.clone(),
-        // Refused as having no value before any message quotes it.
         BuildMeta::Bare => String::new(),
     }
 }

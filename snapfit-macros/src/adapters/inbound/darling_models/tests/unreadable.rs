@@ -4,6 +4,15 @@ use quote::{format_ident, quote};
 use syn::parse_quote;
 
 use super::super::*;
+use crate::domain::SettingPosition;
+
+fn at(index: usize) -> Place {
+    Place::Setting(SettingPosition::new(index))
+}
+
+fn placed<T>(place: Place, value: T) -> Placed<T> {
+    Placed::new(place, value)
+}
 
 #[test]
 fn each_setting_that_reads_alone_is_kept_when_another_does_not_read() {
@@ -16,9 +25,18 @@ fn each_setting_that_reads_alone_is_kept_when_another_does_not_read() {
     )]);
     let unreadable = DependencyAttrMeta::from_attribute(&attr).unwrap_err();
 
-    assert!(matches!(unreadable.problem, ArgumentProblem::Unreadable(_)));
-    let kept = unreadable.settings;
-    assert_eq!(kept.len(), 4, "{kept:?}");
+    assert!(matches!(
+        unreadable.problem.value,
+        ArgumentProblem::Unreadable(_)
+    ));
+    assert_eq!(unreadable.problem.place, Place::Attribute);
+    let places: Vec<Place> = unreadable.settings.iter().map(|kept| kept.place).collect();
+    assert_eq!(places, [at(0), at(2), at(3), at(4)]);
+    let kept: Vec<DependencyAttrMeta> = unreadable
+        .settings
+        .into_iter()
+        .map(|kept| kept.value)
+        .collect();
     assert_eq!(
         kept[0].deps.0,
         [Err(ArgumentProblem::NotAField("config + 1".to_string()))]
@@ -44,10 +62,13 @@ fn a_setting_that_does_not_read_alone_is_left_to_darlings_problem() {
 
     assert_eq!(
         unreadable.settings,
-        [DependencyAttrMeta {
-            fallible: Some(FallibleMeta::InParentheses),
-            ..DependencyAttrMeta::default()
-        }]
+        [placed(
+            at(1),
+            DependencyAttrMeta {
+                fallible: Some(FallibleMeta::InParentheses),
+                ..DependencyAttrMeta::default()
+            }
+        )]
     );
 }
 
@@ -57,18 +78,27 @@ fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() 
         ContainerAttrMeta::from_tokens(quote!(leaf_build = frobnicate, bogus, mode = "turbo"))
             .unwrap_err();
 
-    assert!(matches!(unreadable.problem, ArgumentProblem::Unreadable(_)));
+    assert!(matches!(
+        unreadable.problem.value,
+        ArgumentProblem::Unreadable(_)
+    ));
     assert_eq!(
         unreadable.settings,
         [
-            ContainerAttrMeta {
-                leaf_build: Some(BuildMeta::UnknownWord(format_ident!("frobnicate"))),
-                ..ContainerAttrMeta::default()
-            },
-            ContainerAttrMeta {
-                mode: Some(ModeMeta::Written("turbo".to_string())),
-                ..ContainerAttrMeta::default()
-            },
+            placed(
+                at(0),
+                ContainerAttrMeta {
+                    leaf_build: Some(BuildMeta::UnknownWord(format_ident!("frobnicate"))),
+                    ..ContainerAttrMeta::default()
+                }
+            ),
+            placed(
+                at(2),
+                ContainerAttrMeta {
+                    mode: Some(ModeMeta::Written("turbo".to_string())),
+                    ..ContainerAttrMeta::default()
+                }
+            ),
         ]
     );
 }
@@ -81,18 +111,25 @@ fn a_setting_written_again_is_refused_after_the_rest_reads() {
 
     assert_eq!(
         unreadable.problem,
-        ArgumentProblem::RepeatedSetting("mode".to_string())
+        placed(at(1), ArgumentProblem::RepeatedSetting("mode".to_string()))
     );
     assert_eq!(
         unreadable.repeated,
-        [ArgumentProblem::RepeatedSetting("crate".to_string())]
+        [placed(
+            at(3),
+            ArgumentProblem::RepeatedSetting("crate".to_string())
+        )]
     );
-    assert_eq!(unreadable.settings.len(), 3, "{:?}", unreadable.settings);
+    let places: Vec<Place> = unreadable.settings.iter().map(|kept| kept.place).collect();
+    assert_eq!(places, [Place::Attribute, at(1), at(3)]);
     assert_eq!(
-        unreadable.settings[1].mode,
+        unreadable.settings[1].value.mode,
         Some(ModeMeta::Written("async".to_string()))
     );
-    assert_eq!(unreadable.settings[2].runtime, Some(RuntimeMeta::Bare));
+    assert_eq!(
+        unreadable.settings[2].value.runtime,
+        Some(RuntimeMeta::Bare)
+    );
 }
 
 #[test]
@@ -100,21 +137,28 @@ fn a_setting_written_again_is_refused_beside_darlings_problem() {
     let unreadable =
         ContainerAttrMeta::from_tokens(quote!(bogus, mode = "sync", mode = 3)).unwrap_err();
 
-    assert!(matches!(unreadable.problem, ArgumentProblem::Unreadable(_)));
+    assert!(matches!(
+        unreadable.problem.value,
+        ArgumentProblem::Unreadable(_)
+    ));
     assert_eq!(unreadable.repeated.len(), 2, "{:?}", unreadable.repeated);
     assert_eq!(
         unreadable.repeated[0],
-        ArgumentProblem::RepeatedSetting("mode".to_string())
+        placed(at(2), ArgumentProblem::RepeatedSetting("mode".to_string()))
     );
+    assert_eq!(unreadable.repeated[1].place, at(2));
     assert!(matches!(
-        unreadable.repeated[1],
+        unreadable.repeated[1].value,
         ArgumentProblem::Unreadable(_)
     ));
     assert_eq!(
         unreadable.settings,
-        [ContainerAttrMeta {
-            mode: Some(ModeMeta::Written("sync".to_string())),
-            ..ContainerAttrMeta::default()
-        }]
+        [placed(
+            at(1),
+            ContainerAttrMeta {
+                mode: Some(ModeMeta::Written("sync".to_string())),
+                ..ContainerAttrMeta::default()
+            }
+        )]
     );
 }

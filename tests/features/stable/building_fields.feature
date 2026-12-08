@@ -47,7 +47,7 @@ Feature: Choosing how a field is built
     Then compilation should fail with "invalid container mode 'threaded': write mode = "sync", or leave mode out"
     And compilation should fail with "leaf_build = factory cannot build the container's fields that have no deps"
     And the compiler should report 2 errors
-    And the error should point at line 7 of the fixture
+    And the error should point at line 6 of the fixture
 
   @v0_1_0 @regression
   Scenario: A bad build, leaf_build or mode is reported beside a setting the attribute does not know
@@ -66,24 +66,23 @@ Feature: Choosing how a field is built
   Scenario: Each container setting written again is refused in snapfit's words, and each copy is still checked
     Given an invalid container fixture "container_settings_repeated"
     When the fixture is compiled
-    Then compilation should fail with "the setting 'crate' is written more than once; keep one"
-    And compilation should fail with "the setting 'mode' is written more than once; keep one"
-    And compilation should fail with "the setting 'leaf_build' is written more than once; keep one"
-    And compilation should fail with "invalid container mode 'threaded': write mode = "sync", or leave mode out"
-    And compilation should fail with "at mode"
+    Then the error at line 11 of the fixture should say "the setting 'crate' is written more than once; keep one"
+    And the error at line 12 of the fixture should say "the setting 'mode' is written more than once; keep one"
+    And the error at line 12 of the fixture should say "invalid container mode 'threaded': write mode = "sync", or leave mode out"
+    And the error at line 13 of the fixture should say "the setting 'leaf_build' is written more than once; keep one"
+    And the error at line 14 of the fixture should say "the setting 'crate' is written more than once; keep one"
+    And the error at line 15 of the fixture should say "the setting 'mode' is written more than once; keep one"
     And the compiler output should not mention "Duplicate field"
-    And the error should point at line 8 of the fixture
-    And the compiler should report 5 errors
+    And the compiler should report 7 errors
 
   @v0_1_0 @regression
   Scenario: Each container setting written with no value is refused in snapfit's words
     Given an invalid container fixture "container_settings_without_value"
     When the fixture is compiled
-    Then compilation should fail with "the setting 'crate' needs a value, such as crate = snapfit"
-    And compilation should fail with "the setting 'mode' needs a value, such as mode = "sync""
-    And compilation should fail with "the setting 'leaf_build' needs a value, such as leaf_build = default"
+    Then the error at line 8 of the fixture should say "the setting 'crate' needs a value, such as crate = snapfit"
+    And the error at line 9 of the fixture should say "the setting 'mode' needs a value, such as mode = "sync""
+    And the error at line 10 of the fixture should say "the setting 'leaf_build' needs a value, such as leaf_build = default"
     And the compiler output should not mention "Unexpected meta-item"
-    And the error should point at line 8 of the fixture
     And the compiler should report 3 errors
 
   @v0_1_0 @regression
@@ -96,15 +95,14 @@ Feature: Choosing how a field is built
     And the compiler should report 1 errors
 
   @v0_1_0 @regression
-  Scenario: A field setting written again, or with no value, is refused in snapfit's words at its field
+  Scenario: A field setting written again, or with no value, is refused in snapfit's words at the setting
     Given an invalid container fixture "field_settings_repeated_and_without_value"
     When the fixture is compiled
-    Then compilation should fail with "the setting 'build' on field 'config' needs a value, such as build = default"
-    And compilation should fail with "field 'cache': the setting 'deps' is written more than once; keep one"
-    And compilation should fail with "field 'cache': the setting 'fallible' is written more than once; keep one"
-    And the error should point at line 13 of the fixture
-    And the error should point at line 16 of the fixture
-    And the compiler should report 3 errors
+    Then the error at line 13 of the fixture should say "the setting 'build' on field 'config' needs a value, such as build = default"
+    And the error at line 18 of the fixture should say "field 'cache': the setting 'deps' is written more than once; keep one"
+    And the error at line 20 of the fixture should say "field 'cache': the setting 'fallible' is written more than once; keep one"
+    And the error at line 21 of the fixture should say "field 'cache': the setting 'deps' is written more than once; keep one"
+    And the compiler should report 4 errors
 
   @v0_1_0
   Scenario Outline: A build setting that cannot be followed is refused at its field
@@ -116,7 +114,7 @@ Feature: Choosing how a field is built
     Examples:
       | fixture            | line | expected_error                                                                                                                                                  |
       | default_with_deps  | 15   | field 'rates' is built with build = default, which takes no dependencies; remove its deps, or build it another way                                              |
-      | invalid_leaf_build | 7    | leaf_build = factory cannot build the container's fields that have no deps; write leaf_build = default, or leaf_build = constructor with the function's name in brackets, such as leaf_build = constructor(open) |
+      | invalid_leaf_build | 6    | leaf_build = factory cannot build the container's fields that have no deps; write leaf_build = default, or leaf_build = constructor with the function's name in brackets, such as leaf_build = constructor(open) |
       | unknown_build      | 8    | build = factroy on field 'db' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(factroy) to call a function of that name |
       | quoted_build       | 9    | build "default" on field 'rates' must be written without quotes: build = default |
       | constructor_without_name | 8 | build = constructor on field 'db' needs the function's name, such as build = constructor(connect) |

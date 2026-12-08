@@ -47,7 +47,7 @@ fn read_mode(
     meta: &ContainerAttrMeta,
     settings: &mut ContainerSettings,
 ) -> Result<(), DomainErrors> {
-    settings.mode = meta.mode.clone().map(execution_of).transpose()?;
+    settings.mode = meta.mode.as_ref().map(execution_of).transpose()?;
     Ok(())
 }
 
@@ -55,7 +55,7 @@ fn read_parent(
     meta: &ContainerAttrMeta,
     settings: &mut ContainerSettings,
 ) -> Result<(), DomainErrors> {
-    settings.parent = meta.parent.clone().map(parent_of).transpose()?;
+    settings.parent = meta.parent.as_ref().map(parent_of).transpose()?;
     Ok(())
 }
 
@@ -93,21 +93,21 @@ pub(super) fn container_problem(problem: ArgumentProblem) -> DomainError {
 }
 
 /// The parent container's type, which the feature gate then refuses as planned.
-fn parent_of(parent: ParentTypeMeta) -> Result<ParentSetting, DomainError> {
+fn parent_of(parent: &ParentTypeMeta) -> Result<ParentSetting, DomainError> {
     match parent {
-        ParentTypeMeta::Named(name) => TypeName::new(name).map(ParentSetting::Named),
+        ParentTypeMeta::Named(name) => TypeName::new(name.clone()).map(ParentSetting::Named),
         ParentTypeMeta::Bare => Ok(ParentSetting::Bare),
     }
 }
 
 /// `mode = "..."`, read by the adapter so that its error names the mode
 /// without darling's location.
-fn execution_of(mode: ModeMeta) -> Result<Execution, DomainError> {
+fn execution_of(mode: &ModeMeta) -> Result<Execution, DomainError> {
     let problem = match mode {
         ModeMeta::Written(mode) => match mode.as_str() {
             "sync" => return Ok(Execution::Sync),
             "async" => return Ok(Execution::Async),
-            _ => ArgumentProblem::InvalidMode(mode),
+            _ => ArgumentProblem::InvalidMode(mode.clone()),
         },
         ModeMeta::Bare => ArgumentProblem::BareMode,
     };

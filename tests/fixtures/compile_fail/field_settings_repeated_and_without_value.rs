@@ -13,6 +13,12 @@ pub struct App {
     #[singleton(build)]
     config: Config,
 
-    #[singleton(deps = [config], deps = [config], fallible = false, fallible = false)]
+    #[singleton(
+        deps = [config],
+        deps = [config],
+        fallible = false,
+        fallible = false,
+        deps = [config],
+    )]
     cache: Cache,
 }

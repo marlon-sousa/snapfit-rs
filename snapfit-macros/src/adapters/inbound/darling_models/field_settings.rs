@@ -9,11 +9,13 @@ use syn::punctuated::Punctuated;
 use super::context_meta::ContextMeta;
 use super::error_meta::ErrorMeta;
 use super::implementation_meta::{ImplementationKey, ImplementationMeta};
+use super::unreadable_attribute::WrittenSetting;
+use crate::domain::SettingPosition;
 
 #[derive(Default)]
 pub(super) struct FieldSettings {
-    /// Every setting darling reads.
-    pub(super) settings: Vec<NestedMeta>,
+    /// Every setting darling reads, each at its place among all of them.
+    pub(super) settings: Vec<WrittenSetting>,
     pub(super) implementations: Vec<ImplementationMeta>,
     pub(super) contexts: Vec<ContextMeta>,
     pub(super) errors: Vec<ErrorMeta>,
@@ -29,18 +31,23 @@ enum Setting {
 impl Parse for FieldSettings {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         let written = Punctuated::<Setting, syn::Token![,]>::parse_terminated(input)?;
-        Ok(written.into_iter().fold(Self::default(), Self::kept))
+        Ok(written
+            .into_iter()
+            .enumerate()
+            .fold(Self::default(), Self::kept))
     }
 }
 
 impl FieldSettings {
     /// The settings with `setting` kept where it is read.
-    fn kept(mut self, setting: Setting) -> Self {
+    fn kept(mut self, (index, setting): (usize, Setting)) -> Self {
         match setting {
             Setting::Implementation(meta) => self.implementations.push(meta),
             Setting::Context(meta) => self.contexts.push(meta),
             Setting::Error(meta) => self.errors.push(meta),
-            Setting::Other(meta) => self.settings.push(meta),
+            Setting::Other(meta) => self
+                .settings
+                .push(WrittenSetting::new(SettingPosition::new(index), meta)),
         }
         self
     }

@@ -21,6 +21,7 @@ mod typed_error;
 
 use thiserror::Error;
 
+use crate::domain::dispatched_trait::SettingPosition;
 use crate::domain::names::DependencyName;
 
 pub(crate) use accumulated::{DomainErrors, Pipeline};
@@ -71,4 +72,22 @@ pub(crate) enum DomainError {
     StaticDispatch(#[from] StaticDispatchProblem),
     #[error(transparent)]
     Feature(#[from] FeatureProblem),
+    /// A problem of one setting of an attribute, read alone, which the
+    /// diagnostic points at: the container's setting, or, when the problem
+    /// is about a field, the field's.
+    #[error("{problem}")]
+    Setting {
+        position: SettingPosition,
+        problem: Box<DomainError>,
+    },
+}
+
+impl DomainError {
+    /// The error, about the setting at `position`.
+    pub(crate) fn at_setting(self, position: SettingPosition) -> Self {
+        Self::Setting {
+            position,
+            problem: Box::new(self),
+        }
+    }
 }

@@ -45,7 +45,6 @@ fn runtime_value(input: ParseStream) -> syn::Result<RuntimeValue> {
         RuntimeMeta::Path(_) => RuntimeValue::Path,
         RuntimeMeta::Quoted(text) => RuntimeValue::Quoted(text),
         RuntimeMeta::Other(text) => RuntimeValue::NotAPath(text),
-        // Never reached: `from_expr` does not return it, and a `crate` alone returns above.
         RuntimeMeta::Bare => RuntimeValue::Bare,
     })
 }

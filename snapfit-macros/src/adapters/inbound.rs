@@ -26,10 +26,12 @@ use derive_new::new;
 use crate::adapters::syntax::{
     Declaration, FieldDeclaration, ReadableParts, is_container_attribute,
 };
-use crate::domain::{DeclarationProblem, DomainErrors, Pipeline};
+use crate::domain::{ArgumentProblem, DeclarationProblem, DomainError, DomainErrors, Pipeline};
 use container_builder::ContainerBuilder;
 use container_settings::{container_problem, container_settings};
-use darling_models::{ContainerAttrMeta, UnreadableAttribute};
+use darling_models::{
+    ContainerAttrMeta, Placed, UnreadableAttribute, read_alone, written_settings,
+};
 use dispatch_declarations::{read_dispatch_declarations, read_readable_dispatch_declarations};
 
 /// `#[container(args)]` on `item`.
@@ -55,13 +57,33 @@ struct WrittenContainer<'a> {
     item: &'a syn::ItemStruct,
 }
 
+/// The settings read together, once each is checked alone, so that each of
+/// its problems points at it.
 fn read_settings(
     written: &WrittenContainer<'_>,
     builder: &mut ContainerBuilder<'_>,
 ) -> Result<(), DomainErrors> {
-    let meta = container_meta(written.args.clone(), &written.item.attrs)?;
+    let meta = container_meta(written.args.clone(), &written.item.attrs);
+    let alone = DomainErrors::check(problems_alone(written.args.clone()));
+    let meta = DomainErrors::join(meta, alone, |meta, ()| meta)?;
     builder.settings = container_settings(&meta)?;
     Ok(())
+}
+
+/// The problems of each setting that reads alone, at that setting. Arguments
+/// that do not read are `container_meta`'s problem.
+fn problems_alone(args: TokenStream) -> Vec<DomainError> {
+    let written = written_settings(args).unwrap_or_default();
+    let alone = written.iter().filter_map(read_alone::<ContainerAttrMeta>);
+    alone.flat_map(setting_problems).collect()
+}
+
+fn setting_problems(setting: Placed<ContainerAttrMeta>) -> Vec<DomainError> {
+    let found = container_settings(&setting.value)
+        .err()
+        .into_iter()
+        .flatten();
+    found.map(|error| setting.place.locate(error)).collect()
 }
 
 fn read_dispatch(
@@ -104,20 +126,20 @@ fn container_meta(
     ContainerAttrMeta::from_tokens(args).map_err(unreadable_container_attribute)
 }
 
-/// The attribute's problem, then each setting written again, then the
-/// problems of each setting that reads on its own.
+/// The attribute's problem, then each setting written again, at it. The
+/// problems of the settings that read are `problems_alone`'s.
 fn unreadable_container_attribute(
     unreadable: UnreadableAttribute<ContainerAttrMeta>,
 ) -> DomainErrors {
     let UnreadableAttribute {
-        problem,
-        repeated,
-        settings,
+        problem, repeated, ..
     } = unreadable;
-    let found = settings.iter().map(container_settings);
-    let rest = found.filter_map(Result::err).flatten();
-    let repeated = repeated.into_iter().map(container_problem);
-    DomainErrors::new(container_problem(problem), repeated.chain(rest).collect())
+    let repeated = repeated.into_iter().map(refused);
+    DomainErrors::new(refused(problem), repeated.collect())
+}
+
+fn refused(refusal: Placed<ArgumentProblem>) -> DomainError {
+    refusal.place.locate(container_problem(refusal.value))
 }
 
 fn parse_fields(fields: &syn::Fields) -> Result<Vec<FieldDeclaration>, DomainErrors> {

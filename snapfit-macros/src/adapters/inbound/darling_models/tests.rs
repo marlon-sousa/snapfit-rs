@@ -180,7 +180,10 @@ fn a_dependency_attribute_knows_async_by_its_own_name_only() {
     assert!(matches!(
         DependencyAttrMeta::from_attribute(&unknown),
         Err(UnreadableAttribute {
-            problem: ArgumentProblem::Unreadable(message),
+            problem: Placed {
+                value: ArgumentProblem::Unreadable(message),
+                ..
+            },
             ..
         })
             if message.contains("`async`") && !message.contains("is_async")

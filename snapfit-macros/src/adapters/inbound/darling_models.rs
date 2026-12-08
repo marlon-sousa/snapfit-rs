@@ -34,7 +34,9 @@ pub(super) use parent_meta::ParentTypeMeta;
 pub(super) use prerequisites::{PrerequisiteEntry, PrerequisiteList, PrerequisiteMeta};
 pub(super) use runtime_meta::RuntimeMeta;
 pub(super) use type_entry::TypeEntry;
-pub(super) use unreadable_attribute::UnreadableAttribute;
+pub(super) use unreadable_attribute::{
+    Place, Placed, UnreadableAttribute, read_alone, written_settings,
+};
 use unreadable_attribute::{read_list, read_nested, unreadable};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, FromMeta)]
@@ -97,7 +99,7 @@ impl DependencyAttrMeta {
         match &attr.meta {
             syn::Meta::Path(_) => Ok(Self::default()),
             syn::Meta::List(list) => Self::from_tokens(list.tokens.clone()),
-            syn::Meta::NameValue(_) => Err(UnreadableAttribute::new(ArgumentProblem::Assigned)),
+            syn::Meta::NameValue(_) => Err(UnreadableAttribute::whole(ArgumentProblem::Assigned)),
         }
     }
 
@@ -112,7 +114,7 @@ impl DependencyAttrMeta {
             errors,
         } = syn::parse2(tokens)
             .map_err(unreadable)
-            .map_err(UnreadableAttribute::new)?;
+            .map_err(UnreadableAttribute::whole)?;
         let typed = Self {
             implementations,
             contexts,
@@ -128,7 +130,9 @@ impl DependencyAttrMeta {
             }),
             Err(mut unreadable) => {
                 if typed != Self::default() {
-                    unreadable.settings.push(typed);
+                    unreadable
+                        .settings
+                        .push(Placed::new(Place::Attribute, typed));
                 }
                 Err(unreadable)
             }

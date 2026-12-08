@@ -2,30 +2,47 @@ use quote::quote;
 
 use super::*;
 use crate::adapters::inbound::darling_models::ContainerAttrMeta;
+use crate::adapters::inbound::darling_models::unreadable_attribute::written_settings;
+use crate::domain::SettingPosition;
 
-fn nested(tokens: proc_macro2::TokenStream) -> Vec<NestedMeta> {
-    NestedMeta::parse_meta_list(tokens).unwrap()
+fn nested(tokens: proc_macro2::TokenStream) -> Vec<WrittenSetting> {
+    written_settings(tokens).unwrap()
 }
 
-fn names(kept: &[NestedMeta]) -> Vec<String> {
-    kept.iter().filter_map(name).collect()
+fn names(kept: &[WrittenSetting]) -> Vec<String> {
+    kept.iter()
+        .map(|setting| &setting.meta)
+        .filter_map(name)
+        .collect()
 }
 
 fn copy_problems(copy: proc_macro2::TokenStream) -> Vec<ArgumentProblem> {
     let copy = nested(copy).remove(0);
-    read_copy::<ContainerAttrMeta>(&copy).0
+    let refusals = copy_refusals::<ContainerAttrMeta>(&copy);
+    assert!(
+        refusals
+            .iter()
+            .all(|refusal| refusal.place == Place::Setting(SettingPosition::new(0)))
+    );
+    refusals.into_iter().map(|refusal| refusal.value).collect()
 }
 
 #[test]
 fn settings_written_once_are_all_kept() {
-    let (kept, repeated) = without_repeats(&nested(quote!(crate = di, mode = "sync")));
+    let Repeats {
+        kept,
+        again: repeated,
+    } = without_repeats(&nested(quote!(crate = di, mode = "sync")));
     assert_eq!(names(&kept), ["crate", "mode"]);
     assert!(repeated.is_empty());
 }
 
 #[test]
 fn every_setting_after_the_first_of_its_name_is_taken_out() {
-    let (kept, repeated) = without_repeats(&nested(quote!(
+    let Repeats {
+        kept,
+        again: repeated,
+    } = without_repeats(&nested(quote!(
         crate = di,
         mode = "sync",
         crate,
@@ -38,14 +55,19 @@ fn every_setting_after_the_first_of_its_name_is_taken_out() {
 
 #[test]
 fn a_literal_has_no_name_and_is_left_for_darling() {
-    let (kept, repeated) = without_repeats(&nested(quote!("a", "a")));
+    let Repeats {
+        kept,
+        again: repeated,
+    } = without_repeats(&nested(quote!("a", "a")));
     assert_eq!(kept.len(), 2);
     assert!(repeated.is_empty());
 }
 
 #[test]
 fn a_setting_is_named_as_darling_spells_its_path() {
-    let (_, repeated) = without_repeats(&nested(quote!(a::b, a::b)));
+    let Repeats {
+        again: repeated, ..
+    } = without_repeats(&nested(quote!(a::b, a::b)));
     assert_eq!(names(&repeated), ["a::b"]);
 }
 

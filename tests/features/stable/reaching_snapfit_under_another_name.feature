@@ -19,7 +19,7 @@ Feature: Reaching snapfit under another name
     Given a fixture "renamed_dependency_refused" of a crate that depends on snapfit only under the name di
     When that crate is linted with clippy
     Then compilation should fail with "invalid container mode 'threaded': write mode = "sync", or leave mode out"
-    And the error should point at line 21 of the fixture
+    And the error should point at line 19 of the fixture
     And the compiler should report 1 errors
 
   @v0_3_0
@@ -27,7 +27,7 @@ Feature: Reaching snapfit under another name
     Given an invalid container fixture "crate_setting_quoted"
     When the fixture is compiled
     Then compilation should fail with "crate takes the path snapfit is reached through, not a string; write it unquoted: crate = snapfit"
-    And the error should point at line 7 of the fixture
+    And the error should point at line 6 of the fixture
     And the compiler should report 1 errors
 
   @v0_3_0
@@ -36,5 +36,5 @@ Feature: Reaching snapfit under another name
     When the fixture is compiled
     Then compilation should fail with "crate takes the path snapfit is reached through, and 'snapfit::<u32>()' is not a path; write the name the crate depends on snapfit under, such as crate = di"
     And compilation should fail with "invalid container mode 'threaded': write mode = "sync", or leave mode out"
-    And the error should point at line 7 of the fixture
+    And the error should point at line 6 of the fixture
     And the compiler should report 2 errors
