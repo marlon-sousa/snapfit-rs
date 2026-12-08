@@ -93,7 +93,7 @@ These are compile errors that point at the offending field or container, instead
 * **A fallible field that `leaf_build` would build**: a synchronous field with no `deps` and no `build` of its own, in a container whose `leaf_build` is not `constructor(new)`, is refused at the field, asking for a `build` of its own (§5.D).
 * **An async transient**: refused at the field, because its getter is synchronous (§4.A).
 * **A field whose getter would be a provider's** (`cart_provider` beside a transient `cart`): refused at the field, naming both (§4.B).
-* **A `context` that cannot be followed** (§4.C): on a singleton; bare, repeated, or not a type the container can name; a `&mut` reference; a named lifetime other than `'static`, and any written `'_` or left-out `&` lifetime other than the outer reference's own, outside `fn`, `Fn`, `FnMut` and `FnOnce` types; `Self` anywhere in it; and on a factory transient that lists a dependency named `context`.
+* **A `context` that cannot be followed** (§4.C): on a singleton; bare, repeated, or not a type the container can name; a type macro anywhere in it; a `&mut` reference; a named lifetime other than `'static`, and any written `'_` or left-out `&` lifetime other than the outer reference's own, outside `fn`, `Fn`, `FnMut` and `FnOnce` types; `Self` anywhere in it; and on a factory transient that lists a dependency named `context`.
 * **An `error` that cannot be followed** (§4.D): without `fallible = true`; bare, repeated, or not a type the container can name, `Self` included; a fallible field of a typed chain whose name gives no variant name; and, planned and refused as not implemented yet, on a singleton.
 
 ---
@@ -326,7 +326,7 @@ let report = shop.get_report(&request);
   }
   ```
 
-* **Only on a transient:** `context` on a singleton is refused at the field, since a singleton is built once, with no caller. A bare `context`, one that is not a type the container can name (`impl Trait` or `_` anywhere in it), and a second `context`, are refused at the field.
+* **Only on a transient:** `context` on a singleton is refused at the field, since a singleton is built once, with no caller. A bare `context`, one that is not a type the container can name (`impl Trait` or `_` anywhere in it), and a second `context`, are refused at the field. So is a type macro anywhere in a context, such as `context = request_type!()` or `&Vec<request_type!()>`, since snapfit cannot see the references, lifetimes or `Self` it writes; a type a `macro_rules!` passes in, such as a `$t:ty`, is read as the type it holds.
 
 ### D. Transients that can fail (`try_get_<field>()`)
 
