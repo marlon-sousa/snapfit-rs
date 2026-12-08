@@ -134,7 +134,14 @@ Feature: Refusing a trait that static dispatch cannot follow
     And the error at line 5 of the fixture should say "#[snapfit::static_dispatch] takes no arguments but crate, given once"
     And the compiler should report 5 errors
 
-  @v0_4_0
+  @v0_3_0 @regression
+  Scenario: A remote whose type has several generic arguments is one setting, refused only as planned
+    Given an invalid dispatched trait fixture "static_dispatch_remote_with_generic_arguments"
+    When the fixture is compiled
+    Then the error at line 1 of the fixture should say "#[snapfit::static_dispatch(remote = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the compiler should report 1 errors
+
+  @v0_4_0 @regression
   Scenario: Arguments a macro passes on are each refused where the user wrote them
     Given an invalid dispatched trait fixture "static_dispatch_arguments_through_a_macro"
     When the fixture is compiled
