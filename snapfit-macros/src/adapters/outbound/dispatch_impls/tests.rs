@@ -8,9 +8,8 @@ use crate::use_cases::plan_dispatch;
 
 /// The impls written for `item`, as compact text.
 fn emitted(item: syn::Item) -> String {
-    let plan = read_dispatch_attribute(&quote!(), &item)
-        .and_then(plan_dispatch)
-        .unwrap();
+    let attribute = read_dispatch_attribute(&quote!(), &item).unwrap();
+    let plan = plan_dispatch(&attribute).unwrap();
     compact(emit_dispatch_impls(&plan))
 }
 

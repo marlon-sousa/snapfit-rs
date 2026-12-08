@@ -12,12 +12,30 @@ use proc_macro::TokenStream;
 
 /// Turns a struct into a dependency injection container.
 ///
-/// Each field is marked `#[singleton]`, whose settings say how it is built
-/// and which other fields it depends on, by name, such as
-/// `#[singleton(deps = [config])]`. The macro checks the whole graph at
-/// compile time, makes a synchronous container implement
-/// `snapfit::Container`, or `snapfit::FallibleContainer` when a field says
-/// `fallible = true`, and gives each field a getter, `get_<field>()`.
+/// Each field is marked `#[singleton]` or `#[transient]`. A singleton's
+/// settings say how it is built and which other fields it depends on, by
+/// name, such as `#[singleton(deps = [config])]`. The macro checks the whole
+/// graph at compile time, makes a synchronous container implement
+/// `snapfit::Container`, or `snapfit::FallibleContainer` when a singleton
+/// says `fallible = true`, and gives each field a getter, `get_<field>()`.
+///
+/// A field marked `#[transient]`, with the same settings, plus `context` and
+/// `error`, but never `async`, is left out of the struct and built afresh on
+/// every call of its getter. A transient that can fail, itself or through a
+/// fresh value it receives, has `try_get_<field>()` instead, which returns
+/// the first error as a `snapfit::BuildError`, or, when every field of its
+/// chain that can fail names its error with `error = <Type>`, as the
+/// generated enum `<Container><Field>Error`, with one variant for each of
+/// those fields. A transient with `context = <Type>` takes that value as its
+/// getter's argument, owned or borrowed. If a factory builds it, the factory
+/// receives the context as `context` in its inputs; otherwise it passes the
+/// context to each transient it depends on whose context is the same type.
+/// Every transient has a provider, `<Container><Field>Provider`, whose `get`
+/// builds a fresh value as the getter does, and the container's
+/// `get_<field>_provider()` hands one out. A singleton receives the provider
+/// of each transient it depends on. So does a transient that depends on one
+/// whose context it cannot supply: it has no context or a different one, or
+/// a factory builds it, which then passes any context it chooses.
 ///
 /// A field typed as a trait object, `Arc<dyn Trait>`, names the type the
 /// container builds with `implementation = <Type>`. A container can also

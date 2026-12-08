@@ -16,7 +16,7 @@ pub(crate) enum AttributeProblem {
         problem: ArgumentProblem,
     },
     #[error(
-        "field '{dependency}' has no snapfit attribute; add #[singleton] to have the container build it"
+        "field '{dependency}' has no snapfit attribute; add #[singleton] to have the container build it once, or #[transient] for a fresh value on every get"
     )]
     Unannotated { dependency: DependencyName },
     #[error("field '{dependency}' cannot declare multiple lifecycle attributes")]

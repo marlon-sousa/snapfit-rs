@@ -1,8 +1,7 @@
 //! Entity: a container as the user declared it, before snapfit checks or plans it.
 //!
 //! `C` and `F` are the syntax of the container and of each field, which the
-//! domain carries without reading so that the emitter gets them back with
-//! each decision.
+//! domain carries unread so that the emitter gets them back with each decision.
 
 use derive_new::new;
 use strum::EnumIs;
@@ -10,10 +9,15 @@ use strum::EnumIs;
 use crate::domain::dispatched_type::{DispatchExtension, DispatchedTypeDeclaration, WrittenType};
 use crate::domain::names::{ContainerName, DependencyName, FunctionName, SetterName, TypeName};
 
+mod borrowed;
+mod context;
 mod field_type;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use context::{
+    BorrowedLifetimes, Borrowing, Context, PlainReference, SelfMention, StrayLifetime,
+};
 pub(crate) use field_type::{Implementation, TypeShape};
 
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -99,6 +103,15 @@ impl Constructor {
     }
 }
 
+/// Whether the field's name in PascalCase can name a variant of an error enum.
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum VariantNaming {
+    #[default]
+    Identifier,
+    /// Such as `_1`, which gives `1`, or `self_`, which gives `Self`.
+    NotAnIdentifier,
+}
+
 /// Whether the container struct declares type or lifetime parameters.
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum TypeParameters {
@@ -133,6 +146,14 @@ pub(crate) struct DependencyDeclaration<F, T = ()> {
     pub(crate) written_type: WrittenType,
     #[new(default)]
     pub(crate) implementation: Implementation<T>,
+    /// `context = <Type>`, absent when the field writes none.
+    #[new(default)]
+    pub(crate) context: Option<Context<T>>,
+    /// `error = <Type>`, absent when the field writes none.
+    #[new(default)]
+    pub(crate) error: Option<T>,
+    #[new(default)]
+    pub(crate) variant_naming: VariantNaming,
     /// The siblings the field is built from: passed to a constructor in order,
     /// by name to a factory, and each to its own setter of a builder.
     #[new(default)]
@@ -140,6 +161,15 @@ pub(crate) struct DependencyDeclaration<F, T = ()> {
     /// `parent(name)` entries of `deps`, which name a parent container's dependency.
     #[new(default)]
     pub(crate) parent_prerequisites: Vec<DependencyName>,
+}
+
+impl<F, T> DependencyDeclaration<F, T> {
+    /// Whether the field writes `build = factory`.
+    pub(crate) fn is_built_by_factory(&self) -> bool {
+        self.construction
+            .as_ref()
+            .is_some_and(Construction::is_factory)
+    }
 }
 
 #[derive(new, Debug, Clone, PartialEq, Eq)]

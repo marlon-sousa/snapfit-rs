@@ -3,12 +3,16 @@
 use proc_macro2::{TokenStream, TokenTree};
 use quote::quote;
 use syn::ext::IdentExt;
+use syn::visit::Visit;
 
 use crate::domain::{TypeName, TypeShape, WrittenType};
 
 use trait_objects::{Depth, trait_object_depth};
 
 mod trait_objects;
+mod type_macro;
+
+pub(super) use type_macro::{compact_with_macros, type_macro_in};
 
 #[cfg(test)]
 mod tests;
@@ -134,5 +138,41 @@ fn names_a_type(tree: TokenTree) -> bool {
         TokenTree::Ident(word) => word != "impl" && word != "_",
         TokenTree::Group(group) => names_every_type(group.stream()),
         TokenTree::Punct(_) | TokenTree::Literal(_) => true,
+    }
+}
+
+/// Whether `tokens` name `Self` anywhere, also inside the group a
+/// `macro_rules!` puts around what it passes.
+pub(super) fn names_self(tokens: TokenStream) -> bool {
+    tokens.into_iter().any(is_self)
+}
+
+/// `Self`, or a group that holds it.
+fn is_self(token: TokenTree) -> bool {
+    match token {
+        TokenTree::Ident(ident) => ident == "Self",
+        TokenTree::Group(group) => names_self(group.stream()),
+        TokenTree::Punct(_) | TokenTree::Literal(_) => false,
+    }
+}
+
+/// A type generated code can name: one with no `impl Trait` or `_`
+/// anywhere in it, a lifetime written `'_` aside.
+pub(super) fn is_nameable(ty: &syn::Type) -> bool {
+    let mut inferred = Inferred(false);
+    inferred.visit_type(ty);
+    !inferred.0
+}
+
+/// Whether a visited type leaves a type for the compiler to infer.
+struct Inferred(bool);
+
+impl<'ast> Visit<'ast> for Inferred {
+    fn visit_type_impl_trait(&mut self, _: &'ast syn::TypeImplTrait) {
+        self.0 = true;
+    }
+
+    fn visit_type_infer(&mut self, _: &'ast syn::TypeInfer) {
+        self.0 = true;
     }
 }

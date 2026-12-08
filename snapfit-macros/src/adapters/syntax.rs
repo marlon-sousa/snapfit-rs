@@ -5,18 +5,24 @@ mod attributes;
 mod settings;
 
 pub(crate) use attributes::{
-    conditional_part, is_conditional, is_container_attribute, is_dispatch_attribute,
-    is_snapfit_attribute, is_static_dispatch_attribute, is_user_attribute,
+    is_container_attribute, is_dispatch_attribute, is_snapfit_attribute,
+    is_static_dispatch_attribute, is_user_attribute,
 };
 pub(crate) use settings::settings;
 
 use derive_new::new;
+use heck::ToUpperCamelCase;
+use syn::ext::IdentExt;
 
 use crate::domain::{
     ConstructionPlan, ContainerDeclaration, DependencyDeclaration, DispatchAttribute,
     DispatchExtension, DispatchPlan, DispatchedTypeDeclaration, DispatchedTypeFallback,
     DispatchedTypePlan,
 };
+
+mod conditional;
+
+pub(crate) use conditional::{conditional_part, is_conditional};
 
 /// The container struct, apart from its fields.
 #[derive(Debug, Clone)]
@@ -50,6 +56,10 @@ pub(crate) struct FieldSyntax {
     /// The type of `implementation = ...`, which the container builds for a
     /// field typed `Arc<dyn Trait>`.
     pub(crate) implementation: Option<syn::Type>,
+    /// The type of `context = ...` as written, which the field's getter takes.
+    pub(crate) context: Option<syn::Type>,
+    /// The type of `error = ...` as written, which what builds the field returns.
+    pub(crate) error: Option<syn::Type>,
     pub(crate) vis: syn::Visibility,
     pub(crate) attrs: Vec<syn::Attribute>,
 }
@@ -85,9 +95,11 @@ pub(crate) type Declaration =
     ContainerDeclaration<ContainerSyntax, FieldSyntax, DispatchSyntax, syn::Type>;
 pub(crate) type DispatchDeclaration =
     DispatchAttribute<TraitSyntax, syn::TraitItemFn, syn::TraitItemType>;
-pub(crate) type TraitPlan = DispatchPlan<TraitSyntax, syn::TraitItemFn, syn::TraitItemType>;
+pub(crate) type TraitPlan<'a> =
+    DispatchPlan<&'a TraitSyntax, &'a syn::TraitItemFn, &'a syn::TraitItemType>;
 pub(crate) type FieldDeclaration = DependencyDeclaration<FieldSyntax, syn::Type>;
-pub(crate) type Plan = ConstructionPlan<ContainerSyntax, FieldSyntax, DispatchSyntax, syn::Type>;
+pub(crate) type Plan<'a> =
+    ConstructionPlan<&'a ContainerSyntax, &'a FieldSyntax, DispatchSyntax, syn::Type>;
 pub(crate) type DispatchedTypeSyntax = DispatchedTypePlan<DispatchSyntax, syn::Type>;
 pub(crate) type DispatchedTypeFallbackSyntax = DispatchedTypeFallback<DispatchSyntax, syn::Type>;
 pub(crate) type DispatchedTypeDeclarationSyntax = DispatchedTypeDeclaration<DispatchSyntax>;
@@ -114,4 +126,12 @@ pub(crate) fn unwrapped(ty: &syn::Type) -> &syn::Type {
 
 pub(crate) fn is_bare_self(ty: &syn::Type) -> bool {
     matches!(ty, syn::Type::Path(path) if path.qself.is_none() && path.path.is_ident("Self"))
+}
+
+#[cfg(test)]
+mod tests;
+
+/// The field's name in PascalCase, without `r#`, as generated names write it.
+pub(crate) fn pascal_case(field: &syn::Ident) -> String {
+    field.unraw().to_string().to_upper_camel_case()
 }

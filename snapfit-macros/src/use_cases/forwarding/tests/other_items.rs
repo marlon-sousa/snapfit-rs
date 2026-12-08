@@ -27,8 +27,8 @@ fn plain_type() -> AssociatedTypeShape {
 #[test]
 fn a_plain_associated_type_is_forwarded() {
     assert_eq!(
-        forwarding(&database(), first(associated_type(plain_type()))),
-        Ok(ForwardedItem::AssociatedType("Rows"))
+        forwarding(&database(), &first(associated_type(plain_type()))),
+        Ok(ForwardedItem::AssociatedType(&"Rows"))
     );
 }
 
@@ -92,7 +92,7 @@ fn each_associated_type_a_bound_cannot_agree_on_is_refused_with_its_own_reason()
     ];
     for (shape, problem) in cases {
         assert_eq!(
-            forwarding(&database(), first(associated_type(shape))),
+            forwarding(&database(), &first(associated_type(shape))),
             Err(refused(TraitItem::AssociatedType(rows()), problem).into()),
             "{problem:?}"
         );
@@ -107,7 +107,7 @@ fn an_associated_const_and_a_macro_call_are_refused() {
     assert_eq!(
         forwarding(
             &database(),
-            first(TraitItemDeclaration::AssociatedConst(limit.clone()))
+            &first(TraitItemDeclaration::AssociatedConst(limit.clone()))
         ),
         Err(refused(
             TraitItem::AssociatedConst(limit),
@@ -118,7 +118,7 @@ fn an_associated_const_and_a_macro_call_are_refused() {
     assert_eq!(
         forwarding(
             &database(),
-            first(TraitItemDeclaration::Macro(items.clone()))
+            &first(TraitItemDeclaration::Macro(items.clone()))
         ),
         Err(refused(TraitItem::Macro(items), ItemProblem::Macro).into())
     );

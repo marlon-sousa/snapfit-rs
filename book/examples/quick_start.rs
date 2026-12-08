@@ -5,7 +5,6 @@ use snapfit::container;
 use std::sync::Arc;
 
 // ANCHOR: domain
-#[derive(Default)]
 pub struct ShopConfig {
     pub currency: &'static str,
 }
@@ -71,3 +70,9 @@ fn main() {
     println!("{}", checkout.receipt("mechanical keyboard", 14500));
 }
 // ANCHOR_END: run
+
+impl Default for ShopConfig {
+    fn default() -> Self {
+        Self::new()
+    }
+}

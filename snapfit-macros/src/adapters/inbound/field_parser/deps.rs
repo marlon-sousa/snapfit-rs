@@ -14,6 +14,7 @@ use crate::domain::{
 mod tests;
 
 /// The entries of one field's `deps`, each in the order written.
+#[derive(Default)]
 #[cfg_attr(test, derive(Debug))]
 pub(super) struct Deps {
     pub(super) siblings: Vec<Prerequisite>,

@@ -108,6 +108,49 @@ pub(crate) enum ArgumentProblem {
         "implementation and implementations are both given; keep implementation for the one type the container builds, or implementations, beside build = factory, for the types its factory may return"
     )]
     BothImplementationKeys,
+    #[display(
+        "context needs a type; write the type the field's getter takes, such as context = &ReportRequest"
+    )]
+    BareContext,
+    /// The type as written between the parentheses.
+    #[display(
+        "'context({_0})' writes its type in parentheses; write it after an equals sign: context = {_0}"
+    )]
+    ContextInParentheses(String),
+    /// The string's own text, such as `&ReportRequest`.
+    #[display("context takes a type, not a string; write it unquoted: context = {_0}")]
+    QuotedContext(String),
+    /// The value as written, such as `3`, `_` or `impl Read`.
+    #[display(
+        "'{_0}' is not a type the container can name; write the type in full, such as context = &ReportRequest"
+    )]
+    NotAContextType(String),
+    /// The context as written, and the type macro in it, such as `request_type!`.
+    #[display(
+        "'{context}' is written with the type macro '{type_macro}', and snapfit cannot check the references, lifetimes or Self it writes; write the type itself, such as context = &ReportRequest"
+    )]
+    TypeMacroInContext { context: String, type_macro: String },
+    #[display("context is given more than once; give the field one context")]
+    RepeatedContext,
+    #[display(
+        "error needs a type; write the type of the error that building the field returns, such as error = OpenFailed"
+    )]
+    BareError,
+    /// The type as written between the parentheses.
+    #[display(
+        "'error({_0})' writes its type in parentheses; write it after an equals sign: error = {_0}"
+    )]
+    ErrorInParentheses(String),
+    /// The string's own text, such as `OpenFailed`.
+    #[display("error takes a type, not a string; write it unquoted: error = {_0}")]
+    QuotedError(String),
+    /// The value as written, such as `3`, `_`, `impl Error` or `Self`.
+    #[display(
+        "'{_0}' is not a type the container can name; write the error type in full, without Self, such as error = OpenFailed"
+    )]
+    NotAnErrorType(String),
+    #[display("error is given more than once; give the field one error type")]
+    RepeatedError,
     #[display("invalid container mode '{_0}': write mode = \"sync\", or leave mode out")]
     InvalidMode(String),
 }

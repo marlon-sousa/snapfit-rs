@@ -4,7 +4,6 @@
 use snapfit::container;
 use std::sync::Arc;
 
-#[derive(Default)]
 pub struct ShopConfig {
     pub region: &'static str,
 }
@@ -12,6 +11,12 @@ pub struct ShopConfig {
 impl ShopConfig {
     pub fn new() -> Self {
         Self { region: "eu-west" }
+    }
+}
+
+impl Default for ShopConfig {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

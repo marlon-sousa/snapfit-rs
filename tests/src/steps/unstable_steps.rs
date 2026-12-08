@@ -28,6 +28,16 @@ fn then_orders_use_connected_gateway(world: &mut ContainerWorld) {
     );
 }
 
+#[then("every payment should be a new one, made through the connected gateway")]
+fn then_payments_are_fresh(world: &mut ContainerWorld) {
+    let container = world.unstable().async_shop();
+    let [first, second] = [container.get_payment(), container.get_payment()];
+
+    assert_ne!(first.id, second.id, "Expected a fresh Payment on every get");
+    assert!(Arc::ptr_eq(&first.gateway, &container.get_gateway()));
+    assert!(Arc::ptr_eq(&second.gateway, &container.get_gateway()));
+}
+
 #[then("the gateway getter should return the same singleton every time")]
 fn then_gateway_is_singleton(world: &mut ContainerWorld) {
     let container = world.unstable().async_shop();
@@ -35,49 +45,6 @@ fn then_gateway_is_singleton(world: &mut ContainerWorld) {
         &container.get_gateway(),
         &container.get_gateway()
     ));
-}
-
-#[given("a container with a transient cart that depends on the shop config")]
-fn given_transient_container(world: &mut ContainerWorld) {
-    world.select(ScenarioBlueprint::TransientShop);
-}
-
-#[then("two carts should be different instances")]
-fn then_carts_differ(world: &mut ContainerWorld) {
-    let container = world.unstable().transient_shop();
-    let first = container.get_cart();
-    let second = container.get_cart();
-    assert_ne!(
-        first.id, second.id,
-        "Expected a fresh Cart on every get_cart()"
-    );
-}
-
-#[then("both carts should reference the container's shop config")]
-fn then_carts_share_config(world: &mut ContainerWorld) {
-    let container = world.unstable().transient_shop();
-    let config = container.get_config();
-    assert!(Arc::ptr_eq(&config, &container.get_cart().config_ref()));
-    assert!(Arc::ptr_eq(&config, &container.get_cart().config_ref()));
-}
-
-#[given("a container whose transient auth session is built by a factory from the shop config")]
-fn given_transient_factory_container(world: &mut ContainerWorld) {
-    world.select(ScenarioBlueprint::TransientFactoryShop);
-}
-
-#[then("every auth session should be built again by the factory from the container's shop config")]
-fn then_sessions_built_by_factory(world: &mut ContainerWorld) {
-    let container = world.unstable().transient_factory_shop();
-    let first = container.get_session();
-    let second = container.get_session();
-    assert_ne!(
-        first.id, second.id,
-        "Expected a fresh AuthSession on every get"
-    );
-    assert_eq!(first.realm, "Northwind-auth");
-    assert!(Arc::ptr_eq(&first.config, &container.get_config()));
-    assert!(Arc::ptr_eq(&second.config, &container.get_config()));
 }
 
 #[given("a container where a transient price list feeds a transient quote and a singleton catalog")]
@@ -96,12 +63,12 @@ fn then_quotes_get_fresh_price_lists(world: &mut ContainerWorld) {
     );
 }
 
-#[then("the catalog should keep the price list it was built with")]
-fn then_catalog_keeps_its_price_list(world: &mut ContainerWorld) {
+#[then("the catalog, built once, should make a fresh price list through its provider every time")]
+fn then_catalog_makes_fresh_price_lists(world: &mut ContainerWorld) {
     let container = world.unstable().layered_shop();
     let catalog = container.get_catalog();
     assert!(Arc::ptr_eq(&catalog, &container.get_catalog()));
-    assert_ne!(catalog.prices.id, container.get_prices().id);
+    assert_ne!(catalog.price_list().id, catalog.price_list().id);
 }
 
 #[then(expr = "the trait-object notifier made by its factory should send through {string}")]

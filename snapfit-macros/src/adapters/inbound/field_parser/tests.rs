@@ -3,7 +3,8 @@ use syn::parse_quote;
 
 use super::*;
 use crate::domain::{
-    Construction, Constructor, FunctionName, Prerequisite, TypeShape, WrittenType,
+    Construction, Constructor, Execution, FunctionName, Prerequisite, TypeName, TypeShape,
+    WrittenType,
 };
 use crate::test_support::{labelled, prerequisites};
 
@@ -140,7 +141,7 @@ fn attributes_that_cannot_be_read_together_are_refused() {
     let cases: [(syn::Field, &str); 2] = [
         (
             parse_quote!(config: Arc<Config>),
-            "field 'config' has no snapfit attribute; add #[singleton] to have the container build it",
+            "field 'config' has no snapfit attribute; add #[singleton] to have the container build it once, or #[transient] for a fresh value on every get",
         ),
         (
             parse_quote!(#[singleton] #[transient] config: Arc<Config>),

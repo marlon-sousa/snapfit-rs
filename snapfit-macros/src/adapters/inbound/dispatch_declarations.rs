@@ -2,9 +2,11 @@
 //! `extend_static_dispatch`, through syn, into the declarations of the types
 //! it dispatches statically.
 
+mod extension;
 mod site;
 mod tokens;
 
+use derive_new::new;
 use proc_macro2::TokenStream;
 use syn::ext::IdentExt;
 
@@ -13,55 +15,96 @@ use crate::adapters::syntax::{
     DispatchExtensionSyntax, DispatchSyntax, DispatchedTypeDeclarationSyntax, is_dispatch_attribute,
 };
 use crate::domain::{
-    AttributePosition, DispatchAttributeKind, DomainErrors, TypeName, Unreadability,
+    AttributePosition, DispatchAttributeKind, DomainErrors, Pipeline, TypeName, Unreadability,
 };
+use extension::extension;
 use site::Site;
 use tokens::{Head, chunks, setting_name};
 
 type Declaration = DispatchedTypeDeclarationSyntax;
 type Extension = DispatchExtensionSyntax;
 
-/// Each `static_dispatch_for` and each `extend_static_dispatch`, in the
-/// order written, or every problem any of them has.
+/// The container's `static_dispatch_for` and `extend_static_dispatch`, each
+/// in the order written.
+#[derive(Debug, Default)]
+pub(super) struct DispatchDeclarations {
+    pub(super) declarations: Vec<Declaration>,
+    pub(super) extensions: Vec<Extension>,
+}
+
+/// Each `static_dispatch_for` and each `extend_static_dispatch`, or every
+/// problem any of them has.
 pub(super) fn read_dispatch_declarations(
     attrs: &[syn::Attribute],
-) -> Result<(Vec<Declaration>, Vec<Extension>), DomainErrors> {
-    let (declarations, extensions) = by_kind(attrs);
-    DomainErrors::both(
-        DomainErrors::collect(declarations.into_iter().map(read_declaration)),
-        DomainErrors::collect(extensions.into_iter().map(read_extension)),
-    )
+) -> Result<DispatchDeclarations, DomainErrors> {
+    Pipeline::new()
+        .step(read_declarations)
+        .step(read_extensions)
+        .process(&by_kind(attrs), DispatchDeclarations::default())
+}
+
+fn read_declarations(
+    attributes: &ByKind<'_>,
+    read: &mut DispatchDeclarations,
+) -> Result<(), DomainErrors> {
+    read.declarations = DomainErrors::collect(
+        attributes
+            .declarations
+            .iter()
+            .copied()
+            .map(read_declaration),
+    )?;
+    Ok(())
+}
+
+fn read_extensions(
+    attributes: &ByKind<'_>,
+    read: &mut DispatchDeclarations,
+) -> Result<(), DomainErrors> {
+    read.extensions =
+        DomainErrors::collect(attributes.extensions.iter().copied().map(read_extension))?;
+    Ok(())
 }
 
 /// Each `static_dispatch_for` whose trait and name can be read, and each
 /// `extend_static_dispatch` that can be read, leaving out the others.
 pub(super) fn read_readable_dispatch_declarations(
     attrs: &[syn::Attribute],
-) -> (Vec<Declaration>, Vec<Extension>) {
-    let (declarations, extensions) = by_kind(attrs);
-    (
-        declarations
+) -> DispatchDeclarations {
+    let ByKind {
+        declarations,
+        extensions,
+    } = by_kind(attrs);
+    DispatchDeclarations {
+        declarations: declarations
             .into_iter()
             .filter_map(readable_declaration)
             .collect(),
-        extensions
+        extensions: extensions
             .into_iter()
             .map(read_extension)
             .filter_map(Result::ok)
             .collect(),
-    )
+    }
 }
 
 type Placed<'a> = (usize, &'a syn::Attribute);
 
 /// The declarations and the extensions, each with its position among the
 /// attributes of either kind, which the diagnostics count the same way.
-fn by_kind(attrs: &[syn::Attribute]) -> (Vec<Placed<'_>>, Vec<Placed<'_>>) {
-    attrs
+#[derive(new)]
+struct ByKind<'a> {
+    declarations: Vec<Placed<'a>>,
+    extensions: Vec<Placed<'a>>,
+}
+
+fn by_kind(attrs: &[syn::Attribute]) -> ByKind<'_> {
+    let (declarations, extensions) = attrs
         .iter()
         .filter(|attr| is_dispatch_attribute(attr))
         .enumerate()
-        .partition(is_declaration)
+        .partition(is_declaration);
+    ByKind::new(declarations, extensions)
 }
 
 fn is_declaration((_, attr): &Placed<'_>) -> bool {
@@ -119,8 +162,7 @@ fn declaration(
     rest: &[TokenStream],
 ) -> Result<Declaration, DomainErrors> {
     let settings = DomainErrors::collect(rest.iter().map(|setting| unknown_setting(site, setting)));
-    let (declaration, _) = DomainErrors::both(head(site, first), settings)?;
-    Ok(declaration)
+    DomainErrors::join(head(site, first), settings, |declaration, _| declaration)
 }
 
 /// `<Trait> as <Name>`.
@@ -145,29 +187,6 @@ fn unknown_setting(site: Site, setting: &TokenStream) -> Result<(), DomainErrors
         Some((name, _)) => site.unknown_setting(name.to_string()),
         None => site.unknown_setting(compact_type_tokens(setting.clone())),
     })
-}
-
-/// `<Name>, [...]`.
-fn extension(
-    site: Site,
-    first: TokenStream,
-    rest: &[TokenStream],
-) -> Result<Extension, DomainErrors> {
-    let name = syn::parse2::<syn::Path>(first)
-        .map_err(|error| site.syn_error(&error))
-        .and_then(|path| site.single_name(&path));
-    let type_name = name.and_then(|ident| type_name_of(&ident));
-    let list =
-        match rest {
-            [] => Ok(None),
-            [list] => site.type_list(list.clone()).map(Some),
-            [_, second, ..] => Err(site.unreadable(Unreadability::SecondList(
-                compact_type_tokens(second.clone()),
-            ))),
-        };
-    let (type_name, list) = DomainErrors::both(type_name, list)?;
-    let variants = list.ok_or_else(|| site.without_list(&type_name))?;
-    Ok(Extension::new(type_name, site.position, variants))
 }
 
 #[cfg(test)]

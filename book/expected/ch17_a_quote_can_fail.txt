@@ -1,0 +1,4 @@
+booked, shipping to Porto: 600 cents
+snapfit could not build the field `quote` of `ShopContainer`
+because we don't deliver to Faro yet
+offer pickup in the shop instead of Faro

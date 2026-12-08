@@ -14,13 +14,13 @@ pub struct GiftWrapOptions {
     pub papers: Vec<String>,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct TaxRateTable {
     pub percentage: u64,
 }
 
 impl TaxRateTable {
-    pub fn new() -> Self {
+    fn new() -> Self {
         Self { percentage: 10 }
     }
 }

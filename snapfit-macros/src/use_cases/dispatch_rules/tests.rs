@@ -13,21 +13,24 @@ fn planned_remote() -> SettingProblem {
 
 #[test]
 fn no_arguments_and_a_safe_trait_are_not_refused() {
-    assert_eq!(arguments_refusals(DispatchArguments::default()), Vec::new());
+    assert_eq!(
+        arguments_refusals(&DispatchArguments::default()),
+        Vec::new()
+    );
     assert_eq!(safety_refusal(&dispatched_trait(Vec::new())), None);
 }
 
 #[test]
 fn one_crate_alone_is_taken() {
     let given = DispatchArguments::new(vec![DispatchSetting::Runtime(RuntimeValue::Path)]);
-    assert_eq!(arguments_refusals(given), Vec::new());
+    assert_eq!(arguments_refusals(&given), Vec::new());
 }
 
 #[test]
 fn every_remote_is_refused_as_planned_at_its_own_setting() {
     let given = DispatchArguments::new(vec![DispatchSetting::Remote, DispatchSetting::Remote]);
     assert_eq!(
-        arguments_refusals(given),
+        arguments_refusals(&given),
         vec![at(0, planned_remote()), at(1, planned_remote())]
     );
 }
@@ -41,7 +44,7 @@ fn a_planned_remote_is_refused_beside_every_other_mistake() {
         DispatchSetting::Other,
     ]);
     assert_eq!(
-        arguments_refusals(given),
+        arguments_refusals(&given),
         vec![
             at(
                 0,
@@ -63,7 +66,7 @@ fn every_crate_after_the_first_is_refused_as_unknown() {
     let path = || DispatchSetting::Runtime(RuntimeValue::Path);
     let given = DispatchArguments::new(vec![path(), DispatchSetting::Other, path(), path()]);
     assert_eq!(
-        arguments_refusals(given),
+        arguments_refusals(&given),
         vec![
             at(1, SettingProblem::Unknown),
             at(2, SettingProblem::Unknown),
