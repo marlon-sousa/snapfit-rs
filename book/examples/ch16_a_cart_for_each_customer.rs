@@ -33,7 +33,6 @@ pub struct Cart {
     items: Vec<String>,
     config: Arc<ShopConfig>,
 }
-// ANCHOR_END: cart
 
 impl Cart {
     pub fn new(config: Arc<ShopConfig>) -> Self {
@@ -61,6 +60,7 @@ impl Cart {
         &self.config
     }
 }
+// ANCHOR_END: cart
 
 // ANCHOR: container
 #[container]
