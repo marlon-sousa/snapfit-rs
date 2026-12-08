@@ -13,6 +13,11 @@ pub(crate) struct ResolvedSteps<C, F> {
 }
 
 impl<C, F> ResolvedSteps<C, F> {
+    /// The container's steps before any is resolved.
+    pub(crate) fn none(syntax: C) -> Self {
+        Self::new(syntax, Vec::new())
+    }
+
     pub(super) fn new(syntax: C, construction_order: Vec<Placed<F>>) -> Self {
         let mut declaration_order: Vec<_> =
             construction_order.iter().map(cloned_placement).collect();

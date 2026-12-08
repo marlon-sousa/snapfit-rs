@@ -1,45 +1,60 @@
 //! Adapter: the expression that builds one dependency, from its step and its field's syntax.
 
 use proc_macro2::{Span, TokenStream};
-use quote::{ToTokens, format_ident, quote, quote_spanned};
+use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 
-use super::factories::{inputs_ident, method_ident, trait_ident};
 use crate::adapters::syntax::{ContainerSyntax, FieldSyntax};
 use crate::domain::{BuilderMethods, Call, Execution, Fallibility, Step, Wrapping};
 
+mod argument;
 mod cloned;
 mod constructor;
+mod factory;
 mod fallible;
 #[cfg(test)]
 mod tests;
 
+use argument::argument;
+pub(super) use argument::place;
 pub(super) use cloned::cloned;
 use constructor::{constructor_call, function_ident};
+use factory::factory_call;
+pub(super) use fallible::variant_ident;
 
 /// Where already-built singletons are read from while building a value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ValueSource {
     /// Local `let` bindings inside `new()` / `init()`.
     Locals,
-    /// The container's own fields inside a getter.
+    /// The fields of the container inside a getter, or of a provider inside its `get`.
     SelfFields,
 }
 
-/// Where a value is built: the container it belongs to, and where its
-/// prerequisites are read from.
+/// How the error of a fallible field leaves the function being written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ErrorTarget<'a> {
+    /// Wrapped into `snapfit::BuildError`.
+    Boxed,
+    /// Held as it is by the field's variant of this error enum.
+    Typed(&'a syn::Ident),
+}
+
+/// Where a value is built: the container it belongs to, where its
+/// prerequisites are read from, and where a failure goes.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Site<'a> {
     pub(super) container: &'a ContainerSyntax,
     pub(super) source: ValueSource,
+    pub(super) errors: ErrorTarget<'a>,
 }
 
-pub(super) fn construct(step: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
+pub(super) fn construct(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let args = step
         .prerequisites
         .iter()
-        .map(|prerequisite| argument(prerequisite, site));
+        .map(|link| argument(link, step.syntax, site));
     let field = &step.syntax;
     let (call, wrapping) = match &step.call {
         Call::Constructor {
@@ -94,38 +109,6 @@ fn variant(
 ) -> TokenStream {
     let span = implementation.map_or_else(Span::call_site, Spanned::span);
     quote_spanned!(span=> <#dispatched>::of(#value))
-}
-
-/// A singleton is cloned from where it already lives; a transient is built
-/// fresh for every argument it is passed to.
-fn argument(prerequisite: &Step<FieldSyntax>, site: Site<'_>) -> TokenStream {
-    if prerequisite.lifecycle.is_transient() {
-        return construct(prerequisite, site);
-    }
-    let ident = &prerequisite.syntax.ident;
-    let place = match site.source {
-        ValueSource::Locals => local_ident(ident).into_token_stream(),
-        ValueSource::SelfFields => quote!(self.#ident),
-    };
-    cloned(&prerequisite.syntax.ty, place)
-}
-
-/// `<Self as AppFactories>::build_auth(AppAuthInputs { config: ..., db: ... })`, at
-/// the field, where a missing implementation of the trait is reported.
-fn factory_call(
-    step: &Step<FieldSyntax>,
-    site: Site<'_>,
-    args: impl Iterator<Item = TokenStream>,
-) -> TokenStream {
-    let field = &step.syntax.ident;
-    let factories_trait = trait_ident(&site.container.ident);
-    let method = method_ident(field);
-    let inputs = inputs_ident(&site.container.ident, field);
-    let names = step
-        .prerequisites
-        .iter()
-        .map(|prerequisite| &prerequisite.syntax.ident);
-    quote_spanned!(field.span()=> <Self as #factories_trait>::#method(#inputs { #(#names: #args),* }))
 }
 
 /// The type whose function builds the value: the type `implementation`

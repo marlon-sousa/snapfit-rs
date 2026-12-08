@@ -10,23 +10,23 @@ use crate::domain::{
 mod tests;
 
 /// The item as the impls forward it, or every reason they cannot.
-pub(crate) fn forwarding<M, A>(
+pub(crate) fn forwarding<'a, M, A>(
     trait_name: &TraitName,
-    placed: PlacedItem<M, A>,
-) -> Result<ForwardedItem<M, A>, DomainErrors> {
+    placed: &'a PlacedItem<M, A>,
+) -> Result<ForwardedItem<&'a M, &'a A>, DomainErrors> {
     let position = placed.position;
-    match placed.declaration {
+    match &placed.declaration {
         TraitItemDeclaration::Method {
             name,
             syntax,
             shape,
         } => {
-            let item = TraitItem::Method(name);
+            let item = TraitItem::Method(name.clone());
             DomainErrors::check(refusals(
                 trait_name,
                 &item,
                 position,
-                method_problems(shape),
+                method_problems(*shape),
             ))?;
             Ok(ForwardedItem::Method {
                 syntax,
@@ -40,16 +40,16 @@ pub(crate) fn forwarding<M, A>(
             syntax,
             shape,
         } => {
-            let item = TraitItem::AssociatedType(name);
-            DomainErrors::check(refusals(trait_name, &item, position, type_problems(shape)))?;
+            let item = TraitItem::AssociatedType(name.clone());
+            DomainErrors::check(refusals(trait_name, &item, position, type_problems(*shape)))?;
             Ok(ForwardedItem::AssociatedType(syntax))
         }
         TraitItemDeclaration::AssociatedConst(name) => {
-            let item = TraitItem::AssociatedConst(name);
+            let item = TraitItem::AssociatedConst(name.clone());
             Err(refusal(trait_name, &item, position, ItemProblem::AssociatedConst).into())
         }
         TraitItemDeclaration::Macro(name) => {
-            let item = TraitItem::Macro(name);
+            let item = TraitItem::Macro(name.clone());
             Err(refusal(trait_name, &item, position, ItemProblem::Macro).into())
         }
     }

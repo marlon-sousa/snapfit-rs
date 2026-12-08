@@ -19,9 +19,9 @@ fn find() -> TraitItem {
 #[test]
 fn a_method_taking_a_reference_is_forwarded_as_it_returns() {
     assert_eq!(
-        forwarding(&database(), first(forwardable_method("find"))),
+        forwarding(&database(), &first(forwardable_method("find"))),
         Ok(ForwardedItem::Method {
-            syntax: "find",
+            syntax: &"find",
             rebuilding: Rebuilding::None,
             execution: Execution::Sync,
             safety: Safety::Safe,
@@ -39,9 +39,9 @@ fn a_method_returning_self_is_rebuilt_into_its_variant() {
     );
 
     assert_eq!(
-        forwarding(&database(), first(declaration)),
+        forwarding(&database(), &first(declaration)),
         Ok(ForwardedItem::Method {
-            syntax: "renamed",
+            syntax: &"renamed",
             rebuilding: Rebuilding::IntoVariant,
             execution: Execution::Sync,
             safety: Safety::Safe,
@@ -65,9 +65,9 @@ fn an_async_unsafe_method_keeps_how_it_is_called() {
     };
 
     assert_eq!(
-        forwarding(&database(), first(declaration)),
+        forwarding(&database(), &first(declaration)),
         Ok(ForwardedItem::Method {
-            syntax: "find",
+            syntax: &"find",
             rebuilding: Rebuilding::None,
             execution: Execution::Async,
             safety: Safety::Unsafe,
@@ -107,7 +107,7 @@ fn each_shape_a_match_cannot_forward_is_refused_with_its_own_reason() {
         assert_eq!(
             forwarding(
                 &database(),
-                first(method("find", receiver, self_use, returns))
+                &first(method("find", receiver, self_use, returns))
             ),
             Err(refused(find(), problem).into()),
             "{problem:?}"
@@ -131,7 +131,7 @@ fn a_method_bounding_self_by_more_than_sized_is_refused() {
     };
 
     assert_eq!(
-        forwarding(&database(), first(declaration)),
+        forwarding(&database(), &first(declaration)),
         Err(refused(find(), ItemProblem::SelfBound).into())
     );
 }
@@ -145,7 +145,7 @@ fn a_method_with_several_problems_reports_every_one() {
         ReturnShape::ImplTrait,
     );
 
-    let errors: Vec<_> = forwarding(&database(), first(declaration))
+    let errors: Vec<_> = forwarding(&database(), &first(declaration))
         .unwrap_err()
         .into_iter()
         .collect();
@@ -173,7 +173,7 @@ fn a_refusal_names_the_position_of_its_item() {
     );
 
     assert_eq!(
-        forwarding(&database(), placed),
+        forwarding(&database(), &placed),
         Err(refusal(
             &database(),
             &find(),

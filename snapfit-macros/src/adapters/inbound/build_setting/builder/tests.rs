@@ -26,21 +26,20 @@ fn a_builder_without_settings_starts_with_builder_and_finishes_with_build() {
 
 #[test]
 fn start_and_finish_each_replace_their_default_alone_or_together() {
-    let cases: [(Vec<syn::Expr>, (&str, &str)); 3] = [
-        (vec![parse_quote!(start = make)], ("make", "build")),
-        (vec![parse_quote!(finish = done)], ("builder", "done")),
+    let cases: [(Vec<syn::Expr>, &str, &str); 3] = [
+        (vec![parse_quote!(start = make)], "make", "build"),
+        (vec![parse_quote!(finish = done)], "builder", "done"),
         (
             vec![parse_quote!(finish = done), parse_quote!(start = make)],
-            ("make", "done"),
+            "make",
+            "done",
         ),
     ];
-    for (settings, expected) in cases {
+    for (settings, start, finish) in cases {
         let (methods, syntax) = read(&settings).unwrap();
-        assert_eq!(names(&methods), expected);
-        assert_eq!(
-            (syntax.start.to_string(), syntax.finish.to_string()),
-            (expected.0.to_string(), expected.1.to_string())
-        );
+        assert_eq!(names(&methods), (start, finish));
+        assert_eq!(syntax.start, start);
+        assert_eq!(syntax.finish, finish);
     }
 }
 

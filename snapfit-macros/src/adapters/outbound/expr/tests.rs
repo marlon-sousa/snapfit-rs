@@ -13,8 +13,9 @@ fn built(item: syn::ItemStruct, name: &str, source: ValueSource) -> String {
     compact(construct(
         step(&plan, name),
         Site {
-            container: &plan.syntax,
+            container: plan.syntax,
             source,
+            errors: ErrorTarget::Boxed,
         },
     ))
 }
@@ -49,7 +50,7 @@ fn a_generic_or_qualified_type_is_constructed_through_a_qualified_path() {
 }
 
 #[test]
-fn a_nested_transient_is_built_fresh_for_each_argument() {
+fn a_nested_transient_is_built_fresh_for_each_argument_and_a_singleton_gets_its_provider() {
     let item: syn::ItemStruct = parse_quote! {
         struct App {
             #[singleton]
@@ -65,7 +66,7 @@ fn a_nested_transient_is_built_fresh_for_each_argument() {
 
     assert_eq!(
         built(item.clone(), "orders", ValueSource::Locals),
-        "::std::sync::Arc::new(<Orders>::new(<Checkout>::new(<Pricing>::new(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config))),<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)))"
+        "::std::sync::Arc::new(<Orders>::new(AppCheckoutProvider{config:<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)},<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)))"
     );
     assert_eq!(
         built(item, "checkout", ValueSource::SelfFields),
@@ -105,11 +106,11 @@ fn a_factory_is_called_through_its_trait_with_its_inputs_by_name() {
 
     assert_eq!(
         built(item.clone(), "orders", ValueSource::Locals),
-        "<SelfasShopFactories>::build_orders(ShopOrdersInputs{clock:<Clock>::new(),read_db:<Arc<Database>as::std::clone::Clone>::clone(&__snapfit_read_db)})"
+        "<ShopasShopFactories>::build_orders(ShopOrdersInputs{clock:ShopClockProvider{},read_db:<Arc<Database>as::std::clone::Clone>::clone(&__snapfit_read_db)})"
     );
     assert_eq!(
         built(item, "orders", ValueSource::SelfFields),
-        "<SelfasShopFactories>::build_orders(ShopOrdersInputs{clock:<Clock>::new(),read_db:<Arc<Database>as::std::clone::Clone>::clone(&self.read_db)})"
+        "<ShopasShopFactories>::build_orders(ShopOrdersInputs{clock:ShopClockProvider{},read_db:<Arc<Database>as::std::clone::Clone>::clone(&self.read_db)})"
     );
 }
 

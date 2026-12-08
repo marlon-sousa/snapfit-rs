@@ -5,7 +5,7 @@ use snapfit::container;
 use std::sync::Arc;
 
 // ANCHOR: domain
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct TaxRateTable {
     pub percentage: u64,
 }
@@ -80,3 +80,9 @@ fn main() {
     println!("discount codes: {}", container.get_discounts().codes.len());
 }
 // ANCHOR_END: run
+
+impl Default for TaxRateTable {
+    fn default() -> Self {
+        Self::new()
+    }
+}

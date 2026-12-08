@@ -59,9 +59,8 @@ Feature: Container Dependency Resolution
   Scenario: A field without a lifecycle is offered only what the stable build accepts
     Given an invalid container fixture "several_field_problems"
     When the fixture is compiled
-    Then compilation should fail with "field 'config' has no snapfit attribute; add #[singleton] to have the container build it"
+    Then compilation should fail with "field 'config' has no snapfit attribute; add #[singleton] to have the container build it once, or #[transient] for a fresh value on every get"
     And the error should point at line 9 of the fixture
-    And the compiler output should not mention "#[transient]"
     And the compiler output should not mention "#[dispatch]"
 
   @v0_1_0 @regression
@@ -88,7 +87,7 @@ Feature: Container Dependency Resolution
   Scenario: Every badly declared field is reported in one compile
     Given an invalid container fixture "several_field_problems"
     When the fixture is compiled
-    Then compilation should fail with "field 'config' has no snapfit attribute; add #[singleton] to have the container build it"
+    Then compilation should fail with "field 'config' has no snapfit attribute; add #[singleton] to have the container build it once, or #[transient] for a fresh value on every get"
     And compilation should fail with "constructor "connect" on field 'db' must be written without quotes: build = constructor(connect)"
     And the compiler should report 2 errors
     And the error should point at line 9 of the fixture
@@ -161,7 +160,6 @@ Feature: Container Dependency Resolution
       | fixture                   | line | expected_error                                    |
       | unstable_async_container  | 7    | #[container(mode = "async")]                      |
       | unstable_async_dependency | 8    | async dependency 'db'                             |
-      | unstable_transient        | 12   | transient dependency 'cart'                       |
 
   @v0_1_0
   Scenario Outline: Planned container features are refused until they are implemented

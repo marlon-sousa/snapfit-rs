@@ -1,15 +1,11 @@
 use std::error::Error;
 
 use crate::unstable_build_containers::{DepotContainer, KioskContainer};
-use crate::unstable_containers::{
-    AsyncShopContainer, LayeredShopContainer, TransientFactoryShopContainer, TransientShopContainer,
-};
+use crate::unstable_containers::{AsyncShopContainer, LayeredShopContainer};
 
 #[derive(Default)]
 pub struct UnstableContainers {
     async_shop: Option<AsyncShopContainer>,
-    transient_shop: Option<TransientShopContainer>,
-    transient_factory_shop: Option<TransientFactoryShopContainer>,
     layered_shop: Option<LayeredShopContainer>,
     depot: Option<DepotContainer>,
     kiosk_failure: Option<Box<dyn Error + Send + Sync>>,
@@ -40,14 +36,6 @@ impl UnstableContainers {
             .expect("KioskContainer must have failed to initialize before Then assertions")
     }
 
-    pub fn new_transient_shop(&mut self) {
-        self.transient_shop = Some(TransientShopContainer::new());
-    }
-
-    pub fn new_transient_factory_shop(&mut self) {
-        self.transient_factory_shop = Some(TransientFactoryShopContainer::new());
-    }
-
     pub fn new_layered_shop(&mut self) {
         self.layered_shop = Some(LayeredShopContainer::new());
     }
@@ -56,18 +44,6 @@ impl UnstableContainers {
         self.async_shop
             .as_ref()
             .expect("AsyncShopContainer must be initialized before Then assertions")
-    }
-
-    pub fn transient_shop(&self) -> &TransientShopContainer {
-        self.transient_shop
-            .as_ref()
-            .expect("TransientShopContainer must be instantiated before Then assertions")
-    }
-
-    pub fn transient_factory_shop(&self) -> &TransientFactoryShopContainer {
-        self.transient_factory_shop
-            .as_ref()
-            .expect("TransientFactoryShopContainer must be instantiated before Then assertions")
     }
 
     pub fn layered_shop(&self) -> &LayeredShopContainer {

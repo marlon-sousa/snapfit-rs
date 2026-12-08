@@ -52,4 +52,4 @@ name: quick_start
 ## Remember
 
 1. Domain structs stay plain Rust; only the container carries `snapfit` attributes.
-2. Every `#[singleton]` is built once, after the fields it needs, and its `get_<name>()` returns a clone of it.
+2. Every `#[singleton]` is built once, after the fields it needs, and its `get_<name>()` returns a clone of it: the same value for an `Arc` or a type that shares its insides, such as a pool; a copy for any other.

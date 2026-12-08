@@ -36,7 +36,7 @@ fn expand_attribute(args: TokenStream, input: TokenStream, gate: FeatureGate) ->
     };
     let runtime = readable_runtime_path(&args);
     match parse_attribute(args, &item) {
-        Ok(declaration) => plan_container(declaration, gate).map_or_else(
+        Ok(declaration) => plan_container(&declaration, gate).map_or_else(
             |errors| refused(&item, &errors, &runtime),
             |plan| emit_container(&plan),
         ),

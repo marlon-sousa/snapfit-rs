@@ -8,6 +8,7 @@ mod asynchrony;
 mod attribute;
 mod build;
 mod builder;
+mod context;
 mod declaration;
 mod dispatched_trait;
 mod feature;
@@ -16,17 +17,19 @@ mod sentences;
 mod static_dispatch;
 mod subject;
 mod trait_objects;
+mod typed_error;
 
 use thiserror::Error;
 
 use crate::domain::names::DependencyName;
 
-pub(crate) use accumulated::DomainErrors;
+pub(crate) use accumulated::{DomainErrors, Pipeline};
 pub(crate) use arguments::ArgumentProblem;
 pub(crate) use asynchrony::AsyncProblem;
 pub(crate) use attribute::AttributeProblem;
 pub(crate) use build::{BuildProblem, InfallibleBuild};
 pub(crate) use builder::BuilderProblem;
+pub(crate) use context::{ContextFlaw, ContextProblem, Suggestion};
 pub(crate) use declaration::DeclarationProblem;
 pub(crate) use dispatched_trait::{DispatchProblem, ItemProblem};
 pub(crate) use feature::{Feature, FeatureProblem};
@@ -34,6 +37,7 @@ pub(crate) use graph::GraphProblem;
 pub(crate) use static_dispatch::{DispatchAttributeKind, StaticDispatchProblem, Unreadability};
 pub(crate) use subject::DispatchSubject;
 pub(crate) use trait_objects::TraitObjectProblem;
+pub(crate) use typed_error::TypedErrorProblem;
 
 #[cfg(test)]
 mod tests;
@@ -52,6 +56,10 @@ pub(crate) enum DomainError {
     Builder(#[from] BuilderProblem),
     #[error(transparent)]
     Async(#[from] AsyncProblem),
+    #[error(transparent)]
+    Context(#[from] ContextProblem),
+    #[error(transparent)]
+    TypedError(#[from] TypedErrorProblem),
     #[error("field '{dependency}' {}", problem.worded(dependency))]
     TraitObject {
         dependency: DependencyName,

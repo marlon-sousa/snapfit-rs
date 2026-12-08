@@ -6,6 +6,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use crate::adapters::{TraitOrigins, emit_dispatch_impls, read_dispatch_attribute};
+use crate::domain::DomainErrors;
 use crate::use_cases::plan_dispatch;
 
 #[cfg(test)]
@@ -18,14 +19,20 @@ pub(crate) fn static_dispatch_attribute(args: TokenStream, input: TokenStream) -
         Ok(item) => item,
         Err(error) => return error.to_compile_error(),
     };
-    match read_dispatch_attribute(&args, &item).and_then(plan_dispatch) {
-        Ok(plan) => {
-            let impls = emit_dispatch_impls(&plan);
-            quote!(#item #impls)
-        }
-        Err(errors) => {
-            let errors = TraitOrigins::new(&args, &item).compile_errors(&errors);
-            quote!(#errors #item)
-        }
+    match read_dispatch_attribute(&args, &item) {
+        Ok(attribute) => plan_dispatch(&attribute).map_or_else(
+            |errors| refused(&args, &item, &errors),
+            |plan| {
+                let impls = emit_dispatch_impls(&plan);
+                quote!(#item #impls)
+            },
+        ),
+        Err(errors) => refused(&args, &item, &errors),
     }
+}
+
+/// Every error, then the trait as written.
+fn refused(args: &TokenStream, item: &syn::Item, errors: &DomainErrors) -> TokenStream {
+    let errors = TraitOrigins::new(args, item).compile_errors(errors);
+    quote!(#errors #item)
 }

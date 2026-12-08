@@ -1,0 +1,2 @@
+paid $12.00 through Stripe with key #1
+paid $7.50 through Stripe with key #2
