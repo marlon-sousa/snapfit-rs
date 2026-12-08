@@ -57,9 +57,23 @@ pub(crate) struct Context<T> {
     /// Each once, in the order first met.
     pub(crate) stray_lifetimes: Vec<StrayLifetime>,
     pub(crate) self_mention: SelfMention,
-    /// The context as a plain `&` to the type it borrows, such as `&Address`
-    /// for `&'a mut Address`, when it is a reference whose borrowed type
-    /// holds no lifetime and no `Self` a policy refuses.
-    #[new(default)]
-    pub(crate) plain_reference: Option<TypeName>,
+    /// The context as a plain `&` to the type it borrows, when it is a reference.
+    pub(crate) plain_reference: Option<PlainReference>,
+}
+
+/// A reference context written as a plain `&` to what it borrows, keeping
+/// only a `'static`, such as `&Address` for `&'a mut Address`.
+#[derive(new, Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PlainReference {
+    pub(crate) spelling: TypeName,
+    pub(crate) borrowed_lifetimes: BorrowedLifetimes,
+}
+
+/// Whether the type a reference borrows holds a lifetime the plain spelling
+/// would leave undeclared: a stray one, or the outer reference's own named
+/// lifetime, even inside a `fn` or `Fn` form.
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BorrowedLifetimes {
+    None,
+    Held,
 }

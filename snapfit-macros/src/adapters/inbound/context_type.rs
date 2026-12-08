@@ -2,11 +2,15 @@
 //! with the copy of it a policy compares.
 
 use quote::quote;
+use syn::ext::IdentExt;
 use syn::visit::{self, Visit};
 
 use super::type_inspector::{compact_type_tokens, names_self};
 use crate::adapters::syntax::unwrapped;
-use crate::domain::{Borrowing, Context, DomainError, SelfMention, StrayLifetime, TypeName};
+use crate::domain::{
+    BorrowedLifetimes, Borrowing, Context, DomainError, PlainReference, SelfMention, StrayLifetime,
+    TypeName,
+};
 
 mod compared;
 #[cfg(test)]
@@ -28,7 +32,10 @@ pub(super) fn context_of(ty: &syn::Type) -> Result<Context<syn::Type>, DomainErr
     };
     let mut inner_strays = StrayLifetimes(Vec::new());
     inner_strays.visit_type(inner);
-    let inner_holds_none = inner_strays.0.is_empty();
+    let plain_reference = match outer {
+        syn::Type::Reference(reference) => Some(plain_reference(reference, &inner_strays)?),
+        _ => None,
+    };
     let mut strays = StrayLifetimes(outer_lifetime.into_iter().collect());
     inner_strays
         .0
@@ -38,35 +45,77 @@ pub(super) fn context_of(ty: &syn::Type) -> Result<Context<syn::Type>, DomainErr
         true => SelfMention::Present,
         false => SelfMention::Absent,
     };
-    let inner_plain = inner_holds_none && self_mention.is_absent();
-    let mut context = Context::new(compared(ty), shown, borrowing, strays.0, self_mention);
-    context.plain_reference = match outer {
-        syn::Type::Reference(reference) if inner_plain => Some(plain_reference(reference)?),
-        _ => None,
-    };
-    Ok(context)
+    Ok(Context::new(
+        compared(ty),
+        shown,
+        borrowing,
+        strays.0,
+        self_mention,
+        plain_reference,
+    ))
 }
 
 /// `reference` written as a plain `&` to what it borrows, keeping only a
-/// `'static`, such as `&Address` for `&'a mut Address`.
-fn plain_reference(reference: &syn::TypeReference) -> Result<TypeName, DomainError> {
+/// `'static`, and whether what it borrows holds a lifetime that spelling
+/// would leave undeclared.
+fn plain_reference(
+    reference: &syn::TypeReference,
+    inner_strays: &StrayLifetimes,
+) -> Result<PlainReference, DomainError> {
     let plain = syn::TypeReference {
         lifetime: reference.lifetime.clone().filter(is_static),
         mutability: None,
         ..reference.clone()
     };
-    TypeName::new(compact_type_tokens(quote!(#plain)))
+    let reused = reference
+        .lifetime
+        .as_ref()
+        .is_some_and(|outer| mentions(&reference.elem, outer));
+    let borrowed_lifetimes = match inner_strays.0.is_empty() && !reused {
+        true => BorrowedLifetimes::None,
+        false => BorrowedLifetimes::Held,
+    };
+    Ok(PlainReference::new(
+        TypeName::new(compact_type_tokens(quote!(#plain)))?,
+        borrowed_lifetimes,
+    ))
+}
+
+/// Whether `ty` names the named lifetime `lifetime` anywhere, `fn` and `Fn`
+/// forms included, `'r#a` read as `'a`.
+fn mentions(ty: &syn::Type, lifetime: &syn::Lifetime) -> bool {
+    let mut found = Mentions {
+        name: lifetime.ident.unraw(),
+        found: false,
+    };
+    found.visit_type(ty);
+    found.found && !is_static(lifetime) && lifetime.ident != "_"
+}
+
+struct Mentions {
+    name: syn::Ident,
+    found: bool,
+}
+
+impl<'ast> Visit<'ast> for Mentions {
+    fn visit_lifetime(&mut self, lifetime: &'ast syn::Lifetime) {
+        self.found |= lifetime.ident.unraw() == self.name;
+    }
 }
 
 fn is_static(lifetime: &syn::Lifetime) -> bool {
-    lifetime.ident == "static"
+    is_static_ident(&lifetime.ident)
+}
+
+fn is_static_ident(ident: &syn::Ident) -> bool {
+    ident == "static"
 }
 
 fn borrowing(reference: &syn::TypeReference) -> Borrowing {
     let lifetime = reference.lifetime.as_ref().map(|lifetime| &lifetime.ident);
     match (&reference.mutability, lifetime) {
         (Some(_), _) => Borrowing::Exclusive,
-        (None, Some(ident)) if ident == "static" => Borrowing::SharedStatic,
+        (None, Some(ident)) if is_static_ident(ident) => Borrowing::SharedStatic,
         (None, _) => Borrowing::Shared,
     }
 }
@@ -74,7 +123,7 @@ fn borrowing(reference: &syn::TypeReference) -> Borrowing {
 /// A lifetime written with a name other than `'static`; on the outer
 /// reference, `'_` is the reference's own.
 fn named(lifetime: &syn::Lifetime) -> Option<StrayLifetime> {
-    (lifetime.ident != "static" && lifetime.ident != "_")
+    (!is_static_ident(&lifetime.ident) && lifetime.ident != "_")
         .then(|| StrayLifetime::Named(lifetime.to_string()))
 }
 

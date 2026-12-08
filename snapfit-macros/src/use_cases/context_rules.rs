@@ -64,12 +64,15 @@ fn flaws<T>(context: &Context<T>) -> Vec<ContextFlaw> {
         .collect()
 }
 
-/// The user's own type as a plain `&`, when that would be accepted.
+/// The user's own type as a plain `&`, when that spelling holds no lifetime
+/// or `Self` to refuse, or else the example.
 fn suggestion<T>(context: &Context<T>) -> Suggestion {
-    context
-        .plain_reference
-        .clone()
-        .map_or(Suggestion::Example, Suggestion::Written)
+    match &context.plain_reference {
+        Some(plain) if plain.borrowed_lifetimes.is_none() && context.self_mention.is_absent() => {
+            Suggestion::Written(plain.spelling.clone())
+        }
+        _ => Suggestion::Example,
+    }
 }
 
 /// A transient built by a factory, whose inputs struct would hold both its

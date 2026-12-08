@@ -73,6 +73,11 @@ Feature: Building transients with the context their caller passes
     When the greeting desk is opened
     Then the toast got with a callback that binds its own lifetime and writes names in capitals should read "To ADA!"
 
+  @v0_4_0 @regression
+  Scenario: A borrowed callback that binds its own raw 'r#a reaches a factory
+    When the greeting desk is opened
+    Then the toast got with a callback that binds its own raw lifetime and writes names in capitals should read "Cheers, ADA!"
+
   @v0_4_0
   Scenario Outline: A context that a macro_rules! passes as a type is the same type as one written by hand
     When the desk that a macro_rules! writes with the context type it is passed as "<written>" is opened

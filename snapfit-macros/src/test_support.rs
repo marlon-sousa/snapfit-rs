@@ -97,6 +97,7 @@ pub(crate) fn context<T>(compared: T, borrowing: Borrowing) -> Context<T> {
         borrowing,
         Vec::new(),
         SelfMention::Absent,
+        None,
     )
 }
 

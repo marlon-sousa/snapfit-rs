@@ -165,7 +165,8 @@ fn a_reference_whose_borrowed_type_holds_nothing_to_refuse_is_given_plainly() {
     let plain = |tokens| {
         read(tokens)
             .plain_reference
-            .map(|name| name.as_str().to_string())
+            .filter(|plain| plain.borrowed_lifetimes.is_none())
+            .map(|plain| plain.spelling.as_str().to_string())
     };
     let given = [
         (quote!(&mut Address), "&Address"),
@@ -188,7 +189,9 @@ fn a_reference_whose_borrowed_type_holds_nothing_to_refuse_is_given_plainly() {
         quote!(Address),
         quote!(&mut &Address),
         quote!(&'a Request<'a>),
-        quote!(&mut Self),
+        quote!(&'a mut dyn Fn(&'a str)),
+        quote!(&'a mut fn(&'a str)),
+        quote!(&'r#a mut fn(&'a str)),
     ] {
         assert_eq!(plain(written.clone()), None, "{written}");
     }

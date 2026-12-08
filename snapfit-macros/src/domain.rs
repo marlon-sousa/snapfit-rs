@@ -11,9 +11,10 @@ mod plan;
 
 pub(crate) use build::FeatureGate;
 pub(crate) use declaration::{
-    Borrowing, BuilderMethods, Construction, Constructor, ContainerDeclaration, Context,
-    DependencyDeclaration, Execution, Fallibility, Implementation, Introspection, Lifecycle,
-    Prerequisite, SelfMention, StrayLifetime, TypeParameters, TypeShape, VariantNaming,
+    BorrowedLifetimes, Borrowing, BuilderMethods, Construction, Constructor, ContainerDeclaration,
+    Context, DependencyDeclaration, Execution, Fallibility, Implementation, Introspection,
+    Lifecycle, PlainReference, Prerequisite, SelfMention, StrayLifetime, TypeParameters, TypeShape,
+    VariantNaming,
 };
 pub(crate) use dispatch_plan::{DispatchPlan, ForwardedItem, Rebuilding};
 pub(crate) use dispatched_trait::{
