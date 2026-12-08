@@ -4,14 +4,14 @@ Every component we have wired so far has been built once, when the container is 
 
 ## One cart for everyone
 
-A cart belongs to one customer. It has a number of its own, taken from a counter when the cart is made, and the items that customer puts in it:
+A cart belongs to one customer. It has a number of its own, taken from a counter when the cart is made, and the items that customer puts in it. Since we're about to share it, its list sits behind a lock, so that two people adding to it at once can't trip over each other:
 
 ```example
 name: ch16_one_cart_for_everyone
 region: cart
 ```
 
-Let's wire it the way we know, as a singleton that needs the configuration. A singleton must be `Clone`, so `Cart` derives it:
+Let's wire it the way we know, as a singleton that needs the configuration. It's an `Arc<Cart>`, like the configuration, so that everyone who asks for it gets that one cart:
 
 ```example
 name: ch16_one_cart_for_everyone
@@ -31,7 +31,7 @@ It prints:
 name: ch16_one_cart_for_everyone
 ```
 
-Both carts are number 1. The container built one cart when the shop opened, and `get_cart()` handed each customer a copy of it. Their items didn't mix, because each copy has a list of its own, but as far as the rest of the shop can tell, Ana and Bruno are filling the same cart: when one of them pays for cart number 1, which cart was paid for? We also had to make `Cart` cloneable only so that the container could hand out copies, although no part of the shop ever wants two copies of one cart.
+Ana and Bruno are filling the same cart: number 1, with the teapot and the novel in it. The container built one cart when the shop opened, and `get_cart()` handed each customer a clone of the `Arc`, which points to that one cart, as `Arc::ptr_eq` shows. When Ana pays, she pays for Bruno's novel too. Leaving out the `Arc` wouldn't help: a singleton's getter hands out a clone of what the container built, so a plain `Cart` field would give each customer a copy of cart number 1, two carts with one number.
 
 This is the problem [Chapter 3](03-who-builds-everything.md) called **Sharing by convention**. A singleton was the only kind of field we had, so the container did what it does for every singleton: it built one cart and shared it.
 
@@ -39,14 +39,14 @@ This is the problem [Chapter 3](03-who-builds-everything.md) called **Sharing by
 
 Think of the baskets at the entrance of a supermarket. Nobody hands the first customer of the day a basket and asks everyone else to share it. There is a stack of baskets by the door, and every customer takes a new one.
 
-A field says that it is that kind of component with `#[transient]`, instead of `#[singleton]`. The cart no longer needs to be `Clone`:
+A field says that it is that kind of component with `#[transient]`, instead of `#[singleton]`. Each customer now gets a cart of their own, so the cart needs no lock, and `add` takes `&mut self` again:
 
 ```example
 name: ch16_a_cart_for_each_customer
 region: cart
 ```
 
-Here is the container. Only the attribute on `cart` changed:
+Here is the container. Only `cart` changed: its attribute, and its type, the cart itself rather than an `Arc` to share:
 
 ```example
 name: ch16_a_cart_for_each_customer

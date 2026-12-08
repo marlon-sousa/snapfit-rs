@@ -1,2 +1,3 @@
-Ana: cart #1 at Northwind Books: a teapot
-Bruno: cart #1 at Northwind Books: a novel
+Ana: cart #1 at Northwind Books: a teapot, a novel
+Bruno: cart #1 at Northwind Books: a teapot, a novel
+the same cart: true

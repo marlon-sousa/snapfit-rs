@@ -1,9 +1,9 @@
 #![deny(warnings)]
-//! Chapter 16: a cart declared as a singleton is built once, so every customer gets a copy of it, with the same number.
+//! Chapter 16: a cart declared as a singleton is built once, so every customer gets the same cart.
 
 use snapfit::container;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
 
 // ANCHOR: config
 pub struct ShopConfig {
@@ -29,10 +29,9 @@ impl Default for ShopConfig {
 /// The number the next cart takes, counted from 1.
 static NEXT_CART: AtomicU32 = AtomicU32::new(1);
 
-#[derive(Clone)]
 pub struct Cart {
     number: u32,
-    items: Vec<String>,
+    items: Mutex<Vec<String>>,
     config: Arc<ShopConfig>,
 }
 
@@ -40,13 +39,18 @@ impl Cart {
     pub fn new(config: Arc<ShopConfig>) -> Self {
         Self {
             number: NEXT_CART.fetch_add(1, Ordering::SeqCst),
-            items: Vec::new(),
+            items: Mutex::new(Vec::new()),
             config,
         }
     }
 
-    pub fn add(&mut self, item: &str) {
-        self.items.push(item.to_string());
+    /// Everyone who holds this cart adds to the same list, so a lock keeps
+    /// two additions from overlapping.
+    pub fn add(&self, item: &str) {
+        self.items
+            .lock()
+            .expect("no one panicked while adding to the cart")
+            .push(item.to_string());
     }
 
     pub fn summary(&self) -> String {
@@ -54,7 +58,10 @@ impl Cart {
             "cart #{} at {}: {}",
             self.number,
             self.config.store_name,
-            self.items.join(", ")
+            self.items
+                .lock()
+                .expect("no one panicked while adding to the cart")
+                .join(", ")
         )
     }
 }
@@ -67,7 +74,7 @@ pub struct ShopContainer {
     config: Arc<ShopConfig>,
 
     #[singleton(deps = [config])]
-    cart: Cart,
+    cart: Arc<Cart>,
 }
 // ANCHOR_END: container
 
@@ -75,12 +82,13 @@ pub struct ShopContainer {
 fn main() {
     let shop = ShopContainer::new();
 
-    let mut ana = shop.get_cart();
+    let ana = shop.get_cart();
     ana.add("a teapot");
-    let mut bruno = shop.get_cart();
+    let bruno = shop.get_cart();
     bruno.add("a novel");
 
     println!("Ana: {}", ana.summary());
     println!("Bruno: {}", bruno.summary());
+    println!("the same cart: {}", Arc::ptr_eq(&ana, &bruno));
 }
 // ANCHOR_END: run

@@ -43,7 +43,7 @@ The same allocation, both times. Think of the one printer in an office: everyone
 
 1. **A way to build the container.** It generated `ShopContainer::new()`, and also implemented `Default` and `snapfit::Container`, so `ShopContainer::default()` builds it too.
 2. **The `Arc` around the configuration.** The field's type is `Arc<ShopConfig>`, so the container called `ShopConfig::new()` and wrapped the plain `ShopConfig` it returned in `Arc::new(...)` itself. Your constructor returns the plain type; the `Arc` is the container's job.
-3. **A getter.** For each field, it generated a method named after it, here `get_config()`, which returns a clone of the field. Cloning an `Arc` only adds one to a counter, so both calls point to the same `ShopConfig`, which is what `Arc::ptr_eq` confirmed.
+3. **A getter.** For each field, it generated a method named after it, here `get_config()`, which returns a clone of the field. Cloning an `Arc` only adds one to a counter, so both calls point to the same `ShopConfig`, which is what `Arc::ptr_eq` confirmed. That is why `config` is an `Arc`: a singleton is built once, but what its getter hands out is a clone, and only the clone of an `Arc`, or of a type that shares its insides the same way, is that one value rather than a copy of it.
 
 ## Which problem this solves
 

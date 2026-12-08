@@ -37,7 +37,7 @@ A leaf is a field with no `deps` and no `build` of its own. `leaf_build` sets ho
 
 | Declaration | Storage | Construction call | Taught in |
 | :--- | :--- | :--- | :--- |
-| `#[singleton]` | Stored in container; cloned on `get_<name>()`. | `<Type>::new()` (auto-wrapped in `Arc::new(...)` if field type is `Arc<T>`). | [Chapter 5](05-installing-and-first-singleton.md) |
+| `#[singleton]` | Stored in container; cloned on `get_<name>()`: the same value for an `Arc`, a copy for a plain value. | `<Type>::new()` (auto-wrapped in `Arc::new(...)` if field type is `Arc<T>`). | [Chapter 5](05-installing-and-first-singleton.md) |
 | `#[singleton(deps = [a, b])]` | Stored in container; cloned on `get_<name>()`. | `<Type>::new(a.clone(), b.clone())`. | [Chapter 7](07-wiring-dependencies-and-constructors.md) |
 | `#[singleton(build = default)]` | Stored in container; cloned on `get_<name>()`. | `<Type>::default()`; no `deps` allowed. | [Chapter 7](07-wiring-dependencies-and-constructors.md) |
 | `#[singleton(deps = [a], build = constructor(from_a))]` | Stored in container; cloned on `get_<name>()`. | `<Type>::from_a(a.clone())`. | [Chapter 7](07-wiring-dependencies-and-constructors.md) |
