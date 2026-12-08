@@ -35,6 +35,16 @@ Ana and Bruno are filling the same cart: number 1, with the teapot and the novel
 
 This is the problem [Chapter 3](03-who-builds-everything.md) called **Sharing by convention**. A singleton was the only kind of field we had, so the container did what it does for every singleton: it built one cart and shared it.
 
+## How often a component is built
+
+Before we fix the cart, let's name what went wrong. Every component a container wires has a **lifecycle**: how often the container builds it, and who shares the value it built. Other dependency injection tools call the same idea a lifetime, a scope or an injection mode; we say lifecycle, so as not to mix it up with Rust's own lifetimes, such as `'a`. Three lifecycles come up again and again:
+
+1. **Singleton.** Built once, when the container is built, and shared by everyone who asks for it, for as long as the container lives. That's our configuration, our database pool and our payment gateway, which every service should see the same. It's the lifecycle we have used since [Chapter 5](05-installing-and-first-singleton.md).
+2. **Transient.** Built anew every time someone asks for it, and owned by whoever asked. Nobody else ever sees that value. That's what a cart should be.
+3. **Scoped.** Built once for a piece of work, such as one web request, and shared by everyone taking part in that piece of work, but never by two of them. `snapfit` doesn't have scoped components yet.
+
+So the question to ask about every component is: who should see the same value? Everyone means a singleton, and only the one who asked means a transient. Our cart got the wrong answer, because a singleton was the only lifecycle we knew how to write.
+
 ## A cart for each customer
 
 Think of the baskets at the entrance of a supermarket. Nobody hands the first customer of the day a basket and asks everyone else to share it. There is a stack of baskets by the door, and every customer takes a new one.
@@ -208,9 +218,10 @@ Which form to choose is a question of taste and of how far the service travels. 
 
 ## Remember
 
-1. A `#[transient]` field is built anew on every `get_<field>()`, from clones of the singletons it needs; it is left out of the container's struct, and its type doesn't need to be `Clone`.
-2. A transient is built every way a singleton is: `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `leaf_build`, `implementation` and static dispatch.
-3. A transient that lists another transient receives a fresh value of it, unless it can't supply that transient's context ([Chapter 17](17-values-only-the-caller-knows.md)); a singleton that lists a transient, and a singleton's factory, receive its provider instead.
-4. The provider of `cart` in `ShopContainer` is `ShopContainerCartProvider`; its `get()` builds a new value, and `get_cart_provider()` hands one to code outside the container.
-5. A provider holds clones of the singletons it needs, not a borrow of the container, so it can be cloned, kept and sent to another thread when those singletons can.
-6. A service that shouldn't name the container's types can take a function instead, which a factory makes from the provider.
+1. Every component has a lifecycle: a singleton is built once and shared by everyone who asks; a transient is built for every use and owned by whoever asked.
+2. A `#[transient]` field is built anew on every `get_<field>()`, from clones of the singletons it needs; it is left out of the container's struct, and its type doesn't need to be `Clone`.
+3. A transient is built every way a singleton is: `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `leaf_build`, `implementation` and static dispatch.
+4. A transient that lists another transient receives a fresh value of it, unless it can't supply that transient's context ([Chapter 17](17-values-only-the-caller-knows.md)); a singleton that lists a transient, and a singleton's factory, receive its provider instead.
+5. The provider of `cart` in `ShopContainer` is `ShopContainerCartProvider`; its `get()` builds a new value, and `get_cart_provider()` hands one to code outside the container.
+6. A provider holds clones of the singletons it needs, not a borrow of the container, so it can be cloned, kept and sent to another thread when those singletons can.
+7. A service that shouldn't name the container's types can take a function instead, which a factory makes from the provider.
