@@ -42,47 +42,60 @@ fn after(tokens: &[TokenTree], index: usize) -> &[TokenTree] {
 }
 
 /// Which commas, read in order, separate settings: those outside angle
-/// brackets, and, so that a stray `<` in one setting does not swallow the
-/// rest, one followed by a setting's name and its `=` or its parentheses.
-/// The `>` of `->` closes no bracket.
+/// brackets, and those inside a `<` that nothing after them closes, so that
+/// a stray `<`, such as that of `a < b`, does not swallow the settings after
+/// it.
 #[derive(Default)]
 struct TopLevelCommas {
-    open_angles: usize,
-    after_joint_dash: bool,
+    angles: AngleDepth,
 }
 
 impl TopLevelCommas {
     /// Whether `token`, followed by `after`, separates two settings.
     fn separates(&mut self, token: &TokenTree, after: &[TokenTree]) -> bool {
-        let TokenTree::Punct(punct) = token else {
-            self.after_joint_dash = false;
-            return false;
-        };
-        let separates = match punct.as_char() {
-            '<' => {
-                self.open_angles += 1;
-                false
-            }
-            '>' if !self.after_joint_dash => {
-                self.open_angles = self.open_angles.saturating_sub(1);
-                false
-            }
-            ',' => self.open_angles == 0 || starts_setting(after),
-            _ => false,
-        };
-        self.after_joint_dash = punct.as_char() == '-' && punct.spacing() == Spacing::Joint;
-        separates
+        let open = self.angles.open;
+        self.angles.read(token);
+        is_comma(token) && (open == 0 || !AngleDepth::new(open).closes_within(after))
     }
 }
 
-/// Whether `tokens` start with a setting's name and its `=` or its parentheses.
-fn starts_setting(tokens: &[TokenTree]) -> bool {
-    match tokens {
-        [TokenTree::Ident(_), TokenTree::Punct(punct), ..] => punct.as_char() == '=',
-        [TokenTree::Ident(_), TokenTree::Group(group), ..] => {
-            group.delimiter() == Delimiter::Parenthesis
+/// How many angle brackets are open, read token by token. The `>` of `->`
+/// closes none.
+#[derive(Default)]
+struct AngleDepth {
+    open: usize,
+    after_joint_dash: bool,
+}
+
+impl AngleDepth {
+    fn new(open: usize) -> Self {
+        Self {
+            open,
+            after_joint_dash: false,
         }
-        _ => false,
+    }
+
+    fn read(&mut self, token: &TokenTree) {
+        let TokenTree::Punct(punct) = token else {
+            self.after_joint_dash = false;
+            return;
+        };
+        match punct.as_char() {
+            '<' => self.open += 1,
+            '>' if !self.after_joint_dash => self.open = self.open.saturating_sub(1),
+            _ => {}
+        }
+        self.after_joint_dash = punct.as_char() == '-' && punct.spacing() == Spacing::Joint;
+    }
+
+    /// Whether `tokens` close every bracket open now.
+    fn closes_within(mut self, tokens: &[TokenTree]) -> bool {
+        tokens.iter().any(|token| self.closed_by(token))
+    }
+
+    fn closed_by(&mut self, token: &TokenTree) -> bool {
+        self.read(token);
+        self.open == 0
     }
 }
 
