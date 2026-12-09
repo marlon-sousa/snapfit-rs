@@ -92,8 +92,10 @@ fn arc_path_inner_type(type_path: &syn::TypePath) -> Option<&syn::Type> {
     let syn::PathArguments::AngleBracketed(args) = &last.arguments else {
         return None;
     };
-    match (is_arc_path, args.args.first(), args.args.len()) {
-        (true, Some(syn::GenericArgument::Type(inner)), 1) => Some(inner),
+    match args.args.first() {
+        Some(syn::GenericArgument::Type(inner)) if is_arc_path && args.args.len() == 1 => {
+            Some(inner)
+        }
         _ => None,
     }
 }

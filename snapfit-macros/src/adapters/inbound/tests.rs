@@ -2,6 +2,7 @@ use quote::quote;
 use syn::parse_quote;
 
 use super::*;
+use crate::adapters::syntax::FieldSyntax;
 use crate::domain::{
     AttributePosition, Construction, Constructor, Execution, FunctionName, Introspection,
     Lifecycle, ParentSetting, TypeName, TypeParameters, TypeShape, WrittenType,
@@ -117,10 +118,16 @@ fn a_field_keeps_its_own_syntax_without_snapfit_attributes() {
 
     let container = parse_attribute(quote!(), &input).unwrap();
 
-    let syntax = &container.dependencies[0].syntax;
-    assert_eq!(syntax.ident, "config");
-    assert_eq!(syntax.attrs.len(), 1);
-    let (ty, inner, vis) = (&syntax.ty, &syntax.arc_inner, &syntax.vis);
+    let FieldSyntax {
+        ident,
+        attrs,
+        ty,
+        arc_inner: inner,
+        vis,
+        ..
+    } = &container.dependencies[0].syntax;
+    assert_eq!(ident, "config");
+    assert_eq!(attrs.len(), 1);
     assert_eq!(quote!(#ty).to_string(), "std :: sync :: Arc < Config >");
     assert_eq!(quote!(#inner).to_string(), "Config");
     assert_eq!(quote!(#vis).to_string(), "pub (crate)");
