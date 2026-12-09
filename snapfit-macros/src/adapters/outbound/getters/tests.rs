@@ -6,8 +6,9 @@ use crate::test_support::pretty;
 
 mod context;
 
-/// The transient also has a getter of its provider, and the getter of
-/// `r#type` is named and documented without `r#`.
+/// The transient also has a documented getter of its provider, and a
+/// singleton has none; the getters of `r#cart` and `r#type` are named and
+/// documented without `r#`.
 #[test]
 fn a_documented_getter_clones_a_singleton_and_builds_a_transient_fresh() {
     let plan = plan_for(parse_quote! {
@@ -15,7 +16,7 @@ fn a_documented_getter_clones_a_singleton_and_builds_a_transient_fresh() {
             #[singleton]
             config: std::sync::Arc<Config>,
             #[transient(deps = [config])]
-            cart: Cart,
+            r#cart: Cart,
             #[singleton]
             r#type: Kind,
         }
@@ -51,20 +52,6 @@ fn a_transient_whose_value_can_fail_has_a_documented_try_get_returning_the_build
             report: Report,
             #[transient(deps = [vault])]
             receipt: Receipt,
-        }
-    });
-
-    insta::assert_snapshot!(pretty(emit_getters_impl(&plan)));
-}
-
-#[test]
-fn a_transient_has_a_documented_getter_of_its_provider_and_a_singleton_has_none() {
-    let plan = plan_for(parse_quote! {
-        struct Shop {
-            #[singleton]
-            config: std::sync::Arc<Config>,
-            #[transient(deps = [config])]
-            r#cart: Cart,
         }
     });
 
