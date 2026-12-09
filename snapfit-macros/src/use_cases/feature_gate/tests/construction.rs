@@ -1,5 +1,5 @@
-//! How the planned refusals treat the ways a value is built: factories, builders and
-//! fallible construction.
+//! How the planned refusals treat the ways a value is built: factories,
+//! builders and fallible construction.
 
 use rstest::rstest;
 

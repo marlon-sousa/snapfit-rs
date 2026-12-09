@@ -29,6 +29,8 @@ fn is_compile_error(path: &syn::Path) -> bool {
         .is_some_and(|segment| segment.ident == "compile_error")
 }
 
+const REMOVED_MODE: &str = "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons says async = true; remove mode";
+
 fn app_container() -> TokenStream {
     quote! {
         pub struct AppContainer {
@@ -73,16 +75,12 @@ fn a_container_with_an_async_singleton_is_built_by_an_async_new() {
 fn mode_is_refused_as_removed_whatever_its_value(#[case] args: TokenStream) {
     assert_eq!(
         compile_errors(&container_attribute(args, app_container())),
-        [
-            "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons says async = true; remove mode"
-        ]
+        [REMOVED_MODE]
     );
 }
 
 #[test]
 fn mode_written_twice_is_refused_as_repeated_and_each_copy_as_removed() {
-    let removed = "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons says async = true; remove mode";
-
     assert_eq!(
         compile_errors(&container_attribute(
             quote!(mode = "async", mode = "sync"),
@@ -90,8 +88,8 @@ fn mode_written_twice_is_refused_as_repeated_and_each_copy_as_removed() {
         )),
         [
             "the setting 'mode' is written more than once; keep one",
-            removed,
-            removed,
+            REMOVED_MODE,
+            REMOVED_MODE,
         ]
     );
 }

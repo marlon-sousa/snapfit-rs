@@ -69,6 +69,7 @@ fn async_without_a_boolean_is_refused_at_the_field_asking_for_one(
 #[rstest]
 #[case::written_true(quote!(async = true), Some(format_ident!("async")))]
 #[case::written_false(quote!(async = false), None)]
+#[case::left_out(quote!(), None)]
 fn only_an_async_field_keeps_its_async_word_for_the_span_of_its_await(
     #[case] settings: TokenStream,
     #[case] expected: Option<syn::Ident>,
