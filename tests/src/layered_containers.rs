@@ -1,69 +1,12 @@
-use std::error::Error;
+//! A transient that feeds another transient its value and a singleton its
+//! provider, beside a trait-object singleton that only a factory can make.
+
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use snapfit::container;
 
 use crate::services::ShopConfig;
-
-pub struct PaymentGateway {
-    pub connected_to: &'static str,
-}
-
-impl PaymentGateway {
-    pub async fn connect(config: Arc<ShopConfig>) -> Result<Self, Box<dyn Error + Send + Sync>> {
-        Ok(Self {
-            connected_to: config.store_name,
-        })
-    }
-}
-
-pub struct OrderService {
-    gateway: Arc<PaymentGateway>,
-}
-
-impl OrderService {
-    pub fn new(gateway: Arc<PaymentGateway>) -> Self {
-        Self { gateway }
-    }
-
-    pub fn gateway_ref(&self) -> Arc<PaymentGateway> {
-        Arc::clone(&self.gateway)
-    }
-}
-
-#[container(mode = "async")]
-pub struct AsyncShopContainer {
-    #[singleton]
-    config: Arc<ShopConfig>,
-
-    #[singleton(deps = [config], async, build = constructor(connect))]
-    gateway: Arc<PaymentGateway>,
-
-    #[singleton(deps = [gateway])]
-    orders: Arc<OrderService>,
-
-    #[transient(deps = [gateway])]
-    payment: Payment,
-}
-
-static NEXT_PAYMENT_ID: AtomicU32 = AtomicU32::new(1);
-
-/// A payment made afresh on every get, through the gateway the async
-/// container connected at startup.
-pub struct Payment {
-    pub id: u32,
-    pub gateway: Arc<PaymentGateway>,
-}
-
-impl Payment {
-    pub fn new(gateway: Arc<PaymentGateway>) -> Self {
-        Self {
-            id: NEXT_PAYMENT_ID.fetch_add(1, Ordering::Relaxed),
-            gateway,
-        }
-    }
-}
 
 static NEXT_PRICE_LIST_ID: AtomicU32 = AtomicU32::new(1);
 

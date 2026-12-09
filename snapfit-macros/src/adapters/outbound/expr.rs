@@ -26,7 +26,7 @@ pub(super) use fallible::variant_ident;
 /// Where already-built singletons are read from while building a value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ValueSource {
-    /// Local `let` bindings inside `new()` / `init()`.
+    /// Local `let` bindings inside `new()` / `try_new()`.
     Locals,
     /// The fields of the container inside a getter, or of a provider inside its `get`.
     SelfFields,
@@ -144,7 +144,7 @@ fn builder_call(
     quote_spanned!(finish.span()=> <#target>::#start()#(.#setters(#args))*.#finish())
 }
 
-/// The private local a singleton is bound to inside `new()` / `init()`. A
+/// The private local a singleton is bound to inside `new()` / `try_new()`. A
 /// prefix keeps it from clashing with anything the user has in scope, such as
 /// a unit struct with the same name as a non-snake-case field.
 pub(super) fn local_ident(field: &syn::Ident) -> syn::Ident {

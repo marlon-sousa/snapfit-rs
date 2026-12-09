@@ -43,7 +43,7 @@ pub(super) fn argument(
     }
 }
 
-/// Where a built singleton is read from: its local in `new()` or `init()`,
+/// Where a built singleton is read from: its local in `new()` or `try_new()`,
 /// or the field of the container or of a provider that holds it.
 pub(in crate::adapters::outbound) fn place(field: &syn::Ident, source: ValueSource) -> TokenStream {
     match source {

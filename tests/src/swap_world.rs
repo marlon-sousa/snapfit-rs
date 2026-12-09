@@ -60,7 +60,6 @@ macro_rules! desk_sources {
 /// What a desk with a transient reader gave: whether two gets of the reader
 /// were the same value, and where they read from, and the same of two
 /// readers its ledger opened.
-#[cfg(feature = "unstable")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TransientReads {
     pub same_reader: bool,
@@ -85,7 +84,6 @@ pub struct SwapRuns {
     passed: Option<regressions::PassedSources>,
     kept: Option<keeping::KeptSources>,
     typed: Option<Source>,
-    #[cfg(feature = "unstable")]
     transient: Option<TransientReads>,
 }
 
@@ -106,7 +104,6 @@ impl SwapRuns {
             .expect("the desk must be opened before Then assertions")
     }
 
-    #[cfg(feature = "unstable")]
     pub fn open_transient_desk(&mut self) {
         let desk = crate::swap_containers::transient_desk::TransientDesk::new();
         let (first, second): (Arc<dyn Reader>, Arc<dyn Reader>) =
@@ -121,7 +118,6 @@ impl SwapRuns {
         });
     }
 
-    #[cfg(feature = "unstable")]
     pub fn transient(&self) -> TransientReads {
         self.transient
             .expect("the transient desk must be opened before Then assertions")

@@ -58,13 +58,11 @@ fn then_locked_desk_fails(world: &mut ContainerWorld, field: String, message: St
     assert_eq!(source, Some(message));
 }
 
-#[cfg(feature = "unstable")]
 #[when("the desk whose transient reader names its implementation is opened")]
 fn when_transient_desk_opened(world: &mut ContainerWorld) {
     world.built.swaps.open_transient_desk();
 }
 
-#[cfg(feature = "unstable")]
 #[then(expr = "every get of its reader should build a new trait object, reading from {source}")]
 fn then_transient_reader_is_fresh(world: &mut ContainerWorld, source: Source) {
     let reads = world.built.swaps.transient();
@@ -72,7 +70,6 @@ fn then_transient_reader_is_fresh(world: &mut ContainerWorld, source: Source) {
     assert_eq!(reads.reader, source);
 }
 
-#[cfg(feature = "unstable")]
 #[then(
     expr = "its ledger should open a new reader through the reader's provider every time, reading from {source}"
 )]

@@ -129,3 +129,9 @@ Feature: Swapping a field for another implementation of its trait
     Then compilation should fail with "the trait bound `Notebook: Reader` is not satisfied"
     And the error should point at line 32 of the fixture
     And the compiler should report 1 errors
+
+  @v0_4_0
+  Scenario: A transient trait-object field is built afresh from the implementation it names
+    When the desk whose transient reader names its implementation is opened
+    Then every get of its reader should build a new trait object, reading from disk
+    And its ledger should open a new reader through the reader's provider every time, reading from disk

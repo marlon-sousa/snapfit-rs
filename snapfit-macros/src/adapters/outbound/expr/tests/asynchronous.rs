@@ -1,0 +1,53 @@
+//! Every way of building an async singleton awaits its call, before the
+//! value is wrapped in its variant or its `Arc`.
+
+use rstest::rstest;
+use syn::parse_quote;
+
+use super::built;
+use crate::adapters::outbound::expr::ValueSource;
+
+fn office() -> syn::ItemStruct {
+    parse_quote! {
+        #[static_dispatch_for(Mailer as Mailers)]
+        struct Office {
+            #[singleton]
+            config: Arc<Config>,
+            #[singleton(async = true)]
+            clock: Arc<Clock>,
+            #[singleton(deps = [config], async = true, build = constructor(connect))]
+            db: Arc<Database>,
+            #[singleton(async = true)]
+            plain: Clock,
+            #[singleton(async = true, implementation = RemoteVault)]
+            vault: Arc<dyn Vault>,
+            #[singleton(async = true, implementation = SmtpMailer)]
+            mailer: Mailers,
+            #[singleton(deps = [config], async = true, implementation = SmtpMailer, build = constructor(open))]
+            shared_mailer: Arc<Mailers>,
+        }
+    }
+}
+
+#[rstest]
+#[case::by_new("clock", "::std::sync::Arc::new(<Clock>::new().await)")]
+#[case::by_a_constructor(
+    "db",
+    "::std::sync::Arc::new(<Database>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await)"
+)]
+#[case::held_as_a_value("plain", "<Clock>::new().await")]
+#[case::by_its_implementation(
+    "vault",
+    "{let__snapfit_implementation=::std::sync::Arc::new(<RemoteVault>::new().await);__snapfit_implementation}"
+)]
+#[case::by_a_dispatched_implementation("mailer", "<Mailers>::of(<SmtpMailer>::new().await)")]
+#[case::by_a_dispatched_implementation_in_an_arc(
+    "shared_mailer",
+    "::std::sync::Arc::new(<Mailers>::of(<SmtpMailer>::open(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await))"
+)]
+fn an_async_singleton_awaits_what_builds_it_before_wrapping_it(
+    #[case] field: &str,
+    #[case] expected: &str,
+) {
+    assert_eq!(built(office(), field, ValueSource::Locals), expected);
+}

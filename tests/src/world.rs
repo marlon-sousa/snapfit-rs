@@ -1,15 +1,15 @@
 use compile_outcomes::Outcome;
 use cucumber::World;
 
+use crate::async_world::AsyncContainers;
 use crate::build_world::BuildContainers;
 use crate::codegen_containers::unit_struct_named_field::UnitStructNamedFieldContainer;
 use crate::codegen_containers::{
     DerivedAfterContainer, DerivedBeforeContainer, DerivedContainer, TypedFieldsContainer,
 };
 use crate::containers::{AppContainer, checkout, multi_db, ordered};
+use crate::layered_containers::LayeredShopContainer;
 use crate::stale_library::StaleLibrary;
-#[cfg(feature = "unstable")]
-use crate::unstable_world::UnstableContainers;
 
 mod fixtures;
 
@@ -21,9 +21,6 @@ pub enum ScenarioBlueprint {
     DerivesBeforeAttribute,
     DerivesAfterAttribute,
     UnitStructNamedField,
-    #[cfg(feature = "unstable")]
-    AsyncShop,
-    #[cfg(feature = "unstable")]
     LayeredShop,
 }
 
@@ -40,9 +37,9 @@ pub struct ContainerWorld {
     stale_library: Option<StaleLibrary>,
     construction_order: Vec<&'static str>,
     checkout_container: Option<checkout::CheckoutContainer>,
+    layered_shop: Option<LayeredShopContainer>,
     pub built: BuildContainers,
-    #[cfg(feature = "unstable")]
-    pub unstable: UnstableContainers,
+    pub asynchronous: AsyncContainers,
 }
 
 impl ContainerWorld {
@@ -74,28 +71,16 @@ impl ContainerWorld {
             ScenarioBlueprint::UnitStructNamedField => {
                 self.unit_struct_named_field = Some(UnitStructNamedFieldContainer::new());
             }
-            #[cfg(feature = "unstable")]
-            ScenarioBlueprint::AsyncShop => {
-                panic!("async containers are initialized with initialize_async_selected()")
+            ScenarioBlueprint::LayeredShop => {
+                self.layered_shop = Some(LayeredShopContainer::new());
             }
-            #[cfg(feature = "unstable")]
-            ScenarioBlueprint::LayeredShop => self.unstable.new_layered_shop(),
         }
     }
 
-    #[cfg(feature = "unstable")]
-    pub async fn initialize_async_selected(&mut self) {
-        self.unstable.init_async_shop().await;
-    }
-
-    #[cfg(feature = "unstable")]
-    pub async fn initialize_depot(&mut self) {
-        self.unstable.init_depot().await;
-    }
-
-    #[cfg(feature = "unstable")]
-    pub fn unstable(&self) -> &UnstableContainers {
-        &self.unstable
+    pub fn layered_shop(&self) -> &LayeredShopContainer {
+        self.layered_shop
+            .as_ref()
+            .expect("LayeredShopContainer must be instantiated before Then assertions")
     }
 
     pub fn app_container(&self) -> &AppContainer {
