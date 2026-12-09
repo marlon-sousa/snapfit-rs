@@ -1,5 +1,6 @@
 //! Adapter: reads `context = <type>` on a field.
 
+use itertools::Itertools;
 use quote::quote;
 
 use super::super::context_type::context_of;
@@ -20,20 +21,17 @@ pub(super) fn read_context(
 ) -> Result<Option<(syn::Type, Context<syn::Type>)>, DomainErrors> {
     let repeated =
         (contexts.len() > 1).then(|| attribute_error(name, ArgumentProblem::RepeatedContext));
-    let (written, problems): (Vec<_>, Vec<_>) = contexts
-        .into_iter()
-        .map(context_type)
-        .partition(Result::is_ok);
+    let (written, problems): (Vec<_>, Vec<_>) =
+        contexts.into_iter().map(context_type).partition_result();
     let errors = problems
         .into_iter()
-        .filter_map(Result::err)
         .map(|problem| attribute_error(name, problem))
         .chain(repeated)
         .collect();
     DomainErrors::check(errors)?;
     written
         .into_iter()
-        .find_map(Result::ok)
+        .next()
         .map(declared)
         .transpose()
         .map_err(DomainErrors::from)

@@ -27,6 +27,27 @@ Feature: Refusing a static dispatch declaration that cannot be followed
       | extend_static_dispatch_two_lists         | 15   | extend_static_dispatch cannot be read: it takes one list after the name, and found [MySql] after it; write it as extend_static_dispatch(Db, [Mock])                 |
       | extend_static_dispatch_without_parentheses | 15 | extend_static_dispatch cannot be read: it needs its settings in parentheses; write it as extend_static_dispatch(Db, [Mock])                                        |
 
+  @v0_3_0 @regression
+  Scenario: Each entry of an extension whose type syn cannot read inside a group is refused beside the other entries' problems
+    Given an invalid container fixture "extend_static_dispatch_malformed_types"
+    When the fixture is compiled
+    Then compilation should fail with "(a b) in extend_static_dispatch is not a type the container can name; write each implementation in full, such as extend_static_dispatch(Db, [Mock])"
+    And compilation should fail with "std::collections::HashMap<u8, Vec<(a b)>> in extend_static_dispatch is not a type the container can name; write each implementation in full, such as extend_static_dispatch(Db, [Mock])"
+    And compilation should fail with "impl Database in extend_static_dispatch is not a type the container can name; write each implementation in full, such as extend_static_dispatch(Db, [Mock])"
+    And the error should point at line 15 of the fixture
+    And the compiler should report 3 errors
+    And the compiler output should not mention "cannot be read"
+
+  @v0_3_0 @regression
+  Scenario: An empty entry of an extension is refused beside the other entries' problems
+    Given an invalid container fixture "extend_static_dispatch_empty_entry"
+    When the fixture is compiled
+    Then compilation should fail with "extend_static_dispatch cannot be read: its list has an empty entry, a comma with no type before it; write it as extend_static_dispatch(Db, [Mock])"
+    And compilation should fail with "(a b) in extend_static_dispatch is not a type the container can name; write each implementation in full, such as extend_static_dispatch(Db, [Mock])"
+    And compilation should fail with "impl Database in extend_static_dispatch is not a type the container can name; write each implementation in full, such as extend_static_dispatch(Db, [Mock])"
+    And the error should point at line 15 of the fixture
+    And the compiler should report 3 errors
+
   @v0_3_0
   Scenario Outline: A declaration the container cannot follow is refused at the attribute
     Given an invalid container fixture "<fixture>"

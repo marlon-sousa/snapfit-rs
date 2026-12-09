@@ -1,5 +1,7 @@
 //! Policy: how a cycle found by the walk is told.
 
+use itertools::Itertools;
+
 use super::walk::OnPath;
 use crate::domain::{DomainError, GraphProblem};
 
@@ -9,9 +11,8 @@ pub(super) fn cycle_through<'a>(members: impl Iterator<Item = &'a OnPath>) -> Op
     let members: Vec<&OnPath> = members.collect();
     let first = members
         .iter()
-        .enumerate()
-        .min_by_key(|(_, member)| member.position)
-        .map_or(0, |(index, _)| index);
+        .position_min_by_key(|member| member.position)
+        .unwrap_or_default();
     let mut cycle = members
         .iter()
         .cycle()

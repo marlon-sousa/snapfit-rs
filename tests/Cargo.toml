@@ -10,13 +10,16 @@ publish = false
 [dependencies]
 bon = { workspace = true }
 cucumber = { workspace = true }
+derive_more = { workspace = true, features = ["debug"] }
 futures = { workspace = true }
 snapfit = { workspace = true }
 strum = { workspace = true }
+thiserror = { workspace = true }
 typed-builder = { workspace = true }
 
 [dev-dependencies]
 compile-outcomes = { workspace = true }
+rustc_version = { workspace = true }
 
 [features]
 # Runs the `features/unstable` suite against snapfit's unstable APIs instead of

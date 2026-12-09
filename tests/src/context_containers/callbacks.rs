@@ -6,7 +6,6 @@
 //! callback binds its own `'a`, plain or raw.
 
 use std::error::Error;
-use std::fmt;
 
 use snapfit::container;
 
@@ -51,16 +50,9 @@ pub struct Toast {
     pub text: String,
 }
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
+#[error("the callback wrote an empty name")]
 pub struct EmptyName;
-
-impl fmt::Display for EmptyName {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("the callback wrote an empty name")
-    }
-}
-
-impl Error for EmptyName {}
 
 #[container]
 pub struct GreetingDesk {

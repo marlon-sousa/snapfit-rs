@@ -1,0 +1,8 @@
+---
+source: snapfit-macros/src/expansion/static_dispatch/tests.rs
+expression: pretty(tokens)
+---
+::core::compile_error! {
+    "#[snapfit::static_dispatch] goes on a trait, and this item is not one; put it on the trait the container dispatches"
+}
+pub struct Database;

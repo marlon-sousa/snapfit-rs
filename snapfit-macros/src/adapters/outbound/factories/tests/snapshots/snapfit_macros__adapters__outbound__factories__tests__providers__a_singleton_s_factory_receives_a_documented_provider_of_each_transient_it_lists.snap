@@ -1,0 +1,23 @@
+---
+source: snapfit-macros/src/adapters/outbound/factories/tests/providers.rs
+expression: pretty(emit_factories(&plan))
+---
+///The factories of `Shop`, one for each field marked `build = factory`, which you implement on `Shop`.
+pub trait ShopFactories {
+    ///Builds `receipt` from its inputs.
+    fn build_receipt(inputs: ShopReceiptInputs) -> Receipt;
+    ///Builds `checkout` from its inputs.
+    fn build_checkout(inputs: ShopCheckoutInputs) -> Arc<Checkout>;
+}
+///The dependencies `receipt` is built from, by name, passed to `ShopFactories::build_receipt`.
+pub struct ShopReceiptInputs {
+    ///The container's `cart`.
+    pub cart: Cart,
+}
+///The dependencies `checkout` is built from, by name, passed to `ShopFactories::build_checkout`.
+pub struct ShopCheckoutInputs {
+    ///The container's `config`.
+    pub config: Arc<Config>,
+    ///A provider of the container's `cart`.
+    pub cart: ShopCartProvider,
+}

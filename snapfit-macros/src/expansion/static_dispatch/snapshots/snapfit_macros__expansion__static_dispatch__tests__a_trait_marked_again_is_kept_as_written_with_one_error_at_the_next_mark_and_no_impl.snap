@@ -1,0 +1,12 @@
+---
+source: snapfit-macros/src/expansion/static_dispatch/tests.rs
+expression: pretty(tokens)
+---
+::core::compile_error! {
+    "trait 'Database' carries #[snapfit::static_dispatch] more than once, and each one would write the impls that dispatch it again; keep only one"
+}
+///Where the orders are kept.
+#[static_dispatch]
+pub trait Database {
+    fn create() -> Self;
+}

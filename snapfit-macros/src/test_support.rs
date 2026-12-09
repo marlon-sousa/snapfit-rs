@@ -1,11 +1,14 @@
-//! Test support: the names and declarations that the tests of several modules build.
+//! Test support: the names and declarations that the tests of several modules
+//! build, and generated code laid out for a snapshot.
 
 mod dispatched_types;
+mod pretty;
 
 pub(crate) use dispatched_types::{
     declared, dispatched_field, dispatching_container, extended, listing_field, type_name, variant,
     written_name,
 };
+pub(crate) use pretty::pretty;
 
 use crate::domain::{
     Annotated, Borrowing, BuilderMethods, Construction, ContainerDeclaration, ContainerName,

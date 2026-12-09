@@ -1,5 +1,7 @@
 //! Adapter: reads `error = <type>` on a field.
 
+use itertools::Itertools;
+
 use super::super::darling_models::{ErrorMeta, TypeEntry};
 use super::rules::attribute_error;
 use crate::domain::{ArgumentProblem, DependencyName, DomainErrors};
@@ -17,15 +19,14 @@ pub(super) fn read_error(
     let repeated =
         (errors.len() > 1).then(|| attribute_error(name, ArgumentProblem::RepeatedError));
     let (written, problems): (Vec<_>, Vec<_>) =
-        errors.into_iter().map(error_type).partition(Result::is_ok);
+        errors.into_iter().map(error_type).partition_result();
     let refusals = problems
         .into_iter()
-        .filter_map(Result::err)
         .map(|problem| attribute_error(name, problem))
         .chain(repeated)
         .collect();
     DomainErrors::check(refusals)?;
-    Ok(written.into_iter().find_map(Result::ok))
+    Ok(written.into_iter().next())
 }
 
 fn error_type(ErrorMeta(entry): ErrorMeta) -> Result<syn::Type, ArgumentProblem> {

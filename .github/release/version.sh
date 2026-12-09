@@ -3,5 +3,5 @@
 # version, which every published crate shares.
 set -euo pipefail
 cargo metadata --no-deps --format-version 1 \
-    | jq -r '.packages[] | select(.name == "snapfit") | .version' \
+    | jq -er '.packages[] | select(.name == "snapfit") | .version' \
     | tr -d '\r'

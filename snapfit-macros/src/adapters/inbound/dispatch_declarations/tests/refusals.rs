@@ -1,73 +1,72 @@
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
 
-#[test]
-fn each_attribute_that_cannot_be_read_is_refused_with_what_it_lacks() {
-    let cases: [(syn::Attribute, &str); 13] = [
-        (
-            parse_quote!(#[static_dispatch_for]),
-            "static_dispatch_for cannot be read: it needs its settings in parentheses",
-        ),
-        (
-            parse_quote!(#[static_dispatch_for = "Db"]),
-            "static_dispatch_for cannot be read: it takes its settings in parentheses, not after '='",
-        ),
-        (
-            parse_quote!(#[static_dispatch_for()]),
-            "static_dispatch_for cannot be read: unexpected end of input",
-        ),
-        (
-            parse_quote!(#[static_dispatch_for(Database)]),
-            "static_dispatch_for needs the name the fields write",
-        ),
-        (
-            parse_quote!(#[static_dispatch_for(Database as Db Extra)]),
-            "static_dispatch_for cannot be read: it found Extra after the name, where only a closing comma may follow",
-        ),
-        (
-            parse_quote!(#[static_dispatch_for(Database as shop::Db)]),
-            "static_dispatch_for names the dispatched type through the path shop::Db",
-        ),
-        (
-            parse_quote!(#[static_dispatch_for(Database as Db, extra = [A])]),
-            "static_dispatch_for takes the trait and its name and nothing else, not extra; remove extra",
-        ),
-        (
-            parse_quote!(#[static_dispatch_for(Database as Db, Sqlite)]),
-            "nothing else, not Sqlite; remove Sqlite",
-        ),
-        (
-            parse_quote!(#[extend_static_dispatch(Db, (A))]),
-            "extend_static_dispatch takes its implementations in square brackets, not (A)",
-        ),
-        (
-            parse_quote!(#[extend_static_dispatch(Db, [_])]),
-            "_ in extend_static_dispatch is not a type the container can name",
-        ),
-        (
-            parse_quote!(#[extend_static_dispatch(shop::Db, [A])]),
-            "extend_static_dispatch names the dispatched type through the path shop::Db",
-        ),
-        (
-            parse_quote!(#[extend_static_dispatch(Db)]),
-            "extend_static_dispatch(Db) needs the implementations it adds",
-        ),
-        (
-            parse_quote!(#[extend_static_dispatch(Db, [A], [B])]),
-            "extend_static_dispatch cannot be read: it takes one list after the name, and found [B] after it",
-        ),
-    ];
-
-    for (attr, expected) in cases {
-        let found = problems(vec![attr.clone()]);
-        assert_eq!(found.len(), 1, "{found:?}");
-        assert!(
-            found[0].contains(expected),
-            "{} said {found:?}",
-            quote::quote!(#attr)
-        );
-    }
+#[rstest]
+#[case::bare(
+    parse_quote!(#[static_dispatch_for]),
+    "static_dispatch_for cannot be read: it needs its settings in parentheses"
+)]
+#[case::after_an_equals_sign(
+    parse_quote!(#[static_dispatch_for = "Db"]),
+    "static_dispatch_for cannot be read: it takes its settings in parentheses, not after '='"
+)]
+#[case::empty(
+    parse_quote!(#[static_dispatch_for()]),
+    "static_dispatch_for cannot be read: unexpected end of input"
+)]
+#[case::no_name(
+    parse_quote!(#[static_dispatch_for(Database)]),
+    "static_dispatch_for needs the name the fields write"
+)]
+#[case::words_after_the_name(
+    parse_quote!(#[static_dispatch_for(Database as Db Extra)]),
+    "static_dispatch_for cannot be read: it found Extra after the name, where only a closing comma may follow"
+)]
+#[case::path_name(
+    parse_quote!(#[static_dispatch_for(Database as shop::Db)]),
+    "static_dispatch_for names the dispatched type through the path shop::Db"
+)]
+#[case::setting_after(
+    parse_quote!(#[static_dispatch_for(Database as Db, extra = [A])]),
+    "static_dispatch_for takes the trait and its name and nothing else, not extra; remove extra"
+)]
+#[case::second_trait(
+    parse_quote!(#[static_dispatch_for(Database as Db, Sqlite)]),
+    "nothing else, not Sqlite; remove Sqlite"
+)]
+#[case::parentheses(
+    parse_quote!(#[extend_static_dispatch(Db, (A))]),
+    "extend_static_dispatch takes its implementations in square brackets, not (A)"
+)]
+#[case::inferred_type(
+    parse_quote!(#[extend_static_dispatch(Db, [_])]),
+    "_ in extend_static_dispatch is not a type the container can name"
+)]
+#[case::path_type(
+    parse_quote!(#[extend_static_dispatch(shop::Db, [A])]),
+    "extend_static_dispatch names the dispatched type through the path shop::Db"
+)]
+#[case::no_list(
+    parse_quote!(#[extend_static_dispatch(Db)]),
+    "extend_static_dispatch(Db) needs the implementations it adds"
+)]
+#[case::empty_entry(
+    parse_quote!(#[extend_static_dispatch(Db, [A, , B])]),
+    "extend_static_dispatch cannot be read: its list has an empty entry, a comma with no type before it"
+)]
+#[case::two_lists(
+    parse_quote!(#[extend_static_dispatch(Db, [A], [B])]),
+    "extend_static_dispatch cannot be read: it takes one list after the name, and found [B] after it"
+)]
+fn each_attribute_that_cannot_be_read_is_refused_with_what_it_lacks(
+    #[case] attr: syn::Attribute,
+    #[case] expected: &str,
+) {
+    let found = problems(vec![attr]);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains(expected), "{found:?}");
 }
 
 #[test]

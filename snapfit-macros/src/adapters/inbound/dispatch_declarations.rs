@@ -12,7 +12,8 @@ use syn::ext::IdentExt;
 
 use super::type_inspector::compact_type_tokens;
 use crate::adapters::syntax::{
-    DispatchExtensionSyntax, DispatchSyntax, DispatchedTypeDeclarationSyntax, is_dispatch_attribute,
+    DispatchExtensionSyntax, DispatchSyntax, DispatchedTypeDeclarationSyntax, attribute_word,
+    is_dispatch_attribute,
 };
 use crate::domain::{
     AttributePosition, DispatchAttributeKind, DomainErrors, Pipeline, TypeName, Unreadability,
@@ -108,7 +109,7 @@ fn by_kind(attrs: &[syn::Attribute]) -> ByKind<'_> {
 }
 
 fn is_declaration((_, attr): &Placed<'_>) -> bool {
-    attr.path().is_ident("static_dispatch_for")
+    attribute_word(attr) == Some(DispatchAttributeKind::Declaration)
 }
 
 fn read_declaration((index, attr): Placed<'_>) -> Result<Declaration, DomainErrors> {

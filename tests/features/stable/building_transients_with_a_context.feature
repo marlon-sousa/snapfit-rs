@@ -106,6 +106,21 @@ Feature: Building transients with the context their caller passes
       | context_with_a_type_macro | field 'report': '&Vec<request_type!()>' is written with the type macro 'request_type!', and snapfit cannot check the references, lifetimes or Self it writes; write the type itself, such as context = &ReportRequest |
       | repeated_context          | field 'report': context is given more than once; give the field one context |
 
+  @v0_4_0 @regression
+  Scenario Outline: A context whose type syn cannot read inside a group is refused beside the field's other problems
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "field 'report': '<written>' is not a type the container can name; write the type in full, such as context = &ReportRequest"
+    And compilation should fail with "field 'report': fallible takes true or false, not maybe; write fallible = true, or fallible = false"
+    And the error should point at line 15 of the fixture
+    And the compiler should report 2 errors
+    And the compiler output should not mention "unexpected token"
+
+    Examples:
+      | fixture                       | written                                   |
+      | context_malformed_type        | (a b)                                     |
+      | context_malformed_nested_type | std::collections::HashMap<u8, Vec<(a b)>> |
+
   @v0_4_0
   Scenario Outline: A context snapfit cannot follow is refused at its field
     Given an invalid container fixture "<fixture>"

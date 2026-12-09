@@ -1,5 +1,6 @@
-use proc_macro2::{Delimiter, Group, TokenStream};
+use proc_macro2::TokenStream;
 use quote::quote;
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::super::parse_field;
@@ -27,41 +28,35 @@ fn messages(settings: TokenStream) -> Vec<String> {
     messages_of(&field(settings))
 }
 
-#[test]
-fn a_list_in_square_brackets_is_read_as_each_type_it_holds() {
-    let entry = through_a_macro(quote!(Cache<u8>));
-    let whole = Group::new(Delimiter::None, quote!([Postgres, Sqlite]));
-    let cases = [
-        (
-            "one",
-            quote!(implementations = [Postgres]),
-            vec!["Postgres"],
-        ),
-        (
-            "several, with a trailing comma",
-            quote!(implementations = [Postgres, Cache<u8, u16>,]),
-            vec!["Postgres", "Cache<u8, u16>"],
-        ),
-        (
-            "an entry a macro passes",
-            quote!(implementations = [Postgres, #entry]),
-            vec!["Postgres", "Cache<u8>"],
-        ),
-        (
-            "the whole list a macro passes",
-            quote!(implementations = #whole),
-            vec!["Postgres", "Sqlite"],
-        ),
-        (
-            "repeated, kept for the policy to count once",
-            quote!(implementations = [Postgres, Postgres]),
-            vec!["Postgres", "Postgres"],
-        ),
-    ];
-
-    for (case, settings, expected) in cases {
-        assert_eq!(listed(settings), expected, "{case}");
-    }
+#[rstest]
+#[case::one(quote!(implementations = [Postgres]), vec!["Postgres"])]
+#[case::several_with_a_trailing_comma(
+    quote!(implementations = [Postgres, Cache<u8, u16>,]),
+    vec!["Postgres", "Cache<u8, u16>"]
+)]
+#[case::an_entry_a_macro_passes(
+    {
+        let entry = through_a_macro(quote!(Cache<u8>));
+        quote!(implementations = [Postgres, #entry])
+    },
+    vec!["Postgres", "Cache<u8>"]
+)]
+#[case::the_whole_list_a_macro_passes(
+    {
+        let whole = through_a_macro(quote!([Postgres, Sqlite]));
+        quote!(implementations = #whole)
+    },
+    vec!["Postgres", "Sqlite"]
+)]
+#[case::repeated_kept_for_the_policy_to_count_once(
+    quote!(implementations = [Postgres, Postgres]),
+    vec!["Postgres", "Postgres"]
+)]
+fn a_list_in_square_brackets_is_read_as_each_type_it_holds(
+    #[case] settings: TokenStream,
+    #[case] expected: Vec<&str>,
+) {
+    assert_eq!(listed(settings), expected);
 }
 
 #[test]
@@ -80,48 +75,33 @@ fn an_empty_list_and_each_entry_that_is_no_type_are_refused_together() {
     );
 }
 
-#[test]
-fn each_word_refuses_the_other_s_value_and_both_words_or_a_repeated_one_are_refused() {
-    let list_in_one = "field 'db': implementation takes one type, not a list; to list the types a factory may return, write implementations, with an s, such as implementations = [Postgres, Sqlite]";
-    let one_in_list = "field 'db': implementations takes its types in square brackets, such as implementations = [Postgres, Sqlite]; to name the one type the container builds, write implementation, without an s, such as implementation = Postgres";
-    let cases = [
-        (
-            "a list given to implementation",
-            quote!(implementation = [Postgres]),
-            vec![list_in_one],
-        ),
-        (
-            "one type given to implementations",
-            quote!(implementations = Postgres),
-            vec![one_in_list],
-        ),
-        (
-            "square brackets followed by more tokens",
-            quote!(implementations = [Postgres] + Send),
-            vec![one_in_list],
-        ),
-        (
-            "implementations bare",
-            quote!(implementations),
-            vec![one_in_list],
-        ),
-        (
-            "both words",
-            quote!(implementation = MySql, implementations = [Postgres]),
-            vec![
-                "field 'db': implementation and implementations are both given; keep implementation for the one type the container builds, or implementations, beside build = factory, for the types its factory may return",
-            ],
-        ),
-        (
-            "implementations twice",
-            quote!(implementations = [MySql], implementations = [Postgres]),
-            vec![
-                "field 'db': implementations is given more than once; list every type in one implementations setting",
-            ],
-        ),
-    ];
+const LIST_IN_ONE: &str = "field 'db': implementation takes one type, not a list; to list the types a factory may return, write implementations, with an s, such as implementations = [Postgres, Sqlite]";
 
-    for (case, settings, expected) in cases {
-        assert_eq!(messages(settings), expected, "{case}");
-    }
+const ONE_IN_LIST: &str = "field 'db': implementations takes its types in square brackets, such as implementations = [Postgres, Sqlite]; to name the one type the container builds, write implementation, without an s, such as implementation = Postgres";
+
+#[rstest]
+#[case::a_list_given_to_implementation(quote!(implementation = [Postgres]), vec![LIST_IN_ONE])]
+#[case::one_type_given_to_implementations(quote!(implementations = Postgres), vec![ONE_IN_LIST])]
+#[case::square_brackets_followed_by_more_tokens(
+    quote!(implementations = [Postgres] + Send),
+    vec![ONE_IN_LIST]
+)]
+#[case::implementations_bare(quote!(implementations), vec![ONE_IN_LIST])]
+#[case::both_words(
+    quote!(implementation = MySql, implementations = [Postgres]),
+    vec![
+        "field 'db': implementation and implementations are both given; keep implementation for the one type the container builds, or implementations, beside build = factory, for the types its factory may return",
+    ]
+)]
+#[case::implementations_twice(
+    quote!(implementations = [MySql], implementations = [Postgres]),
+    vec![
+        "field 'db': implementations is given more than once; list every type in one implementations setting",
+    ]
+)]
+fn each_word_refuses_the_other_s_value_and_both_words_or_a_repeated_one_are_refused(
+    #[case] settings: TokenStream,
+    #[case] expected: Vec<&str>,
+) {
+    assert_eq!(messages(settings), expected);
 }

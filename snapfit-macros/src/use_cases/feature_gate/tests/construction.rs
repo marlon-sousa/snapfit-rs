@@ -1,6 +1,8 @@
 //! How the gates treat the ways a value is built: factories, builders and
 //! fallible construction.
 
+use rstest::rstest;
+
 use super::super::*;
 use super::{features, planned, unstable};
 use crate::domain::{Construction, Execution, Fallibility, Lifecycle};
@@ -26,15 +28,15 @@ fn an_async_factory_is_planned_on_every_build() {
     );
 }
 
-#[test]
-fn a_builder_passes_both_gates() {
+#[rstest]
+fn a_builder_passes_both_gates(
+    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
+) {
     let mut exporter = dependency("exporter", &[]);
     exporter.construction = Some(builder());
     let container = container(vec![exporter]);
 
-    for gate in [FeatureGate::Stable, FeatureGate::Unstable] {
-        assert!(gate.refusals(&container).is_empty(), "{gate:?}");
-    }
+    assert!(gate.refusals(&container).is_empty());
 }
 
 #[test]
@@ -57,8 +59,10 @@ fn an_async_builder_is_planned_on_every_build() {
     );
 }
 
-#[test]
-fn a_fallible_transient_and_a_fallible_singleton_are_accepted_by_every_build() {
+#[rstest]
+fn a_fallible_transient_and_a_fallible_singleton_are_accepted_by_every_build(
+    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
+) {
     let mut request = dependency("request", &[]);
     request.lifecycle = Lifecycle::Transient;
     request.fallibility = Fallibility::Fallible;
@@ -66,12 +70,13 @@ fn a_fallible_transient_and_a_fallible_singleton_are_accepted_by_every_build() {
     config.fallibility = Fallibility::Fallible;
     let declared = container(vec![config, request]);
 
-    assert!(FeatureGate::Unstable.refusals(&declared).is_empty());
-    assert!(FeatureGate::Stable.refusals(&declared).is_empty());
+    assert!(gate.refusals(&declared).is_empty());
 }
 
-#[test]
-fn an_error_type_on_a_singleton_is_planned_on_every_build_and_on_a_transient_accepted() {
+#[rstest]
+fn an_error_type_on_a_singleton_is_planned_on_every_build_and_on_a_transient_accepted(
+    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
+) {
     let mut config = dependency("config", &[]);
     config.fallibility = Fallibility::Fallible;
     config.error = Some(());
@@ -81,11 +86,8 @@ fn an_error_type_on_a_singleton_is_planned_on_every_build_and_on_a_transient_acc
     request.error = Some(());
     let declared = container(vec![config, request]);
 
-    for gate in [FeatureGate::Stable, FeatureGate::Unstable] {
-        assert_eq!(
-            features(&gate.refusals(&declared)),
-            [planned("error = <Type> on singleton dependency 'config'")],
-            "{gate:?}"
-        );
-    }
+    assert_eq!(
+        features(&gate.refusals(&declared)),
+        [planned("error = <Type> on singleton dependency 'config'")]
+    );
 }

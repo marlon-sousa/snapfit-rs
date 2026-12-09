@@ -16,7 +16,7 @@ Where each part of the book lives in `book/`, and how a chapter embeds code that
 
 ## Directives
 
-A directive is a fenced code block whose info string is the directive's kind (`example`, `output`, or `compile-error`), holding `key: value` lines. It names a file inside `book/`, and the site generator replaces it with that file's content. On GitHub a directive displays as a small block naming what will appear there.
+A directive is a fenced code block, written with backticks or tildes, whose language, the first word of its info string, is the directive's kind (`example`, `output`, or `compile-error`), holding `key: value` lines. It names a file inside `book/`, and the site generator replaces it with that file's content. On GitHub a directive displays as a small block naming what will appear there.
 
 ### Example
 

@@ -1,8 +1,9 @@
 //! Policy: how the getter of a value that can fail reports its failure,
 //! typed when every fallible field of its chain names its error.
 
-use std::collections::HashSet;
 use std::rc::Rc;
+
+use itertools::Itertools;
 
 use super::step::is_fallible_fresh_value;
 use crate::domain::{
@@ -28,7 +29,7 @@ pub(super) fn error_report<F, T>(
 }
 
 fn typed_report<F>(chains: Vec<Vec<Rc<Step<F>>>>) -> ErrorReport<F> {
-    ErrorReport::Typed(each_once(chains.into_iter().flatten()))
+    ErrorReport::Typed(chains.into_iter().flatten().unique_by(Rc::as_ptr).collect())
 }
 
 /// The fallible steps a fresh value's getter would report, itself last
@@ -43,12 +44,6 @@ fn typed_chain<F>(link: &Link<F>) -> Option<Vec<Rc<Step<F>>>> {
         .is_fallible()
         .then(|| Rc::clone(&link.step));
     Some(received.iter().cloned().chain(own).collect())
-}
-
-/// The steps in the order given, each kept where it first appears.
-fn each_once<F>(steps: impl Iterator<Item = Rc<Step<F>>>) -> Vec<Rc<Step<F>>> {
-    let mut seen = HashSet::new();
-    steps.filter(|step| seen.insert(Rc::as_ptr(step))).collect()
 }
 
 /// A fallible field whose report is typed is a variant of its own getter's

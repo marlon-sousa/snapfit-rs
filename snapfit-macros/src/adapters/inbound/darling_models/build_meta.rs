@@ -1,6 +1,7 @@
 //! Adapter: the value of `build = ...` and `leaf_build = ...` as darling reads it.
 
 use darling::FromMeta;
+use itertools::Itertools;
 use quote::quote;
 use syn::Token;
 use syn::punctuated::Punctuated;
@@ -108,9 +109,9 @@ pub(in crate::adapters::inbound) enum FunctionNameMeta {
 
 impl FunctionNameMeta {
     fn from_arguments(args: &Punctuated<syn::Expr, Token![,]>) -> Self {
-        match (args.first(), args.len()) {
-            (Some(argument), 1) => Self::from_argument(argument),
-            _ => Self::Invalid(quote!(#args).to_string()),
+        match args.iter().exactly_one() {
+            Ok(argument) => Self::from_argument(argument),
+            Err(_) => Self::Invalid(quote!(#args).to_string()),
         }
     }
 

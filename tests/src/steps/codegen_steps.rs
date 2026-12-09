@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use cucumber::{given, then};
 
-use crate::world::{ContainerWorld, ScenarioBlueprint};
+use crate::world::{ContainerWorld, Placement, ScenarioBlueprint};
 
 #[given("a container whose fields use plain, fully qualified and raw-identifier types")]
 fn given_typed_fields_container(world: &mut ContainerWorld) {
@@ -41,12 +41,9 @@ fn then_raw_dependency_names_the_field(world: &mut ContainerWorld) {
     );
 }
 
-#[given(regex = r"^a container that derives Clone and Debug (before|after) #\[container\]$")]
-fn given_derived_container(world: &mut ContainerWorld, placement: String) {
-    world.select(match placement.as_str() {
-        "before" => ScenarioBlueprint::DerivesBeforeAttribute,
-        _ => ScenarioBlueprint::DerivesAfterAttribute,
-    });
+#[given(expr = "a container that derives Clone and Debug {placement} #[container]")]
+fn given_derived_container(world: &mut ContainerWorld, placement: Placement) {
+    world.select(placement.blueprint());
 }
 
 #[then("a clone of the container should share its singletons")]

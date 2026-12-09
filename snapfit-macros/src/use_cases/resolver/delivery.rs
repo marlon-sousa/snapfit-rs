@@ -111,20 +111,22 @@ fn reach<F, T: PartialEq>(
     context: Option<&Context<T>>,
 ) -> Reach {
     let factory = dependent.is_built_by_factory();
-    match (dependent.lifecycle, needed, context) {
-        (_, Lifecycle::Singleton, _) => Reach::Value,
-        (Lifecycle::Singleton, Lifecycle::Transient, _) => Reach::Provider,
-        (Lifecycle::Transient, Lifecycle::Transient, None) => Reach::Value,
-        (Lifecycle::Transient, Lifecycle::Transient, Some(_)) if factory => Reach::Provider,
-        (Lifecycle::Transient, Lifecycle::Transient, Some(taken))
-            if dependent
-                .context
-                .as_ref()
-                .is_some_and(|own| own.compared == taken.compared) =>
-        {
-            Reach::WithContext
-        }
-        (Lifecycle::Transient, Lifecycle::Transient, Some(_)) => Reach::Provider,
+    match (needed, dependent.lifecycle) {
+        (Lifecycle::Singleton, _) => Reach::Value,
+        (Lifecycle::Transient, Lifecycle::Singleton) => Reach::Provider,
+        (Lifecycle::Transient, Lifecycle::Transient) => match context {
+            None => Reach::Value,
+            Some(_) if factory => Reach::Provider,
+            Some(taken)
+                if dependent
+                    .context
+                    .as_ref()
+                    .is_some_and(|own| own.compared == taken.compared) =>
+            {
+                Reach::WithContext
+            }
+            Some(_) => Reach::Provider,
+        },
     }
 }
 

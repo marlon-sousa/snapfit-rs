@@ -1,3 +1,5 @@
+use rstest::rstest;
+
 use super::*;
 use crate::domain::{Constructor, DependencyName, Execution, Prerequisite, TypeName, Variant};
 use crate::test_support::{builder, builder_methods};
@@ -42,30 +44,28 @@ fn constructor(wrapping: Wrapping) -> Call {
     }
 }
 
-#[test]
-fn a_value_is_built_by_its_constructor_as_it_is_and_an_arc_by_its_inner_type_s() {
-    let cases = [
-        (TypeShape::Value, Wrapping::None),
-        (TypeShape::KeepsTraitObject, Wrapping::None),
-        (TypeShape::Arc, Wrapping::Arc),
-        (TypeShape::ArcKeepsTraitObject, Wrapping::Arc),
-    ];
-
-    for (shape, wrapping) in cases {
-        let call = undispatched(&dependency(shape, None), &Constructor::New);
-        assert_eq!(call, Ok(constructor(wrapping)), "{shape:?}");
-    }
+#[rstest]
+#[case::value(TypeShape::Value, Wrapping::None)]
+#[case::value_keeping_a_trait_object(TypeShape::KeepsTraitObject, Wrapping::None)]
+#[case::arc(TypeShape::Arc, Wrapping::Arc)]
+#[case::arc_keeping_a_trait_object(TypeShape::ArcKeepsTraitObject, Wrapping::Arc)]
+fn a_value_is_built_by_its_constructor_as_it_is_and_an_arc_by_its_inner_type_s(
+    #[case] shape: TypeShape,
+    #[case] wrapping: Wrapping,
+) {
+    let call = undispatched(&dependency(shape, None), &Constructor::New);
+    assert_eq!(call, Ok(constructor(wrapping)));
 }
 
-#[test]
-fn a_factory_builds_any_shape_as_it_is() {
-    for shape in [TypeShape::Value, TypeShape::Arc, TypeShape::TraitObject] {
-        let call = undispatched(
-            &dependency(shape, Some(Construction::Factory)),
-            &Constructor::New,
-        );
-        assert_eq!(call, Ok(Call::Factory), "{shape:?}");
-    }
+#[rstest]
+fn a_factory_builds_any_shape_as_it_is(
+    #[values(TypeShape::Value, TypeShape::Arc, TypeShape::TraitObject)] shape: TypeShape,
+) {
+    let call = undispatched(
+        &dependency(shape, Some(Construction::Factory)),
+        &Constructor::New,
+    );
+    assert_eq!(call, Ok(Call::Factory));
 }
 
 #[test]

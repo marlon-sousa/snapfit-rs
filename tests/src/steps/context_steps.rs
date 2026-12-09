@@ -6,6 +6,7 @@ use std::sync::Arc;
 use cucumber::{then, when};
 
 use crate::context_containers::reports::{EUROPE, ReportRequest};
+use crate::context_world::WrittenContexts;
 use crate::world::ContainerWorld;
 
 fn request(customer: &str, month: u8) -> ReportRequest {
@@ -130,10 +131,10 @@ fn then_ranking_holds_query(world: &mut ContainerWorld) {
 }
 
 #[when(
-    expr = "the desk that a macro_rules! writes with the context type it is passed as {string} is opened"
+    expr = "the desk that a macro_rules! writes with the context type it is passed as \"{written_contexts}\" is opened"
 )]
-fn when_macro_desk_opened(world: &mut ContainerWorld, written: String) {
-    world.built.contexts.summarise_through_macro_desk(&written);
+fn when_macro_desk_opened(world: &mut ContainerWorld, written: WrittenContexts) {
+    world.built.contexts.summarise_through_macro_desk(written);
 }
 
 #[then(

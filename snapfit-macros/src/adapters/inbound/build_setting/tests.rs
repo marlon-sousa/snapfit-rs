@@ -1,4 +1,5 @@
 use quote::format_ident;
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::darling_models::{ContainerAttrMeta, DependencyAttrMeta};
@@ -21,28 +22,27 @@ fn leaf(build: syn::Expr) -> Result<LeafBuild, DomainError> {
     leaf_build(meta.leaf_build)
 }
 
-#[test]
-fn each_build_word_reads_as_its_way_of_building() {
-    let cases: [(syn::Attribute, Option<Construction>); 3] = [
-        (parse_quote!(#[singleton]), None),
-        (
-            parse_quote!(#[singleton(build = default)]),
-            Some(Construction::Constructor(Constructor::Default)),
-        ),
-        (
-            parse_quote!(#[transient(deps = [config], build = factory)]),
-            Some(Construction::Factory),
-        ),
-    ];
-    for (attr, construction) in cases {
-        assert_eq!(
-            field_build(attr).unwrap(),
-            WrittenBuild {
-                construction,
-                ..WrittenBuild::default()
-            }
-        );
-    }
+#[rstest]
+#[case::bare(parse_quote!(#[singleton]), None)]
+#[case::default(
+    parse_quote!(#[singleton(build = default)]),
+    Some(Construction::Constructor(Constructor::Default))
+)]
+#[case::factory(
+    parse_quote!(#[transient(deps = [config], build = factory)]),
+    Some(Construction::Factory)
+)]
+fn each_build_word_reads_as_its_way_of_building(
+    #[case] attr: syn::Attribute,
+    #[case] construction: Option<Construction>,
+) {
+    assert_eq!(
+        field_build(attr).unwrap(),
+        WrittenBuild {
+            construction,
+            ..WrittenBuild::default()
+        }
+    );
 }
 
 #[test]
@@ -63,106 +63,97 @@ fn a_named_constructor_keeps_the_user_s_own_token() {
     assert_eq!(builder, None);
 }
 
-#[test]
-fn a_build_value_that_is_no_way_of_building_is_refused_with_what_to_write() {
-    let cases: [(syn::Attribute, &str); 5] = [
-        (
-            parse_quote!(#[singleton(build = factroy)]),
-            "build = factroy on field 'db' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(factroy) to call a function of that name",
-        ),
-        (
-            parse_quote!(#[singleton(build = "factory")]),
-            "build \"factory\" on field 'db' must be written without quotes: build = factory",
-        ),
-        (
-            parse_quote!(#[singleton(build = "default")]),
-            "build \"default\" on field 'db' must be written without quotes: build = default",
-        ),
-        (
-            parse_quote!(#[singleton(build = Db::connect)]),
-            "build = Db :: connect on field 'db' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(connect)",
-        ),
-        (
-            parse_quote!(#[singleton(build = constructor)]),
-            "build = constructor on field 'db' needs the function's name, such as build = constructor(connect)",
-        ),
-    ];
-    for (attr, expected) in cases {
-        assert_eq!(message(attr), expected);
-    }
+#[rstest]
+#[case::misspelt(
+    parse_quote!(#[singleton(build = factroy)]),
+    "build = factroy on field 'db' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(factroy) to call a function of that name"
+)]
+#[case::quoted_factory(
+    parse_quote!(#[singleton(build = "factory")]),
+    "build \"factory\" on field 'db' must be written without quotes: build = factory"
+)]
+#[case::quoted_default(
+    parse_quote!(#[singleton(build = "default")]),
+    "build \"default\" on field 'db' must be written without quotes: build = default"
+)]
+#[case::path(
+    parse_quote!(#[singleton(build = Db::connect)]),
+    "build = Db :: connect on field 'db' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(connect)"
+)]
+#[case::constructor_without_a_name(
+    parse_quote!(#[singleton(build = constructor)]),
+    "build = constructor on field 'db' needs the function's name, such as build = constructor(connect)"
+)]
+fn a_build_value_that_is_no_way_of_building_is_refused_with_what_to_write(
+    #[case] attr: syn::Attribute,
+    #[case] expected: &str,
+) {
+    assert_eq!(message(attr), expected);
 }
 
 #[test]
-fn a_function_name_must_be_written_bare() {
+fn a_quoted_function_name_is_refused_with_its_bare_spelling() {
     assert_eq!(
         message(parse_quote!(#[singleton(build = constructor("connect"))])),
         "constructor \"connect\" on field 'db' must be written without quotes: build = constructor(connect)"
     );
+}
 
-    let cases: [(syn::Attribute, &str); 5] = [
-        (
-            parse_quote!(#[singleton(build = constructor("connect()"))]),
-            "connect()",
-        ),
-        (
-            parse_quote!(#[singleton(build = constructor(connect()))]),
-            "connect ()",
-        ),
-        (
-            parse_quote!(#[singleton(build = constructor(Db::connect))]),
-            "Db :: connect",
-        ),
-        (
-            parse_quote!(#[singleton(build = constructor(open, connect))]),
-            "open , connect",
-        ),
-        (
-            parse_quote!(#[singleton(build = constructor("   "))]),
-            "   ",
-        ),
-    ];
-    for (attr, shown) in cases {
-        assert_eq!(
-            message(attr),
-            format!(
-                "constructor '{shown}' on field 'db' must be a function name, such as build = constructor(connect)"
-            )
-        );
-    }
+#[rstest]
+#[case::quoted_call(parse_quote!(#[singleton(build = constructor("connect()"))]), "connect()")]
+#[case::call(parse_quote!(#[singleton(build = constructor(connect()))]), "connect ()")]
+#[case::path(parse_quote!(#[singleton(build = constructor(Db::connect))]), "Db :: connect")]
+#[case::two_names(parse_quote!(#[singleton(build = constructor(open, connect))]), "open , connect")]
+#[case::no_name(parse_quote!(#[singleton(build = constructor())]), "")]
+#[case::blank(parse_quote!(#[singleton(build = constructor("   "))]), "   ")]
+fn a_constructor_that_names_no_function_is_refused(
+    #[case] attr: syn::Attribute,
+    #[case] shown: &str,
+) {
+    assert_eq!(
+        message(attr),
+        format!(
+            "constructor '{shown}' on field 'db' must be a function name, such as build = constructor(connect)"
+        )
+    );
 }
 
 #[test]
-fn leaf_build_takes_default_or_a_constructor_and_nothing_else() {
+fn a_leaf_build_left_out_builds_each_leaf_with_new() {
     assert_eq!(leaf_build(None), Ok(LeafBuild::new(Constructor::New, None)));
-    assert_eq!(
-        leaf(parse_quote!(default)),
-        Ok(LeafBuild::new(Constructor::Default, None))
-    );
-    assert_eq!(
-        leaf(parse_quote!(constructor(open))),
-        Ok(LeafBuild::new(
-            Constructor::Named(FunctionName::new("open").unwrap()),
-            Some(format_ident!("open"))
-        ))
-    );
+}
 
-    let refused = [
-        (parse_quote!(factory), "factory"),
-        (parse_quote!(builder), "builder"),
-        (parse_quote!("default"), "\"default\""),
-        (
-            parse_quote!(constructor(Db::open)),
-            "constructor(Db :: open)",
-        ),
-    ];
-    for (build, written) in refused {
-        assert_eq!(
-            leaf(build),
-            Err(DomainError::Build(BuildProblem::InvalidLeafBuild {
-                written: written.to_string()
-            }))
-        );
-    }
+#[rstest]
+#[case::default(parse_quote!(default), LeafBuild::new(Constructor::Default, None))]
+#[case::constructor(
+    parse_quote!(constructor(open)),
+    LeafBuild::new(
+        Constructor::Named(FunctionName::new("open").unwrap()),
+        Some(format_ident!("open"))
+    )
+)]
+fn leaf_build_takes_default_or_a_constructor(
+    #[case] build: syn::Expr,
+    #[case] expected: LeafBuild,
+) {
+    assert_eq!(leaf(build), Ok(expected));
+}
+
+#[rstest]
+#[case::factory(parse_quote!(factory), "factory")]
+#[case::builder(parse_quote!(builder), "builder")]
+#[case::quoted(parse_quote!("default"), "\"default\"")]
+#[case::constructor_path(parse_quote!(constructor(Db::open)), "constructor(Db :: open)")]
+fn leaf_build_refuses_anything_but_default_or_a_constructor(
+    #[case] build: syn::Expr,
+    #[case] written: &str,
+) {
+    assert_eq!(
+        leaf(build),
+        Err(DomainError::Build(BuildProblem::InvalidLeafBuild {
+            written: written.to_string()
+        }))
+    );
 }
 
 #[test]
