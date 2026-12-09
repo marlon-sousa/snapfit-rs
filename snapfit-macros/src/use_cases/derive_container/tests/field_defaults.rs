@@ -4,9 +4,9 @@ use rstest::rstest;
 
 use super::super::*;
 use crate::domain::{
-    BuildNeed, BuildProblem, Construction, Constructor, DefaultBuild, DependencyDeclaration,
-    DependencyName, DomainError, Execution, Fallibility, FieldSetting, GraphProblem, Lifecycle,
-    SettingSource, TypedErrorProblem,
+    BuildProblem, Construction, Constructor, DefaultBuild, DependencyDeclaration, DependencyName,
+    DomainError, Execution, Fallibility, FieldSetting, GraphProblem, Lifecycle, SettingSource,
+    TypedErrorProblem,
 };
 use crate::test_support::{container, dependency, transient};
 
@@ -128,9 +128,8 @@ fn a_field_that_cannot_follow_a_default_is_reported_with_the_container_s_other_p
 
     assert_eq!(
         errors[0],
-        BuildProblem::CannotFollowDefault {
+        BuildProblem::DefaultCannotFail {
             dependency: DependencyName::new("region").unwrap(),
-            need: BuildNeed::Fallible,
             from: SettingSource::FieldDefaults,
             build: DefaultBuild::Own,
         }

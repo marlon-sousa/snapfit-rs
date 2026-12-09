@@ -1,32 +1,30 @@
 use quote::quote;
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
 
-#[test]
-fn a_trait_that_another_mark_follows_is_read_as_marked_again_through_any_path_to_snapfit() {
-    let followed_by = [
-        quote!(#[snapfit::static_dispatch]),
-        quote!(#[static_dispatch]),
-        quote!(#[di::static_dispatch(crate = di)]),
-    ];
+#[rstest]
+#[case::through_snapfit(quote!(#[snapfit::static_dispatch]))]
+#[case::imported(quote!(#[static_dispatch]))]
+#[case::through_another_crate(quote!(#[di::static_dispatch(crate = di)]))]
+fn a_trait_that_another_mark_follows_is_read_as_marked_again_through_any_path_to_snapfit(
+    #[case] mark: TokenStream,
+) {
+    let item: syn::Item = parse_quote!(
+        #[doc = "Where the orders are kept."]
+        #mark
+        pub trait r#Database {
+            fn create() -> Self;
+        }
+    );
 
-    for mark in followed_by {
-        let item: syn::Item = parse_quote!(
-            #[doc = "Where the orders are kept."]
-            #mark
-            pub trait r#Database {
-                fn create() -> Self;
-            }
-        );
+    let attribute = read(quote!(), item);
 
-        let attribute = read(quote!(), item);
-
-        let Annotated::MarkedAgain(name) = attribute.annotated else {
-            panic!("the trait is marked again");
-        };
-        assert_eq!(name.to_string(), "Database");
-    }
+    let Annotated::MarkedAgain(name) = attribute.annotated else {
+        panic!("the trait is marked again");
+    };
+    assert_eq!(name.to_string(), "Database");
 }
 
 #[test]

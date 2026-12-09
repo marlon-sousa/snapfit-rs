@@ -71,6 +71,11 @@ Feature: Dispatching a trait statically
     Then the lamp should shine "bulb beam"
 
   @v0_3_0 @regression
+  Scenario: A method that a raw r#cfg or r#cfg_attr removes from the trait is removed from the impls snapfit writes too
+    When a lantern whose trait removes methods with a raw r#cfg and a raw r#cfg_attr is dispatched statically, holding a bulb
+    Then the lamp should shine "bulb light"
+
+  @v0_3_0 @regression
   Scenario: A trait whose supertrait names Self::Item and whose where clause bounds Self itself is dispatched
     Given a dispatched trait fixture "static_dispatch_self_bounds" for clippy
     When the fixture is linted with clippy

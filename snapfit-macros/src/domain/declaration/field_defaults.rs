@@ -3,13 +3,12 @@
 //! role of its parent.
 
 use derive_new::new;
-use strum::EnumIs;
 
 use super::{Constructor, Execution, Fallibility};
 
 /// A field's `async` or `fallible`: written on the field, given by the
 /// container's `field_defaults`, or left to the default of the setting.
-#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum FieldSetting<T> {
     /// Neither the field nor the container's `field_defaults` say it.
     #[default]

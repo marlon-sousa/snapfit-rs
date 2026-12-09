@@ -1,0 +1,13 @@
+---
+source: snapfit-macros/src/adapters/outbound/factories/tests/typed_error.rs
+expression: pretty(emit_factories(&plan))
+---
+///The factories of `Shop`, one for each field marked `build = factory`, which you implement on `Shop`.
+pub trait ShopFactories {
+    ///Builds `session` from its inputs.
+    fn build_session(
+        inputs: ShopSessionInputs,
+    ) -> ::std::result::Result<Session, OpenFailed>;
+}
+///The dependencies `session` is built from, by name, passed to `ShopFactories::build_session`.
+pub struct ShopSessionInputs {}

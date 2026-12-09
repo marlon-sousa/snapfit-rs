@@ -6,7 +6,7 @@ use quote::quote;
 use rstest::rstest;
 
 use super::{errors_of, messages};
-use crate::domain::{SettingPlace, SettingPosition};
+use crate::domain::{DomainError, SettingPlace, SettingPosition};
 
 #[rstest]
 #[case::bare(
@@ -20,6 +20,14 @@ use crate::domain::{SettingPlace, SettingPosition};
 #[case::empty(
     quote!(field_defaults()),
     "field_defaults() is empty, so it sets no default; a container can leave field_defaults out, or name a default in it, such as field_defaults(async = true)"
+)]
+#[case::in_brackets(
+    quote!(field_defaults[async = true]),
+    "field_defaults takes its settings in parentheses, not in square brackets or braces, such as field_defaults(async = true)"
+)]
+#[case::in_braces(
+    quote!(field_defaults{async = true}),
+    "field_defaults takes its settings in parentheses, not in square brackets or braces, such as field_defaults(async = true)"
 )]
 #[case::bare_async(
     quote!(field_defaults(async)),
@@ -72,6 +80,39 @@ fn every_problem_of_field_defaults_is_reported_together() {
     );
 }
 
+#[test]
+fn an_empty_field_defaults_is_reported_with_the_other_problems_and_at_each_copy() {
+    let errors = errors_of(quote!(
+        leaf_build = default,
+        field_defaults(),
+        field_defaults()
+    ));
+    let refusals: Vec<_> = errors.iter().map(message_and_place).collect();
+
+    let empty = "field_defaults() is empty, so it sets no default; a container can leave field_defaults out, or name a default in it, such as field_defaults(async = true)";
+    let at = |position| Some(SettingPlace::Container(SettingPosition::new(position)));
+    assert_eq!(
+        refusals,
+        [
+            (
+                "the setting 'field_defaults' is written more than once; keep one".to_string(),
+                at(2)
+            ),
+            (
+                "the setting 'leaf_build' moved in snapfit 0.5.0 into field_defaults, beside the other defaults of the container's fields, where it is written field_defaults(leaf_build = default)".to_string(),
+                at(0)
+            ),
+            (empty.to_string(), at(1)),
+            (empty.to_string(), at(2)),
+        ]
+    );
+}
+
+/// An error's words and the setting it is about.
+fn message_and_place(error: &DomainError) -> (String, Option<SettingPlace>) {
+    (error.to_string(), error.setting_place())
+}
+
 fn inside(outer: usize, inner: usize) -> Option<SettingPlace> {
     Some(SettingPlace::FieldDefaults {
         outer: Some(SettingPosition::new(outer)),
@@ -95,10 +136,7 @@ fn each_problem_inside_field_defaults_is_about_the_setting_inside_it() {
 #[test]
 fn a_field_defaults_written_twice_is_refused_at_the_copy_and_its_value_still_checked() {
     let errors = errors_of(quote!(field_defaults(async = true), field_defaults(fallible)));
-    let refusals: Vec<_> = errors
-        .iter()
-        .map(|error| (error.to_string(), error.setting_place()))
-        .collect();
+    let refusals: Vec<_> = errors.iter().map(message_and_place).collect();
 
     assert_eq!(
         refusals,

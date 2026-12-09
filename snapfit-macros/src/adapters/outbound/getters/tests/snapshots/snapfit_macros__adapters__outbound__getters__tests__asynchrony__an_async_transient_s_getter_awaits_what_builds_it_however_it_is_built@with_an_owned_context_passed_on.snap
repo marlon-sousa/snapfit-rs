@@ -1,0 +1,23 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests/asynchrony.rs
+expression: pretty(emit_getters_impl(&plan_for(item)))
+---
+impl Shop {
+    ///Builds a new `session` for this call, with the context it is given.
+    pub async fn get_session(&self, context: Request) -> Session {
+        let _ = context;
+        <Session>::new().await
+    }
+    ///Returns a provider that makes a new `session` whenever it is asked.
+    pub fn get_session_provider(&self) -> ShopSessionProvider {
+        ShopSessionProvider {}
+    }
+    ///Builds a new `report` for this call, with the context it is given.
+    pub async fn get_report(&self, context: Request) -> Report {
+        <Report>::new(<Session>::new().await)
+    }
+    ///Returns a provider that makes a new `report` whenever it is asked.
+    pub fn get_report_provider(&self) -> ShopReportProvider {
+        ShopReportProvider {}
+    }
+}

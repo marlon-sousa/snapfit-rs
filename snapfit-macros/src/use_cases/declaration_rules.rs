@@ -2,16 +2,16 @@
 
 use std::iter;
 
+use itertools::Itertools;
+
 use crate::domain::{
     AsyncProblem, BuildProblem, BuilderProblem, Construction, Constructor, ContainerDeclaration,
-    DependencyDeclaration, DependencyName, DomainError, Execution, Fallibility, GraphProblem,
-    Prerequisite, SetterName,
+    DependencyDeclaration, DependencyName, DomainError, Execution, Fallibility, FieldSetting,
+    GraphProblem, Prerequisite, SetterName,
 };
 
 #[cfg(test)]
 mod tests;
-
-use super::repeats::{Repeats, repeats};
 
 /// Every rule a dependency breaks: `Default::default()` takes no
 /// prerequisites, and a field that writes `async = true` or `fallible =
@@ -36,10 +36,12 @@ fn violations_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<DomainEr
         dependency.construction == Some(Construction::Constructor(Constructor::Default));
     let default_with_dependencies = (is_default && !dependency.prerequisites.is_empty())
         .then(|| default_with_dependencies(name));
-    let async_default = (is_default && dependency.execution == Execution::Async.into())
-        .then(|| async_default(name));
-    let fallible_default = (is_default && dependency.fallibility == Fallibility::Fallible.into())
-        .then(|| cannot_fail(name));
+    let async_default = (is_default
+        && dependency.execution == FieldSetting::Written(Execution::Async))
+    .then(|| async_default(name));
+    let fallible_default = (is_default
+        && dependency.fallibility == FieldSetting::Written(Fallibility::Fallible))
+    .then(|| cannot_fail(name));
     [default_with_dependencies, async_default, fallible_default]
         .into_iter()
         .flatten()
@@ -68,7 +70,7 @@ fn cannot_fail(dependency: &DependencyName) -> DomainError {
 
 fn repeated_prerequisites<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<DomainError> {
     iter::repeat(&dependency.name)
-        .zip(uses(&dependency.prerequisites).repeated)
+        .zip(uses(&dependency.prerequisites).duplicates())
         .map(repeated_prerequisite)
         .collect()
 }
@@ -81,8 +83,8 @@ struct SetterUse<'a> {
 }
 
 /// Each prerequisite as a use of its setter.
-fn uses(prerequisites: &[Prerequisite]) -> Repeats<SetterUse<'_>> {
-    repeats(prerequisites.iter().map(setter_use))
+fn uses(prerequisites: &[Prerequisite]) -> impl Iterator<Item = SetterUse<'_>> {
+    prerequisites.iter().map(setter_use)
 }
 
 fn repeated_prerequisite((dependency, repeated): (&DependencyName, SetterUse<'_>)) -> DomainError {
@@ -111,7 +113,11 @@ fn setter_violations<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<Doma
 /// second use comes. A field passed twice to the same setter is reported as
 /// a repeated prerequisite, not as a second use of its setter.
 fn repeated_setters(prerequisites: &[Prerequisite]) -> Vec<SetterName> {
-    repeats(uses(prerequisites).distinct.into_iter().map(setter_of)).repeated
+    uses(prerequisites)
+        .unique()
+        .map(setter_of)
+        .duplicates()
+        .collect()
 }
 
 fn setter_use(prerequisite: &Prerequisite) -> SetterUse<'_> {

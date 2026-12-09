@@ -1,0 +1,53 @@
+---
+source: snapfit-macros/src/expansion/tests/factories.rs
+expression: pretty(tokens)
+---
+pub struct Shop {
+    #[allow(dead_code)]
+    config: Arc<Config>,
+    #[allow(dead_code)]
+    payments: Arc<dyn PaymentGateway>,
+}
+impl Shop {
+    ///Builds `Shop` with each of its singletons, in the order their dependencies need.
+    pub fn new() -> Self {
+        let __snapfit_config: Arc<Config> = ::std::sync::Arc::new(<Config>::new());
+        let __snapfit_payments: Arc<dyn PaymentGateway> = <Shop as ShopFactories>::build_payments(ShopPaymentsInputs {
+            config: <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_config),
+        });
+        Self {
+            config: __snapfit_config,
+            payments: __snapfit_payments,
+        }
+    }
+}
+impl ::std::default::Default for Shop {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+impl ::snapfit::Container for Shop {
+    fn new() -> Self {
+        Self::new()
+    }
+}
+impl Shop {
+    ///Returns a clone of `config`, built once with the container.
+    pub fn get_config(&self) -> Arc<Config> {
+        <Arc<Config> as ::std::clone::Clone>::clone(&self.config)
+    }
+    ///Returns a clone of `payments`, built once with the container.
+    pub fn get_payments(&self) -> Arc<dyn PaymentGateway> {
+        <Arc<dyn PaymentGateway> as ::std::clone::Clone>::clone(&self.payments)
+    }
+}
+///The factories of `Shop`, one for each field marked `build = factory`, which you implement on `Shop`.
+pub trait ShopFactories {
+    ///Builds `payments` from its inputs.
+    fn build_payments(inputs: ShopPaymentsInputs) -> Arc<dyn PaymentGateway>;
+}
+///The dependencies `payments` is built from, by name, passed to `ShopFactories::build_payments`.
+pub struct ShopPaymentsInputs {
+    ///The container's `config`.
+    pub config: Arc<Config>,
+}

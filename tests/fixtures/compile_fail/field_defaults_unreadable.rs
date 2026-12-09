@@ -24,3 +24,15 @@ pub struct Shop {
     #[singleton]
     config: Config,
 }
+
+#[container(field_defaults[async = true])]
+pub struct Stall {
+    #[singleton]
+    config: Config,
+}
+
+#[container(field_defaults{async = true})]
+pub struct Booth {
+    #[singleton]
+    config: Config,
+}

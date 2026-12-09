@@ -9,6 +9,16 @@ use crate::adapters::syntax::is_static_dispatch_attribute;
 use crate::adapters::syntax::settings;
 use crate::domain::{DispatchSubject, DomainError, DomainErrors, ItemPosition, SettingPosition};
 
+/// The parts of the item as written, and the span of its `unsafe`, before
+/// an empty part falls back to the trait's name.
+struct Written {
+    annotated: TokenStream,
+    safety: Option<Span>,
+    bounds: TokenStream,
+    next_mark: TokenStream,
+    items: Vec<TokenStream>,
+}
+
 /// The tokens a diagnostic about a dispatched trait underlines.
 #[derive(Debug, Clone)]
 pub(crate) struct TraitOrigins {
@@ -32,21 +42,27 @@ pub(crate) struct TraitOrigins {
 
 impl TraitOrigins {
     pub(crate) fn new(args: &TokenStream, item: &syn::Item) -> Self {
-        let (annotated, safety, bounds, next_mark, items) = match item {
-            syn::Item::Trait(item) => (
-                item.ident.to_token_stream(),
-                item.unsafety.map(|unsafety| unsafety.span),
-                bounds_tokens(item),
-                next_mark_tokens(item),
-                item.items.iter().map(item_tokens).collect(),
-            ),
-            _ => (
-                item.to_token_stream(),
-                None,
-                TokenStream::new(),
-                TokenStream::new(),
-                Vec::new(),
-            ),
+        let Written {
+            annotated,
+            safety,
+            bounds,
+            next_mark,
+            items,
+        } = match item {
+            syn::Item::Trait(item) => Written {
+                annotated: item.ident.to_token_stream(),
+                safety: item.unsafety.map(|unsafety| unsafety.span),
+                bounds: bounds_tokens(item),
+                next_mark: next_mark_tokens(item),
+                items: item.items.iter().map(item_tokens).collect(),
+            },
+            _ => Written {
+                annotated: item.to_token_stream(),
+                safety: None,
+                bounds: TokenStream::new(),
+                next_mark: TokenStream::new(),
+                items: Vec::new(),
+            },
         };
         let next_mark = if next_mark.is_empty() {
             annotated.clone()

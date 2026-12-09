@@ -35,17 +35,28 @@ pub(super) fn emit_getters_impl(plan: &Plan<'_>) -> TokenStream {
     }
 }
 
+/// A getter's signature, its body and its doc.
+struct Getter {
+    signature: TokenStream,
+    body: TokenStream,
+    doc: String,
+}
+
 fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
     let field = ident.unraw();
-    let (signature, body, doc) = match (step.lifecycle, step.value_fallibility) {
+    let Getter {
+        signature,
+        body,
+        doc,
+    } = match (step.lifecycle, step.value_fallibility) {
         (Lifecycle::Singleton, _) => {
             let getter = format_ident!("get_{field}");
-            (
-                quote!(fn #getter(&self) -> #ty),
-                cloned(ty, quote!(self.#ident)),
-                format!("Returns a clone of `{field}`, built once with the container."),
-            )
+            Getter {
+                signature: quote!(fn #getter(&self) -> #ty),
+                body: cloned(ty, quote!(self.#ident)),
+                doc: format!("Returns a clone of `{field}`, built once with the container."),
+            }
         }
         (Lifecycle::Transient, fallibility) => {
             let TransientValue {
@@ -60,11 +71,11 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
                 Fallibility::Infallible => format_ident!("get_{field}"),
                 Fallibility::Fallible => format_ident!("try_get_{field}"),
             };
-            (
-                quote!(#asyncness fn #getter(&self #parameter) -> #output),
-                quote!(#unused #body),
+            Getter {
+                signature: quote!(#asyncness fn #getter(&self #parameter) -> #output),
+                body: quote!(#unused #body),
                 doc,
-            )
+            }
         }
     };
     let allow = private_interfaces(step);

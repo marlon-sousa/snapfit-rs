@@ -1,59 +1,45 @@
-use proc_macro2::{Delimiter, Group};
+use proc_macro2::TokenStream;
 use quote::quote;
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
-use crate::domain::{DispatchArguments, DispatchSetting, RuntimeValue};
+use crate::domain::{
+    DispatchArguments, DispatchSetting,
+    DispatchSetting::{Other, Remote, Runtime},
+    RuntimeValue,
+};
+use crate::test_support::through_a_macro;
 
-#[test]
-fn each_setting_is_read_in_the_order_written() {
-    use DispatchSetting::{Other, Remote, Runtime};
-    use RuntimeValue::{Bare, NotAPath, Path, Quoted};
+#[rstest]
+#[case::none(quote!(), vec![])]
+#[case::remote(quote!(remote = other::Store), vec![Remote])]
+#[case::bare_remote(quote!(remote), vec![Other])]
+#[case::unknown_word(quote!(inline), vec![Other])]
+#[case::generic_remote(quote!(remote = other::Store<u32>), vec![Remote])]
+#[case::remote_and_unknown(quote!(remote = other::Store, inline), vec![Remote, Other])]
+#[case::crate_path(quote!(crate = di), vec![Runtime(RuntimeValue::Path)])]
+#[case::crate_absolute_path(quote!(crate = ::shop::di,), vec![Runtime(RuntimeValue::Path)])]
+#[case::crate_twice(quote!(crate = di, crate = di), vec![Runtime(RuntimeValue::Path), Runtime(RuntimeValue::Path)])]
+#[case::quoted_crate(quote!(crate = "di"), vec![Runtime(RuntimeValue::Quoted("di".to_owned()))])]
+#[case::number_crate(quote!(crate = 3), vec![Runtime(RuntimeValue::NotAPath("3".to_owned()))])]
+#[case::generic_crate(quote!(crate = di::<u32>), vec![Runtime(RuntimeValue::NotAPath("di::<u32>".to_owned()))])]
+#[case::crate_and_unknown(quote!(crate = di, inline), vec![Runtime(RuntimeValue::Path), Other])]
+#[case::bare_crate(quote!(crate), vec![Runtime(RuntimeValue::Bare)])]
+#[case::crate_without_value(quote!(crate =), vec![Other])]
+#[case::empty_setting(quote!(crate = di,, inline), vec![Runtime(RuntimeValue::Path), Other, Other])]
+#[case::remote_through_a_macro(through_a_macro(quote!(remote = other::Store)), vec![Remote])]
+#[case::crate_through_a_macro(through_a_macro(quote!(crate = "di")), vec![Runtime(RuntimeValue::Quoted("di".to_owned()))])]
+#[case::bare_remote_through_a_macro(through_a_macro(quote!(remote)), vec![Other])]
+fn each_setting_is_read_in_the_order_written(
+    #[case] args: TokenStream,
+    #[case] settings: Vec<DispatchSetting>,
+) {
     let item: syn::Item = parse_quote!(
         trait Database {}
     );
-    // As a `meta` fragment of a `macro_rules!` passes them.
-    let passed_remote = Group::new(Delimiter::None, quote!(remote = other::Store));
-    let passed_crate = Group::new(Delimiter::None, quote!(crate = "di"));
-    let passed_other = Group::new(Delimiter::None, quote!(remote));
-    let cases = [
-        (quote!(), vec![]),
-        (quote!(remote = other::Store), vec![Remote]),
-        (quote!(remote), vec![Other]),
-        (quote!(inline), vec![Other]),
-        (quote!(remote = other::Store<u32>), vec![Remote]),
-        (quote!(remote = other::Store, inline), vec![Remote, Other]),
-        (quote!(crate = di), vec![Runtime(Path)]),
-        (quote!(crate = ::shop::di,), vec![Runtime(Path)]),
-        (
-            quote!(crate = di, crate = di),
-            vec![Runtime(Path), Runtime(Path)],
-        ),
-        (quote!(crate = "di"), vec![Runtime(Quoted("di".to_owned()))]),
-        (quote!(crate = 3), vec![Runtime(NotAPath("3".to_owned()))]),
-        (
-            quote!(crate = di::<u32>),
-            vec![Runtime(NotAPath("di::<u32>".to_owned()))],
-        ),
-        (quote!(crate = di, inline), vec![Runtime(Path), Other]),
-        (quote!(crate), vec![Runtime(Bare)]),
-        (quote!(crate =), vec![Other]),
-        (
-            quote!(crate = di,, inline),
-            vec![Runtime(Path), Other, Other],
-        ),
-        (quote!(#passed_remote), vec![Remote]),
-        (
-            quote!(#passed_crate),
-            vec![Runtime(Quoted("di".to_owned()))],
-        ),
-        (quote!(#passed_other), vec![Other]),
-    ];
-    for (args, settings) in cases {
-        let written = args.to_string();
-        let arguments = DispatchArguments::new(settings);
-        assert_eq!(read(args, item.clone()).arguments, arguments, "{written}");
-    }
+    let arguments = DispatchArguments::new(settings);
+    assert_eq!(read(args, item).arguments, arguments);
 }
 
 #[test]

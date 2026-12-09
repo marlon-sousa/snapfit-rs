@@ -1,5 +1,6 @@
 use proc_macro2::TokenStream;
 use quote::quote;
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::parse_field;
@@ -30,32 +31,26 @@ fn implementation(settings: TokenStream) -> Option<syn::Type> {
     parse_field(&field(settings)).unwrap().syntax.implementation
 }
 
-#[test]
-fn implementation_is_read_as_the_type_written_beside_the_other_settings() {
-    let disk: syn::Type = parse_quote!(DiskReader);
-    let several: syn::Type = parse_quote!(Cache<Order, Clock>);
-    let cases = [
-        ("left out", quote!(), None),
-        ("alone", quote!(implementation = DiskReader), Some(&disk)),
-        (
-            "with a type of several parameters",
-            quote!(implementation = Cache<Order, Clock>),
-            Some(&several),
-        ),
-        (
-            "between other settings",
-            quote!(
-                build = constructor(open),
-                implementation = DiskReader,
-                fallible = true
-            ),
-            Some(&disk),
-        ),
-    ];
-
-    for (case, settings, expected) in cases {
-        assert_eq!(implementation(settings).as_ref(), expected, "{case}");
-    }
+#[rstest]
+#[case::left_out(quote!(), None)]
+#[case::alone(quote!(implementation = DiskReader), Some(parse_quote!(DiskReader)))]
+#[case::with_a_type_of_several_parameters(
+    quote!(implementation = Cache<Order, Clock>),
+    Some(parse_quote!(Cache<Order, Clock>))
+)]
+#[case::between_other_settings(
+    quote!(
+        build = constructor(open),
+        implementation = DiskReader,
+        fallible = true
+    ),
+    Some(parse_quote!(DiskReader))
+)]
+fn implementation_is_read_as_the_type_written_beside_the_other_settings(
+    #[case] settings: TokenStream,
+    #[case] expected: Option<syn::Type>,
+) {
+    assert_eq!(implementation(settings), expected);
 }
 
 #[test]
@@ -80,49 +75,51 @@ fn a_field_naming_an_implementation_is_marked_named_and_keeps_its_arc_shape() {
     assert!(dependency.is_fallible());
 }
 
-#[test]
-fn implementation_without_a_type_written_out_after_the_equals_sign_is_refused_at_the_field() {
-    let not_a_type = |written: &str| {
-        format!(
-            "field 'reader': '{written}' is not a type the container can build; write the type in full, such as implementation = StripeGateway"
-        )
-    };
-    let bare = "field 'reader': implementation needs a type; write the type the container builds for the field, such as implementation = StripeGateway".to_owned();
-    let cases = [
-        ("bare", quote!(implementation), bare.clone()),
-        ("empty parentheses", quote!(implementation()), bare.clone()),
-        ("empty string", quote!(implementation = ""), bare),
-        (
-            "in parentheses",
-            quote!(implementation(DiskReader)),
-            "field 'reader': 'implementation(DiskReader)' writes its type in parentheses; write it after an equals sign: implementation = DiskReader".to_owned(),
-        ),
-        (
-            "quoted",
-            quote!(implementation = "DiskReader"),
-            "field 'reader': implementation takes a type, not a string; write it unquoted: implementation = DiskReader".to_owned(),
-        ),
-        ("impl Trait", quote!(implementation = impl Reader), not_a_type("impl Reader")),
-        ("impl Trait inside", quote!(implementation = Cache<impl Reader>), not_a_type("Cache<impl Reader>")),
-        ("inferred", quote!(implementation = _), not_a_type("_")),
-        ("inferred inside", quote!(implementation = Cache<_>), not_a_type("Cache<_>")),
-        (
-            "inferred beside another parameter",
-            quote!(implementation = HashMap<_, String>),
-            not_a_type("HashMap<_, String>"),
-        ),
-        (
-            "impl Trait beside another parameter",
-            quote!(implementation = Cache<impl Reader, u8>),
-            not_a_type("Cache<impl Reader, u8>"),
-        ),
-        ("a trait object", quote!(implementation = dyn Reader), not_a_type("dyn Reader")),
-        ("an expression", quote!(implementation = 3 + 4), not_a_type("3 + 4")),
-    ];
+/// The refusal of `written` as no type the container can build.
+fn not_a_type(written: &str) -> String {
+    format!(
+        "field 'reader': '{written}' is not a type the container can build; write the type in full, such as implementation = StripeGateway"
+    )
+}
 
-    for (case, settings, expected) in cases {
-        assert_eq!(messages(settings), [expected], "{case}");
-    }
+fn needs_a_type() -> String {
+    "field 'reader': implementation needs a type; write the type the container builds for the field, such as implementation = StripeGateway".to_owned()
+}
+
+#[rstest]
+#[case::bare(quote!(implementation), needs_a_type())]
+#[case::empty_parentheses(quote!(implementation()), needs_a_type())]
+#[case::empty_string(quote!(implementation = ""), needs_a_type())]
+#[case::in_parentheses(
+    quote!(implementation(DiskReader)),
+    "field 'reader': 'implementation(DiskReader)' writes its type in parentheses; write it after an equals sign: implementation = DiskReader".to_owned()
+)]
+#[case::quoted(
+    quote!(implementation = "DiskReader"),
+    "field 'reader': implementation takes a type, not a string; write it unquoted: implementation = DiskReader".to_owned()
+)]
+#[case::impl_trait(quote!(implementation = impl Reader), not_a_type("impl Reader"))]
+#[case::impl_trait_inside(
+    quote!(implementation = Cache<impl Reader>),
+    not_a_type("Cache<impl Reader>")
+)]
+#[case::inferred(quote!(implementation = _), not_a_type("_"))]
+#[case::inferred_inside(quote!(implementation = Cache<_>), not_a_type("Cache<_>"))]
+#[case::inferred_beside_another_parameter(
+    quote!(implementation = HashMap<_, String>),
+    not_a_type("HashMap<_, String>")
+)]
+#[case::impl_trait_beside_another_parameter(
+    quote!(implementation = Cache<impl Reader, u8>),
+    not_a_type("Cache<impl Reader, u8>")
+)]
+#[case::a_trait_object(quote!(implementation = dyn Reader), not_a_type("dyn Reader"))]
+#[case::an_expression(quote!(implementation = 3 + 4), not_a_type("3 + 4"))]
+fn implementation_without_a_type_written_out_after_the_equals_sign_is_refused_at_the_field(
+    #[case] settings: TokenStream,
+    #[case] expected: String,
+) {
+    assert_eq!(messages(settings), [expected]);
 }
 
 #[test]

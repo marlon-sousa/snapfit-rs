@@ -1,6 +1,7 @@
 //! Error: every problem found in one expansion, gathered so that none hides another.
 
 use derive_new::new;
+use itertools::Itertools;
 
 use super::DomainError;
 
@@ -34,14 +35,9 @@ impl DomainErrors {
     pub(crate) fn collect<T>(
         results: impl IntoIterator<Item = Result<T, Self>>,
     ) -> Result<Vec<T>, Self> {
-        let (values, failures): (Vec<_>, Vec<_>) = results.into_iter().partition(Result::is_ok);
-        let errors = failures
-            .into_iter()
-            .filter_map(Result::err)
-            .flat_map(Self::into_iter)
-            .collect();
-        Self::check(errors)?;
-        Ok(values.into_iter().filter_map(Result::ok).collect())
+        let (values, failures): (Vec<_>, Vec<_>) = results.into_iter().partition_result();
+        Self::check(failures.into_iter().flat_map(Self::into_iter).collect())?;
+        Ok(values)
     }
 
     /// `make` given both values, or every error of both results, the first's

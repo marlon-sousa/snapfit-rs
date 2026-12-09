@@ -1,0 +1,36 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests/context.rs
+expression: pretty(emit_getters_impl(&plan))
+---
+impl App {
+    ///Builds a new `first` for this call, with the context it is given.
+    pub fn get_first(&self, context: Query) -> Matcher {
+        <App as AppFactories>::build_first(AppFirstInputs { context })
+    }
+    ///Returns a provider that makes a new `first` whenever it is asked.
+    pub fn get_first_provider(&self) -> AppFirstProvider {
+        AppFirstProvider {}
+    }
+    ///Builds a new `second` for this call, with the context it is given.
+    pub fn get_second(&self, context: Query) -> Matcher {
+        <App as AppFactories>::build_second(AppSecondInputs { context })
+    }
+    ///Returns a provider that makes a new `second` whenever it is asked.
+    pub fn get_second_provider(&self) -> AppSecondProvider {
+        AppSecondProvider {}
+    }
+    ///Builds a new `search` for this call, with the context it is given.
+    pub fn get_search(&self, context: Query) -> Search {
+        <Search>::new(
+            {
+                let context = <Query as ::std::clone::Clone>::clone(&context);
+                <App as AppFactories>::build_first(AppFirstInputs { context })
+            },
+            <App as AppFactories>::build_second(AppSecondInputs { context }),
+        )
+    }
+    ///Returns a provider that makes a new `search` whenever it is asked.
+    pub fn get_search_provider(&self) -> AppSearchProvider {
+        AppSearchProvider {}
+    }
+}

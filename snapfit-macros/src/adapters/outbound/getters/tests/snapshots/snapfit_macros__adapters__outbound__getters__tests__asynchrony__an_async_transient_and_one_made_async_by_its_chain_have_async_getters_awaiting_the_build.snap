@@ -1,0 +1,46 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests/asynchrony.rs
+expression: pretty(emit_getters_impl(&shop_with_an_async_session()))
+---
+impl Shop {
+    ///Returns a clone of `vault`, built once with the container.
+    pub fn get_vault(&self) -> Arc<Vault> {
+        <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault)
+    }
+    ///Builds a new `session` for this call.
+    pub async fn get_session(&self) -> Session {
+        <Session>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault)).await
+    }
+    ///Returns a provider that makes a new `session` whenever it is asked.
+    pub fn get_session_provider(&self) -> ShopSessionProvider {
+        ShopSessionProvider {
+            vault: <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+        }
+    }
+    ///Builds a new `report` for this call.
+    pub async fn get_report(&self) -> Report {
+        <Report>::new(
+            <Session>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault)).await,
+        )
+    }
+    ///Returns a provider that makes a new `report` whenever it is asked.
+    pub fn get_report_provider(&self) -> ShopReportProvider {
+        ShopReportProvider {
+            vault: <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+        }
+    }
+    ///Builds a new `receipt` for this call.
+    pub fn get_receipt(&self) -> Receipt {
+        <Receipt>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault))
+    }
+    ///Returns a provider that makes a new `receipt` whenever it is asked.
+    pub fn get_receipt_provider(&self) -> ShopReceiptProvider {
+        ShopReceiptProvider {
+            vault: <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+        }
+    }
+    ///Returns a clone of `terminal`, built once with the container.
+    pub fn get_terminal(&self) -> Arc<Terminal> {
+        <Arc<Terminal> as ::std::clone::Clone>::clone(&self.terminal)
+    }
+}

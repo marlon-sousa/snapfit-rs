@@ -1,3 +1,5 @@
+use rstest::rstest;
+
 use super::*;
 
 fn named(shape: TypeShape, construction: Option<Construction>) -> DependencyDeclaration<()> {
@@ -26,68 +28,61 @@ fn an_arc_of_a_trait_object_without_an_implementation_or_factory_is_refused() {
     );
 }
 
-#[test]
-fn an_implementation_is_refused_where_it_cannot_be_built() {
-    let cases = [
-        (
-            TypeShape::Value,
-            None,
-            TraitObjectProblem::ImplementationWithoutTraitObject,
-        ),
-        (
-            TypeShape::Arc,
-            None,
-            TraitObjectProblem::ImplementationWithoutTraitObject,
-        ),
-        (
-            TypeShape::TraitObject,
-            None,
-            TraitObjectProblem::ImplementationOutsideArc,
-        ),
-        (
-            TypeShape::KeepsTraitObject,
-            None,
-            TraitObjectProblem::ImplementationKeptInside,
-        ),
-        (
-            TypeShape::ArcKeepsTraitObject,
-            None,
-            TraitObjectProblem::ImplementationKeptInside,
-        ),
-        (
-            TypeShape::ArcTraitObject,
-            Some(Construction::Factory),
-            TraitObjectProblem::ImplementationWithFactory,
-        ),
-    ];
-
-    for (shape, construction, problem) in cases {
-        let call = undispatched(&named(shape, construction), &Constructor::New);
-        assert_eq!(call, Err(refusal(problem)), "{shape:?}");
-    }
+#[rstest]
+#[case::value(
+    TypeShape::Value,
+    None,
+    TraitObjectProblem::ImplementationWithoutTraitObject
+)]
+#[case::arc(
+    TypeShape::Arc,
+    None,
+    TraitObjectProblem::ImplementationWithoutTraitObject
+)]
+#[case::trait_object(
+    TypeShape::TraitObject,
+    None,
+    TraitObjectProblem::ImplementationOutsideArc
+)]
+#[case::keeps_a_trait_object(
+    TypeShape::KeepsTraitObject,
+    None,
+    TraitObjectProblem::ImplementationKeptInside
+)]
+#[case::arc_keeps_a_trait_object(
+    TypeShape::ArcKeepsTraitObject,
+    None,
+    TraitObjectProblem::ImplementationKeptInside
+)]
+#[case::factory(
+    TypeShape::ArcTraitObject,
+    Some(Construction::Factory),
+    TraitObjectProblem::ImplementationWithFactory
+)]
+fn an_implementation_is_refused_where_it_cannot_be_built(
+    #[case] shape: TypeShape,
+    #[case] construction: Option<Construction>,
+    #[case] problem: TraitObjectProblem,
+) {
+    let call = undispatched(&named(shape, construction), &Constructor::New);
+    assert_eq!(call, Err(refusal(problem)));
 }
 
-#[test]
-fn a_list_of_implementations_is_refused_on_every_field_that_holds_no_dispatched_type() {
-    let shapes = [
+#[rstest]
+fn a_list_of_implementations_is_refused_on_every_field_that_holds_no_dispatched_type(
+    #[values(
         TypeShape::Value,
         TypeShape::Arc,
         TypeShape::ArcTraitObject,
         TypeShape::TraitObject,
         TypeShape::KeepsTraitObject,
-        TypeShape::ArcKeepsTraitObject,
-    ];
-
-    for shape in shapes {
-        for construction in [None, Some(Construction::Factory)] {
-            let mut listing = dependency(shape, construction.clone());
-            listing.implementation = Implementation::Listed(vec![variant("Stripe")]);
-            let call = undispatched(&listing, &Constructor::New);
-            assert_eq!(
-                call,
-                Err(refusal(TraitObjectProblem::ImplementationList)),
-                "{shape:?} {construction:?}"
-            );
-        }
-    }
+        TypeShape::ArcKeepsTraitObject
+    )]
+    shape: TypeShape,
+    #[values(None, Some(Construction::Factory))] construction: Option<Construction>,
+) {
+    let mut listing = dependency(shape, construction);
+    listing.implementation = Implementation::Listed(vec![variant("Stripe")]);
+    let call = undispatched(&listing, &Constructor::New);
+    assert_eq!(call, Err(refusal(TraitObjectProblem::ImplementationList)));
 }

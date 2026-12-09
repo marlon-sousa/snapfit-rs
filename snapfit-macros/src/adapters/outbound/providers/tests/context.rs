@@ -1,10 +1,9 @@
-use quote::quote;
 use syn::parse_quote;
 
 use super::super::emit_providers;
 use crate::adapters::outbound::test_support::plan_for;
 use crate::adapters::syntax::Plan;
-use crate::test_support::compact;
+use crate::test_support::pretty;
 
 fn desk() -> Plan<'static> {
     plan_for(parse_quote! {
@@ -21,31 +20,10 @@ fn desk() -> Plan<'static> {
     })
 }
 
+/// `greeting`'s `get` passes its context to the factory; `key`, whose `new`
+/// takes none, and `usher`, whose chain takes none, drop theirs; `bellhop`
+/// and `usher` are passed `greeting`'s provider.
 #[test]
-fn a_provider_s_get_takes_the_context_and_passes_it_to_the_factory() {
-    let code = compact(emit_providers(&desk()));
-
-    assert!(
-        code.contains(&compact(quote! {
-            pub fn get(&self, context: &Guest) -> Greeting {
-                <Desk as DeskFactories>::build_greeting(DeskGreetingInputs { context })
-            }
-        })),
-        "{code}"
-    );
-}
-
-#[test]
-fn a_leaf_s_provider_drops_the_context_its_new_does_not_take() {
-    let code = compact(emit_providers(&desk()));
-
-    assert!(
-        code.contains(&compact(quote! {
-            pub fn get(&self, context: &Guest) -> RoomKey {
-                let _ = context;
-                <RoomKey>::new()
-            }
-        })),
-        "{code}"
-    );
+fn a_provider_s_get_takes_the_context_and_passes_it_to_the_factory_or_drops_it() {
+    insta::assert_snapshot!(pretty(emit_providers(&desk())));
 }

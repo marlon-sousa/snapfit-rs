@@ -1,0 +1,10 @@
+---
+source: snapfit-macros/src/adapters/outbound/diagnostics/tests.rs
+expression: pretty(tokens)
+---
+::core::compile_error! {
+    "tuple structs are not supported by #[container]; use named fields"
+}
+::core::compile_error! {
+    "multiple #[container] attributes are not allowed"
+}
