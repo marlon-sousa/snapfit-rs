@@ -26,7 +26,7 @@ fn a_valid_container_is_planned_in_dependency_order() {
 #[test]
 fn an_async_singleton_makes_the_plan_async() {
     let mut db = dependency("db", &[]);
-    db.execution = Execution::Async;
+    db.execution = Execution::Async.into();
     let mut request = dependency("request", &[]);
     request.lifecycle = Lifecycle::Transient;
 
@@ -40,7 +40,7 @@ fn an_async_singleton_makes_the_plan_async() {
 #[test]
 fn planned_features_and_graph_errors_are_reported_together() {
     let mut db = dependency("db", &["confog"]);
-    db.execution = Execution::Async;
+    db.execution = Execution::Async.into();
     db.construction = Some(Construction::Factory);
     let declared = container(vec![db, dependency("loop", &["loop"])]);
 
@@ -73,3 +73,5 @@ fn a_trait_object_without_a_factory_is_refused_with_its_advice() {
 
     assert!(matches!(refusal[..], [DomainError::TraitObject { .. }]));
 }
+
+mod field_defaults;

@@ -1,7 +1,8 @@
 //! Entity: the trait every async container whose singletons cannot fail implements.
 
-/// Implemented by every `#[container]` struct with a singleton marked
-/// `async = true` and none marked `fallible = true`, in place of
+/// Implemented by every `#[container]` struct with a singleton that is async
+/// and none that is fallible, by its own setting or by the container's
+/// `field_defaults`, in place of
 /// [`Container`](crate::Container).
 ///
 /// The `#[container]` attribute writes the implementation: such a container

@@ -29,10 +29,10 @@ fn singletons_built_by_a_constructor_are_accepted() {
 #[test]
 fn an_async_singleton_and_an_async_transient_are_accepted() {
     let mut db = dependency("db", &[]);
-    db.execution = Execution::Async;
+    db.execution = Execution::Async.into();
     let mut request = dependency("request", &[]);
     request.lifecycle = Lifecycle::Transient;
-    request.execution = Execution::Async;
+    request.execution = Execution::Async.into();
 
     assert!(planned_refusals(&container(vec![db, request])).is_empty());
 }

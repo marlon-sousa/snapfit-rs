@@ -78,7 +78,7 @@ fn mode_is_refused_as_removed_whatever_its_value(#[case] args: TokenStream) {
     assert_eq!(
         compile_errors(&container_attribute(args, app_container())),
         [
-            "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons says async = true; remove mode"
+            "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons is async; remove mode"
         ]
     );
 }

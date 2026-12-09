@@ -1,4 +1,5 @@
-//! Error: why a field's build, or the container's leaf_build, cannot build it.
+//! Error: why a field's build, or the container's leaf_build, cannot build
+//! it, and why a field cannot follow a default of `field_defaults`.
 
 use derive_more::Display;
 use thiserror::Error;
@@ -58,25 +59,79 @@ pub(crate) enum BuildProblem {
         "field '{dependency}' is built with build = default, which takes no dependencies; remove its deps, or build it another way"
     )]
     DefaultWithDependencies { dependency: DependencyName },
-    #[error("field '{dependency}' is built with {build}")]
-    CannotFail {
+    #[error(
+        "field '{dependency}' is built with build = default, which cannot fail; remove fallible = true, or build it another way"
+    )]
+    CannotFail { dependency: DependencyName },
+    #[error(
+        "field '{dependency}' is {need}{from}, and {build} cannot build {} field, because Default::default() {}; a field built by Default can say {need} = false, and {} field can be built by {}",
+        .need.with_article(),
+        .need.what_default_cannot_do(),
+        .need.with_article(),
+        .need.ways_out()
+    )]
+    CannotFollowDefault {
         dependency: DependencyName,
-        build: InfallibleBuild,
+        need: BuildNeed,
+        from: SettingSource,
+        build: DefaultBuild,
     },
 }
 
-/// What would build a field marked `fallible = true` that cannot fail, with
-/// the way out its error offers.
+/// What a field needs of what builds it that `Default::default()` cannot give.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
-pub(crate) enum InfallibleBuild {
-    #[display(
-        "build = default, which cannot fail; remove fallible = true, or build it another way"
-    )]
-    Default,
-    #[display(
-        "the container's leaf_build, since it has no deps and no build of its own, and leaf_build cannot fail; give the field a build of its own, such as build = constructor(new), or remove fallible = true"
-    )]
-    LeafBuild,
+pub(crate) enum BuildNeed {
+    /// `async = true`: what builds it is awaited.
+    #[display("async")]
+    Awaited,
+    /// `fallible = true`: what builds it returns a `Result`.
+    #[display("fallible")]
+    Fallible,
+}
+
+impl BuildNeed {
+    fn with_article(self) -> &'static str {
+        match self {
+            Self::Awaited => "an async",
+            Self::Fallible => "a fallible",
+        }
+    }
+
+    fn what_default_cannot_do(self) -> &'static str {
+        match self {
+            Self::Awaited => "cannot be awaited",
+            Self::Fallible => "cannot fail",
+        }
+    }
+
+    fn ways_out(self) -> &'static str {
+        match self {
+            Self::Awaited => "a constructor, a factory or a builder that is awaited",
+            Self::Fallible => "a constructor, a factory or a builder that returns a Result",
+        }
+    }
+}
+
+/// Who says that a field is async or fallible.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
+pub(crate) enum SettingSource {
+    /// The field's own setting.
+    #[display("")]
+    Field,
+    /// The container's `field_defaults`, for a field that does not say.
+    #[display(", from the container's field_defaults")]
+    FieldDefaults,
+}
+
+/// What would build a field by `Default::default()`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
+pub(crate) enum DefaultBuild {
+    /// The field's own `build = default`.
+    #[display("build = default")]
+    Own,
+    /// The container's `field_defaults(leaf_build = default)`, for a leaf.
+    #[display("the container's leaf_build = default")]
+    Leaf,
 }
 
 impl BuildProblem {
@@ -90,7 +145,8 @@ impl BuildProblem {
             | Self::NotAFunctionName { dependency, .. }
             | Self::DefaultWithDependencies { dependency }
             | Self::Bare { dependency }
-            | Self::CannotFail { dependency, .. } => Some(dependency),
+            | Self::CannotFail { dependency }
+            | Self::CannotFollowDefault { dependency, .. } => Some(dependency),
             Self::InvalidLeafBuild { .. } | Self::BareLeafBuild => None,
         }
     }

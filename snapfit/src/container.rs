@@ -1,7 +1,8 @@
 //! Entity: the trait every synchronous container whose singletons cannot fail implements.
 
 /// Implemented by every synchronous `#[container]` struct with no singleton
-/// marked `fallible = true`.
+/// that is fallible, by its own `fallible = true` or by the container's
+/// `field_defaults`.
 ///
 /// The `#[container]` attribute writes the implementation: a container is
 /// built with `new()`, and each of its fields is then read with its

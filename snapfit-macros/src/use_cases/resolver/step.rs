@@ -36,6 +36,8 @@ pub(super) fn step_of<F, T: PartialEq>(
         error,
         ..
     } = declaration;
+    let fallibility = fallibility.value();
+    let execution = execution.value();
     let mut step = Step::new(name, syntax, lifecycle, execution, fallibility, call, links);
     step.dispatch = dispatch;
     step.context = context.map(|context| context.borrowing);

@@ -28,7 +28,7 @@ pub(crate) use accumulated::{DomainErrors, Pipeline};
 pub(crate) use arguments::ArgumentProblem;
 pub(crate) use asynchrony::AsyncProblem;
 pub(crate) use attribute::AttributeProblem;
-pub(crate) use build::{BuildProblem, InfallibleBuild};
+pub(crate) use build::{BuildNeed, BuildProblem, DefaultBuild, SettingSource};
 pub(crate) use builder::BuilderProblem;
 pub(crate) use context::{ContextFlaw, ContextProblem, Suggestion};
 pub(crate) use declaration::DeclarationProblem;

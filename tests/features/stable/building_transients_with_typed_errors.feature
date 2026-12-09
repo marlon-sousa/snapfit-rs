@@ -167,6 +167,6 @@ Feature: Building transients that name their errors
   Scenario: A field that names its error but whose builder returns a plain value is told to return a Result, at its fallible setting
     Given an invalid container fixture "error_named_beside_a_plain_value"
     When the fixture is compiled
-    Then compilation should fail with "the field is marked `fallible = true`, so what builds it must return a `Result`, not `Session`"
+    Then compilation should fail with "the field is fallible, so what builds it must return a `Result`, not `Session`"
     And the error should point at line 24 of the fixture
     And the compiler should report 1 errors

@@ -14,7 +14,7 @@ impl Meter {
     }
 }
 
-#[container(leaf_build = constructor(connect))]
+#[container(field_defaults(leaf_build = constructor(connect)))]
 pub struct App {
     #[singleton]
     clock: Clock,

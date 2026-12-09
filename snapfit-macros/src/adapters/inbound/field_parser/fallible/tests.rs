@@ -4,7 +4,7 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::parse_field;
-use crate::domain::Fallibility;
+use crate::domain::{Fallibility, FieldSetting};
 use crate::test_support::through_a_macro;
 
 /// The field `db` with `settings` in its `#[singleton(...)]`.
@@ -21,14 +21,14 @@ fn messages(settings: TokenStream) -> Vec<String> {
 }
 
 #[rstest]
-#[case::left_out(quote!(), Fallibility::Infallible)]
-#[case::false_(quote!(fallible = false), Fallibility::Infallible)]
-#[case::false_through_a_macro({ let no = through_a_macro(quote!(false)); quote!(fallible = #no) }, Fallibility::Infallible)]
-#[case::true_(quote!(fallible = true), Fallibility::Fallible)]
-#[case::true_through_a_macro({ let yes = through_a_macro(quote!(true)); quote!(fallible = #yes) }, Fallibility::Fallible)]
-fn fallible_is_read_as_the_boolean_it_is_given_and_false_when_left_out(
-    #[case] settings: TokenStream,
-    #[case] expected: Fallibility,
+#[case::left_out(quote!(), FieldSetting::Unwritten)]
+#[case::false_(quote!(fallible = false), Fallibility::Infallible.into())]
+#[case::false_through_a_macro({ let no = through_a_macro(quote!(false)); quote!(fallible = #no) }, Fallibility::Infallible.into())]
+#[case::true_(quote!(fallible = true), Fallibility::Fallible.into())]
+#[case::true_through_a_macro({ let yes = through_a_macro(quote!(true)); quote!(fallible = #yes) }, Fallibility::Fallible.into())]
+fn fallible_is_read_as_the_boolean_it_is_given_and_unwritten_when_left_out(
+    #[case] settings: proc_macro2::TokenStream,
+    #[case] expected: FieldSetting<Fallibility>,
 ) {
     let dependency = parse_field(&field(settings)).unwrap();
 

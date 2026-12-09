@@ -17,8 +17,8 @@ use proc_macro::TokenStream;
 /// name, such as `#[singleton(deps = [config])]`. The macro checks the whole
 /// graph at compile time, makes a synchronous container implement
 /// `snapfit::Container`, or `snapfit::FallibleContainer` when a singleton
-/// says `fallible = true`, and gives each field a getter, `get_<field>()`.
-/// A container with a singleton that says `async = true` is built by
+/// is fallible, and gives each field a getter, `get_<field>()`.
+/// A container with an async singleton is built by
 /// `new().await`, or `try_new().await` when it can fail, and implements
 /// `snapfit::AsyncContainer` or `snapfit::AsyncFallibleContainer` instead;
 /// its singletons' getters stay synchronous.

@@ -7,7 +7,7 @@ use super::*;
 fn value_execution_of_user(user: Lifecycle, needed: Lifecycle, leaf: Lifecycle) -> Execution {
     let mut leaf_dependency = dependency("leaf", &[]);
     leaf_dependency.lifecycle = leaf;
-    leaf_dependency.execution = Execution::Async;
+    leaf_dependency.execution = Execution::Async.into();
     let mut needed_dependency = dependency("needed", &["leaf"]);
     needed_dependency.lifecycle = needed;
     let mut user_dependency = dependency("user", &["needed"]);
@@ -67,7 +67,7 @@ fn a_value_is_awaited_through_fresh_transient_values_only(
 fn an_async_field_s_own_value_is_awaited_whatever_its_lifecycle(#[case] lifecycle: Lifecycle) {
     let mut own = dependency("own", &[]);
     own.lifecycle = lifecycle;
-    own.execution = Execution::Async;
+    own.execution = Execution::Async.into();
 
     let plan = plan(container(vec![own]), Execution::Async);
 
@@ -83,7 +83,7 @@ fn a_value_is_awaited_through_a_fresh_transient_it_passes_its_context_to() {
         declared
     };
     let mut leaf = with_context("leaf", &[]);
-    leaf.execution = Execution::Async;
+    leaf.execution = Execution::Async.into();
     let user = with_context("user", &["leaf"]);
 
     let plan = plan(container(vec![leaf, user]), Execution::Sync);

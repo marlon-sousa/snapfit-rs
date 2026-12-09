@@ -27,7 +27,7 @@ impl TaxRateTable {
 // ANCHOR_END: domain
 
 // ANCHOR: container
-#[container(leaf_build = default)]
+#[container(field_defaults(leaf_build = default))]
 pub struct PromotionsContainer {
     #[singleton]
     discounts: DiscountCodes,
