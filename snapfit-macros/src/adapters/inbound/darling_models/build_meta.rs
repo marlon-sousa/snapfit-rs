@@ -4,6 +4,7 @@ use darling::FromMeta;
 use itertools::Itertools;
 use quote::quote;
 use syn::Token;
+use syn::ext::IdentExt;
 use syn::punctuated::Punctuated;
 
 use super::expressions::{single_word, ungrouped};
@@ -95,7 +96,7 @@ impl BuildMeta {
 
 /// The build word darling knows by this name, if any.
 fn word_of(ident: &syn::Ident) -> Option<BuildWord> {
-    BuildWord::from_string(&ident.to_string()).ok()
+    BuildWord::from_string(&ident.unraw().to_string()).ok()
 }
 
 /// The argument of `constructor(...)`, with the name's span when it is

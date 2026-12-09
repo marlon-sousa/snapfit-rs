@@ -4,7 +4,6 @@
 use proc_macro2::TokenStream;
 use quote::ToTokens;
 use strum::EnumString;
-use syn::ext::IdentExt;
 use syn::parse::ParseStream;
 use syn::punctuated::Punctuated;
 use syn::{Token, parse_quote};
@@ -34,7 +33,7 @@ pub(crate) fn is_cfg_or_cfg_attr(attr: &syn::Attribute) -> bool {
 /// The word of a conditional attribute, written plain or raw, as `r#cfg`,
 /// which rustc reads as `cfg`.
 fn conditional_word(path: &syn::Path) -> Option<ConditionalAttribute> {
-    ident_word(&path.get_ident()?.unraw())
+    ident_word(path.get_ident()?)
 }
 
 /// What of an attribute decides whether its item exists, which a forwarding

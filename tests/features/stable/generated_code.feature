@@ -25,6 +25,12 @@ Feature: Generated code follows the container as written
     Then clippy should report no warning
 
   @v0_1_0 @regression
+  Scenario: A container that writes snapfit's attributes, build words and builder keys as raw identifiers is read as if they were plain
+    Given a container fixture "raw_words_container" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
+  @v0_1_0 @regression
   Scenario Outline: Derives on the container are kept whichever side of #[container] they are written
     Given a container that derives Clone and Debug <placement> #[container]
     When the container is instantiated
