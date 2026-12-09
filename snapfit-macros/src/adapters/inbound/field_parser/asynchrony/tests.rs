@@ -22,10 +22,16 @@ fn messages(settings: TokenStream) -> Vec<String> {
 
 #[rstest]
 #[case::left_out(quote!(), Execution::Sync)]
-#[case::false_(quote!(async = false), Execution::Sync)]
-#[case::false_through_a_macro({ let no = through_a_macro(quote!(false)); quote!(async = #no) }, Execution::Sync)]
-#[case::true_(quote!(async = true), Execution::Async)]
-#[case::true_through_a_macro({ let yes = through_a_macro(quote!(true)); quote!(async = #yes) }, Execution::Async)]
+#[case::written_false(quote!(async = false), Execution::Sync)]
+#[case::false_through_a_macro({
+    let no = through_a_macro(quote!(false));
+    quote!(async = #no)
+}, Execution::Sync)]
+#[case::written_true(quote!(async = true), Execution::Async)]
+#[case::true_through_a_macro({
+    let yes = through_a_macro(quote!(true));
+    quote!(async = #yes)
+}, Execution::Async)]
 #[case::beside_fallible(quote!(fallible = true, async = true), Execution::Async)]
 fn async_is_read_as_the_boolean_it_is_given_and_sync_when_left_out(
     #[case] settings: TokenStream,
@@ -83,16 +89,12 @@ fn async_given_twice_is_refused_in_snapfit_s_words() {
 fn a_bare_async_is_reported_with_the_field_s_other_problems() {
     let errors = messages(quote!(async, fallible, build = factroy));
 
-    assert_eq!(errors.len(), 3, "{errors:?}");
-    assert!(errors.iter().any(|error| error.contains("factroy")));
-    assert!(
-        errors
-            .iter()
-            .any(|error| error.contains("async needs a value"))
-    );
-    assert!(
-        errors
-            .iter()
-            .any(|error| error.contains("fallible needs a value"))
+    assert_eq!(
+        errors,
+        [
+            "build = factroy on field 'db' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(factroy) to call a function of that name",
+            "field 'db': fallible needs a value; write fallible = true to have the container return the field's error, or leave fallible out",
+            "field 'db': async needs a value; write async = true to have the container await what builds the field, or leave async out",
+        ]
     );
 }
