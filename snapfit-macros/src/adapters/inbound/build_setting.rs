@@ -107,6 +107,9 @@ fn function_name(
 ) -> Result<(FunctionName, syn::Ident), DomainError> {
     let dependency = dependency.clone();
     match value {
+        FunctionNameMeta::Missing => {
+            Err(BuildProblem::ConstructorWithoutName { dependency }.into())
+        }
         FunctionNameMeta::Bare(ident) => {
             FunctionName::new(ident.to_string()).map(|name| (name, ident))
         }
@@ -173,6 +176,7 @@ fn written(build: &BuildMeta) -> String {
 
 fn written_function(function: &FunctionNameMeta) -> String {
     match function {
+        FunctionNameMeta::Missing => String::new(),
         FunctionNameMeta::Bare(ident) => ident.to_token_stream().to_string(),
         FunctionNameMeta::Quoted(text) => format!("\"{text}\""),
         FunctionNameMeta::Invalid(text) => text.clone(),

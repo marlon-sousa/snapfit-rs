@@ -117,6 +117,14 @@ Feature: Choosing how a field is built
     And the error at line 26 of the fixture should say "field 'report': the setting 'deps' is written more than once; keep one"
     And the compiler should report 5 errors
 
+  @v0_1_0 @regression
+  Scenario: A constructor with empty brackets is refused as one that names no function
+    Given an invalid container fixture "constructor_with_empty_brackets"
+    When the fixture is compiled
+    Then compilation should fail with "build = constructor on field 'db' needs the function's name, such as build = constructor(connect)"
+    And the compiler should report 1 errors
+    And the error should point at line 8 of the fixture
+
   @v0_1_0
   Scenario Outline: A build setting that cannot be followed is refused at its field
     Given an invalid container fixture "<fixture>"
