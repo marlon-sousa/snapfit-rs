@@ -1459,6 +1459,7 @@ dependencies = [
  "derive-new",
  "derive_more 2.1.1",
  "heck 0.5.0",
+ "itertools",
  "proc-macro2",
  "proptest",
  "quote",
