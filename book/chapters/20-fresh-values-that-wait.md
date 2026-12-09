@@ -1,0 +1,139 @@
+# Fresh values that wait
+
+In [Chapter 17](17-values-only-the-caller-knows.md), our shop priced shipping itself, from a price per kilometre in its configuration. Our carrier would rather tell us the price for each parcel, and it answers over the network. So every quote now waits for the carrier, while the shop is open, every time a customer asks. The waiting of [Chapter 18](18-waiting-while-the-shop-starts.md) happened once, before the doors opened. This waiting happens again and again, so let's teach transients to wait.
+
+## A quote the carrier gives us
+
+The carrier is an ordinary singleton. Asking it for a price is an `async fn`, which says when it's asked, so that we can watch:
+
+```example
+name: ch20_a_quote_from_the_carrier
+region: carrier
+```
+
+The quote is still a transient, made fresh for every customer, with the customer's address as its context, as in Chapter 17. What's new is `async = true`:
+
+```example
+name: ch20_a_quote_from_the_carrier
+region: container
+```
+
+`async = true` on a transient means the same as on a singleton: what builds it is awaited. Here that's its factory, which is now an `async fn` that awaits the carrier:
+
+```example
+name: ch20_a_quote_from_the_carrier
+region: factory
+```
+
+The difference is when the waiting happens. A singleton is built once, inside `new()`. A transient is built every time someone asks for one, so its getter is what waits. `get_quote` keeps its name, and becomes an `async fn` we await:
+
+```example
+name: ch20_a_quote_from_the_carrier
+region: run
+```
+
+It prints:
+
+```output
+name: ch20_a_quote_from_the_carrier
+```
+
+Look at the first line of `main`: `ShopContainer::new()`, with no `.await`. Our container has no async singleton, so it is built at once, as in Chapter 17. A transient is never built while the container is, so an async transient can't make the container async, just as, in Chapter 17, a transient that could fail couldn't make it fail.
+
+Think of a bakery that bakes bread to order. Opening the bakery in the morning takes no time at all, because no bread is baked yet. Each customer then waits for their own loaf. Chapter 18 was the opposite, a bakery that bakes everything before it opens.
+
+## Waiting follows the chain
+
+The shop also books deliveries, as in Chapter 17. A delivery is built from a fresh quote, by its own `new`, which waits for nothing:
+
+```example
+name: ch20_a_quote_from_the_carrier
+region: delivery
+```
+
+Look back at the container: `delivery` doesn't say `async = true`. Yet in `main`, we await `get_delivery`. That's because a delivery can't be built until its quote is, and the quote has to wait for the carrier. So the delivery's getter waits too.
+
+Waiting follows the chain of values a transient is built from, the way failure did in Chapter 17. A transient's getter is async when the transient says `async = true`, or when any transient it receives as a fresh value has an async getter, however far down the chain. A transient writes `async = true` only when what builds it is itself awaited. `Delivery::new` isn't, so `delivery` says nothing, and we never have to keep the two settings in step by hand.
+
+Both settings combine. A quote that is async and can fail, `async = true, fallible = true`, has `try_get_quote()` as an `async fn`, and we write `try_get_quote(&ana).await` to get its `Result`.
+
+## A till that awaits its quotes
+
+A singleton that needs a transient receives its provider, as in [Chapter 16](16-a-fresh-value-for-every-use.md). When the transient is async, so is its provider's `get`:
+
+```example
+name: ch20_awaiting_a_provider
+region: till
+```
+
+`Till::new` takes the provider and keeps it. Nothing waits there. The till awaits the provider later, in its own `async fn price`, each time a customer asks:
+
+```example
+name: ch20_awaiting_a_provider
+region: container
+```
+
+```example
+name: ch20_awaiting_a_provider
+region: run
+```
+
+Here's the important part: the till is a singleton built by an ordinary `new`, and the container is still built by `ShopContainer::new()`, without waiting. A singleton is never made async by a transient. It receives the provider, not a value, so there is nothing to wait for while it is built. The waiting moves to wherever the singleton calls `get`.
+
+The provider's type keeps its name, `ShopContainerQuoteProvider`. Only its `get` changed, and it changed in a way the compiler sees. When the quote became async, every place that called `get` without `.await` stopped compiling, so nobody can miss it.
+
+### Into another task
+
+As in Chapter 16, `get_quote_provider()` hands a provider to code outside the container. The provider owns what it needs, so it can be moved into a task of its own, here one started with tokio's `spawn`:
+
+```example
+name: ch20_awaiting_a_provider
+region: task
+```
+
+The whole program prints:
+
+```output
+name: ch20_awaiting_a_provider
+```
+
+A `spawn` that may run the task on another thread asks for a `Send` future, and the future of `get` is `Send` when the provider is `Sync`, which it is when the singletons it holds are, and when building the transient is `Send`. It holds the provider for as long as it waits, which is why both are needed. A borrowed context must be `Sync` too, for the same reason. Our `Carrier` and our `Address` are, and the compiler checks this at the `spawn`.
+
+The container's own async getters, such as `get_quote`, borrow the container while they wait, so their future is `Send` only when the container is `Sync`. When a task needs to outlive the borrow, moving a provider into it, as we did, is the simpler way.
+
+## A context across the wait
+
+The address is borrowed, as in Chapter 17, and a borrow now has to last a little longer. `get_quote(&ana)` holds on to `&ana` until its future is finished, because the factory reads the address on both sides of its `.await`. That's ordinary Rust: the compiler won't let `ana` go away while a quote for it is still being made. An owned context, `context = Address`, moves into the future instead.
+
+## Who can wait for an async quote
+
+Not everyone can await, so it helps to know who can:
+
+1. **Code outside the container,** through `get_quote(&address)` or `get_quote_provider()`, in any `async fn`.
+2. **A singleton, in its own async methods,** like our till. An async singleton may also await a provider once in its constructor, but then it keeps that one value for good, which is its own choice to make.
+3. **A transient built by an async factory,** while it is built, through the provider in its inputs.
+
+A sync factory can store a provider in the value it builds, but it can't await it. `snapfit` offers no blocking `get`, because blocking would need a runtime, and `snapfit` doesn't assume one.
+
+Under `#[container(concurrent_build = true)]`, from [Chapter 19](19-starting-several-things-at-once.md), the fresh async values a transient's getter needs are built concurrently too, and the first failure ends the build as it does there.
+
+## What the compiler checks
+
+1. **The same rules as an async singleton.** `async` takes `true` or `false`, and `build = default` can't build an async transient, because `Default::default()` can't be awaited.
+2. **A forgotten `.await` doesn't compile.** A getter or a provider's `get` that is async returns a future. Code that uses it as a value is refused, and the compiler suggests adding `.await`.
+3. **A `Send` future is checked where it is needed,** such as a `spawn`, which names the value that isn't `Send` or `Sync`.
+
+## Which problem this solves
+
+1. **Mixed responsibilities** ([Chapter 1](01-a-service-that-builds-its-own-dependencies.md)): the till asks for a quote and awaits it; how a quote is fetched from the carrier stays in the quote's factory.
+2. **Ordering by hand** ([Chapter 3](03-who-builds-everything.md)): a delivery's getter awaits its quote first, in the right order, without anyone building the quote to hand it over.
+3. **An invisible graph** ([Chapter 3](03-who-builds-everything.md)): which values wait for the network is written on their fields, and the waiting reaches everything built from them on its own.
+
+## Remember
+
+1. `async = true` on a transient makes its getter an `async fn`, and its provider's `get` too; both keep their names.
+2. Waiting follows the chain of values: a transient built from a fresh value of an async transient has an async getter without saying `async = true`.
+3. A transient never makes the container async, and a singleton that receives an async transient's provider stays sync; it awaits the provider in its own async methods.
+4. A provider owns what it needs, so it can be moved into a task; its `get` is `Send` when the provider is `Sync` and building the transient is `Send`.
+5. A borrowed context stays borrowed until the getter's future is finished; an owned one moves into it.
+6. `snapfit` has no blocking `get`: whoever needs the value awaits it.

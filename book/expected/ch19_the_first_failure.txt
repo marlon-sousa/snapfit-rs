@@ -1,0 +1,5 @@
+Stripe refuses the sign-in.
+The database is connected.
+The database connection is closed.
+The shop could not open: snapfit could not build the field `payments` of `ShopContainer`.
+Its own error: the account acct_closed is closed.
