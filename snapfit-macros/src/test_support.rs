@@ -1,4 +1,5 @@
-//! Test support: the names and declarations that the tests of several modules build.
+//! Test support: the names and declarations that the tests of several modules
+//! build, and generated code laid out for a snapshot.
 
 mod dispatched_types;
 mod pretty;

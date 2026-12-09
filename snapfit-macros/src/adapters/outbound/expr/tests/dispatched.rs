@@ -1,7 +1,7 @@
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::built;
+use super::{built, wrapped};
 use crate::adapters::outbound::expr::ValueSource;
 
 #[rstest]
@@ -52,6 +52,9 @@ fn a_fallible_dispatched_field_unwraps_the_implementation_before_wrapping_it() {
 
     assert_eq!(
         built(item, "db", ValueSource::Locals),
-        "::std::sync::Arc::new(<Db>::of(match{let__snapfit_built=<MySql>::new();::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"App\",\"db\")}{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}))"
+        format!(
+            "::std::sync::Arc::new(<Db>::of({}))",
+            wrapped("<MySql>::new()", "db")
+        )
     );
 }

@@ -23,9 +23,10 @@ fn each_impl_assumes_every_supertrait_but_sized_relaxed_and_lifetimes() {
     insta::assert_snapshot!(pretty(tokens));
 }
 
+/// The check is for the last implementation, and leaves out the trait's
+/// bounds on `Self`.
 #[test]
-fn each_supertrait_is_checked_for_the_last_implementation_with_the_trait_s_own_parameters_but_its_bounds_on_self()
- {
+fn each_supertrait_is_checked_with_the_trait_s_own_parameters() {
     let tokens = emitted(parse_quote!(
         trait Store<T>: Named<T>
         where
@@ -39,8 +40,9 @@ fn each_supertrait_is_checked_for_the_last_implementation_with_the_trait_s_own_p
     insta::assert_snapshot!(pretty(tokens));
 }
 
+/// The words name the supertrait and the trait.
 #[test]
-fn a_supertrait_that_cannot_be_dispatched_is_reported_in_words_naming_it_and_the_trait() {
+fn a_supertrait_that_cannot_be_dispatched_is_reported_in_words() {
     let tokens = emitted(parse_quote!(
         trait Shown: std::fmt::Display {
             fn shown(&self) -> String;

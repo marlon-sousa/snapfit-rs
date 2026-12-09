@@ -23,13 +23,13 @@ fn shop() -> syn::ItemStruct {
 #[test]
 fn each_alias_is_documented_and_nests_its_implementations_once_with_the_container_s_visibility() {
     let plan = plan_for(shop());
-    let mut types = plan
+    let mut fallbacks: Vec<_> = plan
         .dispatched_types
         .into_iter()
-        .map(DispatchedTypeFallback::Planned);
-    let mut fallbacks: Vec<_> = types.by_ref().collect();
+        .map(DispatchedTypeFallback::Planned)
+        .collect();
     // A type that holds no implementation stands for unit.
-    let unplanned: DispatchSyntax = DispatchSyntax {
+    let unplanned = DispatchSyntax {
         trait_path: parse_quote!(Clock),
         name: parse_quote!(Clocks),
     };

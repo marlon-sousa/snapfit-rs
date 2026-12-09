@@ -51,14 +51,14 @@ fn the_attribute_writes_the_struct_its_constructor_and_its_getters() {
 
 #[test]
 fn an_async_container_needs_the_unstable_build() {
-    let unstable = pretty(expand_attribute(
+    let unstable = expand_attribute(
         quote!(mode = "async"),
         app_container(),
         FeatureGate::Unstable,
-    ));
+    );
     let stable = expand_attribute(quote!(mode = "async"), app_container(), FeatureGate::Stable);
 
-    insta::assert_snapshot!(unstable);
+    insta::assert_snapshot!(pretty(unstable));
     assert_eq!(
         compile_errors(&stable),
         [

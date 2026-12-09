@@ -1,6 +1,6 @@
 ---
 source: snapfit-macros/src/expansion/tests.rs
-expression: unstable
+expression: pretty(unstable)
 ---
 pub struct AppContainer {
     #[allow(dead_code)]

@@ -4,6 +4,7 @@ use super::*;
 use crate::adapters::outbound::test_support::plan_for;
 use crate::test_support::pretty;
 
+/// The transient `cart` gets no field, and every field allows dead code.
 #[test]
 fn the_struct_keeps_the_users_attributes_visibility_and_field_order() {
     let plan = plan_for(parse_quote! {

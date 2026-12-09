@@ -8,6 +8,13 @@ mod dispatched;
 mod fallible;
 mod implementation;
 
+/// `built`, the code that builds `field` of `App`, wrapped into a `BuildError`.
+fn wrapped(built: &str, field: &str) -> String {
+    format!(
+        "match{{let__snapfit_built={built};::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"App\",\"{field}\")}}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}}}"
+    )
+}
+
 fn built(item: syn::ItemStruct, name: &str, source: ValueSource) -> String {
     let plan = plan_for(item);
     compact(construct(

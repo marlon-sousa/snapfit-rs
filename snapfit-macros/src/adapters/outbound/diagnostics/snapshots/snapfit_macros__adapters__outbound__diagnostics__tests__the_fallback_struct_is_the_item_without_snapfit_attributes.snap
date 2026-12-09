@@ -1,0 +1,10 @@
+---
+source: snapfit-macros/src/adapters/outbound/diagnostics/tests.rs
+expression: pretty(fallback_struct(&item()))
+---
+#[derive(Debug)]
+pub struct App {
+    /// Settings.
+    pub config: Config,
+    plain: Plain,
+}
