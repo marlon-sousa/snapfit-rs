@@ -67,6 +67,10 @@ impl<E> Draining<E> {
 
     /// The value every build gave, or the first failure when one failed.
     /// `built` holds only this `Draining`'s markers.
+    #[expect(
+        clippy::unreachable,
+        reason = "only a Draining that keeps a failure makes a Stopped, and the generated code gives each Draining only its own, so this Draining always keeps a failure when it is given a Stopped"
+    )]
     pub fn finish<T>(self, built: Result<T, Stopped<E>>) -> Result<T, E> {
         match (built, self.first_failure.into_inner()) {
             (_, Some(error)) => Err(error),

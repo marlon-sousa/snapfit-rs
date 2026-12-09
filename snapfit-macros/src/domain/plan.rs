@@ -159,6 +159,8 @@ fn is_singleton<F>(step: &&Step<F>) -> bool {
 pub(crate) enum Sharing {
     /// No other singleton reads it.
     Alone,
+    /// Another singleton reads it, so its build is shared and its value
+    /// kept in an `Arc` while it is.
     Shared,
 }
 
