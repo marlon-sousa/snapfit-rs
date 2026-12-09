@@ -1,4 +1,4 @@
-// Facade: snapfit's public API, the re-exports of the `Container`, `FallibleContainer`, `AsyncContainer` and `AsyncFallibleContainer` traits, of `BuildError` and of the `container` and `static_dispatch` macros, and the hidden `__private` module of what generated code calls.
+// Facade: snapfit's public API, the re-exports of the `Container`, `FallibleContainer`, `AsyncContainer` and `AsyncFallibleContainer` traits, of `BuildError` and of the `container` and `static_dispatch` macros, and the hidden `__private` module of what generated code calls, futures-util's included.
 
 #![doc = include_str!("../README.md")]
 #![deny(warnings)]
@@ -34,4 +34,5 @@ pub mod __private {
         Either, Here, Holds, NotOnTheList, Only, SameType, There, same_type,
     };
     pub use crate::typed_build_result::TypedBuildResult;
+    pub use futures_util::{FutureExt, join};
 }
