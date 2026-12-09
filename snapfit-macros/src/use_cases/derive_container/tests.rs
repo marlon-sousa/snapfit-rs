@@ -1,3 +1,5 @@
+use rstest::rstest;
+
 use super::*;
 use crate::domain::{
     AsyncProblem, DomainError, Execution, FeatureProblem, GraphProblem, TypeShape,
@@ -66,21 +68,16 @@ fn refusals_mode_errors_and_graph_errors_are_reported_together() {
     assert_eq!(errors.len(), 4);
 }
 
-#[test]
-fn both_builds_refuse_a_trait_object_without_a_factory_with_the_same_advice() {
+#[rstest]
+fn both_builds_refuse_a_trait_object_without_a_factory_with_the_same_advice(
+    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
+) {
     let mut store = dependency("store", &[]);
     store.shape = TypeShape::TraitObject;
-    let refusal = |gate| {
-        plan_container(&container(vec![store.clone()]), gate)
-            .unwrap_err()
-            .into_iter()
-            .collect::<Vec<_>>()
-    };
+    let refusal: Vec<_> = plan_container(&container(vec![store]), gate)
+        .unwrap_err()
+        .into_iter()
+        .collect();
 
-    for gate in [FeatureGate::Stable, FeatureGate::Unstable] {
-        assert!(
-            matches!(refusal(gate)[..], [DomainError::TraitObject { .. }]),
-            "{gate:?}"
-        );
-    }
+    assert!(matches!(refusal[..], [DomainError::TraitObject { .. }]));
 }

@@ -1,5 +1,6 @@
 use proc_macro2::TokenStream;
 use quote::quote;
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::parse_field;
@@ -22,25 +23,17 @@ fn messages(settings: TokenStream) -> Vec<String> {
         .collect()
 }
 
-#[test]
-fn context_is_read_as_the_type_written_beside_the_other_settings() {
+#[rstest]
+#[case::alone(quote!(context = &ReportRequest))]
+#[case::among_others(quote!(deps = [config], context = &ReportRequest, build = factory))]
+#[case::before_another(quote!(context = &ReportRequest, implementation = Daily))]
+fn context_is_read_as_the_type_written_beside_the_other_settings(#[case] settings: TokenStream) {
     let request: syn::Type = parse_quote!(&ReportRequest);
-    let cases = [
-        quote!(context = &ReportRequest),
-        quote!(deps = [config], context = &ReportRequest, build = factory),
-        quote!(context = &ReportRequest, implementation = Daily),
-    ];
-    for settings in cases {
-        let declaration = parse_field(&field(settings.clone())).unwrap();
-        assert_eq!(
-            declaration.syntax.context.as_ref(),
-            Some(&request),
-            "{settings}"
-        );
-        let context = declaration.context.unwrap();
-        assert_eq!(context.borrowing, Borrowing::Shared, "{settings}");
-        assert_eq!(context.shown.as_str(), "&ReportRequest", "{settings}");
-    }
+    let declaration = parse_field(&field(settings)).unwrap();
+    assert_eq!(declaration.syntax.context.as_ref(), Some(&request));
+    let context = declaration.context.unwrap();
+    assert_eq!(context.borrowing, Borrowing::Shared);
+    assert_eq!(context.shown.as_str(), "&ReportRequest");
 }
 
 #[test]
@@ -62,59 +55,54 @@ fn a_context_passed_through_a_macro_is_kept_as_written_and_compared_as_by_hand()
     assert!(matches!(by_macro.syntax.context, Some(syn::Type::Group(_))));
 }
 
-#[test]
-fn a_context_written_in_another_shape_is_refused_at_the_field() {
-    let cases = [
-        (
-            quote!(context),
-            "field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest",
-        ),
-        (
-            quote!(context()),
-            "field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest",
-        ),
-        (
-            quote!(context = ""),
-            "field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest",
-        ),
-        (
-            quote!(context(&ReportRequest)),
-            "field 'report': 'context(&ReportRequest)' writes its type in parentheses; write it after an equals sign: context = &ReportRequest",
-        ),
-        (
-            quote!(context = "&ReportRequest"),
-            "field 'report': context takes a type, not a string; write it unquoted: context = &ReportRequest",
-        ),
-        (
-            quote!(context = impl Read),
-            "field 'report': 'impl Read' is not a type the container can name; write the type in full, such as context = &ReportRequest",
-        ),
-        (
-            quote!(context = Vec<_>),
-            "field 'report': 'Vec<_>' is not a type the container can name; write the type in full, such as context = &ReportRequest",
-        ),
-        (
-            quote!(context = 3),
-            "field 'report': '3' is not a type the container can name; write the type in full, such as context = &ReportRequest",
-        ),
-    ];
-    for (settings, expected) in cases {
-        assert_eq!(messages(settings.clone()), [expected], "{settings}");
-    }
+#[rstest]
+#[case::bare(
+    quote!(context),
+    "field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest"
+)]
+#[case::empty_parentheses(
+    quote!(context()),
+    "field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest"
+)]
+#[case::empty_string(
+    quote!(context = ""),
+    "field 'report': context needs a type; write the type the field's getter takes, such as context = &ReportRequest"
+)]
+#[case::in_parentheses(
+    quote!(context(&ReportRequest)),
+    "field 'report': 'context(&ReportRequest)' writes its type in parentheses; write it after an equals sign: context = &ReportRequest"
+)]
+#[case::quoted(
+    quote!(context = "&ReportRequest"),
+    "field 'report': context takes a type, not a string; write it unquoted: context = &ReportRequest"
+)]
+#[case::impl_trait(
+    quote!(context = impl Read),
+    "field 'report': 'impl Read' is not a type the container can name; write the type in full, such as context = &ReportRequest"
+)]
+#[case::inferred_argument(
+    quote!(context = Vec<_>),
+    "field 'report': 'Vec<_>' is not a type the container can name; write the type in full, such as context = &ReportRequest"
+)]
+#[case::number(
+    quote!(context = 3),
+    "field 'report': '3' is not a type the container can name; write the type in full, such as context = &ReportRequest"
+)]
+fn a_context_written_in_another_shape_is_refused_at_the_field(
+    #[case] settings: TokenStream,
+    #[case] expected: &str,
+) {
+    assert_eq!(messages(settings), [expected]);
 }
 
-#[test]
-fn every_type_generated_code_can_name_is_read_for_a_policy_to_check() {
-    let cases = [
-        quote!(context = Box<dyn Fn(&str) -> String>),
-        quote!(context = &dyn Lookup),
-        quote!(context = Request<'_>),
-        quote!(context = &mut Self),
-    ];
-    for settings in cases {
-        let declaration = parse_field(&field(settings.clone())).unwrap();
-        assert!(declaration.context.is_some(), "{settings}");
-    }
+#[rstest]
+#[case::boxed_fn_trait(quote!(context = Box<dyn Fn(&str) -> String>))]
+#[case::trait_object(quote!(context = &dyn Lookup))]
+#[case::placeholder_lifetime(quote!(context = Request<'_>))]
+#[case::exclusive_self(quote!(context = &mut Self))]
+fn every_type_generated_code_can_name_is_read_for_a_policy_to_check(#[case] settings: TokenStream) {
+    let declaration = parse_field(&field(settings)).unwrap();
+    assert!(declaration.context.is_some());
 }
 
 #[test]

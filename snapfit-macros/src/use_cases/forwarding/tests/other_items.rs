@@ -1,5 +1,7 @@
 //! Associated types, associated consts and macro calls.
 
+use rstest::rstest;
+
 use super::*;
 use crate::domain::{ConstantName, MacroName, Presence, SelfBound, TypeName};
 
@@ -32,71 +34,69 @@ fn a_plain_associated_type_is_forwarded() {
     );
 }
 
-#[test]
-fn each_associated_type_a_bound_cannot_agree_on_is_refused_with_its_own_reason() {
-    let cases = [
-        (
-            AssociatedTypeShape::new(
-                TypeParameters::Declared,
-                SelfUse::Forwardable,
-                SelfBound::Sized,
-                Presence::Always,
-            ),
-            ItemProblem::GenericAssociatedType,
-        ),
-        (
-            AssociatedTypeShape::new(
-                TypeParameters::None,
-                SelfUse::Elsewhere,
-                SelfBound::Sized,
-                Presence::Always,
-            ),
-            ItemProblem::SelfInBounds,
-        ),
-        (
-            AssociatedTypeShape::new(
-                TypeParameters::None,
-                SelfUse::Forwardable,
-                SelfBound::Trait,
-                Presence::Always,
-            ),
-            ItemProblem::TypeSelfBound,
-        ),
-        (
-            AssociatedTypeShape::new(
-                TypeParameters::None,
-                SelfUse::Forwardable,
-                SelfBound::Lifetime,
-                Presence::Always,
-            ),
-            ItemProblem::TypeSelfBound,
-        ),
-        (
-            AssociatedTypeShape::new(
-                TypeParameters::Declared,
-                SelfUse::Forwardable,
-                SelfBound::Lifetime,
-                Presence::Always,
-            ),
-            ItemProblem::GenericAssociatedType,
-        ),
-        (
-            AssociatedTypeShape::new(
-                TypeParameters::None,
-                SelfUse::Forwardable,
-                SelfBound::Sized,
-                Presence::Conditional,
-            ),
-            ItemProblem::ConditionalAssociatedType,
-        ),
-    ];
-    for (shape, problem) in cases {
-        assert_eq!(
-            forwarding(&database(), &first(associated_type(shape))),
-            Err(refused(TraitItem::AssociatedType(rows()), problem).into()),
-            "{problem:?}"
-        );
-    }
+#[rstest]
+#[case::generic(
+    AssociatedTypeShape::new(
+        TypeParameters::Declared,
+        SelfUse::Forwardable,
+        SelfBound::Sized,
+        Presence::Always,
+    ),
+    ItemProblem::GenericAssociatedType
+)]
+#[case::self_in_bounds(
+    AssociatedTypeShape::new(
+        TypeParameters::None,
+        SelfUse::Elsewhere,
+        SelfBound::Sized,
+        Presence::Always,
+    ),
+    ItemProblem::SelfInBounds
+)]
+#[case::trait_bound_on_self(
+    AssociatedTypeShape::new(
+        TypeParameters::None,
+        SelfUse::Forwardable,
+        SelfBound::Trait,
+        Presence::Always,
+    ),
+    ItemProblem::TypeSelfBound
+)]
+#[case::lifetime_bound_on_self(
+    AssociatedTypeShape::new(
+        TypeParameters::None,
+        SelfUse::Forwardable,
+        SelfBound::Lifetime,
+        Presence::Always,
+    ),
+    ItemProblem::TypeSelfBound
+)]
+#[case::generic_with_a_lifetime_bound(
+    AssociatedTypeShape::new(
+        TypeParameters::Declared,
+        SelfUse::Forwardable,
+        SelfBound::Lifetime,
+        Presence::Always,
+    ),
+    ItemProblem::GenericAssociatedType
+)]
+#[case::conditional(
+    AssociatedTypeShape::new(
+        TypeParameters::None,
+        SelfUse::Forwardable,
+        SelfBound::Sized,
+        Presence::Conditional,
+    ),
+    ItemProblem::ConditionalAssociatedType
+)]
+fn each_associated_type_a_bound_cannot_agree_on_is_refused_with_its_own_reason(
+    #[case] shape: AssociatedTypeShape,
+    #[case] problem: ItemProblem,
+) {
+    assert_eq!(
+        forwarding(&database(), &first(associated_type(shape))),
+        Err(refused(TraitItem::AssociatedType(rows()), problem).into())
+    );
 }
 
 #[test]

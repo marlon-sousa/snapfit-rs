@@ -1,18 +1,20 @@
+use rstest::rstest;
+
 use super::*;
 use crate::domain::{StaticDispatchProblem, TypeName};
 
-#[test]
-fn a_dispatched_field_wraps_its_implementation_in_its_variant_and_in_its_arc() {
+#[rstest]
+#[case::arc(TypeShape::Arc, Wrapping::ArcOfVariant)]
+#[case::value(TypeShape::Value, Wrapping::Variant)]
+fn a_dispatched_field_wraps_its_implementation_in_its_variant_and_in_its_arc(
+    #[case] shape: TypeShape,
+    #[case] wrapping: Wrapping,
+) {
     let db = TypeName::new("Db").unwrap();
-    for (shape, wrapping) in [
-        (TypeShape::Arc, Wrapping::ArcOfVariant),
-        (TypeShape::Value, Wrapping::Variant),
-    ] {
-        let mut dispatched = dependency(shape, None);
-        dispatched.implementation = Implementation::Named(variant("MySql"));
-        let call = call_for(&dispatched, &Constructor::New, Some(&db));
-        assert_eq!(call, Ok(constructor(wrapping)), "{shape:?}");
-    }
+    let mut dispatched = dependency(shape, None);
+    dispatched.implementation = Implementation::Named(variant("MySql"));
+    let call = call_for(&dispatched, &Constructor::New, Some(&db));
+    assert_eq!(call, Ok(constructor(wrapping)));
 }
 
 #[test]
@@ -63,30 +65,27 @@ fn a_dispatched_factory_field_lists_the_variants_it_returns_and_names_no_single_
     );
 }
 
-#[test]
-fn a_dispatched_field_listing_implementations_without_a_factory_is_refused() {
-    let db = TypeName::new("Db").unwrap();
-    let constructions = [
+#[rstest]
+fn a_dispatched_field_listing_implementations_without_a_factory_is_refused(
+    #[values(TypeShape::Arc, TypeShape::Value)] shape: TypeShape,
+    #[values(
         None,
         Some(Construction::Constructor(Constructor::Default)),
-        Some(Construction::Builder(builder_methods())),
-    ];
-    for shape in [TypeShape::Arc, TypeShape::Value] {
-        for construction in constructions.clone() {
-            let mut listing = dependency(shape, construction);
-            listing.implementation = Implementation::Listed(vec![variant("MySql")]);
-            let call = call_for(&listing, &Constructor::New, Some(&db));
-            assert_eq!(
-                call,
-                Err(DomainError::StaticDispatch(
-                    StaticDispatchProblem::ListWithoutFactory {
-                        dependency: store(),
-                        name: db.clone(),
-                    }
-                )),
-                "{shape:?} {:?}",
-                listing.construction
-            );
-        }
-    }
+        Some(Construction::Builder(builder_methods()))
+    )]
+    construction: Option<Construction>,
+) {
+    let db = TypeName::new("Db").unwrap();
+    let mut listing = dependency(shape, construction);
+    listing.implementation = Implementation::Listed(vec![variant("MySql")]);
+    let call = call_for(&listing, &Constructor::New, Some(&db));
+    assert_eq!(
+        call,
+        Err(DomainError::StaticDispatch(
+            StaticDispatchProblem::ListWithoutFactory {
+                dependency: store(),
+                name: db,
+            }
+        ))
+    );
 }

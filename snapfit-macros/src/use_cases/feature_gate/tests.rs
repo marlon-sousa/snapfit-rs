@@ -1,3 +1,5 @@
+use rstest::rstest;
+
 use super::*;
 use crate::domain::{
     Construction, Constructor, FunctionName, Introspection, Lifecycle, ParentSetting, TypeName,
@@ -50,15 +52,15 @@ fn a_stable_build_reports_every_unstable_feature_in_declaration_order() {
     assert!(FeatureGate::Unstable.refusals(&async_mode).is_empty());
 }
 
-#[test]
-fn both_builds_accept_a_transient() {
+#[rstest]
+fn both_builds_accept_a_transient(
+    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
+) {
     let mut cart = dependency("cart", &[]);
     cart.lifecycle = Lifecycle::Transient;
     let container = container(vec![cart]);
 
-    for gate in [FeatureGate::Stable, FeatureGate::Unstable] {
-        assert!(gate.refusals(&container).is_empty(), "{gate:?}");
-    }
+    assert!(gate.refusals(&container).is_empty());
 }
 
 #[test]

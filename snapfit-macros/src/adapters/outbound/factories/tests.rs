@@ -1,3 +1,4 @@
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
@@ -64,60 +65,55 @@ fn a_factory_without_deps_still_takes_an_empty_inputs_struct() {
     assert!(code.contains("structShopClockInputs{}"));
 }
 
+#[rstest]
+#[case::snake_case(
+    quote::format_ident!("order_store"),
+    "ShopOrderStoreInputs",
+    "build_order_store"
+)]
+#[case::raw(
+    syn::Ident::new_raw("type", proc_macro2::Span::call_site()),
+    "ShopTypeInputs",
+    "build_type"
+)]
+#[case::digits(quote::format_ident!("db2_pool"), "ShopDb2PoolInputs", "build_db2_pool")]
+fn generated_names_drop_the_raw_prefix_and_write_the_field_in_pascal_case(
+    #[case] field: syn::Ident,
+    #[case] inputs: &str,
+    #[case] method: &str,
+) {
+    let container = quote::format_ident!("Shop");
+    assert_eq!(inputs_ident(&container, &field).to_string(), inputs);
+    assert_eq!(method_ident(&field).to_string(), method);
+}
+
 #[test]
-fn generated_names_drop_the_raw_prefix_and_write_the_field_in_pascal_case() {
-    let cases = [
-        (
-            quote::format_ident!("Shop"),
-            quote::format_ident!("order_store"),
-            "ShopOrderStoreInputs",
-            "build_order_store",
-        ),
-        (
-            quote::format_ident!("Shop"),
-            syn::Ident::new_raw("type", proc_macro2::Span::call_site()),
-            "ShopTypeInputs",
-            "build_type",
-        ),
-        (
-            quote::format_ident!("Shop"),
-            quote::format_ident!("db2_pool"),
-            "ShopDb2PoolInputs",
-            "build_db2_pool",
-        ),
-    ];
-    for (container, field, inputs, method) in cases {
-        assert_eq!(inputs_ident(&container, &field).to_string(), inputs);
-        assert_eq!(method_ident(&field).to_string(), method);
-    }
+fn the_factories_trait_is_named_after_the_container() {
     assert_eq!(
         trait_ident(&quote::format_ident!("Shop")).to_string(),
         "ShopFactories"
     );
 }
 
-#[test]
-fn a_fallible_factory_returns_a_result_of_its_field_s_type_with_a_boxed_error() {
-    let plans = [
-        plan_for(parse_quote! {
-            pub struct Shop {
-                #[singleton(fallible = true, build = factory)]
-                gateway: Arc<dyn Gateway>,
-            }
-        }),
-        plan_for(parse_quote! {
-            pub struct Shop {
-                #[transient(fallible = true, build = factory)]
-                gateway: Arc<dyn Gateway>,
-            }
-        }),
-    ];
-
-    for plan in plans {
-        assert!(compact(emit_factories(&plan)).contains(
-            "fnbuild_gateway(inputs:ShopGatewayInputs)->::std::result::Result<Arc<dynGateway>,::std::boxed::Box<dyn::std::error::Error+::std::marker::Send+::std::marker::Sync>,>;"
-        ));
+#[rstest]
+#[case::singleton(parse_quote! {
+    pub struct Shop {
+        #[singleton(fallible = true, build = factory)]
+        gateway: Arc<dyn Gateway>,
     }
+})]
+#[case::transient(parse_quote! {
+    pub struct Shop {
+        #[transient(fallible = true, build = factory)]
+        gateway: Arc<dyn Gateway>,
+    }
+})]
+fn a_fallible_factory_returns_a_result_of_its_field_s_type_with_a_boxed_error(
+    #[case] item: syn::ItemStruct,
+) {
+    assert!(compact(emit_factories(&plan_for(item))).contains(
+        "fnbuild_gateway(inputs:ShopGatewayInputs)->::std::result::Result<Arc<dynGateway>,::std::boxed::Box<dyn::std::error::Error+::std::marker::Send+::std::marker::Sync>,>;"
+    ));
 }
 
 #[test]

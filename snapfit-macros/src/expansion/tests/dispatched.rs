@@ -1,4 +1,5 @@
 use quote::quote;
+use rstest::rstest;
 
 use super::*;
 
@@ -78,9 +79,11 @@ fn a_container_whose_fields_cannot_be_read_still_writes_each_alias_with_what_rea
     assert!(code.contains("pubtypeStores=();"));
 }
 
-#[test]
-fn the_crate_setting_is_the_path_every_item_reaches_snapfit_through() {
-    let fallible = quote! {
+#[rstest]
+#[case::dispatched_field(quote!(crate = di), accounts(quote!(implementation = Disk)))]
+#[case::fallible_field(
+    quote!(crate = di),
+    quote! {
         #[static_dispatch_for(Ledger as Ledgers)]
         pub struct Accounts {
             #[singleton(implementation = Disk)]
@@ -89,17 +92,15 @@ fn the_crate_setting_is_the_path_every_item_reaches_snapfit_through() {
             #[singleton(fallible = true)]
             config: Config,
         }
-    };
-    let cases = [
-        (quote!(crate = di), accounts(quote!(implementation = Disk))),
-        (quote!(crate = di), fallible),
-        (quote!(mode = "threaded", crate = di), accounts(quote!())),
-    ];
-    for (args, input) in cases {
-        let written = args.to_string();
-        let code = compact(expand_attribute(args, input, FeatureGate::Stable));
-
-        assert!(!code.contains("::snapfit::"), "{written}: {code}");
-        assert!(code.contains("=di::__private::"), "{written}: {code}");
     }
+)]
+#[case::beside_a_refused_mode(quote!(mode = "threaded", crate = di), accounts(quote!()))]
+fn the_crate_setting_is_the_path_every_item_reaches_snapfit_through(
+    #[case] args: TokenStream,
+    #[case] input: TokenStream,
+) {
+    let code = compact(expand_attribute(args, input, FeatureGate::Stable));
+
+    assert!(!code.contains("::snapfit::"), "{code}");
+    assert!(code.contains("=di::__private::"), "{code}");
 }

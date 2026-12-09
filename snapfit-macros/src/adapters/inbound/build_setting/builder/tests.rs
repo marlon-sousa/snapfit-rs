@@ -1,4 +1,5 @@
 use quote::format_ident;
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
@@ -24,23 +25,19 @@ fn a_builder_without_settings_starts_with_builder_and_finishes_with_build() {
     assert_eq!(syntax.finish, format_ident!("build"));
 }
 
-#[test]
-fn start_and_finish_each_replace_their_default_alone_or_together() {
-    let cases: [(Vec<syn::Expr>, &str, &str); 3] = [
-        (vec![parse_quote!(start = make)], "make", "build"),
-        (vec![parse_quote!(finish = done)], "builder", "done"),
-        (
-            vec![parse_quote!(finish = done), parse_quote!(start = make)],
-            "make",
-            "done",
-        ),
-    ];
-    for (settings, start, finish) in cases {
-        let (methods, syntax) = read(&settings).unwrap();
-        assert_eq!(names(&methods), (start, finish));
-        assert_eq!(syntax.start, start);
-        assert_eq!(syntax.finish, finish);
-    }
+#[rstest]
+#[case::start(vec![parse_quote!(start = make)], "make", "build")]
+#[case::finish(vec![parse_quote!(finish = done)], "builder", "done")]
+#[case::both(vec![parse_quote!(finish = done), parse_quote!(start = make)], "make", "done")]
+fn start_and_finish_each_replace_their_default_alone_or_together(
+    #[case] settings: Vec<syn::Expr>,
+    #[case] start: &str,
+    #[case] finish: &str,
+) {
+    let (methods, syntax) = read(&settings).unwrap();
+    assert_eq!(names(&methods), (start, finish));
+    assert_eq!(syntax.start, start);
+    assert_eq!(syntax.finish, finish);
 }
 
 #[test]

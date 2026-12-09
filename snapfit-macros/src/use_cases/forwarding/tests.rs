@@ -1,3 +1,5 @@
+use rstest::rstest;
+
 use super::*;
 use crate::domain::{Execution, MethodName, Safety, SelfBound, SelfUse};
 use crate::test_support::{first, forwardable_method, method};
@@ -75,44 +77,44 @@ fn an_async_unsafe_method_keeps_how_it_is_called() {
     );
 }
 
-#[test]
-fn each_shape_a_match_cannot_forward_is_refused_with_its_own_reason() {
-    let cases = [
-        (
-            Receiver::None,
-            SelfUse::Forwardable,
-            ReturnShape::Plain,
-            ItemProblem::NoReceiver,
+#[rstest]
+#[case::no_receiver(
+    Receiver::None,
+    SelfUse::Forwardable,
+    ReturnShape::Plain,
+    ItemProblem::NoReceiver
+)]
+#[case::other_receiver(
+    Receiver::Other,
+    SelfUse::Forwardable,
+    ReturnShape::Plain,
+    ItemProblem::OtherReceiver
+)]
+#[case::self_elsewhere(
+    Receiver::Reference,
+    SelfUse::Elsewhere,
+    ReturnShape::Plain,
+    ItemProblem::SelfElsewhere
+)]
+#[case::impl_trait_return(
+    Receiver::Reference,
+    SelfUse::Forwardable,
+    ReturnShape::ImplTrait,
+    ItemProblem::ImplTraitReturn
+)]
+fn each_shape_a_match_cannot_forward_is_refused_with_its_own_reason(
+    #[case] receiver: Receiver,
+    #[case] self_use: SelfUse,
+    #[case] returns: ReturnShape,
+    #[case] problem: ItemProblem,
+) {
+    assert_eq!(
+        forwarding(
+            &database(),
+            &first(method("find", receiver, self_use, returns))
         ),
-        (
-            Receiver::Other,
-            SelfUse::Forwardable,
-            ReturnShape::Plain,
-            ItemProblem::OtherReceiver,
-        ),
-        (
-            Receiver::Reference,
-            SelfUse::Elsewhere,
-            ReturnShape::Plain,
-            ItemProblem::SelfElsewhere,
-        ),
-        (
-            Receiver::Reference,
-            SelfUse::Forwardable,
-            ReturnShape::ImplTrait,
-            ItemProblem::ImplTraitReturn,
-        ),
-    ];
-    for (receiver, self_use, returns, problem) in cases {
-        assert_eq!(
-            forwarding(
-                &database(),
-                &first(method("find", receiver, self_use, returns))
-            ),
-            Err(refused(find(), problem).into()),
-            "{problem:?}"
-        );
-    }
+        Err(refused(find(), problem).into())
+    );
 }
 
 #[test]
