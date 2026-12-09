@@ -1,6 +1,8 @@
 //! What the scenarios about fallible fields built, kept apart from the rest of the world.
 
+use cucumber::Parameter;
 use snapfit::{BuildError, FallibleContainer};
+use strum::EnumString;
 
 use crate::fallible_containers::till::written_by_a_macro::{WholeTill, WordTill};
 use crate::fallible_containers::{opening, outage, till};
@@ -11,7 +13,25 @@ pub struct FallibleRuns {
     till: Option<till::Till>,
     failure: Option<BuildError>,
     events: Vec<&'static str>,
-    passed: Vec<(&'static str, u32)>,
+    passed: Option<PassedTills>,
+}
+
+/// How a `macro_rules!` is passed a till's fallible ledger, as a scenario
+/// names it.
+#[derive(Debug, Clone, Copy, EnumString, Parameter)]
+#[param(name = "till_form", regex = "the whole struct|the fallible word")]
+pub enum TillForm {
+    #[strum(serialize = "the whole struct")]
+    WholeStruct,
+    #[strum(serialize = "the fallible word")]
+    FallibleWord,
+}
+
+/// How many entries the ledger of each till a `macro_rules!` writes holds.
+#[derive(Debug, Clone, Copy)]
+struct PassedTills {
+    whole_struct: u32,
+    fallible_word: u32,
 }
 
 /// Builds any container that can fail, through the trait it implements.
@@ -63,17 +83,19 @@ impl FallibleRuns {
     pub fn open_macro_tills(&mut self) {
         let whole = try_build::<WholeTill>().expect("the whole till's ledger builds");
         let word = try_build::<WordTill>().expect("the word till's ledger builds");
-        self.passed = vec![
-            ("the whole struct", whole.get_ledger().entries),
-            ("the fallible word", word.get_ledger().entries),
-        ];
+        self.passed = Some(PassedTills {
+            whole_struct: whole.get_ledger().entries,
+            fallible_word: word.get_ledger().entries,
+        });
     }
 
-    pub fn passed_ledger_entries(&self, form: &str) -> u32 {
-        self.passed
-            .iter()
-            .find(|(passed, _)| *passed == form)
-            .map(|(_, entries)| *entries)
-            .unwrap_or_else(|| panic!("no till passed {form} was opened"))
+    pub fn passed_ledger_entries(&self, form: TillForm) -> u32 {
+        let passed = self
+            .passed
+            .expect("the tills a macro_rules! writes must be opened before Then assertions");
+        match form {
+            TillForm::WholeStruct => passed.whole_struct,
+            TillForm::FallibleWord => passed.fallible_word,
+        }
     }
 }
