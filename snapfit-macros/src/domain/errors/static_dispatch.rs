@@ -3,6 +3,7 @@
 //! hold that type.
 
 use derive_more::Display;
+use strum::EnumString;
 use thiserror::Error;
 
 use crate::domain::dispatched_type::AttributePosition;
@@ -14,12 +15,15 @@ mod wording;
 pub(crate) use unreadability::Unreadability;
 use wording::{example, undeclared};
 
-/// Which of the container's dispatch attributes an error is about.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
+/// Which of the container's dispatch attributes, by the word it is
+/// written with.
+#[derive(EnumString, Debug, Clone, Copy, PartialEq, Eq, Display)]
 pub(crate) enum DispatchAttributeKind {
     #[display("static_dispatch_for")]
+    #[strum(serialize = "static_dispatch_for")]
     Declaration,
     #[display("extend_static_dispatch")]
+    #[strum(serialize = "extend_static_dispatch")]
     Extension,
 }
 
