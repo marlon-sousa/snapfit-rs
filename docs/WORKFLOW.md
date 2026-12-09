@@ -124,7 +124,7 @@ To eliminate environmental drift between local development and CI, all quality c
 
 `cargo xtask crate-readme` writes `snapfit/README.md`, which crates.io and docs.rs show, from the root README, as the site sees it: without the `<!-- github-only -->` blocks, with the `<!-- site-only` blocks shown, and with a link to the site in place of `<!-- snapfit:releases -->`. Run it after changing the root README, and commit the file it writes. It is not a mode of `cargo xtask ci`, whose `doc` mode checks that the file is up to date.
 
-`cargo xtask book-check` runs only the tests of The Snapfit Book: it compiles and runs every example and checks every recorded output and compiler message. It is not a mode of `cargo xtask ci`, whose `test` mode already runs the book's tests with the rest of the workspace.
+`cargo xtask book-check` runs only the tests of The Snapfit Book: it compiles and runs every example and checks every recorded output and compiler message. When an output or a message changes on purpose, `UPDATE_EXPECT=1 cargo xtask book-check` rewrites the recorded files under `book/expected/` and `book/compile-errors/`, and the change commits them. It is not a mode of `cargo xtask ci`, whose `test` mode already runs the book's tests with the rest of the workspace.
 
 ### The toolchain
 
