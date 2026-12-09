@@ -1,5 +1,5 @@
 //! Dispatched traits whose methods a `cfg_attr` removes or keeps, written
-//! by hand and through a `macro_rules!`.
+//! by hand, through a `macro_rules!` and with raw identifiers.
 
 use snapfit::__private::{Either, Only};
 
@@ -68,5 +68,24 @@ pub type Torches = Only<Bulb>;
 impl Torch for Bulb {
     fn beam(&self) -> &'static str {
         "bulb beam"
+    }
+}
+
+#[snapfit::static_dispatch]
+pub trait Lantern {
+    #[r#cfg(any())]
+    fn flicker(&self) -> u32;
+
+    #[r#cfg_attr(all(), r#cfg(any()))]
+    fn dim(&self) -> u32;
+
+    fn light(&self) -> &'static str;
+}
+
+pub type Lanterns = Only<Bulb>;
+
+impl Lantern for Bulb {
+    fn light(&self) -> &'static str {
+        "bulb light"
     }
 }

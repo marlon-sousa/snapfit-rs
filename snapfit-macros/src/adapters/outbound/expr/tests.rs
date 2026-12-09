@@ -9,6 +9,13 @@ mod dispatched;
 mod fallible;
 mod implementation;
 
+/// `built`, the code that builds `field` of `App`, wrapped into a `BuildError`.
+fn wrapped(built: &str, field: &str) -> String {
+    format!(
+        "match{{let__snapfit_built={built};::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"App\",\"{field}\")}}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}}}"
+    )
+}
+
 fn built(item: syn::ItemStruct, name: &str, source: ValueSource) -> String {
     let plan = plan_for(item);
     compact(construct(
@@ -153,10 +160,10 @@ fn a_builder_passes_each_dependency_to_its_setter_and_finishes_the_chain() {
 
     assert_eq!(
         built(item.clone(), "writer", ValueSource::Locals),
-        "::std::sync::Arc::new(<SiteWriter>::builder().memory(<Arc<MemoryFiles>as::std::clone::Clone>::clone(&__snapfit_memory_files)).disk(<Arc<FolderFiles>as::std::clone::Clone>::clone(&__snapfit_folder_files)).build())"
+        "::std::sync::Arc::new((<SiteWriter>::builder()).memory(<Arc<MemoryFiles>as::std::clone::Clone>::clone(&__snapfit_memory_files)).disk(<Arc<FolderFiles>as::std::clone::Clone>::clone(&__snapfit_folder_files)).build())"
     );
     assert_eq!(
         built(item, "reader", ValueSource::SelfFields),
-        "<Reader>::make().folder_files(<Arc<FolderFiles>as::std::clone::Clone>::clone(&self.folder_files)).done()"
+        "(<Reader>::make()).folder_files(<Arc<FolderFiles>as::std::clone::Clone>::clone(&self.folder_files)).done()"
     );
 }

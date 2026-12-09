@@ -1,0 +1,44 @@
+---
+source: snapfit-macros/src/adapters/outbound/dispatch_impls/tests.rs
+expression: pretty(tokens)
+---
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<'a, T: Clone, const N: usize, __SnapfitFirst, __SnapfitRest> Store<'a, T, N>
+for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
+where
+    T: 'a,
+    __SnapfitFirst: Store<'a, T, N>,
+    __SnapfitRest: Store<'a, T, N>,
+{
+    #[inline]
+    fn put(&self, item: &'a T) {
+        match self {
+            ::snapfit::__private::Either::First(__snapfit_inner) => {
+                <__SnapfitFirst as Store<'a, T, N>>::put(__snapfit_inner, item)
+            }
+            ::snapfit::__private::Either::Rest(__snapfit_inner) => {
+                <__SnapfitRest as Store<'a, T, N>>::put(__snapfit_inner, item)
+            }
+        }
+    }
+}
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<'a, T: Clone, const N: usize, __SnapfitLast> Store<'a, T, N>
+for ::snapfit::__private::Only<__SnapfitLast>
+where
+    T: 'a,
+    __SnapfitLast: Store<'a, T, N>,
+{
+    #[inline]
+    fn put(&self, item: &'a T) {
+        match self {
+            ::snapfit::__private::Only(__snapfit_inner) => {
+                <__SnapfitLast as Store<'a, T, N>>::put(__snapfit_inner, item)
+            }
+        }
+    }
+}

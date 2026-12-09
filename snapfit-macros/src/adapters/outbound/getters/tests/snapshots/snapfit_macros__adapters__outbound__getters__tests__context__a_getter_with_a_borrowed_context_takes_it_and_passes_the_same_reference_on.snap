@@ -1,0 +1,33 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests/context.rs
+expression: pretty(emit_getters_impl(&plan))
+---
+impl App {
+    ///Builds a new `filter` for this call, with the context it is given.
+    pub fn get_filter(&self, context: &Request) -> Filter {
+        <App as AppFactories>::build_filter(AppFilterInputs { context })
+    }
+    ///Returns a provider that makes a new `filter` whenever it is asked.
+    pub fn get_filter_provider(&self) -> AppFilterProvider {
+        AppFilterProvider {}
+    }
+    ///Builds a new `page` for this call, with the context it is given.
+    pub fn get_page(&self, context: &Request) -> Page {
+        <App as AppFactories>::build_page(AppPageInputs { context })
+    }
+    ///Returns a provider that makes a new `page` whenever it is asked.
+    pub fn get_page_provider(&self) -> AppPageProvider {
+        AppPageProvider {}
+    }
+    ///Builds a new `report` for this call, with the context it is given.
+    pub fn get_report(&self, context: &Request) -> Report {
+        <Report>::new(
+            <App as AppFactories>::build_filter(AppFilterInputs { context }),
+            <App as AppFactories>::build_page(AppPageInputs { context }),
+        )
+    }
+    ///Returns a provider that makes a new `report` whenever it is asked.
+    pub fn get_report_provider(&self) -> AppReportProvider {
+        AppReportProvider {}
+    }
+}

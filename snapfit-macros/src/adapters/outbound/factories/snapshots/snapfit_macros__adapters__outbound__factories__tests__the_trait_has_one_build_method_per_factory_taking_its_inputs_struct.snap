@@ -1,0 +1,23 @@
+---
+source: snapfit-macros/src/adapters/outbound/factories/tests.rs
+expression: pretty(emit_factories(&plan))
+---
+///The factories of `Shop`, one for each field marked `build = factory`, which you implement on `Shop`.
+pub(crate) trait ShopFactories {
+    ///Builds `read_db` from its inputs.
+    fn build_read_db(inputs: ShopReadDbInputs) -> Arc<Database>;
+    ///Builds `order_store` from its inputs.
+    fn build_order_store(inputs: ShopOrderStoreInputs) -> Arc<dyn OrderStore>;
+}
+///The dependencies `read_db` is built from, by name, passed to `ShopFactories::build_read_db`.
+pub(crate) struct ShopReadDbInputs {
+    ///The container's `config`.
+    pub config: Arc<Config>,
+}
+///The dependencies `order_store` is built from, by name, passed to `ShopFactories::build_order_store`.
+pub(crate) struct ShopOrderStoreInputs {
+    ///The container's `read_db`.
+    pub read_db: Arc<Database>,
+    ///The container's `write_db`.
+    pub write_db: Arc<Database>,
+}

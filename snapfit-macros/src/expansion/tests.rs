@@ -2,7 +2,7 @@ use quote::quote;
 use rstest::rstest;
 
 use super::*;
-use crate::test_support::compact;
+use crate::test_support::{compact, pretty};
 
 mod dispatched;
 mod factories;
@@ -41,15 +41,13 @@ fn app_container() -> TokenStream {
     }
 }
 
+/// A container without a factory gets no factories trait.
 #[test]
 fn the_attribute_writes_the_struct_its_constructor_and_its_getters() {
-    let code = compact(container_attribute(quote!(), app_container()));
+    let tokens = container_attribute(quote!(), app_container());
 
-    assert!(code.contains("pubstructAppContainer"));
-    assert!(code.contains("pubfnnew()->Self"));
-    assert!(code.contains("pubfnget_config(&self)->Arc<Config>"));
-    assert!(code.contains("pubfnget_db(&self)->Arc<Database>"));
-    assert!(compile_errors(&container_attribute(quote!(), app_container())).is_empty());
+    assert!(compile_errors(&tokens).is_empty());
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]
@@ -64,9 +62,7 @@ fn a_container_with_an_async_singleton_is_built_by_an_async_new() {
     let tokens = container_attribute(quote!(), input);
 
     assert!(compile_errors(&tokens).is_empty());
-    let code = compact(tokens);
-    assert!(code.contains("pubasyncfnnew()->Self"));
-    assert!(code.contains("impl::snapfit::AsyncContainerforAppContainer"));
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[rstest]
@@ -107,11 +103,7 @@ fn every_problem_is_reported_once_and_the_struct_is_kept() {
             "unknown dependency 'confog' on field 'db'. You must choose between the dependencies the container can wire: [a, b, cart]",
         ]
     );
-    assert!(
-        compact(&tokens).contains(
-            "pubstructBroken{a:Arc<ServiceA>,b:Arc<ServiceB>,db:Arc<Database>,cart:Cart,}"
-        )
-    );
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]

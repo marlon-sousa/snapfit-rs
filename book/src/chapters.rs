@@ -2,15 +2,17 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 
-use super::{section_lines, sorted_files};
+use super::markdown::{Fence, Heading, events, fences, headings, link_targets, section};
+use super::sorted_files;
 
 /// The level 2 sections every feature chapter ends with, in this order.
-const FEATURE_CLOSING_SECTIONS: &[&str] = &["## Which problem this solves", "## Remember"];
+const FEATURE_CLOSING_SECTIONS: &[&str] = &["Which problem this solves", "Remember"];
 
 /// The level 2 section every problem chapter of Part 1 ends with.
-const PROBLEM_CLOSING_SECTIONS: &[&str] = &["## What we found"];
+const PROBLEM_CLOSING_SECTIONS: &[&str] = &["What we found"];
 
-const PROBLEM_PART_HEADING: &str = "## Part 1:";
+/// The start of the level 2 heading of the README that lists the problem chapters.
+const PROBLEM_PART_HEADING: &str = "Part 1:";
 
 #[test]
 fn chapters_table_of_contents_and_structure_are_valid() {
@@ -19,11 +21,11 @@ fn chapters_table_of_contents_and_structure_are_valid() {
     let readme = fs::read_to_string(chapters_dir.join("README.md"))
         .expect("missing book/chapters/README.md");
 
-    let linked_files = extract_linked_chapter_files(readme.lines());
-    let problem_files = extract_linked_chapter_files(section_lines(&readme, PROBLEM_PART_HEADING));
+    let linked_files = chapter_files_linked(link_targets(events(&readme)));
+    let problem_files = chapter_files_linked(link_targets(section(&readme, PROBLEM_PART_HEADING)));
     assert!(
         !problem_files.is_empty(),
-        "book/chapters/README.md must list the problem chapters under a heading starting with \"{PROBLEM_PART_HEADING}\""
+        "book/chapters/README.md must list the problem chapters under a level 2 heading starting with \"{PROBLEM_PART_HEADING}\""
     );
     let actual_files = actual_chapter_filenames(&chapters_dir);
     assert_eq!(
@@ -48,14 +50,12 @@ fn chapters_table_of_contents_and_structure_are_valid() {
     verify_all_examples_and_compile_errors_are_used(book_dir, &chapters_dir);
 }
 
-fn extract_linked_chapter_files<'a>(lines: impl Iterator<Item = &'a str>) -> HashSet<String> {
-    lines
-        .filter_map(|line| {
-            let (_, rest) = line.split_once("](")?;
-            let (target, _) = rest.split_once(')')?;
-            (target.ends_with(".md") && !target.contains('/')).then(|| target.to_string())
-        })
-        .collect()
+fn chapter_files_linked(targets: impl Iterator<Item = String>) -> HashSet<String> {
+    targets.filter(|target| is_a_chapter_file(target)).collect()
+}
+
+fn is_a_chapter_file(target: &str) -> bool {
+    target.ends_with(".md") && !target.contains('/')
 }
 
 fn actual_chapter_filenames(chapters_dir: &Path) -> HashSet<String> {
@@ -75,9 +75,9 @@ fn is_structured_chapter(file_name: &str) -> bool {
 }
 
 fn verify_single_h1(file_name: &str, content: &str) {
-    let h1_count = non_fenced_lines(content)
-        .into_iter()
-        .filter(|line| line.starts_with("# "))
+    let h1_count = headings(content)
+        .iter()
+        .filter(|heading| heading.is_level_1())
         .count();
     assert_eq!(
         h1_count, 1,
@@ -87,45 +87,43 @@ fn verify_single_h1(file_name: &str, content: &str) {
 
 /// The chapter's own sections come first, then the closing ones, each once and in order.
 fn verify_closing_sections(file_name: &str, content: &str, closing: &[&str]) {
-    let h2_headings: Vec<&str> = non_fenced_lines(content)
+    let h2_headings: Vec<String> = headings(content)
         .into_iter()
-        .filter(|line| line.starts_with("## "))
+        .filter(Heading::is_level_2)
+        .map(|heading| heading.text)
         .collect();
     let own_count = h2_headings.len().saturating_sub(closing.len());
     let (own, last) = h2_headings.split_at(own_count);
     assert_eq!(
         last, closing,
-        "{file_name} must end with the ## sections {closing:?}, in this order"
+        "{file_name} must end with the level 2 sections {closing:?}, in this order"
     );
     assert!(
-        !own.is_empty() && !own.iter().any(|heading| closing.contains(heading)),
-        "{file_name} must have its own ## sections before {closing:?}, and use those only at the end"
+        !own.is_empty()
+            && !own
+                .iter()
+                .map(String::as_str)
+                .any(|heading| closing.contains(&heading)),
+        "{file_name} must have its own level 2 sections before {closing:?}, and use those only at the end"
     );
-}
-
-fn non_fenced_lines(content: &str) -> Vec<&str> {
-    let mut in_fence = false;
-    let mut result = Vec::new();
-    for line in content.lines() {
-        if line.trim_start().starts_with("```") {
-            in_fence = !in_fence;
-            continue;
-        }
-        if !in_fence {
-            result.push(line);
-        }
-    }
-    result
 }
 
 fn verify_mermaid_accessibility(file_name: &str, content: &str) {
-    for part in content.split("```mermaid").skip(1) {
-        let block = part.split("```").next().unwrap_or("");
-        assert!(
-            block.contains("accTitle:") && block.contains("accDescr:"),
-            "{file_name}: every mermaid diagram must declare accTitle and accDescr"
-        );
-    }
+    assert!(
+        fences(content)
+            .iter()
+            .filter(is_mermaid)
+            .all(declares_its_title_and_description),
+        "{file_name}: every mermaid diagram must declare accTitle and accDescr"
+    );
+}
+
+fn is_mermaid(fence: &&Fence) -> bool {
+    fence.language() == "mermaid"
+}
+
+fn declares_its_title_and_description(fence: &Fence) -> bool {
+    fence.body.contains("accTitle:") && fence.body.contains("accDescr:")
 }
 
 fn verify_all_examples_and_compile_errors_are_used(book_dir: &Path, chapters_dir: &Path) {

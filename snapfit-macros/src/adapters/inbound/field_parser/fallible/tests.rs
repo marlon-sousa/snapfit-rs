@@ -22,16 +22,21 @@ fn messages(settings: TokenStream) -> Vec<String> {
 
 #[rstest]
 #[case::left_out(quote!(), Fallibility::Infallible)]
-#[case::false_(quote!(fallible = false), Fallibility::Infallible)]
-#[case::false_through_a_macro({ let no = through_a_macro(quote!(false)); quote!(fallible = #no) }, Fallibility::Infallible)]
-#[case::true_(quote!(fallible = true), Fallibility::Fallible)]
-#[case::true_through_a_macro({ let yes = through_a_macro(quote!(true)); quote!(fallible = #yes) }, Fallibility::Fallible)]
+#[case::written_false(quote!(fallible = false), Fallibility::Infallible)]
+#[case::false_through_a_macro({
+    let no = through_a_macro(quote!(false));
+    quote!(fallible = #no)
+}, Fallibility::Infallible)]
+#[case::written_true(quote!(fallible = true), Fallibility::Fallible)]
+#[case::true_through_a_macro({
+    let yes = through_a_macro(quote!(true));
+    quote!(fallible = #yes)
+}, Fallibility::Fallible)]
 fn fallible_is_read_as_the_boolean_it_is_given_and_false_when_left_out(
     #[case] settings: TokenStream,
     #[case] expected: Fallibility,
 ) {
     let dependency = parse_field(&field(settings)).unwrap();
-
     assert_eq!(dependency.fallibility, expected);
 }
 

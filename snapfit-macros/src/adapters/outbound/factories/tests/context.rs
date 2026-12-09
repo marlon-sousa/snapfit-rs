@@ -3,7 +3,7 @@ use syn::parse_quote;
 
 use super::super::emit_factories;
 use crate::adapters::outbound::test_support::plan_for;
-use crate::test_support::{compact, through_a_macro};
+use crate::test_support::{pretty, through_a_macro};
 
 #[test]
 fn a_borrowed_context_gives_the_inputs_struct_one_lifetime_and_a_documented_field() {
@@ -16,25 +16,7 @@ fn a_borrowed_context_gives_the_inputs_struct_one_lifetime_and_a_documented_fiel
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(
-        code.contains(&compact(quote! {
-            fn build_report(inputs: AppReportInputs<'_>) -> Report;
-        })),
-        "{code}"
-    );
-    assert!(
-        code.contains(&compact(quote! {
-            pub struct AppReportInputs<'a> {
-                #[doc = "The container's `config`."]
-                pub config: Arc<Config>,
-                #[doc = "The context the caller passed to build `report` with."]
-                pub context: &'a Request,
-            }
-        })),
-        "{code}"
-    );
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
 
 #[test]
@@ -48,20 +30,7 @@ fn an_owned_or_static_context_gives_the_inputs_struct_no_lifetime() {
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(
-        code.contains("fnbuild_matcher(inputs:AppMatcherInputs)->Matcher;"),
-        "{code}"
-    );
-    assert!(
-        code.contains("fnbuild_tax(inputs:AppTaxInputs)->Tax;"),
-        "{code}"
-    );
-    assert!(code.contains("pubstructAppMatcherInputs{"), "{code}");
-    assert!(code.contains("pubcontext:Query,"), "{code}");
-    assert!(code.contains("pubstructAppTaxInputs{"), "{code}");
-    assert!(code.contains("pubcontext:&'staticRegion,"), "{code}");
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
 
 #[test]
@@ -74,10 +43,7 @@ fn a_borrowed_context_passed_through_a_macro_is_given_the_lifetime_inside_its_gr
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(code.contains("pubstructAppReportInputs<'a>{"), "{code}");
-    assert!(code.contains("pubcontext:&'aRequest,"), "{code}");
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
 
 #[test]
@@ -89,13 +55,7 @@ fn a_context_that_binds_its_own_a_gives_the_inputs_struct_another_lifetime() {
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(code.contains("pubstructAppGreetingInputs<'b>{"), "{code}");
-    assert!(
-        code.contains("pubcontext:&'bdynfor<'a>Fn(&'astr)->String,"),
-        "{code}"
-    );
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
 
 #[test]
@@ -108,10 +68,7 @@ fn a_context_that_writes_every_letter_gives_the_inputs_struct_a_longer_lifetime(
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(code.contains("pubstructAppGreetingInputs<'zz>{"), "{code}");
-    assert!(code.contains("pubcontext:&'zzfor<'a,"), "{code}");
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
 
 #[test]
@@ -123,9 +80,7 @@ fn a_context_that_binds_a_raw_a_gives_the_inputs_struct_another_lifetime() {
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(code.contains("pubstructAppGreetingInputs<'b>{"), "{code}");
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
 
 fn lifetime(letter: char) -> syn::Lifetime {

@@ -2,7 +2,7 @@ use cucumber::{given, then, when};
 use snapfit::__private::{Either, Only};
 
 use crate::dispatch_world::{DatabaseKind, StoreKind};
-use crate::dispatched_traits::conditional::{Bulb, Lamp, Lamps, Torch, Torches};
+use crate::dispatched_traits::conditional::{Bulb, Lamp, Lamps, Lantern, Lanterns, Torch, Torches};
 use crate::dispatched_traits::databases::{Database, Mock, Named};
 use crate::dispatched_traits::stores::Store;
 use crate::dispatched_traits::written_by_a_macro::{Oak, Rack, Racks};
@@ -138,6 +138,13 @@ fn when_a_conditional_lamp_shines(world: &mut ContainerWorld) {
 )]
 fn when_a_conditional_torch_beams(world: &mut ContainerWorld) {
     world.built.dispatch.shone = Some(Torches::of(Bulb).beam());
+}
+
+#[when(
+    "a lantern whose trait removes methods with a raw r#cfg and a raw r#cfg_attr is dispatched statically, holding a bulb"
+)]
+fn when_a_raw_conditional_lantern_lights(world: &mut ContainerWorld) {
+    world.built.dispatch.shone = Some(Lanterns::of(Bulb).light());
 }
 
 #[then(expr = "the lamp should shine {string}")]

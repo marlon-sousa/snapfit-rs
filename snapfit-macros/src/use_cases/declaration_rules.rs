@@ -2,6 +2,8 @@
 
 use std::iter;
 
+use itertools::Itertools;
+
 use crate::domain::{
     AsyncProblem, BuildProblem, BuilderProblem, Construction, Constructor, ContainerDeclaration,
     DependencyDeclaration, DependencyName, DomainError, GraphProblem, InfallibleBuild,
@@ -12,7 +14,6 @@ use crate::domain::{
 mod tests;
 
 use super::leaf::is_leaf;
-use super::repeats::{Repeats, repeats};
 
 /// Every rule a dependency breaks: a transient is read through a synchronous
 /// getter, so it cannot be awaited; `Default::default()` takes no
@@ -92,7 +93,7 @@ fn cannot_fail(dependency: &DependencyName, build: InfallibleBuild) -> DomainErr
 
 fn repeated_prerequisites<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<DomainError> {
     iter::repeat(&dependency.name)
-        .zip(uses(&dependency.prerequisites).repeated)
+        .zip(uses(&dependency.prerequisites).duplicates())
         .map(repeated_prerequisite)
         .collect()
 }
@@ -105,8 +106,8 @@ struct SetterUse<'a> {
 }
 
 /// Each prerequisite as a use of its setter.
-fn uses(prerequisites: &[Prerequisite]) -> Repeats<SetterUse<'_>> {
-    repeats(prerequisites.iter().map(setter_use))
+fn uses(prerequisites: &[Prerequisite]) -> impl Iterator<Item = SetterUse<'_>> {
+    prerequisites.iter().map(setter_use)
 }
 
 fn repeated_prerequisite((dependency, repeated): (&DependencyName, SetterUse<'_>)) -> DomainError {
@@ -135,7 +136,11 @@ fn setter_violations<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<Doma
 /// second use comes. A field passed twice to the same setter is reported as
 /// a repeated prerequisite, not as a second use of its setter.
 fn repeated_setters(prerequisites: &[Prerequisite]) -> Vec<SetterName> {
-    repeats(uses(prerequisites).distinct.into_iter().map(setter_of)).repeated
+    uses(prerequisites)
+        .unique()
+        .map(setter_of)
+        .duplicates()
+        .collect()
 }
 
 fn setter_use(prerequisite: &Prerequisite) -> SetterUse<'_> {

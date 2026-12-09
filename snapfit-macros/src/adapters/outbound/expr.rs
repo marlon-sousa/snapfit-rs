@@ -134,7 +134,9 @@ fn target(field: &FieldSyntax, wrapping: Wrapping) -> &syn::Type {
 /// own token: the setter's label or `deps` entry, and the start and finish of
 /// `builder(...)`, or the `builder` word for the ones left out. The chain
 /// itself is spanned at the finish, where a typestate builder reports a
-/// setter left out.
+/// setter left out. The start's call is located at the start, so that
+/// rustc reports a start that takes arguments there, and rustc 1.97
+/// suggests no edit inside the attribute, though rustc 1.85 still may.
 fn builder_call(
     target: &syn::Type,
     methods: &BuilderMethods,
@@ -149,7 +151,8 @@ fn builder_call(
         ),
     };
     let setters = &field.setters;
-    quote_spanned!(finish.span()=> <#target>::#start()#(.#setters(#args))*.#finish())
+    let started = quote_spanned!(located_at(start.span())=> <#target>::#start());
+    quote_spanned!(finish.span()=> (#started)#(.#setters(#args))*.#finish())
 }
 
 /// The private local a singleton is bound to inside `new()` / `try_new()`. A

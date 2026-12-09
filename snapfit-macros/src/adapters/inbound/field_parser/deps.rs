@@ -1,7 +1,7 @@
 //! Adapter: reads the entries of `deps = [...]` into the field's
 //! prerequisites, with the setter each sibling is passed to.
 
-use strum::{EnumIs, EnumTryAs};
+use itertools::{Either, Itertools};
 use syn::ext::IdentExt;
 
 use super::super::darling_models::{PrerequisiteEntry, PrerequisiteList, PrerequisiteMeta};
@@ -32,26 +32,28 @@ pub(super) fn read_deps(
 ) -> Result<Deps, DomainErrors> {
     let setters = list.0.iter().filter_map(written_setter).collect();
     let read = DomainErrors::collect(list.0.into_iter().map(|entry| read_entry(name, entry)))?;
-    let (siblings, parents): (Vec<_>, Vec<_>) = read.into_iter().partition(Read::is_sibling);
+    let (siblings, parents) = read.into_iter().partition_map(Read::into_either);
     Ok(Deps {
-        siblings: siblings
-            .into_iter()
-            .filter_map(Read::try_as_sibling)
-            .collect(),
-        parents: parents
-            .into_iter()
-            .filter_map(Read::try_as_parent)
-            .collect(),
+        siblings,
+        parents,
         setters,
     })
 }
 
 /// One entry of `deps`, read.
-#[derive(EnumIs, EnumTryAs)]
 enum Read {
     Sibling(Prerequisite),
     /// `parent(...)`.
     Parent(DependencyName),
+}
+
+impl Read {
+    fn into_either(self) -> Either<Prerequisite, DependencyName> {
+        match self {
+            Read::Sibling(sibling) => Either::Left(sibling),
+            Read::Parent(parent) => Either::Right(parent),
+        }
+    }
 }
 
 /// The entry, or its problem as an error of the field `name`.

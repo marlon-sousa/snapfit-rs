@@ -1,0 +1,64 @@
+---
+source: snapfit-macros/src/adapters/outbound/dispatch_impls/supertraits/tests.rs
+expression: pretty(tokens)
+---
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<__SnapfitFirst, __SnapfitRest> Shown
+for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
+where
+    __SnapfitFirst: Shown,
+    __SnapfitRest: Shown,
+    ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>: std::fmt::Display,
+{
+    #[inline]
+    fn shown(&self) -> String {
+        match self {
+            ::snapfit::__private::Either::First(__snapfit_inner) => {
+                <__SnapfitFirst as Shown>::shown(__snapfit_inner)
+            }
+            ::snapfit::__private::Either::Rest(__snapfit_inner) => {
+                <__SnapfitRest as Shown>::shown(__snapfit_inner)
+            }
+        }
+    }
+}
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<__SnapfitLast> Shown for ::snapfit::__private::Only<__SnapfitLast>
+where
+    __SnapfitLast: Shown,
+    ::snapfit::__private::Only<__SnapfitLast>: std::fmt::Display,
+{
+    #[inline]
+    fn shown(&self) -> String {
+        match self {
+            ::snapfit::__private::Only(__snapfit_inner) => {
+                <__SnapfitLast as Shown>::shown(__snapfit_inner)
+            }
+        }
+    }
+}
+const _: () = {
+    #[diagnostic::on_unimplemented(
+        message = "snapfit cannot dispatch the supertrait `Display` of `Shown` statically, because it is not marked #[snapfit::static_dispatch] or it is a trait of another crate",
+        label = "a supertrait of `Shown` that its dispatch types do not implement",
+        note = "mark `Display` with #[snapfit::static_dispatch] where it is defined; a supertrait of another crate, other than Send, Sync, Sized, Clone and Debug, cannot be dispatched statically, so dispatch `Shown` dynamically instead, through Arc<dyn Shown>"
+    )]
+    #[allow(non_camel_case_types)]
+    trait __SnapfitShownSupertrait0Display {
+        fn __snapfit_holds() {}
+    }
+    #[diagnostic::do_not_recommend]
+    impl<
+        __SnapfitHolder: ?::core::marker::Sized + std::fmt::Display,
+    > __SnapfitShownSupertrait0Display for __SnapfitHolder {}
+    #[allow(dead_code)]
+    fn __snapfit_supertrait<__SnapfitLast: Shown>() {
+        <::snapfit::__private::Only<
+            __SnapfitLast,
+        > as __SnapfitShownSupertrait0Display>::__snapfit_holds();
+    }
+};

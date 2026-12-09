@@ -1,44 +1,43 @@
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
+use crate::domain::DispatchAttributeKind;
 
-#[test]
-fn a_cfg_and_a_cfg_attr_that_can_write_one_are_conditional() {
-    let conditional: [syn::Attribute; 5] = [
-        parse_quote!(#[cfg(test)]),
-        parse_quote!(#[cfg_attr(all(), cfg(any()))]),
-        parse_quote!(#[cfg_attr(unix, cfg_attr(test, cfg(feature = "mocks")))]),
-        parse_quote!(#[cfg_attr(true, cfg(false))]),
-        parse_quote!(#[cfg_attr(all(), cfg_attr(true, cfg(false)))]),
-    ];
-
-    assert!(conditional.iter().all(is_conditional));
+#[rstest]
+#[case::cfg(parse_quote!(#[cfg(test)]))]
+#[case::cfg_attr_writing_a_cfg(parse_quote!(#[cfg_attr(all(), cfg(any()))]))]
+#[case::nested_cfg_attr(parse_quote!(#[cfg_attr(unix, cfg_attr(test, cfg(feature = "mocks")))]))]
+#[case::literal_condition(parse_quote!(#[cfg_attr(true, cfg(false))]))]
+#[case::nested_literal_condition(parse_quote!(#[cfg_attr(all(), cfg_attr(true, cfg(false)))]))]
+#[case::raw_cfg(parse_quote!(#[r#cfg(test)]))]
+#[case::raw_cfg_attr(parse_quote!(#[r#cfg_attr(all(), cfg(any()))]))]
+#[case::cfg_attr_writing_a_raw_cfg(parse_quote!(#[cfg_attr(all(), r#cfg(any()))]))]
+fn a_cfg_and_a_cfg_attr_that_can_write_one_are_conditional(#[case] attr: syn::Attribute) {
+    assert!(is_conditional(&attr));
 }
 
-#[test]
-fn a_cfg_attr_that_writes_only_other_attributes_is_not_conditional() {
-    let unconditional: [syn::Attribute; 2] = [
-        parse_quote!(#[cfg_attr(docsrs, doc = "Reads the cfg of the build.")]),
-        parse_quote!(#[cfg_attr(test, allow(dead_code))]),
-    ];
-
-    assert!(!unconditional.iter().any(is_conditional));
+#[rstest]
+#[case::doc(parse_quote!(#[cfg_attr(docsrs, doc = "Reads the cfg of the build.")]))]
+#[case::lint(parse_quote!(#[cfg_attr(test, allow(dead_code))]))]
+fn a_cfg_attr_that_writes_only_other_attributes_is_not_conditional(#[case] attr: syn::Attribute) {
+    assert!(!is_conditional(&attr));
 }
 
-#[test]
-fn a_cfg_attr_keeps_only_the_cfg_it_writes() {
-    let attr: syn::Attribute = parse_quote!(#[cfg_attr(unix, cfg(test), deprecated = "old", cfg_attr(test, cfg(feature = "mocks"), must_use))]);
-
-    let kept = conditional_part(&attr.meta);
-
-    assert_eq!(
-        kept,
-        Some(parse_quote!(cfg_attr(
-            unix,
-            cfg(test),
-            cfg_attr(test, cfg(feature = "mocks"))
-        )))
-    );
+#[rstest]
+#[case::plain(
+    parse_quote!(#[cfg_attr(unix, cfg(test), deprecated = "old", cfg_attr(test, cfg(feature = "mocks"), must_use))]),
+    parse_quote!(cfg_attr(unix, cfg(test), cfg_attr(test, cfg(feature = "mocks"))))
+)]
+#[case::raw(
+    parse_quote!(#[r#cfg_attr(unix, r#cfg(test), deprecated = "old")]),
+    parse_quote!(cfg_attr(unix, r#cfg(test)))
+)]
+fn a_cfg_attr_keeps_only_the_cfg_it_writes(
+    #[case] attr: syn::Attribute,
+    #[case] expected: syn::Meta,
+) {
+    assert_eq!(conditional_part(&attr.meta), Some(expected));
 }
 
 #[test]
@@ -65,4 +64,43 @@ fn a_cfg_attr_that_cannot_be_read_is_kept_whole() {
     let kept = conditional_part(&attr.meta);
 
     assert_eq!(kept, Some(attr.meta));
+}
+
+#[rstest]
+#[case::singleton(parse_quote!(#[singleton]), Some(FieldAttribute::Singleton))]
+#[case::singleton_with_settings(parse_quote!(#[singleton(deps = [db])]), Some(FieldAttribute::Singleton))]
+#[case::transient(parse_quote!(#[transient]), Some(FieldAttribute::Transient))]
+#[case::old_dispatch(parse_quote!(#[dispatch(Db)]), Some(FieldAttribute::Dispatch))]
+#[case::through_a_path(parse_quote!(#[snapfit::singleton]), None)]
+#[case::from_the_root(parse_quote!(#[::singleton]), None)]
+#[case::capitalised(parse_quote!(#[Singleton]), None)]
+#[case::longer_word(parse_quote!(#[singletons]), None)]
+#[case::raw_word(parse_quote!(#[r#transient]), None)]
+#[case::user_attribute(parse_quote!(#[serde(skip)]), None)]
+fn a_field_attribute_is_read_only_when_written_as_its_word_alone(
+    #[case] attr: syn::Attribute,
+    #[case] expected: Option<FieldAttribute>,
+) {
+    assert_eq!(attribute_word::<FieldAttribute>(&attr), expected);
+    assert_eq!(is_snapfit_attribute(&attr), expected.is_some());
+}
+
+#[rstest]
+#[case::declaration(
+    parse_quote!(#[static_dispatch_for(Database as Db)]),
+    Some(DispatchAttributeKind::Declaration)
+)]
+#[case::extension(
+    parse_quote!(#[extend_static_dispatch(Db, [Mock])]),
+    Some(DispatchAttributeKind::Extension)
+)]
+#[case::through_a_path(parse_quote!(#[snapfit::static_dispatch_for(Database as Db)]), None)]
+#[case::the_trait_attribute(parse_quote!(#[static_dispatch]), None)]
+#[case::a_field_attribute(parse_quote!(#[singleton]), None)]
+fn a_container_attribute_is_a_dispatch_attribute_only_when_written_as_its_word_alone(
+    #[case] attr: syn::Attribute,
+    #[case] expected: Option<DispatchAttributeKind>,
+) {
+    assert_eq!(attribute_word::<DispatchAttributeKind>(&attr), expected);
+    assert_eq!(is_dispatch_attribute(&attr), expected.is_some());
 }

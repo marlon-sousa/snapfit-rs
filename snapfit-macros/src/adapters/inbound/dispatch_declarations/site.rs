@@ -4,12 +4,12 @@
 use derive_new::new;
 use proc_macro2::TokenStream;
 use quote::quote;
-use syn::parse::Parser;
+use syn::parse::{ParseStream, Parser};
 use syn::punctuated::Punctuated;
 
 use super::super::type_inspector::compact_type_tokens;
 use super::super::type_inspector::is_buildable;
-use super::tokens::{Head, bracketed};
+use super::tokens::{Head, bracketed, entry};
 use crate::domain::{
     AttributePosition, DispatchAttributeKind, DomainErrors, StaticDispatchProblem, TypeName,
     Unreadability, Variant,
@@ -66,22 +66,29 @@ impl Site {
                 written: compact_type_tokens(value),
             })
         })?;
-        let types = Punctuated::<syn::Type, syn::Token![,]>::parse_terminated
+        let parser = Punctuated::<TokenStream, syn::Token![,]>::parse_terminated_with;
+        let entries = (|input: ParseStream<'_>| parser(input, entry))
             .parse2(inner)
             .map_err(|error| self.syn_error(&error))?;
-        DomainErrors::collect(types.into_iter().map(|ty| self.variant(ty)))
+        DomainErrors::collect(entries.into_iter().map(|written| self.variant(written)))
     }
 
-    fn variant(self, ty: syn::Type) -> Result<Variant<syn::Type>, DomainErrors> {
-        let written = compact_type_tokens(quote!(#ty));
-        if !is_buildable(&ty) {
+    fn variant(self, written: TokenStream) -> Result<Variant<syn::Type>, DomainErrors> {
+        if written.is_empty() {
+            return Err(self.unreadable(Unreadability::EmptyEntry));
+        }
+        let ty = syn::parse2::<syn::Type>(written.clone())
+            .ok()
+            .filter(is_buildable);
+        let written = compact_type_tokens(written);
+        let Some(ty) = ty else {
             return Err(StaticDispatchProblem::NotAType {
                 position: self.position,
                 kind: self.kind,
                 written,
             }
             .into());
-        }
+        };
         Ok(Variant::new(TypeName::new(written)?, ty))
     }
 
