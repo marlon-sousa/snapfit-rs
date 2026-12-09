@@ -1,7 +1,8 @@
+use quote::quote;
 use syn::parse_quote;
 
 use super::*;
-use crate::adapters::outbound::test_support::plan_for;
+use crate::adapters::outbound::test_support::{plan_for, plan_with_settings};
 use crate::test_support::pretty;
 
 #[test]
@@ -57,6 +58,23 @@ fn an_async_container_wraps_a_fallible_field_after_awaiting_it() {
             db: Database,
         }
     });
+
+    insta::assert_snapshot!(pretty(emit_init_impl(&plan)));
+}
+
+/// Also shows that `concurrent_build = false` joins nothing, and the
+/// documented async `new()` and `AsyncContainer` impl an async container gets.
+#[test]
+fn a_sequential_async_container_awaits_each_singleton_before_building_the_next() {
+    let item = parse_quote! {
+        struct Shop {
+            #[singleton(async = true, build = constructor(connect))]
+            db: Arc<Database>,
+            #[singleton(deps = [db], async = true)]
+            cache: Arc<Cache>,
+        }
+    };
+    let plan = plan_with_settings(quote!(concurrent_build = false), item);
 
     insta::assert_snapshot!(pretty(emit_init_impl(&plan)));
 }

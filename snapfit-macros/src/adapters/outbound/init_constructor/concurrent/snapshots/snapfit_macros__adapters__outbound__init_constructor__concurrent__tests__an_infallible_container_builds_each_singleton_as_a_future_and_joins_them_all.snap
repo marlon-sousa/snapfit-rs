@@ -1,0 +1,98 @@
+---
+source: snapfit-macros/src/adapters/outbound/init_constructor/concurrent/tests.rs
+expression: pretty(shop(false))
+---
+impl Shop {
+    ///Builds `Shop` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.
+    pub async fn new() -> Self {
+        let __snapfit_build_config = {
+            ::snapfit::__private::FutureExt::shared(async move {
+                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new(
+                    <Config>::new(),
+                );
+                ::std::sync::Arc::new(__snapfit_value)
+            })
+        };
+        let __snapfit_build_db = {
+            let __snapfit_build_config = ::std::clone::Clone::clone(
+                &__snapfit_build_config,
+            );
+            ::snapfit::__private::FutureExt::shared(async move {
+                let __snapfit_config = __snapfit_build_config.await;
+                let __snapfit_value: Arc<Database> = ::std::sync::Arc::new(
+                    <Database>::connect(
+                            <Arc<
+                                Config,
+                            > as ::std::clone::Clone>::clone(&__snapfit_config),
+                        )
+                        .await,
+                );
+                ::std::sync::Arc::new(__snapfit_value)
+            })
+        };
+        let __snapfit_build_cache = {
+            let __snapfit_build_config = ::std::clone::Clone::clone(
+                &__snapfit_build_config,
+            );
+            ::snapfit::__private::FutureExt::shared(async move {
+                let __snapfit_config = __snapfit_build_config.await;
+                let __snapfit_value: Arc<Cache> = ::std::sync::Arc::new(
+                    <Cache>::new(
+                            <Arc<
+                                Config,
+                            > as ::std::clone::Clone>::clone(&__snapfit_config),
+                        )
+                        .await,
+                );
+                ::std::sync::Arc::new(__snapfit_value)
+            })
+        };
+        let __snapfit_build_service = {
+            let __snapfit_build_db = ::std::clone::Clone::clone(&__snapfit_build_db);
+            let __snapfit_build_cache = ::std::clone::Clone::clone(
+                &__snapfit_build_cache,
+            );
+            async move {
+                let __snapfit_db = __snapfit_build_db.await;
+                let __snapfit_cache = __snapfit_build_cache.await;
+                let __snapfit_value: Arc<Service> = ::std::sync::Arc::new(
+                    <Service>::new(
+                        <Arc<Database> as ::std::clone::Clone>::clone(&__snapfit_db),
+                        <Arc<Cache> as ::std::clone::Clone>::clone(&__snapfit_cache),
+                    ),
+                );
+                __snapfit_value
+            }
+        };
+        let (__snapfit_config, __snapfit_db, __snapfit_cache, __snapfit_service) = ::snapfit::__private::join!(
+            __snapfit_build_config, __snapfit_build_db, __snapfit_build_cache,
+            __snapfit_build_service
+        );
+        Self {
+            config: match ::std::sync::Arc::try_unwrap(__snapfit_config) {
+                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                ::std::result::Result::Err(__snapfit_shared) => {
+                    <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_shared)
+                }
+            },
+            db: match ::std::sync::Arc::try_unwrap(__snapfit_db) {
+                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                ::std::result::Result::Err(__snapfit_shared) => {
+                    <Arc<Database> as ::std::clone::Clone>::clone(&__snapfit_shared)
+                }
+            },
+            cache: match ::std::sync::Arc::try_unwrap(__snapfit_cache) {
+                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                ::std::result::Result::Err(__snapfit_shared) => {
+                    <Arc<Cache> as ::std::clone::Clone>::clone(&__snapfit_shared)
+                }
+            },
+            service: __snapfit_service,
+        }
+    }
+}
+impl ::snapfit::AsyncContainer for Shop {
+    async fn new() -> Self {
+        Self::new().await
+    }
+}

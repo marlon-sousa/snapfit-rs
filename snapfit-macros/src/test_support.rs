@@ -1,14 +1,19 @@
 //! Test support: the names and declarations that the tests of several modules
-//! build, and generated code laid out for a snapshot.
+//! build, generated code laid out for a snapshot or compared without layout,
+//! and an error's words beside the setting it points at.
 
 mod dispatched_types;
+mod message_and_place;
 mod pretty;
 
 pub(crate) use dispatched_types::{
     declared, dispatched_field, dispatching_container, extended, listing_field, type_name, variant,
     written_name,
 };
-pub(crate) use pretty::pretty;
+pub(crate) use {
+    message_and_place::message_and_place,
+    pretty::{compact, pretty},
+};
 
 use crate::domain::{
     Annotated, Borrowing, BuilderMethods, Construction, ContainerDeclaration, ContainerName,
@@ -191,9 +196,4 @@ pub(crate) fn through_a_macro(tokens: proc_macro2::TokenStream) -> proc_macro2::
         tokens,
     ))
     .into()
-}
-
-/// Tokens as text without whitespace, so that a test compares code, not layout.
-pub(crate) fn compact(tokens: impl ToString) -> String {
-    tokens.to_string().split_whitespace().collect()
 }

@@ -6,7 +6,8 @@ use quote::quote;
 use rstest::rstest;
 
 use super::{errors_of, messages};
-use crate::domain::{DomainError, SettingPlace, SettingPosition};
+use crate::domain::{SettingPlace, SettingPosition};
+use crate::test_support::message_and_place;
 
 #[rstest]
 #[case::bare(
@@ -106,11 +107,6 @@ fn an_empty_field_defaults_is_reported_with_the_other_problems_and_at_each_copy(
             (empty.to_string(), at(2)),
         ]
     );
-}
-
-/// An error's words and the setting it is about.
-fn message_and_place(error: &DomainError) -> (String, Option<SettingPlace>) {
-    (error.to_string(), error.setting_place())
 }
 
 fn inside(outer: usize, inner: usize) -> Option<SettingPlace> {
