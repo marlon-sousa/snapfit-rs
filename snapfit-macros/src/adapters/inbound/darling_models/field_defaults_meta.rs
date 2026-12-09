@@ -38,7 +38,7 @@ impl FromMeta for FieldDefaultsMeta {
 
 /// One setting of `field_defaults(...)`, read alone: each field is
 /// `#[darling(default)]`, so a setting reads on its own.
-#[derive(Debug, Default, Clone, PartialEq, Eq, FromMeta)]
+#[derive(Debug, FromMeta)]
 pub(in crate::adapters::inbound) struct FieldDefaultSettingsMeta {
     #[darling(default)]
     pub(in crate::adapters::inbound) leaf_build: Option<BuildMeta>,

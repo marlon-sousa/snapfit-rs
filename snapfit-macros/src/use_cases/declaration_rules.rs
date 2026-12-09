@@ -6,8 +6,8 @@ use itertools::Itertools;
 
 use crate::domain::{
     AsyncProblem, BuildProblem, BuilderProblem, Construction, Constructor, ContainerDeclaration,
-    DependencyDeclaration, DependencyName, DomainError, Execution, Fallibility, GraphProblem,
-    Prerequisite, SetterName,
+    DependencyDeclaration, DependencyName, DomainError, Execution, Fallibility, FieldSetting,
+    GraphProblem, Prerequisite, SetterName,
 };
 
 #[cfg(test)]
@@ -39,10 +39,12 @@ fn violations_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<DomainEr
         dependency.construction == Some(Construction::Constructor(Constructor::Default));
     let default_with_dependencies = (is_default && !dependency.prerequisites.is_empty())
         .then(|| default_with_dependencies(name));
-    let async_default = (is_default && dependency.execution == Execution::Async.into())
-        .then(|| async_default(name));
-    let fallible_default = (is_default && dependency.fallibility == Fallibility::Fallible.into())
-        .then(|| cannot_fail(name));
+    let async_default = (is_default
+        && dependency.execution == FieldSetting::Written(Execution::Async))
+    .then(|| async_default(name));
+    let fallible_default = (is_default
+        && dependency.fallibility == FieldSetting::Written(Fallibility::Fallible))
+    .then(|| cannot_fail(name));
     [
         async_transient,
         default_with_dependencies,

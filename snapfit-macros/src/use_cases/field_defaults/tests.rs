@@ -145,6 +145,12 @@ fn violations(
     FieldSetting::Unwritten,
     vec![cannot_await(SettingSource::FieldDefaults, DefaultBuild::Leaf)]
 )]
+#[case::leaf_that_writes_async(
+    DefaultBuild::Leaf,
+    Execution::Async.into(),
+    FieldSetting::Unwritten,
+    vec![cannot_await(SettingSource::Field, DefaultBuild::Leaf)]
+)]
 #[case::leaf_that_writes_fallible(
     DefaultBuild::Leaf,
     FieldSetting::Unwritten,

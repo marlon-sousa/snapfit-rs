@@ -24,3 +24,9 @@ pub struct Depot {
     #[singleton(async = false)]
     config: Arc<Config>,
 }
+
+#[container(field_defaults(leaf_build = default))]
+pub struct Kiosk {
+    #[singleton(async = true)]
+    region: Arc<Region>,
+}
