@@ -1,0 +1,31 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests/context.rs
+expression: "pretty(emit_getters_impl(&plan_for(parse_quote!\n{\n    struct Desk\n    {\n        #[transient(context = &Guest, build = factory)] greeting: Greeting,\n        #[transient(deps = [greeting])] bellhop: Bellhop,\n        #[transient(deps = [greeting], context = &Visitor)] usher: Usher,\n    }\n})))"
+---
+impl Desk {
+    ///Builds a new `greeting` for this call, with the context it is given.
+    pub fn get_greeting(&self, context: &Guest) -> Greeting {
+        <Desk as DeskFactories>::build_greeting(DeskGreetingInputs { context })
+    }
+    ///Returns a provider that makes a new `greeting` whenever it is asked.
+    pub fn get_greeting_provider(&self) -> DeskGreetingProvider {
+        DeskGreetingProvider {}
+    }
+    ///Builds a new `bellhop` for this call.
+    pub fn get_bellhop(&self) -> Bellhop {
+        <Bellhop>::new(DeskGreetingProvider {})
+    }
+    ///Returns a provider that makes a new `bellhop` whenever it is asked.
+    pub fn get_bellhop_provider(&self) -> DeskBellhopProvider {
+        DeskBellhopProvider {}
+    }
+    ///Builds a new `usher` for this call, with the context it is given.
+    pub fn get_usher(&self, context: &Visitor) -> Usher {
+        let _ = context;
+        <Usher>::new(DeskGreetingProvider {})
+    }
+    ///Returns a provider that makes a new `usher` whenever it is asked.
+    pub fn get_usher_provider(&self) -> DeskUsherProvider {
+        DeskUsherProvider {}
+    }
+}
