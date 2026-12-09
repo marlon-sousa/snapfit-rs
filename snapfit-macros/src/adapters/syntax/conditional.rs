@@ -9,6 +9,8 @@ use syn::parse::ParseStream;
 use syn::punctuated::Punctuated;
 use syn::{Token, parse_quote};
 
+use super::attributes::ident_word;
+
 /// The attributes that can decide whether their item exists.
 #[derive(EnumString, Debug, Clone, Copy, PartialEq, Eq)]
 #[strum(serialize_all = "snake_case")]
@@ -32,7 +34,7 @@ pub(crate) fn is_cfg_or_cfg_attr(attr: &syn::Attribute) -> bool {
 /// The word of a conditional attribute, written plain or raw, as `r#cfg`,
 /// which rustc reads as `cfg`.
 fn conditional_word(path: &syn::Path) -> Option<ConditionalAttribute> {
-    path.get_ident()?.unraw().to_string().parse().ok()
+    ident_word(&path.get_ident()?.unraw())
 }
 
 /// What of an attribute decides whether its item exists, which a forwarding

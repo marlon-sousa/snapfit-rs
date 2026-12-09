@@ -24,20 +24,20 @@ fn a_cfg_attr_that_writes_only_other_attributes_is_not_conditional(#[case] attr:
     assert!(!is_conditional(&attr));
 }
 
-#[test]
-fn a_cfg_attr_keeps_only_the_cfg_it_writes() {
-    let attr: syn::Attribute = parse_quote!(#[cfg_attr(unix, cfg(test), deprecated = "old", cfg_attr(test, cfg(feature = "mocks"), must_use))]);
-
-    let kept = conditional_part(&attr.meta);
-
-    assert_eq!(
-        kept,
-        Some(parse_quote!(cfg_attr(
-            unix,
-            cfg(test),
-            cfg_attr(test, cfg(feature = "mocks"))
-        )))
-    );
+#[rstest]
+#[case::plain(
+    parse_quote!(#[cfg_attr(unix, cfg(test), deprecated = "old", cfg_attr(test, cfg(feature = "mocks"), must_use))]),
+    parse_quote!(cfg_attr(unix, cfg(test), cfg_attr(test, cfg(feature = "mocks"))))
+)]
+#[case::raw(
+    parse_quote!(#[r#cfg_attr(unix, r#cfg(test), deprecated = "old")]),
+    parse_quote!(cfg_attr(unix, r#cfg(test)))
+)]
+fn a_cfg_attr_keeps_only_the_cfg_it_writes(
+    #[case] attr: syn::Attribute,
+    #[case] expected: syn::Meta,
+) {
+    assert_eq!(conditional_part(&attr.meta), Some(expected));
 }
 
 #[test]
