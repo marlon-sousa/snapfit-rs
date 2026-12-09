@@ -1,0 +1,68 @@
+---
+source: snapfit-macros/src/adapters/outbound/error_enums/tests.rs
+expression: pretty(emit_error_enums(&plan))
+---
+///The field whose build failed while `type` of `Loop` was built, holding that field's own error.
+#[derive(::std::fmt::Debug)]
+#[allow(private_interfaces)]
+enum LoopTypeError {
+    ///`type` failed to build, with this error.
+    Type(Stuck),
+}
+impl ::std::fmt::Display for LoopTypeError {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        match self {
+            Self::Type(_) => {
+                __snapfit_formatter
+                    .write_str("snapfit could not build the field `type` of `Loop`")
+            }
+        }
+    }
+}
+impl ::std::error::Error for LoopTypeError {
+    fn source(&self) -> ::std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match self {
+            Self::Type(__snapfit_error) => {
+                ::std::option::Option::Some(
+                    r#Loop::__snapfit_error_source_type(__snapfit_error),
+                )
+            }
+        }
+    }
+}
+impl ::std::convert::From<LoopTypeError> for ::snapfit::BuildError {
+    fn from(__snapfit_error: LoopTypeError) -> Self {
+        match __snapfit_error {
+            LoopTypeError::Type(__snapfit_error) => {
+                r#Loop::__snapfit_error_into_type(__snapfit_error)
+            }
+        }
+    }
+}
+impl r#Loop {
+    #[doc(hidden)]
+    #[allow(dead_code, non_snake_case)]
+    fn __snapfit_error_source_type(
+        __snapfit_error: &Stuck,
+    ) -> &(dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static) {
+        __snapfit_error
+    }
+    #[doc(hidden)]
+    #[allow(dead_code, non_snake_case)]
+    fn __snapfit_error_into_type(__snapfit_error: Stuck) -> ::snapfit::BuildError {
+        match ::snapfit::__private::BuildResult::into_build_result(
+            ::std::result::Result::<
+                ::std::convert::Infallible,
+                Stuck,
+            >::Err(__snapfit_error),
+            "Loop",
+            "type",
+        ) {
+            ::std::result::Result::Ok(__snapfit_never) => match __snapfit_never {}
+            ::std::result::Result::Err(__snapfit_error) => __snapfit_error,
+        }
+    }
+}
