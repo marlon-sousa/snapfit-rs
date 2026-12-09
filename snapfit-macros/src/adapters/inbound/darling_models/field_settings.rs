@@ -12,7 +12,8 @@ use syn::punctuated::Punctuated;
 use super::context_meta::ContextMeta;
 use super::error_meta::ErrorMeta;
 use super::implementation_meta::{ImplementationKey, ImplementationMeta};
-use super::unreadable_attribute::{Placed, WrittenSetting, placed_settings};
+use super::unreadable_attribute::{Placed, WrittenSetting, placed_settings, plain_named};
+use crate::adapters::syntax::ident_word;
 
 #[derive(Default)]
 pub(super) struct FieldSettings {
@@ -64,7 +65,7 @@ impl FieldSettings {
 impl Parse for Setting {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         let Some(word) = type_setting_word(input) else {
-            return input.parse().map(Self::Other);
+            return input.parse().map(plain_named).map(Self::Other);
         };
         input.parse::<syn::Ident>()?;
         match word {
@@ -84,13 +85,7 @@ impl Parse for Setting {
 
 /// The word the setting ahead starts with, when its value is a type.
 fn type_setting_word(input: ParseStream<'_>) -> Option<TypeSettingWord> {
-    input
-        .fork()
-        .parse::<syn::Ident>()
-        .ok()?
-        .to_string()
-        .parse()
-        .ok()
+    ident_word(&input.fork().parse::<syn::Ident>().ok()?)
 }
 
 #[cfg(test)]

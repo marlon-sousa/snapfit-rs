@@ -1,6 +1,7 @@
 //! A container written with snapfit's words as raw identifiers, which rustc
-//! reads as the plain words: each attribute, each build word and each key
-//! of `builder(...)`, that snapfit must read as the plain one.
+//! reads as the plain words: each attribute, each setting's name, each
+//! build word and each key of `builder(...)`, that snapfit must read as the
+//! plain one.
 
 use std::sync::Arc;
 
@@ -11,6 +12,15 @@ pub trait Database {
 
 #[derive(Default, Clone)]
 pub struct MySql;
+
+#[derive(Default, Clone)]
+pub struct Memory;
+
+impl Database for Memory {
+    fn source(&self) -> &'static str {
+        "memory"
+    }
+}
 
 impl Database for MySql {
     fn source(&self) -> &'static str {
@@ -47,16 +57,17 @@ impl Report {
     }
 }
 
-#[snapfit::r#container]
+#[snapfit::r#container(r#leaf_build = r#default)]
 #[r#static_dispatch_for(Database as Db)]
+#[r#extend_static_dispatch(Db, [Memory])]
 pub struct Shop {
-    #[r#singleton(build = r#default)]
+    #[r#singleton]
     config: Arc<Config>,
-    #[r#transient(deps = [config], build = r#constructor(open))]
+    #[r#transient(r#deps = [config], r#build = r#constructor(open))]
     orders: Arc<Orders>,
-    #[r#singleton(deps = [config], build = r#builder(r#start = begin, r#finish = done))]
+    #[r#singleton(r#deps = [config], r#build = r#builder(r#start = begin, r#finish = done))]
     report: Arc<Report>,
-    #[singleton(implementation = MySql, build = r#default)]
+    #[singleton(r#implementation = MySql, r#fallible = false)]
     db: Db,
 }
 
