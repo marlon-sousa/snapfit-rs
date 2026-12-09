@@ -2,7 +2,7 @@ use syn::parse_quote;
 
 use super::*;
 use crate::adapters::outbound::test_support::plan_for;
-use crate::test_support::compact;
+use crate::test_support::{compact, pretty};
 
 fn shop() -> syn::ItemStruct {
     parse_quote! {
@@ -58,33 +58,18 @@ fn each_alias_is_documented_and_nests_its_implementations_once_with_the_containe
     );
 }
 
+/// The check of the dispatched type says in words why it cannot dispatch
+/// the trait.
 #[test]
-fn the_dispatched_type_and_each_implementation_are_checked_against_the_trait() {
+fn the_dispatched_type_and_each_implementation_are_checked_against_the_trait_in_words() {
     let plan = plan_for(shop());
 
-    let code = compact(emit_dispatched_types(
+    insta::assert_snapshot!(pretty(emit_dispatched_types(
         &plan.syntax.ident,
         &plan.dispatched_types,
         &plan.syntax.vis,
         &plan.syntax.runtime,
-    ));
-
-    assert!(code.contains(&compact(quote! {
-            #[diagnostic::do_not_recommend]
-            impl<__SnapfitDispatched: ?::core::marker::Sized + Database> __SnapfitShopDbDispatchesDatabase
-                for __SnapfitDispatched {}
-            fn __snapfit_dispatches<__SnapfitDispatched: ?::core::marker::Sized + __SnapfitShopDbDispatchesDatabase>() {}
-            let _ = __snapfit_dispatches::<Db>;
-            fn __snapfit_implements<__SnapfitDispatched: ?::core::marker::Sized + Database>() {}
-            let _ = __snapfit_implements::<MySql>;
-            let _ = __snapfit_implements::<Sqlite>;
-            let _ = __snapfit_implements::<Mock>;
-    })));
-    assert!(code.contains(&compact(quote! {
-        let _ = __snapfit_dispatches::<Orders>;
-        fn __snapfit_implements<__SnapfitDispatched: ?::core::marker::Sized + Store<Order> >() {}
-        let _ = __snapfit_implements::<Cache<Order> >;
-    })));
+    )));
 }
 
 #[test]
@@ -98,18 +83,12 @@ fn each_other_spelling_of_an_implementation_is_checked_to_be_the_type_held() {
         }
     });
 
-    let code = compact(emit_dispatched_types(
+    insta::assert_snapshot!(pretty(emit_dispatched_types(
         &plan.syntax.ident,
         &plan.dispatched_types,
         &plan.syntax.vis,
         &plan.syntax.runtime,
-    ));
-
-    assert!(code.contains(&compact(quote! {
-        let _ = __snapfit_implements::<Mock>;
-        let _ = ::snapfit::__private::same_type::<self::MySql, MySql>;
-    })));
-    assert!(!code.contains("__snapfit_implements::<self::MySql>"));
+    )));
 }
 
 #[test]
@@ -122,35 +101,10 @@ fn an_alias_s_doc_names_a_raw_trait_and_alias_without_r_hash() {
         }
     });
 
-    let code = compact(emit_dispatched_types(
+    insta::assert_snapshot!(pretty(emit_dispatched_types(
         &plan.syntax.ident,
         &plan.dispatched_types,
         &plan.syntax.vis,
         &plan.syntax.runtime,
-    ));
-
-    assert!(code.contains(&compact(quote! {
-        #[doc = "One of the implementations of `Database` that the container dispatches statically; `Db::of(value)` wraps one."]
-    })));
-}
-
-#[test]
-fn the_dispatched_type_s_check_says_in_words_why_it_cannot_dispatch_the_trait() {
-    let plan = plan_for(shop());
-
-    let code = emit_dispatched_types(
-        &plan.syntax.ident,
-        &plan.dispatched_types,
-        &plan.syntax.vis,
-        &plan.syntax.runtime,
-    )
-    .to_string();
-
-    assert!(code.contains(
-        "message = \"`Db` cannot dispatch the trait `Database` that static_dispatch_for names, because the trait, or one of its supertraits, is not marked #[snapfit::static_dispatch], an implementation on its list does not implement it, or the implementations disagree on an associated type\""
-    ));
-    assert!(code.contains("label = \"`Db` does not implement `Database`\""));
-    assert!(code.contains(
-        "note = \"mark `Database` with #[snapfit::static_dispatch] where it is defined; an implementation that does not implement it is reported where its field or list names it; and give each associated type of `Database` the same type in every implementation on the list\""
-    ));
+    )));
 }

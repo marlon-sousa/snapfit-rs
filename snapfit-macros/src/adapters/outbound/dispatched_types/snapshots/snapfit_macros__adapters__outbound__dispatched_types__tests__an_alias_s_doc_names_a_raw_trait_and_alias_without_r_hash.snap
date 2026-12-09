@@ -1,0 +1,26 @@
+---
+source: snapfit-macros/src/adapters/outbound/dispatched_types/tests.rs
+expression: "pretty(emit_dispatched_types(&plan.syntax.ident, &plan.dispatched_types,\n&plan.syntax.vis, &plan.syntax.runtime,))"
+---
+///One of the implementations of `Database` that the container dispatches statically; `Db::of(value)` wraps one.
+#[allow(private_interfaces)]
+type r#Db = ::snapfit::__private::Only<MySql>;
+const _: () = {
+    #[diagnostic::on_unimplemented(
+        message = "`Db` cannot dispatch the trait `Database` that static_dispatch_for names, because the trait, or one of its supertraits, is not marked #[snapfit::static_dispatch], an implementation on its list does not implement it, or the implementations disagree on an associated type",
+        label = "`Db` does not implement `Database`",
+        note = "mark `Database` with #[snapfit::static_dispatch] where it is defined; an implementation that does not implement it is reported where its field or list names it; and give each associated type of `Database` the same type in every implementation on the list"
+    )]
+    #[allow(non_camel_case_types)]
+    trait __SnapfitShopDbDispatchesDatabase {}
+    #[diagnostic::do_not_recommend]
+    impl<
+        __SnapfitDispatched: ?::core::marker::Sized + r#Database,
+    > __SnapfitShopDbDispatchesDatabase for __SnapfitDispatched {}
+    fn __snapfit_dispatches<
+        __SnapfitDispatched: ?::core::marker::Sized + __SnapfitShopDbDispatchesDatabase,
+    >() {}
+    let _ = __snapfit_dispatches::<Db>;
+    fn __snapfit_implements<__SnapfitDispatched: ?::core::marker::Sized + r#Database>() {}
+    let _ = __snapfit_implements::<MySql>;
+};
