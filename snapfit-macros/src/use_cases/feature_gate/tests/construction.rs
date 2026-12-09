@@ -59,8 +59,10 @@ fn an_async_builder_is_planned_on_every_build() {
     );
 }
 
-#[test]
-fn a_fallible_transient_and_a_fallible_singleton_are_accepted_by_every_build() {
+#[rstest]
+fn a_fallible_transient_and_a_fallible_singleton_are_accepted_by_every_build(
+    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
+) {
     let mut request = dependency("request", &[]);
     request.lifecycle = Lifecycle::Transient;
     request.fallibility = Fallibility::Fallible;
@@ -68,8 +70,7 @@ fn a_fallible_transient_and_a_fallible_singleton_are_accepted_by_every_build() {
     config.fallibility = Fallibility::Fallible;
     let declared = container(vec![config, request]);
 
-    assert!(FeatureGate::Unstable.refusals(&declared).is_empty());
-    assert!(FeatureGate::Stable.refusals(&declared).is_empty());
+    assert!(gate.refusals(&declared).is_empty());
 }
 
 #[rstest]
