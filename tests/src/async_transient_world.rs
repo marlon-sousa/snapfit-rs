@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use crate::async_transient_containers::defaulted::Dock;
 use crate::async_transient_containers::{Harbour, Session};
 use crate::tasks::spawn;
 
@@ -15,12 +16,25 @@ pub struct SessionRead {
 #[derive(Default)]
 pub struct AsyncTransientRuns {
     harbour: Option<Harbour>,
+    dock: Option<Dock>,
 }
 
 impl AsyncTransientRuns {
     /// Opens the harbour with its synchronous `new()`, which awaits nothing.
     pub fn open_harbour(&mut self) {
         self.harbour = Some(<Harbour as snapfit::Container>::new());
+    }
+
+    /// Opens the dock, whose fields are async by default, with its
+    /// synchronous `new()`.
+    pub fn open_dock(&mut self) {
+        self.dock = Some(<Dock as snapfit::Container>::new());
+    }
+
+    pub fn dock(&self) -> &Dock {
+        self.dock
+            .as_ref()
+            .expect("the dock must be opened before Then assertions")
     }
 
     pub fn harbour(&self) -> &Harbour {

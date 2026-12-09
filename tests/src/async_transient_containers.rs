@@ -10,6 +10,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use snapfit::container;
 
+pub mod defaulted;
+
 /// The singleton every session opens, which numbers each one.
 #[derive(Default)]
 pub struct Vault {

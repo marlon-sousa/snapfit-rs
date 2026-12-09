@@ -42,6 +42,46 @@ fn a_field_s_own_async_false_keeps_it_sync_under_a_default_async() {
     assert_eq!(executions, [Execution::Sync, Execution::Async]);
 }
 
+/// The value execution of each step of a container whose fields are async
+/// by default: a sync singleton `vault`, a transient `session` that writes
+/// nothing, a transient `note` that says `async = false`, and a transient
+/// `transcript` that says `async = false` and lists `session`.
+#[rstest]
+#[case::following_the_default("session", Execution::Async)]
+#[case::saying_async_false("note", Execution::Sync)]
+#[case::saying_async_false_but_given_an_async_fresh_value("transcript", Execution::Async)]
+#[case::a_sync_singleton("vault", Execution::Sync)]
+fn a_default_async_reaches_transients_whose_own_async_false_their_chain_overrides(
+    #[case] field: &str,
+    #[case] expected: Execution,
+) {
+    let transient = |name, prerequisites: &[&str], execution| {
+        let mut declared = dependency(name, prerequisites);
+        declared.lifecycle = Lifecycle::Transient;
+        declared.execution = execution;
+        declared
+    };
+    let mut vault = dependency("vault", &[]);
+    vault.execution = Execution::Sync.into();
+    let mut app = container(vec![
+        vault,
+        transient("session", &["vault"], FieldSetting::Unwritten),
+        transient("note", &[], Execution::Sync.into()),
+        transient("transcript", &["session"], Execution::Sync.into()),
+    ]);
+    app.field_defaults.execution = Some(Execution::Async);
+
+    let plan = plan_container(&app).unwrap();
+
+    assert_eq!(plan.execution, Execution::Sync);
+    let step = plan
+        .declaration_order
+        .iter()
+        .find(|step| step.name.as_str() == field)
+        .unwrap();
+    assert_eq!(step.value_execution, expected);
+}
+
 #[test]
 fn a_default_fallible_makes_the_plan_fallible() {
     let mut app = container(vec![dependency("db", &[])]);

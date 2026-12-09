@@ -44,3 +44,8 @@ Feature: Async transients are awaited on every get, without making the container
     Given a container fixture "async_transient_container" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning
+
+  @v0_5_0
+  Scenario: A container's transients are async by default, unless one says async = false and receives nothing async
+    When the dock, whose fields are async by default, is opened with new()
+    Then its berth should be awaited, by the default, its note built at once, as it says async = false, and its log awaited, as it receives a fresh berth

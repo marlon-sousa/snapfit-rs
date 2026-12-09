@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use cucumber::{then, when};
 
+use crate::async_transient_containers::defaulted::Note;
 use crate::async_transient_containers::{HarbourTicketError, Refused, ServerChoice};
 use crate::async_transient_world::SessionRead;
 use crate::world::ContainerWorld;
@@ -102,4 +103,23 @@ async fn then_locked_tickets_fail(world: &mut ContainerWorld) {
     for failure in failures {
         assert!(matches!(failure, Some(HarbourTicketError::Ticket(Refused))));
     }
+}
+
+#[when("the dock, whose fields are async by default, is opened with new()")]
+fn when_dock_opened(world: &mut ContainerWorld) {
+    world.built.async_transients.open_dock();
+}
+
+#[then(
+    "its berth should be awaited, by the default, its note built at once, as it says async = false, and its log awaited, as it receives a fresh berth"
+)]
+async fn then_dock_follows_its_defaults(world: &mut ContainerWorld) {
+    let dock = world.built.async_transients.dock();
+    let quay = dock.get_quay();
+    let berth = dock.get_berth().await;
+    let _note: Note = dock.get_note();
+    let _from_provider: Note = dock.get_note_provider().get();
+    let log = dock.get_log_provider().get().await;
+    assert!(Arc::ptr_eq(&berth.quay, &quay));
+    assert!(Arc::ptr_eq(&log.berth.quay, &quay));
 }
