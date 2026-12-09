@@ -70,7 +70,9 @@ fn then_newer_compiler_output_does_not_mention(
 /// for rustc 1.97.1.
 fn rustc_minor() -> u64 {
     rustc_version::version()
-        .expect("rustc -V must run to learn which rustc compiles the fixtures")
+        .expect(
+            "rustc -vV must run and print its release to learn which rustc compiles the fixtures",
+        )
         .minor
 }
 
