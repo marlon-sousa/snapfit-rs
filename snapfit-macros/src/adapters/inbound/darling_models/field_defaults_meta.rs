@@ -15,6 +15,8 @@ pub(in crate::adapters::inbound) enum FieldDefaultsMeta {
     Bare,
     /// `field_defaults = <value>`.
     Assigned,
+    /// `field_defaults[...]` or `field_defaults{...}`.
+    NotInParentheses,
 }
 
 impl FromMeta for FieldDefaultsMeta {
@@ -23,7 +25,12 @@ impl FromMeta for FieldDefaultsMeta {
     fn from_meta(meta: &syn::Meta) -> darling::Result<Self> {
         Ok(match meta {
             syn::Meta::Path(_) => Self::Bare,
-            syn::Meta::List(list) => Self::List(list.clone()),
+            syn::Meta::List(list) => match list.delimiter {
+                syn::MacroDelimiter::Paren(_) => Self::List(list.clone()),
+                syn::MacroDelimiter::Brace(_) | syn::MacroDelimiter::Bracket(_) => {
+                    Self::NotInParentheses
+                }
+            },
             syn::Meta::NameValue(_) => Self::Assigned,
         })
     }

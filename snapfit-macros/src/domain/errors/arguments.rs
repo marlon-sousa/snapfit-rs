@@ -71,6 +71,10 @@ pub(crate) enum ArgumentProblem {
     )]
     AssignedFieldDefaults,
     #[display(
+        "field_defaults takes its settings in parentheses, not in square brackets or braces, such as field_defaults(async = true)"
+    )]
+    UnparenthesizedFieldDefaults,
+    #[display(
         "field_defaults() is empty, so it sets no default; a container can leave field_defaults out, or name a default in it, such as field_defaults(async = true)"
     )]
     EmptyFieldDefaults,

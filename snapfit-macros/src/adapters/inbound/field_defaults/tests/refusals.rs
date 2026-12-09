@@ -21,6 +21,14 @@ use crate::domain::{SettingPlace, SettingPosition};
     quote!(field_defaults()),
     "field_defaults() is empty, so it sets no default; a container can leave field_defaults out, or name a default in it, such as field_defaults(async = true)"
 )]
+#[case::in_brackets(
+    quote!(field_defaults[async = true]),
+    "field_defaults takes its settings in parentheses, not in square brackets or braces, such as field_defaults(async = true)"
+)]
+#[case::in_braces(
+    quote!(field_defaults{async = true}),
+    "field_defaults takes its settings in parentheses, not in square brackets or braces, such as field_defaults(async = true)"
+)]
 #[case::bare_async(
     quote!(field_defaults(async)),
     "async in field_defaults needs a value; write async = true to have the container await what builds each field that does not say, or leave async out"
@@ -68,6 +76,37 @@ fn every_problem_of_field_defaults_is_reported_together() {
             "leaf_build = factory cannot build the container's fields that have no deps; write leaf_build = default, or leaf_build = constructor with the function's name in brackets, such as leaf_build = constructor(open)",
             "Unknown field: `bogus`. Available values: `async`, `fallible`, `leaf_build`",
             "the setting 'async' is written more than once; keep one",
+        ]
+    );
+}
+
+#[test]
+fn an_empty_field_defaults_is_reported_with_the_other_problems_and_at_each_copy() {
+    let errors = errors_of(quote!(
+        leaf_build = default,
+        field_defaults(),
+        field_defaults()
+    ));
+    let refusals: Vec<_> = errors
+        .iter()
+        .map(|error| (error.to_string(), error.setting_place()))
+        .collect();
+
+    let empty = "field_defaults() is empty, so it sets no default; a container can leave field_defaults out, or name a default in it, such as field_defaults(async = true)";
+    let at = |position| Some(SettingPlace::Container(SettingPosition::new(position)));
+    assert_eq!(
+        refusals,
+        [
+            (
+                "the setting 'field_defaults' is written more than once; keep one".to_string(),
+                at(2)
+            ),
+            (
+                "the setting 'leaf_build' moved in snapfit 0.5.0 into field_defaults, beside the other defaults of the container's fields, where it is written field_defaults(leaf_build = default)".to_string(),
+                at(0)
+            ),
+            (empty.to_string(), at(1)),
+            (empty.to_string(), at(2)),
         ]
     );
 }
