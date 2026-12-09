@@ -16,7 +16,7 @@ The manual for anyone, human or agent, changing snapfit. [docs/WORKFLOW.md](docs
 3. **A fixed bug gets a regression test that fails without the fix**, and a Gherkin scenario, tagged `@regression`, when a user can meet the bug.
 4. **Unstable is opt-in, planned is refused.** An API whose shape is not settled ships only behind the `unstable` Cargo feature, with a stable fixture proving the stable build refuses it. A planned feature is a compile error that names it. Anything removed for a release is listed in SPEC.md, §0, so that the work on its issue restores it.
 5. **Diagnostics are for people.** Every error the macros report is a sentence that reads well spoken by a screen reader, points at the field it is about, and is reported together with every other problem found, as docs/ARCHITECTURE.md, "Errors", says.
-6. **Generated names are promises.** Never change how a generated item is named or typed, such as `new()`, `init()` or `get_<field>()`, without the maintainer's agreement.
+6. **Generated names are promises.** Never change how a generated item is named or typed, such as `new()`, `try_new()` or `get_<field>()`, without the maintainer's agreement.
 7. **Small pull requests.** One thing each, stacked as docs/WORKFLOW.md describes, with Conventional Commits messages carrying the changelog trailers docs/WORKFLOW.md asks for.
 8. **Write for a screen reader.** Pull requests, comments and documents use headings, lists, prose and simple tables, never ASCII art. A diagram is Mermaid with `accTitle` and `accDescr`.
 9. **Mark agent comments.** A comment an agent writes on GitHub says it is an agent's.
