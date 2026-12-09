@@ -17,6 +17,10 @@ use crate::domain::{SettingPlace, SettingPosition};
     quote!(field_defaults = true),
     "field_defaults takes its settings in parentheses, not after '=', such as field_defaults(async = true)"
 )]
+#[case::empty(
+    quote!(field_defaults()),
+    "field_defaults() is empty, so it sets no default; a container can leave field_defaults out, or name a default in it, such as field_defaults(async = true)"
+)]
 #[case::bare_async(
     quote!(field_defaults(async)),
     "async in field_defaults needs a value; write async = true to have the container await what builds each field that does not say, or leave async out"
