@@ -100,7 +100,7 @@ These are compile errors that point at the offending field or container, instead
 * **`concurrent_build = true` on a container with no async field**, singleton or transient: refused at the setting, since it has nothing to build concurrently; and a `concurrent_build` with no value, or that is not `true` or `false` (`concurrent_build = "true"`), refused at the setting (§8).
 * **A field whose getter would be a provider's** (`cart_provider` beside a transient `cart`): refused at the field, naming both (§4.B).
 * **A `context` that cannot be followed** (§4.C): on a singleton; bare, repeated, or not a type the container can name; a type macro anywhere in it; a `&mut` reference; a named lifetime other than `'static`, and any written `'_` or left-out `&` lifetime other than the outer reference's own, outside `fn`, `Fn`, `FnMut` and `FnOnce` types; `Self` anywhere in it; and on a factory transient that lists a dependency named `context`.
-* **An `error` that cannot be followed** (§4.D): on a transient that is not fallible, by its own `fallible = true` or by `field_defaults` (§2); bare, repeated, or not a type the container can name, `Self` included; a fallible field of a typed chain whose name gives no variant name; and, planned and refused as not implemented yet, on a singleton.
+* **An `error` that cannot be followed** (§4.D): on a transient that is not fallible, by its own `fallible` setting or by `field_defaults` (§2), including one that says `fallible = false` under a default `fallible = true`; bare, repeated, or not a type the container can name, `Self` included; a fallible field of a typed chain whose name gives no variant name; and, planned and refused as not implemented yet, on a singleton.
 
 ---
 
