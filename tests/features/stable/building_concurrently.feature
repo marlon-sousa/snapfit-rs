@@ -38,7 +38,7 @@ Feature: Building an async container's singletons concurrently
 
   @v0_5_0
   Scenario: A container whose only async field is a transient accepts concurrent_build = true
-    When the kiosk, whose only async field is a transient and which says concurrent_build = true, is asked for its database
+    When the kiosk, whose only async field is a transient and which says concurrent_build = true, is built by its synchronous new and asked for its database
     Then the database should be connected when its getter is awaited
 
   @v0_5_0

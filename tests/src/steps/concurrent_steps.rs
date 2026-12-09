@@ -119,7 +119,7 @@ fn then_counter_built_by_new(world: &mut ContainerWorld) {
 }
 
 #[when(
-    "the kiosk, whose only async field is a transient and which says concurrent_build = true, is asked for its database"
+    "the kiosk, whose only async field is a transient and which says concurrent_build = true, is built by its synchronous new and asked for its database"
 )]
 fn when_kiosk_asked_for_database(world: &mut ContainerWorld) {
     world.built.concurrent.build_kiosk_and_get_its_database();
