@@ -9,20 +9,14 @@ use crate::domain::{Construction, Execution, Fallibility, Lifecycle};
 use crate::test_support::{builder, container, dependency};
 
 #[rstest]
-#[case::a_factory(Construction::Factory, "build = factory on async dependency 'db'")]
-#[case::a_builder(builder(), "build = builder on async dependency 'db'")]
-fn an_async_field_built_by_a_factory_or_a_builder_is_planned(
-    #[case] construction: Construction,
-    #[case] expected: &str,
-) {
+#[case::a_factory(Construction::Factory)]
+#[case::a_builder(builder())]
+fn an_async_field_built_by_a_factory_or_a_builder_is_accepted(#[case] construction: Construction) {
     let mut db = dependency("db", &[]);
     db.execution = Execution::Async.into();
     db.construction = Some(construction);
 
-    assert_eq!(
-        features(&planned_refusals(&container(vec![db]))),
-        [planned(expected)]
-    );
+    assert!(planned_refusals(&container(vec![db])).is_empty());
 }
 
 #[test]

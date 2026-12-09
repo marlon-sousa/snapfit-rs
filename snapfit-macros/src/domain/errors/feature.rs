@@ -33,10 +33,6 @@ pub(crate) enum Feature {
         parent: DependencyName,
         dependency: DependencyName,
     },
-    #[display("build = factory on async dependency '{dependency}'")]
-    AsyncFactory { dependency: DependencyName },
-    #[display("build = builder on async dependency '{dependency}'")]
-    AsyncBuilder { dependency: DependencyName },
     #[display("error = <Type> on singleton dependency '{dependency}'")]
     SingletonError { dependency: DependencyName },
     #[display("#[snapfit::static_dispatch(remote = ...)]")]
@@ -46,10 +42,9 @@ pub(crate) enum Feature {
 impl Feature {
     pub(crate) fn dependency(&self) -> Option<&DependencyName> {
         match self {
-            Self::ParentDependency { dependency, .. }
-            | Self::AsyncFactory { dependency }
-            | Self::AsyncBuilder { dependency }
-            | Self::SingletonError { dependency } => Some(dependency),
+            Self::ParentDependency { dependency, .. } | Self::SingletonError { dependency } => {
+                Some(dependency)
+            }
             Self::ParentContainer
             | Self::Introspection
             | Self::GenericContainer { .. }

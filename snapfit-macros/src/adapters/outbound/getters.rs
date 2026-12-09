@@ -7,11 +7,12 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
+use super::asyncness::asyncness;
 use super::error_enums::error_enum_ident;
 use super::expr::{ErrorTarget, Site, ValueSource, cloned, construct};
 use super::providers::{provider_ident, provider_value};
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{ErrorReport, Execution, Fallibility, Lifecycle, Link, Step};
+use crate::domain::{ErrorReport, Fallibility, Lifecycle, Link, Step};
 
 #[cfg(test)]
 mod tests;
@@ -100,7 +101,7 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
 /// `Result` of it when building it can fail, the body that builds it, and
 /// their doc.
 pub(super) struct TransientValue {
-    pub(super) asyncness: Option<TokenStream>,
+    pub(super) asyncness: Option<syn::Token![async]>,
     pub(super) output: TokenStream,
     pub(super) body: TokenStream,
     pub(super) doc: String,
@@ -117,10 +118,7 @@ pub(super) fn transient_value(step: &Step<&FieldSyntax>, site: Site<'_>) -> Tran
     };
     let parameter = step.syntax.context.as_ref().map(context_parameter);
     let unused = unused_context(step);
-    let asyncness = match step.value_execution {
-        Execution::Async => Some(quote!(async)),
-        Execution::Sync => None,
-    };
+    let asyncness = asyncness(step.value_execution);
     match step.value_fallibility {
         Fallibility::Infallible => TransientValue {
             asyncness,

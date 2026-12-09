@@ -25,6 +25,18 @@ fn office() -> syn::ItemStruct {
             mailer: Mailers,
             #[singleton(deps = [config], async = true, implementation = SmtpMailer, build = constructor(open))]
             shared_mailer: Arc<Mailers>,
+            #[singleton(deps = [config], async = true, build = factory)]
+            pantry: Arc<Pantry>,
+            #[singleton(deps = [config], async = true, build = builder)]
+            oven: Arc<Oven>,
+            #[singleton(deps = [origin = config], async = true, build = builder(start = plan, finish = dispatch))]
+            delivery: Delivery,
+            #[singleton(async = true, implementation = RemoteVault, build = builder)]
+            remote: Arc<dyn Vault>,
+            #[singleton(async = true, build = factory, implementations = [SmtpMailer])]
+            outbox: Mailers,
+            #[singleton(async = true, fallible = true, build = builder)]
+            stove: Arc<Stove>,
         }
     }
 }
@@ -44,6 +56,30 @@ fn office() -> syn::ItemStruct {
 #[case::by_a_dispatched_implementation_in_an_arc(
     "shared_mailer",
     "::std::sync::Arc::new(<Mailers>::of(<SmtpMailer>::open(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await))"
+)]
+#[case::by_a_factory(
+    "pantry",
+    "<OfficeasOfficeFactories>::build_pantry(OfficePantryInputs{config:<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)}).await"
+)]
+#[case::by_a_builder_awaiting_its_finish_alone(
+    "oven",
+    "::std::sync::Arc::new((<Oven>::builder()).config(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).build().await)"
+)]
+#[case::by_a_builder_awaiting_its_named_finish_alone(
+    "delivery",
+    "(<Delivery>::plan()).origin(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).dispatch().await"
+)]
+#[case::by_its_implementation_s_builder(
+    "remote",
+    "{let__snapfit_implementation=::std::sync::Arc::new((<RemoteVault>::builder()).build().await);__snapfit_implementation}"
+)]
+#[case::by_a_factory_of_a_dispatched_type(
+    "outbox",
+    "<OfficeasOfficeFactories>::build_outbox(OfficeOutboxInputs{}).await"
+)]
+#[case::by_a_fallible_builder_awaiting_its_finish_before_its_result_is_checked(
+    "stove",
+    "::std::sync::Arc::new(match{let__snapfit_built=(<Stove>::builder()).build().await;::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"Office\",\"stove\")}{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}})"
 )]
 fn an_async_singleton_awaits_what_builds_it_before_wrapping_it(
     #[case] field: &str,

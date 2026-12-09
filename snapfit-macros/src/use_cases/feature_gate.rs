@@ -1,8 +1,8 @@
 //! Policy: which planned features a container declaration uses, which every build of snapfit refuses.
 
 use crate::domain::{
-    Construction, ContainerDeclaration, DependencyDeclaration, DependencyName, DomainError,
-    Execution, Feature, FeatureProblem,
+    ContainerDeclaration, DependencyDeclaration, DependencyName, DomainError, Feature,
+    FeatureProblem,
 };
 
 #[cfg(test)]
@@ -41,16 +41,6 @@ fn planned_features<C, F, S, T>(
 }
 
 fn planned_features_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<Feature> {
-    let name = dependency.name.clone();
-    let async_build = match (&dependency.construction, dependency.execution.value()) {
-        (Some(Construction::Factory), Execution::Async) => {
-            Some(Feature::AsyncFactory { dependency: name })
-        }
-        (Some(Construction::Builder(_)), Execution::Async) => {
-            Some(Feature::AsyncBuilder { dependency: name })
-        }
-        _ => None,
-    };
     let singleton_error =
         (dependency.lifecycle.is_singleton() && dependency.error.is_some()).then(|| {
             Feature::SingletonError {
@@ -61,11 +51,7 @@ fn planned_features_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<Fe
         .parent_prerequisites
         .iter()
         .map(|parent| parent_dependency(parent, dependency));
-    async_build
-        .into_iter()
-        .chain(singleton_error)
-        .chain(parents)
-        .collect()
+    singleton_error.into_iter().chain(parents).collect()
 }
 
 fn parent_dependency<F, T>(

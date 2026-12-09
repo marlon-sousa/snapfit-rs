@@ -2,8 +2,8 @@ use super::*;
 use rstest::rstest;
 
 use crate::domain::{
-    AsyncProblem, Concurrency, ConcurrencySetting, Construction, DependencyDeclaration,
-    DomainError, Execution, FeatureProblem, FieldSetting, GraphProblem, Lifecycle, TypeShape,
+    AsyncProblem, Concurrency, ConcurrencySetting, DependencyDeclaration, DomainError, Execution,
+    FeatureProblem, FieldSetting, GraphProblem, Lifecycle, TypeShape,
 };
 use crate::test_support::{container, dependency, transient};
 
@@ -43,8 +43,7 @@ fn an_async_singleton_makes_the_plan_async() {
 #[test]
 fn planned_features_and_graph_errors_are_reported_together() {
     let mut db = dependency("db", &["confog"]);
-    db.execution = Execution::Async.into();
-    db.construction = Some(Construction::Factory);
+    db.error = Some(());
     let declared = container(vec![db, dependency("loop", &["loop"])]);
 
     let errors: Vec<_> = plan_container(&declared).unwrap_err().into_iter().collect();
