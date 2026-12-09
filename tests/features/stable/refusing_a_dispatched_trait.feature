@@ -106,6 +106,7 @@ Feature: Refusing a trait that static dispatch cannot follow
       | static_dispatch_with_argument | #[snapfit::static_dispatch] takes no arguments but crate, given once, the path to snapfit when a crate depends on it under another name; write it alone, as #[snapfit::static_dispatch], or as #[snapfit::static_dispatch(crate = di)] |
       | static_dispatch_quoted_crate  | crate takes the path snapfit is reached through, not a string; write it unquoted: crate = snapfit           |
       | static_dispatch_remote        | #[snapfit::static_dispatch(remote = ...)] is planned for a future version of snapfit and is not implemented yet |
+      | static_dispatch_raw_remote    | #[snapfit::static_dispatch(remote = ...)] is planned for a future version of snapfit and is not implemented yet |
 
   @v0_3_0 @regression
   Scenario: A crate given twice, or one that is no path of modules, is refused at the setting

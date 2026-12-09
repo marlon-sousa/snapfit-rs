@@ -4,8 +4,8 @@
 use std::str::FromStr;
 
 use strum::EnumString;
-use syn::ext::IdentExt;
 
+use super::words::{ident_word, is_word};
 use crate::domain::DispatchAttributeKind;
 
 /// The field attributes snapfit reads, and removes from the struct it writes.
@@ -30,17 +30,6 @@ fn path_word<W: FromStr>(path: &syn::Path) -> Option<W> {
     ident_word(path.get_ident()?)
 }
 
-/// The word of `W` an identifier is, written plain or raw, as `r#singleton`,
-/// which rustc reads as `singleton`.
-pub(crate) fn ident_word<W: FromStr>(ident: &syn::Ident) -> Option<W> {
-    ident.unraw().to_string().parse().ok()
-}
-
-/// Whether an identifier is `word`, written plain or raw.
-pub(crate) fn is_word(ident: &syn::Ident, word: &str) -> bool {
-    ident.unraw() == word
-}
-
 pub(crate) fn is_snapfit_attribute(attr: &syn::Attribute) -> bool {
     attribute_word::<FieldAttribute>(attr).is_some()
 }
@@ -58,7 +47,7 @@ pub(crate) fn is_dispatch_attribute(attr: &syn::Attribute) -> bool {
 
 /// An attribute named `static_dispatch` through any path, such as
 /// `#[snapfit::static_dispatch]`, `#[di::static_dispatch]` or, imported,
-/// `#[static_dispatch]`, written plain or raw; one imported under another name cannot be told
+/// `#[static_dispatch]`; one imported under another name cannot be told
 /// from any other attribute.
 pub(crate) fn is_static_dispatch_attribute(attr: &syn::Attribute) -> bool {
     attr.path()
@@ -67,7 +56,7 @@ pub(crate) fn is_static_dispatch_attribute(attr: &syn::Attribute) -> bool {
         .is_some_and(|segment| is_word(&segment.ident, "static_dispatch"))
 }
 
-/// `#[container]`, with or without settings, written plain or raw.
+/// `#[container]`, with or without settings.
 pub(crate) fn is_container_attribute(attr: &syn::Attribute) -> bool {
     attr.path()
         .get_ident()

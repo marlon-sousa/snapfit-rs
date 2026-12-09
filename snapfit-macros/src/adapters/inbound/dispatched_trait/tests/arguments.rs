@@ -14,6 +14,7 @@ use crate::test_support::through_a_macro;
 #[rstest]
 #[case::none(quote!(), vec![])]
 #[case::remote(quote!(remote = other::Store), vec![Remote])]
+#[case::raw_remote(quote!(r#remote = other::Store), vec![Remote])]
 #[case::bare_remote(quote!(remote), vec![Other])]
 #[case::unknown_word(quote!(inline), vec![Other])]
 #[case::generic_remote(quote!(remote = other::Store<u32>), vec![Remote])]
