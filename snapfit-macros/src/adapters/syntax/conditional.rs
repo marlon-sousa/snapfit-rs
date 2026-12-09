@@ -30,7 +30,6 @@ pub(crate) fn is_cfg_or_cfg_attr(attr: &syn::Attribute) -> bool {
     conditional_word(attr.path()).is_some()
 }
 
-/// The word of a conditional attribute.
 fn conditional_word(path: &syn::Path) -> Option<ConditionalAttribute> {
     ident_word(path.get_ident()?)
 }

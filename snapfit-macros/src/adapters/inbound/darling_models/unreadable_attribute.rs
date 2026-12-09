@@ -5,8 +5,8 @@ use darling::FromMeta;
 use darling::ast::NestedMeta;
 use derive_new::new;
 use proc_macro2::TokenStream;
-use syn::ext::IdentExt;
 
+use super::plain_names::plain_named;
 use super::repeats::{self, Repeats};
 use crate::adapters::syntax::settings;
 use crate::domain::{ArgumentProblem, DomainError, SettingPlace, SettingPosition};
@@ -90,23 +90,6 @@ pub(in crate::adapters::inbound) fn written_settings(
     let whole = NestedMeta::parse_meta_list(tokens.clone()).map_err(unreadable)?;
     let plain = whole.into_iter().map(plain_named).collect();
     Ok(placed_settings(&tokens, plain, syn::parse2::<NestedMeta>))
-}
-
-/// `setting`, its name written as rustc reads it: `r#build` is `build`,
-/// which darling, comparing the text, would not know.
-pub(super) fn plain_named(setting: NestedMeta) -> NestedMeta {
-    let NestedMeta::Meta(mut meta) = setting else {
-        return setting;
-    };
-    let path = match &mut meta {
-        syn::Meta::Path(path) => path,
-        syn::Meta::List(list) => &mut list.path,
-        syn::Meta::NameValue(assigned) => &mut assigned.path,
-    };
-    path.segments
-        .iter_mut()
-        .for_each(|segment| segment.ident = segment.ident.unraw());
-    NestedMeta::Meta(meta)
 }
 
 /// `whole`, the settings the attribute's own reading gives, each at its
