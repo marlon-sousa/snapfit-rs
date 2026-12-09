@@ -18,3 +18,4 @@ snapfit = { workspace = true }
 bon = { workspace = true }
 mockall = { workspace = true }
 compile-outcomes = { workspace = true }
+expect-test = { workspace = true }
