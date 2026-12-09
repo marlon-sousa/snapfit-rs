@@ -1,0 +1,41 @@
+---
+source: snapfit-macros/src/adapters/outbound/providers/tests.rs
+expression: pretty(emit_providers(&plan))
+---
+///Makes a new `ticket` of `Office` on every call of `get`, from the singletons it holds.
+#[derive(::std::clone::Clone)]
+#[allow(dead_code)]
+struct OfficeTicketProvider {
+    stock: Arc<Stock>,
+}
+impl ::std::fmt::Debug for OfficeTicketProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("OfficeTicketProvider").finish_non_exhaustive()
+    }
+}
+impl OfficeTicketProvider {
+    ///Builds a new `ticket` for this call, or returns the error of the first field that fails to build.
+    pub fn get(&self) -> ::std::result::Result<Ticket, OfficeTicketError> {
+        ::std::result::Result::Ok(
+            match {
+                let __snapfit_built = <Ticket>::new(
+                    <Arc<Stock> as ::std::clone::Clone>::clone(&self.stock),
+                );
+                let __snapfit_built: ::std::result::Result<_, SoldOut> = ::snapfit::__private::TypedBuildResult::into_result(
+                    __snapfit_built,
+                );
+                __snapfit_built
+            } {
+                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                ::std::result::Result::Err(__snapfit_error) => {
+                    return ::std::result::Result::Err(
+                        OfficeTicketError::Ticket(__snapfit_error),
+                    );
+                }
+            },
+        )
+    }
+}

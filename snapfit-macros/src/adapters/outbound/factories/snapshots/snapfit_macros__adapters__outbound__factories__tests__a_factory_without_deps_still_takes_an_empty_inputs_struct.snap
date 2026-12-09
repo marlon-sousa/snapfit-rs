@@ -1,0 +1,11 @@
+---
+source: snapfit-macros/src/adapters/outbound/factories/tests.rs
+expression: pretty(emit_factories(&plan))
+---
+///The factories of `Shop`, one for each field marked `build = factory`, which you implement on `Shop`.
+trait ShopFactories {
+    ///Builds `clock` from its inputs.
+    fn build_clock(inputs: ShopClockInputs) -> Clock;
+}
+///The dependencies `clock` is built from, by name, passed to `ShopFactories::build_clock`.
+struct ShopClockInputs {}

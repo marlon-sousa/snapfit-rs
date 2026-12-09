@@ -1,7 +1,7 @@
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::built;
+use super::{built, wrapped};
 use crate::adapters::outbound::expr::ValueSource;
 
 #[rstest]
@@ -50,11 +50,11 @@ fn a_fallible_dispatched_field_unwraps_the_implementation_before_wrapping_it() {
         }
     };
 
-    let code = built(item, "db", ValueSource::Locals);
-
-    assert!(
-        code.starts_with("::std::sync::Arc::new(<Db>::of("),
-        "{code}"
+    assert_eq!(
+        built(item, "db", ValueSource::Locals),
+        format!(
+            "::std::sync::Arc::new(<Db>::of({}))",
+            wrapped("<MySql>::new()", "db")
+        )
     );
-    assert!(code.contains("<MySql>::new()"), "{code}");
 }

@@ -4,7 +4,7 @@ use itertools::Itertools;
 use syn::ext::IdentExt;
 
 use super::darling_models::DependencyAttrMeta;
-use crate::adapters::syntax::FieldDeclaration;
+use crate::adapters::syntax::{FieldAttribute, FieldDeclaration, attribute_word};
 use crate::domain::{
     AttributeProblem, DeclarationProblem, DependencyName, DomainError, DomainErrors, Lifecycle,
     Pipeline, StaticDispatchProblem,
@@ -92,22 +92,20 @@ fn multiple_lifecycles(name: &DependencyName) -> AttributeProblem {
 
 /// `#[singleton]` or `#[transient]`, with the lifecycle it declares.
 fn lifecycle_attribute(attr: &syn::Attribute) -> Option<(Lifecycle, &syn::Attribute)> {
-    if attr.path().is_ident("singleton") {
-        Some((Lifecycle::Singleton, attr))
-    } else if attr.path().is_ident("transient") {
-        Some((Lifecycle::Transient, attr))
-    } else {
-        None
+    match attribute_word(attr)? {
+        FieldAttribute::Singleton => Some((Lifecycle::Singleton, attr)),
+        FieldAttribute::Transient => Some((Lifecycle::Transient, attr)),
+        FieldAttribute::Dispatch => None,
     }
 }
 
-/// `#[dispatch(...)]`, the syntax planned for static dispatch before
-/// `static_dispatch_for` replaced it, refused whatever it holds.
+/// `#[dispatch(...)]`, refused whatever it holds.
 fn refuse_old_dispatch(field: &syn::Field, name: &DependencyName) -> Result<(), DomainError> {
     let marked = field
         .attrs
         .iter()
-        .any(|attr| attr.path().is_ident("dispatch"));
+        .filter_map(attribute_word::<FieldAttribute>)
+        .contains(&FieldAttribute::Dispatch);
     match marked {
         true => Err(StaticDispatchProblem::OldAttribute {
             dependency: name.clone(),

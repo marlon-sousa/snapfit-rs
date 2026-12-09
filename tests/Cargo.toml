@@ -10,9 +10,11 @@ publish = false
 [dependencies]
 bon = { workspace = true }
 cucumber = { workspace = true }
+derive_more = { workspace = true, features = ["debug"] }
 futures = { workspace = true }
 snapfit = { workspace = true }
 strum = { workspace = true }
+thiserror = { workspace = true }
 typed-builder = { workspace = true }
 
 [dev-dependencies]

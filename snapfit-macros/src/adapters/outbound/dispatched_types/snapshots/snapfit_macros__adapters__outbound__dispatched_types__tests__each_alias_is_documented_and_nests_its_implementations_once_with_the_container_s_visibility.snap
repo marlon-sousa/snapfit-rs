@@ -1,0 +1,14 @@
+---
+source: snapfit-macros/src/adapters/outbound/dispatched_types/tests.rs
+expression: pretty(tokens)
+---
+///One of the implementations of `Database` that the container dispatches statically; `Db::of(value)` wraps one.
+#[allow(private_interfaces)]
+pub(crate) type Db = ::snapfit::__private::Either<
+    MySql,
+    ::snapfit::__private::Either<Sqlite, ::snapfit::__private::Only<Mock>>,
+>;
+///One of the implementations of `Store` that the container dispatches statically; `Orders::of(value)` wraps one.
+#[allow(private_interfaces)]
+pub(crate) type Orders = ::snapfit::__private::Only<Cache<Order>>;
+pub(crate) type Clocks = ();

@@ -1,0 +1,14 @@
+---
+source: snapfit-macros/src/adapters/outbound/factories/tests/context.rs
+expression: pretty(emit_factories(&plan))
+---
+///The factories of `App`, one for each field marked `build = factory`, which you implement on `App`.
+pub trait AppFactories {
+    ///Builds `greeting` from its inputs.
+    fn build_greeting(inputs: AppGreetingInputs<'_>) -> Greeting;
+}
+///The dependencies `greeting` is built from, by name, passed to `AppFactories::build_greeting`.
+pub struct AppGreetingInputs<'b> {
+    ///The context the caller passed to build `greeting` with.
+    pub context: &'b dyn for<'a> Fn(&'a str) -> String,
+}

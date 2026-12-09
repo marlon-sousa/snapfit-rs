@@ -1,0 +1,16 @@
+---
+source: snapfit-macros/src/adapters/outbound/factories/tests/context.rs
+expression: pretty(emit_factories(&plan))
+---
+///The factories of `App`, one for each field marked `build = factory`, which you implement on `App`.
+pub trait AppFactories {
+    ///Builds `report` from its inputs.
+    fn build_report(inputs: AppReportInputs<'_>) -> Report;
+}
+///The dependencies `report` is built from, by name, passed to `AppFactories::build_report`.
+pub struct AppReportInputs<'a> {
+    ///The container's `config`.
+    pub config: Arc<Config>,
+    ///The context the caller passed to build `report` with.
+    pub context: &'a Request,
+}

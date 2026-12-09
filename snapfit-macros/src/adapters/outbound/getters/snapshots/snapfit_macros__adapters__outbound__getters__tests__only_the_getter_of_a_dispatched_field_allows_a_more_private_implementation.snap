@@ -1,0 +1,15 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests.rs
+expression: pretty(emit_getters_impl(&plan))
+---
+impl App {
+    ///Returns a clone of `db`, built once with the container.
+    #[allow(private_interfaces)]
+    pub fn get_db(&self) -> Arc<Db> {
+        <Arc<Db> as ::std::clone::Clone>::clone(&self.db)
+    }
+    ///Returns a clone of `dynamic`, built once with the container.
+    pub fn get_dynamic(&self) -> Arc<dyn Database> {
+        <Arc<dyn Database> as ::std::clone::Clone>::clone(&self.dynamic)
+    }
+}

@@ -74,10 +74,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # cargo metadata, which reads rust-version, runs on the pinned toolchain.
+      - run: rustup toolchain install
       - name: Install the version rust-version names
         run: |
-          msrv=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
-          test -n "$msrv"
+          msrv=$(cargo metadata --no-deps --format-version 1 \
+              | jq -er '.packages[] | select(.name == "snapfit") | .rust_version')
           rustup toolchain install "$msrv" --profile minimal --component clippy
           echo "RUSTUP_TOOLCHAIN=$msrv" >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -133,10 +135,12 @@ jobs:
       - name: Open site branch worktree
         working-directory: .
         run: site/scripts/publish.sh open "$RUNNER_TEMP/site-pages"
+      # version.sh reads the version with cargo metadata, on the pinned toolchain.
+      - run: rustup toolchain install
       - name: Name the edition of the workspace's version
         working-directory: .
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          version=$(.github/release/version.sh)
           echo "BOOK_VERSION=v$version" >> "$GITHUB_ENV"
       - run: npm run verify
         env:

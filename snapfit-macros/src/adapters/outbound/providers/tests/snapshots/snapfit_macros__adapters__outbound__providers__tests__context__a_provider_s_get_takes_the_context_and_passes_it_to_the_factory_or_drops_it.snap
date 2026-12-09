@@ -1,0 +1,78 @@
+---
+source: snapfit-macros/src/adapters/outbound/providers/tests/context.rs
+expression: pretty(emit_providers(&desk()))
+---
+///Makes a new `greeting` of `Desk` on every call of `get`, from the singletons it holds.
+#[derive(::std::clone::Clone)]
+#[allow(dead_code)]
+struct DeskGreetingProvider {}
+impl ::std::fmt::Debug for DeskGreetingProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("DeskGreetingProvider").finish_non_exhaustive()
+    }
+}
+impl DeskGreetingProvider {
+    ///Builds a new `greeting` for this call, with the context it is given.
+    pub fn get(&self, context: &Guest) -> Greeting {
+        <Desk as DeskFactories>::build_greeting(DeskGreetingInputs { context })
+    }
+}
+///Makes a new `key` of `Desk` on every call of `get`, from the singletons it holds.
+#[derive(::std::clone::Clone)]
+#[allow(dead_code)]
+struct DeskKeyProvider {}
+impl ::std::fmt::Debug for DeskKeyProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("DeskKeyProvider").finish_non_exhaustive()
+    }
+}
+impl DeskKeyProvider {
+    ///Builds a new `key` for this call, with the context it is given.
+    pub fn get(&self, context: &Guest) -> RoomKey {
+        let _ = context;
+        <RoomKey>::new()
+    }
+}
+///Makes a new `bellhop` of `Desk` on every call of `get`, from the singletons it holds.
+#[derive(::std::clone::Clone)]
+#[allow(dead_code)]
+struct DeskBellhopProvider {}
+impl ::std::fmt::Debug for DeskBellhopProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("DeskBellhopProvider").finish_non_exhaustive()
+    }
+}
+impl DeskBellhopProvider {
+    ///Builds a new `bellhop` for this call.
+    pub fn get(&self) -> Bellhop {
+        <Bellhop>::new(DeskGreetingProvider {})
+    }
+}
+///Makes a new `usher` of `Desk` on every call of `get`, from the singletons it holds.
+#[derive(::std::clone::Clone)]
+#[allow(dead_code)]
+struct DeskUsherProvider {}
+impl ::std::fmt::Debug for DeskUsherProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("DeskUsherProvider").finish_non_exhaustive()
+    }
+}
+impl DeskUsherProvider {
+    ///Builds a new `usher` for this call, with the context it is given.
+    pub fn get(&self, context: &Visitor) -> Usher {
+        let _ = context;
+        <Usher>::new(DeskGreetingProvider {})
+    }
+}

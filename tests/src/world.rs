@@ -1,5 +1,6 @@
 use compile_outcomes::Outcome;
-use cucumber::World;
+use cucumber::{Parameter, World};
+use strum::EnumString;
 
 use crate::build_world::BuildContainers;
 use crate::codegen_containers::unit_struct_named_field::UnitStructNamedFieldContainer;
@@ -27,21 +28,50 @@ pub enum ScenarioBlueprint {
     LayeredShop,
 }
 
-#[derive(Default, World)]
+/// The side of `#[container]` a container's derives are written on, as a
+/// scenario names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, Parameter)]
+#[strum(serialize_all = "lowercase")]
+#[param(name = "placement", regex = "before|after")]
+pub enum Placement {
+    Before,
+    After,
+}
+
+impl Placement {
+    /// The scenario whose container derives Clone and Debug on this side.
+    pub fn blueprint(self) -> ScenarioBlueprint {
+        match self {
+            Self::Before => ScenarioBlueprint::DerivesBeforeAttribute,
+            Self::After => ScenarioBlueprint::DerivesAfterAttribute,
+        }
+    }
+}
+
+#[derive(Default, World, derive_more::Debug)]
 pub struct ContainerWorld {
     blueprint: Option<ScenarioBlueprint>,
+    #[debug(skip)]
     app_container: Option<AppContainer>,
+    #[debug(skip)]
     multi_db_container: Option<multi_db::AppContainer>,
+    #[debug(skip)]
     typed_fields_container: Option<TypedFieldsContainer>,
+    #[debug(skip)]
     derived_container: Option<Box<dyn DerivedContainer>>,
+    #[debug(skip)]
     unit_struct_named_field: Option<UnitStructNamedFieldContainer>,
     selected_fixture: Option<String>,
     compile_outcome: Option<&'static Outcome>,
+    #[debug(skip)]
     stale_library: Option<StaleLibrary>,
     construction_order: Vec<&'static str>,
+    #[debug(skip)]
     checkout_container: Option<checkout::CheckoutContainer>,
+    #[debug(skip)]
     pub built: BuildContainers,
     #[cfg(feature = "unstable")]
+    #[debug(skip)]
     pub unstable: UnstableContainers,
 }
 
@@ -151,20 +181,5 @@ impl ContainerWorld {
 
     pub fn plant_stale_library(&mut self) {
         self.stale_library = Some(StaleLibrary::plant());
-    }
-}
-
-impl std::fmt::Debug for ContainerWorld {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ContainerWorld")
-            .field("blueprint", &self.blueprint)
-            .field("app_container_initialized", &self.app_container.is_some())
-            .field(
-                "multi_db_container_initialized",
-                &self.multi_db_container.is_some(),
-            )
-            .field("selected_fixture", &self.selected_fixture)
-            .field("compile_outcome", &self.compile_outcome)
-            .finish()
     }
 }

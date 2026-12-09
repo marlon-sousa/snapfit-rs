@@ -1,0 +1,22 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests/context.rs
+expression: pretty(emit_getters_impl(&plan))
+---
+impl App {
+    ///Builds a new `cart` for this call.
+    pub fn get_cart(&self) -> Cart {
+        <Cart>::new()
+    }
+    ///Returns a provider that makes a new `cart` whenever it is asked.
+    pub fn get_cart_provider(&self) -> AppCartProvider {
+        AppCartProvider {}
+    }
+    ///Builds a new `order` for this call.
+    pub fn get_order(&self) -> Order {
+        <Order>::new(<Cart>::new())
+    }
+    ///Returns a provider that makes a new `order` whenever it is asked.
+    pub fn get_order_provider(&self) -> AppOrderProvider {
+        AppOrderProvider {}
+    }
+}

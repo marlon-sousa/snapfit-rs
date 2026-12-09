@@ -13,9 +13,6 @@ use super::type_entry::{TypeEntry, one_type};
 pub(in crate::adapters::inbound) struct ErrorMeta(pub(in crate::adapters::inbound) TypeEntry);
 
 impl ErrorMeta {
-    /// The word every `error` setting is written with.
-    pub(super) const WORD: &'static str = "error";
-
     /// The value after the `error` word: a type generated code can name
     /// the same way in the container and in the enum it generates.
     pub(super) fn parse_value(input: ParseStream<'_>) -> syn::Result<Self> {

@@ -1,0 +1,93 @@
+//! The words the scenarios about dispatched containers name a field, an
+//! extension or a place with, and what each reads from the containers.
+
+use cucumber::Parameter;
+use strum::EnumString;
+
+use crate::dispatched_containers::accounts::{Accounts, Ledgers, Spare};
+use crate::dispatched_containers::conversions::{Conversions, Convert};
+use crate::dispatched_containers::ledgers::{Fake, Ledger};
+use crate::dispatched_containers::respelled;
+
+/// A ledger field of the accounts, as a scenario names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, Parameter)]
+#[strum(serialize_all = "lowercase")]
+#[param(name = "ledger_field", regex = "main|backup|cache|dynamic")]
+pub enum LedgerField {
+    Main,
+    Backup,
+    Cache,
+    Dynamic,
+}
+
+impl LedgerField {
+    /// Where the accounts' ledger in this field answers from.
+    pub fn source(self, accounts: &Accounts) -> String {
+        match self {
+            Self::Main => accounts.get_main().source(),
+            Self::Backup => accounts.get_backup().source(),
+            Self::Cache => accounts.get_cache().source(),
+            Self::Dynamic => accounts.get_dynamic().source(),
+        }
+    }
+}
+
+/// A converter field of the conversions, as a scenario names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, Parameter)]
+#[strum(serialize_all = "lowercase")]
+#[param(name = "converter_field", regex = "shared|owned")]
+pub enum ConverterField {
+    Shared,
+    Owned,
+}
+
+impl ConverterField {
+    /// What the converter in this field turns `value` into.
+    pub fn convert(self, conversions: &Conversions, value: u8) -> u16 {
+        match self {
+            Self::Shared => conversions.get_shared().convert(value),
+            Self::Owned => conversions.get_owned().convert(value),
+        }
+    }
+}
+
+/// The extension of the dispatched ledger a test builds from, as a
+/// scenario names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, Parameter)]
+#[param(name = "extension", regex = "the unconditional|the conditional")]
+pub enum Extension {
+    #[strum(serialize = "the unconditional")]
+    Unconditional,
+    #[strum(serialize = "the conditional")]
+    Conditional,
+}
+
+impl Extension {
+    /// A ledger built from the implementation this extension lists.
+    pub fn ledger(self) -> Ledgers {
+        match self {
+            Self::Unconditional => Ledgers::of(Fake),
+            Self::Conditional => Ledgers::of(Spare),
+        }
+    }
+}
+
+/// Where a container writes its implementation with and without `self::`,
+/// as a scenario names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, Parameter)]
+#[strum(serialize_all = "snake_case")]
+#[param(name = "respelled_place", regex = "through_a_macro|in_a_function")]
+pub enum RespelledPlace {
+    ThroughAMacro,
+    InAFunction,
+}
+
+impl RespelledPlace {
+    /// Where the container's field and a value built with `of` answer from.
+    pub fn sources(self) -> (String, String) {
+        match self {
+            Self::ThroughAMacro => respelled::shelved_sources(),
+            Self::InAFunction => respelled::sources_in_a_function(),
+        }
+    }
+}

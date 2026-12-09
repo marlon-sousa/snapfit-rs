@@ -5,16 +5,9 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::{ErrorTarget, Site, construct};
-use super::{ValueSource, built};
+use super::{ValueSource, built, wrapped};
 use crate::adapters::outbound::test_support::{plan_for, step};
 use crate::test_support::compact;
-
-/// `built`, the code that builds `field` of `App`, wrapped into a `BuildError`.
-fn wrapped(built: &str, field: &str) -> String {
-    format!(
-        "match{{let__snapfit_built={built};::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"App\",\"{field}\")}}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}}}"
-    )
-}
 
 #[rstest]
 #[case::arc_by_new(
@@ -96,6 +89,10 @@ fn a_field_naming_its_error_is_checked_to_return_it_then_boxed_or_held_by_its_va
         },
     ));
 
-    assert!(code.starts_with(&taken), "{code}");
-    assert!(code.contains(failure), "{code}");
+    assert_eq!(
+        code,
+        format!(
+            "{taken}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::{failure}}}}}"
+        )
+    );
 }
