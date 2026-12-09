@@ -118,12 +118,17 @@ Feature: Choosing how a field is built
     And the compiler should report 5 errors
 
   @v0_1_0 @regression
-  Scenario: A constructor with empty brackets is refused as one that names no function
-    Given an invalid container fixture "constructor_with_empty_brackets"
+  Scenario Outline: A constructor with nothing in its brackets is refused as one that names no function
+    Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then compilation should fail with "build = constructor on field 'db' needs the function's name, such as build = constructor(connect)"
     And the compiler should report 1 errors
     And the error should point at line 8 of the fixture
+
+    Examples:
+      | fixture                         |
+      | constructor_with_empty_brackets |
+      | constructor_with_empty_quotes   |
 
   @v0_1_0
   Scenario Outline: A build setting that cannot be followed is refused at its field

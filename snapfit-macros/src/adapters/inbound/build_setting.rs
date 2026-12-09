@@ -110,6 +110,9 @@ fn function_name(
         FunctionNameMeta::Missing => {
             Err(BuildProblem::ConstructorWithoutName { dependency }.into())
         }
+        FunctionNameMeta::Quoted(written) if written.trim().is_empty() => {
+            Err(BuildProblem::ConstructorWithoutName { dependency }.into())
+        }
         FunctionNameMeta::Bare(ident) => {
             FunctionName::new(ident.to_string()).map(|name| (name, ident))
         }

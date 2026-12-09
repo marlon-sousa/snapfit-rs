@@ -98,8 +98,8 @@ fn word_of(ident: &syn::Ident) -> Option<BuildWord> {
     BuildWord::from_string(&ident.to_string()).ok()
 }
 
-/// The argument of `constructor(...)`, with the name's span when it is bare. Only one bare function
-/// name (`constructor(connect)`) is accepted.
+/// The argument of `constructor(...)`, with the name's span when it is
+/// bare. Only one bare function name (`constructor(connect)`) is accepted.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::adapters::inbound) enum FunctionNameMeta {
     /// `constructor()`, with nothing in the brackets.
