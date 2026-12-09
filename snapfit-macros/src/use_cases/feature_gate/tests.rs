@@ -1,3 +1,5 @@
+use rstest::rstest;
+
 use super::*;
 use crate::domain::{
     Construction, Constructor, FunctionName, Introspection, Lifecycle, ParentSetting, TypeName,
@@ -20,8 +22,10 @@ fn planned(feature: &str) -> String {
     format!("{feature} is planned for a future version of snapfit and is not implemented yet")
 }
 
-#[test]
-fn stable_singletons_pass_both_gates() {
+#[rstest]
+fn stable_singletons_pass_both_gates(
+    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
+) {
     let mut db = dependency("db", &[]);
     db.prerequisites = prerequisites(&["config"]);
     db.construction = Some(Construction::Constructor(Constructor::Named(
@@ -29,8 +33,7 @@ fn stable_singletons_pass_both_gates() {
     )));
     let container = container(vec![dependency("config", &[]), db]);
 
-    assert!(FeatureGate::Stable.refusals(&container).is_empty());
-    assert!(FeatureGate::Unstable.refusals(&container).is_empty());
+    assert!(gate.refusals(&container).is_empty());
 }
 
 #[test]
@@ -50,15 +53,15 @@ fn a_stable_build_reports_every_unstable_feature_in_declaration_order() {
     assert!(FeatureGate::Unstable.refusals(&async_mode).is_empty());
 }
 
-#[test]
-fn both_builds_accept_a_transient() {
+#[rstest]
+fn both_builds_accept_a_transient(
+    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
+) {
     let mut cart = dependency("cart", &[]);
     cart.lifecycle = Lifecycle::Transient;
     let container = container(vec![cart]);
 
-    for gate in [FeatureGate::Stable, FeatureGate::Unstable] {
-        assert!(gate.refusals(&container).is_empty(), "{gate:?}");
-    }
+    assert!(gate.refusals(&container).is_empty());
 }
 
 #[test]
@@ -71,26 +74,23 @@ fn a_stable_build_does_not_offer_the_unstable_feature_for_an_async_transient() {
     assert!(FeatureGate::Stable.refusals(&container).is_empty());
 }
 
-#[test]
-fn every_build_reports_every_planned_feature() {
+#[rstest]
+fn every_build_reports_every_planned_feature(
+    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
+) {
     let mut audit = dependency("audit", &[]);
     audit.parent_prerequisites = vec![DependencyName::new("db").unwrap()];
     let mut planned_container = container(vec![audit]);
     planned_container.parent = Some(ParentSetting::Named(TypeName::new("Root").unwrap()));
     planned_container.introspection = Introspection::On;
 
-    let expected = [
-        planned("#[container(parent = ...)]"),
-        planned("#[container(introspection = true)]"),
-        planned("parent dependency 'parent(db)' on dependency 'audit'"),
-    ];
     assert_eq!(
-        features(&FeatureGate::Stable.refusals(&planned_container)),
-        expected
-    );
-    assert_eq!(
-        features(&FeatureGate::Unstable.refusals(&planned_container)),
-        expected
+        features(&gate.refusals(&planned_container)),
+        [
+            planned("#[container(parent = ...)]"),
+            planned("#[container(introspection = true)]"),
+            planned("parent dependency 'parent(db)' on dependency 'audit'"),
+        ]
     );
 }
 

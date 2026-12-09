@@ -1,0 +1,47 @@
+---
+source: snapfit-macros/src/adapters/outbound/dispatch_impls/tests.rs
+expression: pretty(tokens)
+---
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<__SnapfitFirst, __SnapfitRest> Database
+for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
+where
+    __SnapfitFirst: Database,
+    __SnapfitRest: Database,
+{
+    #[inline]
+    fn renamed(self) -> Self {
+        match self {
+            ::snapfit::__private::Either::First(__snapfit_inner) => {
+                ::snapfit::__private::Either::First(
+                    <__SnapfitFirst as Database>::renamed(__snapfit_inner),
+                )
+            }
+            ::snapfit::__private::Either::Rest(__snapfit_inner) => {
+                ::snapfit::__private::Either::Rest(
+                    <__SnapfitRest as Database>::renamed(__snapfit_inner),
+                )
+            }
+        }
+    }
+}
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<__SnapfitLast> Database for ::snapfit::__private::Only<__SnapfitLast>
+where
+    __SnapfitLast: Database,
+{
+    #[inline]
+    fn renamed(self) -> Self {
+        match self {
+            ::snapfit::__private::Only(__snapfit_inner) => {
+                ::snapfit::__private::Only(
+                    <__SnapfitLast as Database>::renamed(__snapfit_inner),
+                )
+            }
+        }
+    }
+}

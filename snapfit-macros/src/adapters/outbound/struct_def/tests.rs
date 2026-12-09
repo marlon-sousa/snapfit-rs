@@ -2,8 +2,9 @@ use syn::parse_quote;
 
 use super::*;
 use crate::adapters::outbound::test_support::plan_for;
-use crate::test_support::compact;
+use crate::test_support::pretty;
 
+/// The transient `cart` gets no field, and every field allows dead code.
 #[test]
 fn the_struct_keeps_the_users_attributes_visibility_and_field_order() {
     let plan = plan_for(parse_quote! {
@@ -22,12 +23,7 @@ fn the_struct_keeps_the_users_attributes_visibility_and_field_order() {
         }
     });
 
-    let code = compact(emit_struct_definition(&plan));
-
-    assert_eq!(
-        code,
-        "#[doc=r\"Theshop.\"]#[derive(Clone,Debug)]pub(crate)structShop{#[allow(dead_code)]#[allow(dead_code)]pubdb:Arc<Database>,#[doc=r\"Loadedfirst.\"]#[allow(dead_code)]config:Arc<Config>,}"
-    );
+    insta::assert_snapshot!(pretty(emit_struct_definition(&plan)));
 }
 
 #[test]
@@ -39,8 +35,5 @@ fn a_private_struct_stays_private() {
         }
     });
 
-    assert_eq!(
-        compact(emit_struct_definition(&plan)),
-        "structHidden{#[allow(dead_code)]config:Arc<Config>,}"
-    );
+    insta::assert_snapshot!(pretty(emit_struct_definition(&plan)));
 }

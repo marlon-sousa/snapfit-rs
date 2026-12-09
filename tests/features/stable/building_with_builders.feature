@@ -40,6 +40,20 @@ Feature: Building a field with its type's builder
     Then compilation should fail with "no method named `disc` found"
     And the error should point at line 22 of the fixture
 
+  @v0_1_0 @regression
+  Scenario Outline: A builder whose start takes an argument is the compiler's error at the start, with no edit suggested inside the attribute
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "this function takes 1 argument but 0 arguments were supplied"
+    And the error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+    And on rustc 1.97 or newer, the compiler output should not mention "/* u32 */"
+
+    Examples:
+      | fixture                              | line |
+      | builder_start_with_an_argument       | 32   |
+      | builder_named_start_with_an_argument | 35   |
+
   @v0_1_0
   Scenario: A setter a typestate builder needs and deps leaves out is a compile error
     Given an invalid container fixture "builder_missing_setter"

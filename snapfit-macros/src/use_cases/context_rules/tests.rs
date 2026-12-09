@@ -1,3 +1,5 @@
+use rstest::rstest;
+
 use super::context_violations;
 use crate::domain::{
     BorrowedLifetimes, Borrowing, Construction, Context, DependencyDeclaration, DomainError,
@@ -22,20 +24,22 @@ fn messages_of(dependencies: Vec<DependencyDeclaration<(), ()>>) -> Vec<String> 
         .collect()
 }
 
-#[test]
-fn a_transient_with_a_context_snapfit_can_follow_is_accepted() {
-    let mut owned = transient_report();
-    owned.context = Some(context((), Borrowing::Owned));
-    let mut forever = transient_report();
-    forever.context = Some(context((), Borrowing::SharedStatic));
-    for dependency in [
-        transient_report(),
-        owned,
-        forever,
-        dependency("config", &[]),
-    ] {
-        assert_eq!(messages_of(vec![dependency]), Vec::<String>::new());
-    }
+/// `report`, a transient whose context is borrowed as `borrowing` says.
+fn borrowing_its_context(borrowing: Borrowing) -> DependencyDeclaration<(), ()> {
+    let mut report = transient_report();
+    report.context = Some(context((), borrowing));
+    report
+}
+
+#[rstest]
+#[case::shared(transient_report())]
+#[case::owned(borrowing_its_context(Borrowing::Owned))]
+#[case::shared_static(borrowing_its_context(Borrowing::SharedStatic))]
+#[case::no_context(dependency("config", &[]))]
+fn a_transient_with_a_context_snapfit_can_follow_is_accepted(
+    #[case] dependency: DependencyDeclaration<(), ()>,
+) {
+    assert_eq!(messages_of(vec![dependency]), Vec::<String>::new());
 }
 
 #[test]
@@ -50,43 +54,35 @@ fn a_context_on_a_singleton_is_refused() {
     );
 }
 
-#[test]
-fn each_flaw_of_a_contexts_type_is_refused() {
-    let exclusive = |context: &mut Context<()>| context.borrowing = Borrowing::Exclusive;
-    let one_lifetime = |context: &mut Context<()>| {
+#[rstest]
+#[case::exclusive(
+    |context: &mut Context<()>| context.borrowing = Borrowing::Exclusive,
+    "field 'report' takes the context '&Request', a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as context = &ReportRequest, or take it owned"
+)]
+#[case::one_lifetime(
+    |context: &mut Context<()>| {
         context.stray_lifetimes = vec![StrayLifetime::Named("'a".to_string())]
-    };
-    let lifetimes = |context: &mut Context<()>| {
+    },
+    "field 'report' takes the context '&Request', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest"
+)]
+#[case::lifetimes(
+    |context: &mut Context<()>| {
         context.stray_lifetimes = vec![
             StrayLifetime::Named("'a".to_string()),
             StrayLifetime::Placeholder,
             StrayLifetime::LeftOut,
         ]
-    };
-    let names_self = |context: &mut Context<()>| context.self_mention = SelfMention::Present;
-    let cases: [(Flaw, &str); 4] = [
-        (
-            exclusive,
-            "field 'report' takes the context '&Request', a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as context = &ReportRequest, or take it owned",
-        ),
-        (
-            one_lifetime,
-            "field 'report' takes the context '&Request', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest",
-        ),
-        (
-            lifetimes,
-            "field 'report' takes the context '&Request', which holds lifetimes snapfit cannot declare, 'a, '_ and the lifetime left out of an inner reference; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest",
-        ),
-        (
-            names_self,
-            "field 'report' takes the context '&Request', which names Self, the container in its getter but another type in its provider and its factory's inputs; name the type itself",
-        ),
-    ];
-    for (flaw, expected) in cases {
-        let mut report = transient_report();
-        report.context.as_mut().map(flaw);
-        assert_eq!(messages_of(vec![report]), [expected]);
-    }
+    },
+    "field 'report' takes the context '&Request', which holds lifetimes snapfit cannot declare, 'a, '_ and the lifetime left out of an inner reference; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest"
+)]
+#[case::names_self(
+    |context: &mut Context<()>| context.self_mention = SelfMention::Present,
+    "field 'report' takes the context '&Request', which names Self, the container in its getter but another type in its provider and its factory's inputs; name the type itself"
+)]
+fn each_flaw_of_a_contexts_type_is_refused(#[case] flaw: Flaw, #[case] expected: &str) {
+    let mut report = transient_report();
+    report.context.as_mut().map(flaw);
+    assert_eq!(messages_of(vec![report]), [expected]);
 }
 
 #[test]
@@ -112,17 +108,23 @@ fn a_factory_transient_with_a_context_may_not_list_a_dependency_named_context() 
     );
 }
 
-#[test]
-fn a_dependency_named_context_is_refused_only_where_an_inputs_struct_holds_both() {
-    let mut built_by_new = transient_report();
-    built_by_new.prerequisites = prerequisites(&["context"]);
-    let mut factory_without_context = transient_report();
-    factory_without_context.context = None;
-    factory_without_context.construction = Some(Construction::Factory);
-    factory_without_context.prerequisites = prerequisites(&["context"]);
-    for dependency in [built_by_new, factory_without_context] {
-        assert_eq!(messages_of(vec![dependency]), Vec::<String>::new());
-    }
+#[rstest]
+#[case::built_by_new({
+    let mut report = transient_report();
+    report.prerequisites = prerequisites(&["context"]);
+    report
+})]
+#[case::factory_without_context({
+    let mut report = transient_report();
+    report.context = None;
+    report.construction = Some(Construction::Factory);
+    report.prerequisites = prerequisites(&["context"]);
+    report
+})]
+fn a_dependency_named_context_is_refused_only_where_an_inputs_struct_holds_both(
+    #[case] dependency: DependencyDeclaration<(), ()>,
+) {
+    assert_eq!(messages_of(vec![dependency]), Vec::<String>::new());
 }
 
 #[test]
@@ -145,25 +147,24 @@ fn a_flaw_suggests_the_users_own_type_borrowed_plainly_when_the_adapter_gives_it
     );
 }
 
-#[test]
-fn a_flaw_keeps_the_example_when_the_plain_spelling_holds_a_lifetime_or_self() {
-    let cases = [
-        (BorrowedLifetimes::Held, SelfMention::Absent),
-        (BorrowedLifetimes::None, SelfMention::Present),
-    ];
-    for (borrowed_lifetimes, self_mention) in cases {
-        let mut report = transient_report();
-        let context = report.context.as_mut().unwrap();
-        context.borrowing = Borrowing::Exclusive;
-        context.self_mention = self_mention;
-        context.plain_reference = Some(PlainReference::new(
-            TypeName::new("&dyn Fn(&'a str)").unwrap(),
-            borrowed_lifetimes,
-        ));
-        let found = messages_of(vec![report]);
-        assert!(
-            found[0].contains("such as context = &ReportRequest"),
-            "{found:?}"
-        );
-    }
+#[rstest]
+#[case::holds_a_lifetime(BorrowedLifetimes::Held, SelfMention::Absent)]
+#[case::names_self(BorrowedLifetimes::None, SelfMention::Present)]
+fn a_flaw_keeps_the_example_when_the_plain_spelling_holds_a_lifetime_or_self(
+    #[case] borrowed_lifetimes: BorrowedLifetimes,
+    #[case] self_mention: SelfMention,
+) {
+    let mut report = transient_report();
+    let context = report.context.as_mut().unwrap();
+    context.borrowing = Borrowing::Exclusive;
+    context.self_mention = self_mention;
+    context.plain_reference = Some(PlainReference::new(
+        TypeName::new("&dyn Fn(&'a str)").unwrap(),
+        borrowed_lifetimes,
+    ));
+    let found = messages_of(vec![report]);
+    assert!(
+        found[0].contains("such as context = &ReportRequest"),
+        "{found:?}"
+    );
 }

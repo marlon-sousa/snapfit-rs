@@ -21,25 +21,31 @@ pub(super) fn argument(
     site: Site<'_>,
 ) -> TokenStream {
     let prerequisite = link.step.as_ref();
-    match (link.delivery, prerequisite.lifecycle, &dependent.context) {
-        (Delivery::Provider, _, _) => provider_value(prerequisite, site),
-        (Delivery::WithContext(ContextPassing::Cloned), _, Some(context)) => {
-            let clone = cloned(context, quote!(context));
-            let built = construct(prerequisite, site);
-            quote!({
-                let context = #clone;
-                #built
-            })
+    match link.delivery {
+        Delivery::Provider => provider_value(prerequisite, site),
+        Delivery::WithContext(ContextPassing::Cloned) => match &dependent.context {
+            Some(context) => {
+                let clone = cloned(context, quote!(context));
+                let built = construct(prerequisite, site);
+                quote!({
+                    let context = #clone;
+                    #built
+                })
+            }
+            // The resolver delivers a context only from a dependent that has
+            // one, so a cloned context without one never reaches here.
+            None => construct(prerequisite, site),
+        },
+        Delivery::WithContext(ContextPassing::Shared | ContextPassing::Moved) => {
+            construct(prerequisite, site)
         }
-        // The resolver delivers a context only from a dependent that has
-        // one, so a cloned context without one never reaches here.
-        (Delivery::WithContext(ContextPassing::Shared | ContextPassing::Moved), _, _)
-        | (Delivery::WithContext(ContextPassing::Cloned), _, None) => construct(prerequisite, site),
-        (Delivery::Value, Lifecycle::Transient, _) => construct(prerequisite, site),
-        (Delivery::Value, Lifecycle::Singleton, _) => cloned(
-            &prerequisite.syntax.ty,
-            place(&prerequisite.syntax.ident, site.source),
-        ),
+        Delivery::Value => match prerequisite.lifecycle {
+            Lifecycle::Transient => construct(prerequisite, site),
+            Lifecycle::Singleton => cloned(
+                &prerequisite.syntax.ty,
+                place(&prerequisite.syntax.ident, site.source),
+            ),
+        },
     }
 }
 

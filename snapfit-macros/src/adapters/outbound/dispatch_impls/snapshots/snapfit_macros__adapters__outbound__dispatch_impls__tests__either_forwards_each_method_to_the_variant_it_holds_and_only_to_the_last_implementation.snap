@@ -1,0 +1,41 @@
+---
+source: snapfit-macros/src/adapters/outbound/dispatch_impls/tests.rs
+expression: pretty(tokens)
+---
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<__SnapfitFirst, __SnapfitRest> Database
+for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
+where
+    __SnapfitFirst: Database,
+    __SnapfitRest: Database,
+{
+    #[inline]
+    fn find(&self, id: u32) -> Option<Order> {
+        match self {
+            ::snapfit::__private::Either::First(__snapfit_inner) => {
+                <__SnapfitFirst as Database>::find(__snapfit_inner, id)
+            }
+            ::snapfit::__private::Either::Rest(__snapfit_inner) => {
+                <__SnapfitRest as Database>::find(__snapfit_inner, id)
+            }
+        }
+    }
+}
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<__SnapfitLast> Database for ::snapfit::__private::Only<__SnapfitLast>
+where
+    __SnapfitLast: Database,
+{
+    #[inline]
+    fn find(&self, id: u32) -> Option<Order> {
+        match self {
+            ::snapfit::__private::Only(__snapfit_inner) => {
+                <__SnapfitLast as Database>::find(__snapfit_inner, id)
+            }
+        }
+    }
+}

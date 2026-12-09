@@ -1,3 +1,5 @@
+use rstest::rstest;
+
 use super::*;
 use crate::domain::{DependencyName, Fallibility, Lifecycle};
 use crate::test_support::{container, dependency};
@@ -11,30 +13,28 @@ fn session(lifecycle: Lifecycle, fallibility: Fallibility) -> DependencyDeclarat
     session
 }
 
-#[test]
-fn an_error_needs_a_fallible_transient_and_a_singleton_is_left_to_the_feature_gate() {
-    let cases = [
-        (Lifecycle::Transient, Fallibility::Infallible, true),
-        (Lifecycle::Transient, Fallibility::Fallible, false),
-        (Lifecycle::Singleton, Fallibility::Infallible, false),
-        (Lifecycle::Singleton, Fallibility::Fallible, false),
-    ];
+/// The refusal of `session`'s `error` without `fallible = true`.
+fn without_fallible() -> Vec<DomainError> {
+    vec![
+        TypedErrorProblem::WithoutFallible {
+            dependency: DependencyName::new("session").unwrap(),
+        }
+        .into(),
+    ]
+}
 
-    for (lifecycle, fallibility, refused) in cases {
-        let violations = error_violations(&container(vec![session(lifecycle, fallibility)]));
-
-        let expected: Vec<DomainError> = if refused {
-            vec![
-                TypedErrorProblem::WithoutFallible {
-                    dependency: DependencyName::new("session").unwrap(),
-                }
-                .into(),
-            ]
-        } else {
-            Vec::new()
-        };
-        assert_eq!(violations, expected, "{lifecycle:?}, {fallibility:?}");
-    }
+#[rstest]
+#[case::infallible_transient(Lifecycle::Transient, Fallibility::Infallible, without_fallible())]
+#[case::fallible_transient(Lifecycle::Transient, Fallibility::Fallible, vec![])]
+#[case::infallible_singleton(Lifecycle::Singleton, Fallibility::Infallible, vec![])]
+#[case::fallible_singleton(Lifecycle::Singleton, Fallibility::Fallible, vec![])]
+fn an_error_needs_a_fallible_transient_and_a_singleton_is_left_to_the_feature_gate(
+    #[case] lifecycle: Lifecycle,
+    #[case] fallibility: Fallibility,
+    #[case] expected: Vec<DomainError>,
+) {
+    let violations = error_violations(&container(vec![session(lifecycle, fallibility)]));
+    assert_eq!(violations, expected);
 }
 
 #[test]

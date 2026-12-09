@@ -103,13 +103,12 @@ fn parent_of(parent: &ParentTypeMeta) -> Result<ParentSetting, DomainError> {
 /// `mode = "..."`, read by the adapter so that its error names the mode
 /// without darling's location.
 fn execution_of(mode: &ModeMeta) -> Result<Execution, DomainError> {
-    let problem = match mode {
-        ModeMeta::Written(mode) => match mode.as_str() {
-            "sync" => return Ok(Execution::Sync),
-            "async" => return Ok(Execution::Async),
-            _ => ArgumentProblem::InvalidMode(mode.clone()),
-        },
-        ModeMeta::Bare => ArgumentProblem::BareMode,
-    };
-    Err(container_problem(problem))
+    match mode {
+        ModeMeta::Written(mode) => mode.parse().map_err(|_| invalid_mode(mode)),
+        ModeMeta::Bare => Err(container_problem(ArgumentProblem::BareMode)),
+    }
+}
+
+fn invalid_mode(mode: &str) -> DomainError {
+    container_problem(ArgumentProblem::InvalidMode(mode.to_owned()))
 }

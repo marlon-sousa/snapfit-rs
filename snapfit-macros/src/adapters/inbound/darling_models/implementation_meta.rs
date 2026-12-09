@@ -2,7 +2,7 @@
 //! setting of a field attribute, read apart from the settings darling reads.
 
 use proc_macro2::TokenTree;
-use strum::{EnumIs, EnumString};
+use strum::EnumIs;
 use syn::parse::ParseStream;
 
 use super::super::type_inspector::is_buildable;
@@ -16,14 +16,12 @@ pub(in crate::adapters::inbound) struct ImplementationMeta {
     pub(in crate::adapters::inbound) value: ImplementationValue,
 }
 
-/// The word a setting is written with.
-#[derive(EnumIs, EnumString, Debug, Clone, Copy, PartialEq, Eq)]
+/// Which of the two words a setting is written with.
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::adapters::inbound) enum ImplementationKey {
     /// `implementation`, the one type the container builds.
-    #[strum(serialize = "implementation")]
     One,
     /// `implementations`, the types a factory may return.
-    #[strum(serialize = "implementations")]
     Several,
 }
 

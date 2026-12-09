@@ -2,18 +2,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
+use super::markdown::{Fence, fences};
 use super::sorted_files;
-
-struct FencedBlock {
-    line_no: usize,
-    info: String,
-    lines: Vec<String>,
-}
-
-struct ParsedFence {
-    block: FencedBlock,
-    next_idx: usize,
-}
 
 #[test]
 fn chapters_have_valid_directives_and_no_raw_rust_programs() {
@@ -33,58 +23,27 @@ fn verify_chapter_file(book_dir: &Path, md_file: &Path) {
     let file_name = md_file.file_name().and_then(|s| s.to_str()).unwrap_or("");
     let content = fs::read_to_string(md_file).expect("failed to read chapter file");
 
-    extract_fenced_blocks(&content)
+    fences(&content)
         .iter()
         .for_each(|block| validate_fenced_block(book_dir, file_name, block));
 }
 
-fn extract_fenced_blocks(content: &str) -> Vec<FencedBlock> {
-    let raw_lines: Vec<&str> = content.lines().collect();
-    let mut blocks = Vec::new();
-    let mut idx = 0;
-
-    while idx < raw_lines.len() {
-        if let Some(info) = raw_lines[idx].trim_end().strip_prefix("```") {
-            let parsed = collect_single_block(&raw_lines, idx, info.trim());
-            blocks.push(parsed.block);
-            idx = parsed.next_idx;
-        } else {
-            idx += 1;
-        }
-    }
-    blocks
-}
-
-fn collect_single_block(raw_lines: &[&str], open_idx: usize, info: &str) -> ParsedFence {
-    let body: Vec<String> = raw_lines[open_idx + 1..]
-        .iter()
-        .take_while(|line| !line.starts_with("```"))
-        .map(|s| (*s).to_string())
-        .collect();
-    let next_idx = (open_idx + 1 + body.len() + 1).min(raw_lines.len());
-    let block = FencedBlock {
-        line_no: open_idx + 1,
-        info: info.to_string(),
-        lines: body,
-    };
-    ParsedFence { block, next_idx }
-}
-
-fn validate_fenced_block(book_dir: &Path, file_name: &str, block: &FencedBlock) {
+fn validate_fenced_block(book_dir: &Path, file_name: &str, block: &Fence) {
     assert!(
-        !(block.info == "rust" && block.lines.len() > 2),
+        !(block.language() == "rust" && block.body.lines().count() > 2),
         "{file_name}:{}: raw ```rust blocks are forbidden in chapters; use a directive",
-        block.line_no
+        block.line
     );
-    if !matches!(block.info.as_str(), "example" | "output" | "compile-error") {
+    if !matches!(block.language(), "example" | "output" | "compile-error") {
         return;
     }
 
-    let kv = parse_directive_kv(file_name, block.line_no, &block.lines);
+    let kv = parse_directive_kv(file_name, block.line, &block.body);
     let name = kv.get("name").unwrap_or_else(|| {
         panic!(
             "{file_name}:{}: {} directive missing 'name'",
-            block.line_no, block.info
+            block.line,
+            block.language()
         )
     });
     verify_directive_target(book_dir, file_name, block, name, kv.get("region"));
@@ -93,12 +52,12 @@ fn validate_fenced_block(book_dir: &Path, file_name: &str, block: &FencedBlock) 
 fn verify_directive_target(
     book_dir: &Path,
     file_name: &str,
-    block: &FencedBlock,
+    block: &Fence,
     name: &str,
     region: Option<&String>,
 ) {
-    let line_no = block.line_no;
-    match block.info.as_str() {
+    let line_no = block.line;
+    match block.language() {
         "example" => verify_example_directive(book_dir, file_name, line_no, name, region),
         "output" => assert!(
             book_dir
@@ -156,13 +115,8 @@ fn has_valid_anchor(rs_path: &Path, region: &str) -> bool {
         .is_some_and(|end| end > 0)
 }
 
-fn parse_directive_kv(
-    file_name: &str,
-    line_no: usize,
-    lines: &[String],
-) -> HashMap<String, String> {
-    lines
-        .iter()
+fn parse_directive_kv(file_name: &str, line_no: usize, body: &str) -> HashMap<String, String> {
+    body.lines()
         .filter(|l| !l.trim().is_empty())
         .map(|l| parse_key_value_line(file_name, line_no, l))
         .collect()

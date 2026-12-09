@@ -1,53 +1,18 @@
 //! What the scenarios about dispatching a trait statically hold, kept apart
 //! from the rest of the world.
 
-use cucumber::Parameter;
-use strum::{EnumString, IntoStaticStr};
-
 use crate::dispatched_containers::accounts::Accounts;
 use crate::dispatched_containers::chosen::ChosenAccounts;
 use crate::dispatched_containers::conversions::Conversions;
-use crate::dispatched_traits::databases::{Db, Mock, MySql, Postgres};
-use crate::dispatched_traits::stores::{Counting, Memory, Shelves};
+use crate::dispatched_traits::databases::Db;
+use crate::dispatched_traits::stores::Shelves;
 use crate::dispatched_traits::written_by_a_macro::Racks;
 
-/// A database on the list, as a scenario names it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, IntoStaticStr, Parameter)]
-#[strum(serialize_all = "lowercase")]
-#[param(name = "database", regex = "mysql|postgres|mock")]
-pub enum DatabaseKind {
-    Mysql,
-    Postgres,
-    Mock,
-}
+mod parameters;
 
-impl DatabaseKind {
-    pub fn dispatched(self) -> Db {
-        match self {
-            Self::Mysql => Db::of(MySql::default()),
-            Self::Postgres => Db::of(Postgres::default()),
-            Self::Mock => Db::of(Mock::default()),
-        }
-    }
-}
-
-/// A store on the list, as a scenario names it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, Parameter)]
-#[strum(serialize_all = "lowercase")]
-#[param(name = "store", regex = "memory|counting")]
-pub enum StoreKind {
-    Memory,
-    Counting,
-}
-
-impl StoreKind {
-    pub fn dispatched(self) -> Shelves<'static> {
-        match self {
-            Self::Memory => Shelves::of(Memory::default()),
-            Self::Counting => Shelves::of(Counting::default()),
-        }
-    }
-}
+pub use parameters::{
+    ConverterField, DatabaseKind, Extension, LedgerField, RespelledPlace, StoreKind,
+};
 
 #[derive(Default)]
 pub struct DispatchRuns {

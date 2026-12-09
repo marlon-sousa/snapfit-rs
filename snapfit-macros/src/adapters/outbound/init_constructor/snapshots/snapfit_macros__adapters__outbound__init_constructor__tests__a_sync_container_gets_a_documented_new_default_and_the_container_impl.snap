@@ -1,0 +1,29 @@
+---
+source: snapfit-macros/src/adapters/outbound/init_constructor/tests.rs
+expression: pretty(emit_init_impl(&plan))
+---
+impl App {
+    ///Builds `App` with each of its singletons, in the order their dependencies need.
+    pub fn new() -> Self {
+        let __snapfit_config: Arc<Config> = ::std::sync::Arc::new(<Config>::new());
+        let __snapfit_db: Arc<Database> = ::std::sync::Arc::new(
+            <Database>::new(
+                <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_config),
+            ),
+        );
+        Self {
+            config: __snapfit_config,
+            db: __snapfit_db,
+        }
+    }
+}
+impl ::std::default::Default for App {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+impl ::snapfit::Container for App {
+    fn new() -> Self {
+        Self::new()
+    }
+}

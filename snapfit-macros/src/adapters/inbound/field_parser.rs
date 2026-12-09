@@ -1,9 +1,10 @@
 //! Adapter: reads one field and its snapfit attributes into a dependency declaration.
 
+use itertools::Itertools;
 use syn::ext::IdentExt;
 
 use super::darling_models::DependencyAttrMeta;
-use crate::adapters::syntax::FieldDeclaration;
+use crate::adapters::syntax::{FieldAttribute, FieldDeclaration, attribute_word};
 use crate::domain::{
     AttributeProblem, DeclarationProblem, DependencyName, DomainError, DomainErrors, Lifecycle,
     Pipeline, StaticDispatchProblem,
@@ -69,15 +70,12 @@ fn lifecycle_attr(
     attrs: &[syn::Attribute],
     name: &DependencyName,
 ) -> Result<Option<LifecycleAttribute>, DomainErrors> {
-    let matched: Vec<_> = attrs.iter().filter_map(lifecycle_attribute).collect();
-    if matched.len() > 1 {
-        Err(AttributeProblem::MultipleLifecycles {
-            dependency: name.clone(),
-        })?;
-    }
+    let matched = attrs
+        .iter()
+        .filter_map(lifecycle_attribute)
+        .at_most_one()
+        .map_err(|_| multiple_lifecycles(name))?;
     matched
-        .into_iter()
-        .next()
         .map(|(lifecycle, attr)| {
             DependencyAttrMeta::from_attribute(attr)
                 .map(|meta| LifecycleAttribute::new(lifecycle, meta))
@@ -86,24 +84,28 @@ fn lifecycle_attr(
         .transpose()
 }
 
-/// `#[singleton]` or `#[transient]`, with the lifecycle it declares.
-fn lifecycle_attribute(attr: &syn::Attribute) -> Option<(Lifecycle, &syn::Attribute)> {
-    if attr.path().is_ident("singleton") {
-        Some((Lifecycle::Singleton, attr))
-    } else if attr.path().is_ident("transient") {
-        Some((Lifecycle::Transient, attr))
-    } else {
-        None
+fn multiple_lifecycles(name: &DependencyName) -> AttributeProblem {
+    AttributeProblem::MultipleLifecycles {
+        dependency: name.clone(),
     }
 }
 
-/// `#[dispatch(...)]`, the syntax planned for static dispatch before
-/// `static_dispatch_for` replaced it, refused whatever it holds.
+/// `#[singleton]` or `#[transient]`, with the lifecycle it declares.
+fn lifecycle_attribute(attr: &syn::Attribute) -> Option<(Lifecycle, &syn::Attribute)> {
+    match attribute_word(attr)? {
+        FieldAttribute::Singleton => Some((Lifecycle::Singleton, attr)),
+        FieldAttribute::Transient => Some((Lifecycle::Transient, attr)),
+        FieldAttribute::Dispatch => None,
+    }
+}
+
+/// `#[dispatch(...)]`, refused whatever it holds.
 fn refuse_old_dispatch(field: &syn::Field, name: &DependencyName) -> Result<(), DomainError> {
     let marked = field
         .attrs
         .iter()
-        .any(|attr| attr.path().is_ident("dispatch"));
+        .filter_map(attribute_word::<FieldAttribute>)
+        .contains(&FieldAttribute::Dispatch);
     match marked {
         true => Err(StaticDispatchProblem::OldAttribute {
             dependency: name.clone(),

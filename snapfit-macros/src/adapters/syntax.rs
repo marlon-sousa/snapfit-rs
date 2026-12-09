@@ -5,10 +5,10 @@ mod attributes;
 mod settings;
 
 pub(crate) use attributes::{
-    is_container_attribute, is_dispatch_attribute, is_snapfit_attribute,
-    is_static_dispatch_attribute, is_user_attribute,
+    FieldAttribute, attribute_word, ident_word, is_container_attribute, is_dispatch_attribute,
+    is_snapfit_attribute, is_static_dispatch_attribute, is_user_attribute,
 };
-pub(crate) use settings::settings;
+pub(crate) use settings::{next_raw_token, reads_to_its_end, settings, type_value};
 
 use derive_new::new;
 use heck::ToUpperCamelCase;
@@ -22,7 +22,7 @@ use crate::domain::{
 
 mod conditional;
 
-pub(crate) use conditional::{conditional_part, is_conditional};
+pub(crate) use conditional::{conditional_part, is_cfg_or_cfg_attr, is_conditional};
 
 /// The container struct, apart from its fields.
 #[derive(Debug, Clone)]

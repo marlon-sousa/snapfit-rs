@@ -1,4 +1,6 @@
+use proc_macro2::TokenStream;
 use quote::quote;
+use rstest::rstest;
 
 use super::super::parse_field;
 use crate::test_support::through_a_macro;
@@ -21,34 +23,24 @@ fn unknown_build(word: &str) -> String {
     )
 }
 
-#[test]
-fn a_bad_setting_is_reported_beside_a_setting_that_does_not_read() {
-    let word = through_a_macro(quote!(frobnicate));
-    let fallible = "field 'cache': fallible takes true or false, not maybe; write fallible = true, or fallible = false";
-    let cases = [
-        (
-            "build",
-            quote!(build = frobnicate, bogus),
-            unknown_build("frobnicate"),
-        ),
-        (
-            "fallible",
-            quote!(bogus, fallible = maybe),
-            fallible.to_string(),
-        ),
-        (
-            "build through a macro",
-            quote!(bogus, build = #word),
-            unknown_build("frobnicate"),
-        ),
-    ];
-    for (case, settings, expected) in cases {
-        assert_eq!(
-            messages(settings),
-            [UNKNOWN_BOGUS.to_string(), expected],
-            "{case}"
-        );
-    }
+#[rstest]
+#[case::build(quote!(build = frobnicate, bogus), unknown_build("frobnicate"))]
+#[case::fallible(
+    quote!(bogus, fallible = maybe),
+    "field 'cache': fallible takes true or false, not maybe; write fallible = true, or fallible = false".to_string()
+)]
+#[case::build_through_a_macro(
+    {
+        let word = through_a_macro(quote!(frobnicate));
+        quote!(bogus, build = #word)
+    },
+    unknown_build("frobnicate")
+)]
+fn a_bad_setting_is_reported_beside_a_setting_that_does_not_read(
+    #[case] settings: TokenStream,
+    #[case] expected: String,
+) {
+    assert_eq!(messages(settings), [UNKNOWN_BOGUS.to_string(), expected]);
 }
 
 #[test]

@@ -1,0 +1,20 @@
+---
+source: snapfit-macros/src/adapters/outbound/init_constructor/tests.rs
+expression: pretty(emit_init_impl(&plan))
+---
+impl App {
+    ///Builds `App` with each of its singletons, awaiting those built asynchronously, or returns the first error.
+    pub async fn init() -> ::std::result::Result<
+        Self,
+        ::std::boxed::Box<
+            dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync,
+        >,
+    > {
+        ::std::result::Result::Ok({
+            let __snapfit_db: Arc<Database> = ::std::sync::Arc::new(
+                <Database>::connect().await?,
+            );
+            Self { db: __snapfit_db }
+        })
+    }
+}
