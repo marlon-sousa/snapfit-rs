@@ -15,7 +15,7 @@ pub struct Berth {
 
 impl Berth {
     pub async fn new(quay: Arc<Quay>) -> Self {
-        std::future::ready(Self { quay }).await
+        Self { quay }
     }
 }
 

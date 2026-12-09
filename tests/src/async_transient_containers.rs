@@ -25,7 +25,7 @@ impl Vault {
     }
 
     async fn open(&self) -> usize {
-        std::future::ready(self.opened.fetch_add(1, Ordering::SeqCst)).await
+        self.opened.fetch_add(1, Ordering::SeqCst)
     }
 }
 
@@ -83,7 +83,7 @@ pub struct Connection {
 
 impl Connection {
     pub async fn new(login: Login) -> Self {
-        std::future::ready(Self { login }).await
+        Self { login }
     }
 }
 
