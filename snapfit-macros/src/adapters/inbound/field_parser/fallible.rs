@@ -2,20 +2,23 @@
 
 use super::super::darling_models::BooleanMeta;
 use super::rules::attribute_error;
-use crate::domain::{ArgumentProblem, DependencyName, DomainError};
+use super::worded::WordedSetting;
+use crate::domain::{ArgumentProblem, DependencyName, DomainError, Fallibility};
 
 #[cfg(test)]
 mod tests;
 
-/// The `fallible` word of `fallible = true`, or none when the field says
-/// `fallible = false` or leaves the setting out.
+/// What the field writes of `fallible`, with the `fallible` word of
+/// `fallible = true`, where the field's error is wrapped, so that a builder
+/// that returns a plain value is reported there.
 pub(super) fn read_fallible(
     name: &DependencyName,
     fallible: Option<BooleanMeta>,
-) -> Result<Option<syn::Ident>, DomainError> {
+) -> Result<WordedSetting<Fallibility>, DomainError> {
     let problem = match fallible {
-        Some(BooleanMeta::True(word)) => return Ok(Some(word)),
-        None | Some(BooleanMeta::False) => return Ok(None),
+        Some(BooleanMeta::True(word)) => return Ok(WordedSetting::On(Fallibility::Fallible, word)),
+        Some(BooleanMeta::False) => return Ok(WordedSetting::Off(Fallibility::Infallible)),
+        None => return Ok(WordedSetting::Unwritten),
         Some(BooleanMeta::Bare) => ArgumentProblem::BareFallible,
         Some(BooleanMeta::InParentheses) => ArgumentProblem::FallibleInParentheses,
         Some(BooleanMeta::NotABoolean(written)) => ArgumentProblem::NotAFallibleValue(written),

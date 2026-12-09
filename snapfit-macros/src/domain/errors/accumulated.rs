@@ -61,6 +61,14 @@ impl DomainErrors {
         }
     }
 
+    /// Every error, each turned by `change`, such as placed at a setting.
+    pub(crate) fn map(self, mut change: impl FnMut(DomainError) -> DomainError) -> Self {
+        Self {
+            first: change(self.first),
+            rest: self.rest.into_iter().map(change).collect(),
+        }
+    }
+
     pub(crate) fn iter(&self) -> impl Iterator<Item = &DomainError> {
         std::iter::once(&self.first).chain(&self.rest)
     }

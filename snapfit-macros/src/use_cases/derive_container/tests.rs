@@ -27,7 +27,7 @@ fn a_valid_container_is_planned_in_dependency_order() {
 #[test]
 fn an_async_singleton_makes_the_plan_async() {
     let mut db = dependency("db", &[]);
-    db.execution = Execution::Async;
+    db.execution = Execution::Async.into();
     let mut request = dependency("request", &[]);
     request.lifecycle = Lifecycle::Transient;
 
@@ -41,7 +41,7 @@ fn an_async_singleton_makes_the_plan_async() {
 #[test]
 fn planned_features_and_graph_errors_are_reported_together() {
     let mut db = dependency("db", &["confog"]);
-    db.execution = Execution::Async;
+    db.execution = Execution::Async.into();
     db.construction = Some(Construction::Factory);
     let declared = container(vec![db, dependency("loop", &["loop"])]);
 
@@ -95,7 +95,7 @@ fn a_concurrent_build_with_nothing_async_is_refused_beside_the_graph_errors() {
 #[test]
 fn a_concurrent_build_with_an_async_field_is_planned_concurrent() {
     let mut db = dependency("db", &[]);
-    db.execution = Execution::Async;
+    db.execution = Execution::Async.into();
     let mut declared = container(vec![db]);
     declared.concurrency = ConcurrencySetting::new(Concurrency::Concurrent, None);
 
@@ -119,3 +119,5 @@ fn a_singleton_another_singleton_reads_directly_or_through_a_transient_is_shared
     let shared: Vec<_> = plan.shared.iter().map(|step| step.name.as_str()).collect();
     assert_eq!(shared, ["config", "db"]);
 }
+
+mod field_defaults;

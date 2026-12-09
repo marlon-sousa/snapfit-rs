@@ -4,7 +4,7 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::parse_field;
-use crate::domain::Execution;
+use crate::domain::{Execution, FieldSetting};
 use crate::test_support::through_a_macro;
 
 /// The field `db` with `settings` in its `#[singleton(...)]`.
@@ -21,15 +21,15 @@ fn messages(settings: TokenStream) -> Vec<String> {
 }
 
 #[rstest]
-#[case::left_out(quote!(), Execution::Sync)]
-#[case::false_(quote!(async = false), Execution::Sync)]
-#[case::false_through_a_macro({ let no = through_a_macro(quote!(false)); quote!(async = #no) }, Execution::Sync)]
-#[case::true_(quote!(async = true), Execution::Async)]
-#[case::true_through_a_macro({ let yes = through_a_macro(quote!(true)); quote!(async = #yes) }, Execution::Async)]
-#[case::beside_fallible(quote!(fallible = true, async = true), Execution::Async)]
-fn async_is_read_as_the_boolean_it_is_given_and_sync_when_left_out(
+#[case::left_out(quote!(), FieldSetting::Unwritten)]
+#[case::false_(quote!(async = false), Execution::Sync.into())]
+#[case::false_through_a_macro({ let no = through_a_macro(quote!(false)); quote!(async = #no) }, Execution::Sync.into())]
+#[case::true_(quote!(async = true), Execution::Async.into())]
+#[case::true_through_a_macro({ let yes = through_a_macro(quote!(true)); quote!(async = #yes) }, Execution::Async.into())]
+#[case::beside_fallible(quote!(fallible = true, async = true), Execution::Async.into())]
+fn async_is_read_as_the_boolean_it_is_given_and_unwritten_when_left_out(
     #[case] settings: TokenStream,
-    #[case] expected: Execution,
+    #[case] expected: FieldSetting<Execution>,
 ) {
     let dependency = parse_field(&field(settings)).unwrap();
 

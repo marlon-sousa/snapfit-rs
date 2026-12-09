@@ -54,6 +54,22 @@ pub(crate) enum ArgumentProblem {
     /// The value as written, such as `"yes"`.
     #[display("async takes true or false, not {_0}; write async = true, or async = false")]
     NotAnAsyncValue(String),
+    #[display(
+        "async in field_defaults needs a value; write async = true to have the container await what builds each field that does not say, or leave async out"
+    )]
+    BareDefaultAsync,
+    #[display(
+        "fallible in field_defaults needs a value; write fallible = true to have the container return the error of each field that does not say, or leave fallible out"
+    )]
+    BareDefaultFallible,
+    #[display(
+        "the setting 'field_defaults' needs a value, such as field_defaults(leaf_build = default)"
+    )]
+    BareFieldDefaults,
+    #[display(
+        "field_defaults takes its settings in parentheses, not after '=', such as field_defaults(async = true)"
+    )]
+    AssignedFieldDefaults,
     /// The string's own text, such as `di`.
     #[display(
         "crate takes the path snapfit is reached through, not a string; write it unquoted: crate = {_0}"

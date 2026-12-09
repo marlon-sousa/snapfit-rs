@@ -73,7 +73,7 @@ pub mod leaves {
         }
     }
 
-    #[container(leaf_build = default)]
+    #[container(field_defaults(leaf_build = default))]
     pub struct Billing {
         #[singleton]
         settings: Arc<Settings>,
@@ -113,7 +113,7 @@ pub mod archive {
         }
     }
 
-    #[container(leaf_build = constructor(open))]
+    #[container(field_defaults(leaf_build = constructor(open)))]
     pub struct Archive {
         #[singleton]
         books: Shelf,
@@ -156,7 +156,7 @@ pub mod generated {
 
     macro_rules! office {
         ($leaf:expr, $dependency:expr, $function:expr) => {
-            #[container(leaf_build = $leaf)]
+            #[container(field_defaults(leaf_build = $leaf))]
             pub struct Office {
                 #[singleton]
                 settings: Arc<Settings>,

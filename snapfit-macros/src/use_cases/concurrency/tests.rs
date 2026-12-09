@@ -14,7 +14,7 @@ fn container(
     let mut db = test_support::dependency("db", &["config"]);
     if let Some(lifecycle) = async_lifecycle {
         db.lifecycle = lifecycle;
-        db.execution = Execution::Async;
+        db.execution = Execution::Async.into();
     }
     let mut container = test_support::container(vec![test_support::dependency("config", &[]), db]);
     container.concurrency = ConcurrencySetting::new(concurrency, position);

@@ -18,5 +18,5 @@ pub(crate) fn container_execution<C, F, S, T>(
 }
 
 fn is_async_singleton<F, T>(dependency: &DependencyDeclaration<F, T>) -> bool {
-    dependency.lifecycle.is_singleton() && dependency.execution.is_async()
+    dependency.lifecycle.is_singleton() && dependency.is_async()
 }

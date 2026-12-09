@@ -12,19 +12,19 @@ use crate::use_cases::static_dispatch::dispatched_types;
 
 /// The plan's parts: the steps, which start with none resolved and are set
 /// by a step of planning, and what no problem can stop.
-pub(super) struct PlanBuilder<'a, C, F, S, T> {
-    pub(super) steps: ResolvedSteps<&'a C, &'a F>,
+pub(super) struct PlanBuilder<C, F, S, T> {
+    pub(super) steps: ResolvedSteps<C, F>,
     execution: Execution,
     pub(super) concurrency: Concurrency,
     fallibility: Fallibility,
     dispatched_types: Vec<DispatchedTypePlan<S, T>>,
 }
 
-impl<'a, C, F, S: Clone, T: Clone> PlanBuilder<'a, C, F, S, T> {
+impl<C: Clone, F, S: Clone, T: Clone> PlanBuilder<C, F, S, T> {
     /// The parts of the plan that no problem can stop.
-    pub(super) fn new(container: &'a ContainerDeclaration<C, F, S, T>) -> Self {
+    pub(super) fn new(container: &ContainerDeclaration<C, F, S, T>) -> Self {
         Self {
-            steps: ResolvedSteps::none(&container.syntax),
+            steps: ResolvedSteps::none(container.syntax.clone()),
             execution: container_execution(container),
             concurrency: Concurrency::default(),
             fallibility: container_fallibility(container),
@@ -33,8 +33,8 @@ impl<'a, C, F, S: Clone, T: Clone> PlanBuilder<'a, C, F, S, T> {
     }
 }
 
-impl<'a, C, F, S, T> PlanBuilder<'a, C, F, S, T> {
-    pub(super) fn build(self) -> ConstructionPlan<&'a C, &'a F, S, T> {
+impl<C, F, S, T> PlanBuilder<C, F, S, T> {
+    pub(super) fn build(self) -> ConstructionPlan<C, F, S, T> {
         let mut plan =
             self.steps
                 .into_plan(self.execution, self.fallibility, self.dispatched_types);

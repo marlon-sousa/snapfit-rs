@@ -9,10 +9,12 @@ use super::error::read_error;
 use super::fallible::read_fallible;
 use super::implementation::{WrittenImplementation, read_implementation};
 use super::rules::attribute_error;
+use super::worded::WordedSetting;
 use derive_new::new;
 
 use crate::domain::{
-    ArgumentProblem, Context, DependencyName, DomainError, DomainErrors, Pipeline, SettingPlace,
+    ArgumentProblem, Context, DependencyName, DomainError, DomainErrors, Execution, Fallibility,
+    Pipeline, SettingPlace,
 };
 
 #[cfg(test)]
@@ -23,12 +25,8 @@ mod tests;
 pub(super) struct Settings {
     pub(super) build: WrittenBuild,
     pub(super) deps: Deps,
-    /// The `fallible` word, kept exactly when the field is fallible: the
-    /// wrapping is spanned at it.
-    pub(super) fallible: Option<syn::Ident>,
-    /// The `async` word, kept exactly when what builds the field is
-    /// awaited: the `.await` is spanned at it.
-    pub(super) asynchrony: Option<syn::Ident>,
+    pub(super) fallible: WordedSetting<Fallibility>,
+    pub(super) asynchrony: WordedSetting<Execution>,
     pub(super) implementation: Option<WrittenImplementation>,
     /// The context as written, with what a policy checks of it.
     pub(super) context: Option<(syn::Type, Context<syn::Type>)>,

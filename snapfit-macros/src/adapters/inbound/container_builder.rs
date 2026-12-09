@@ -33,16 +33,17 @@ impl ContainerBuilder<'_> {
         let ContainerSettings {
             parent,
             introspection,
-            leaf,
+            field_defaults,
             concurrency,
             runtime,
         } = self.settings;
-        let mut container = ContainerDeclaration::new(name, syntax(self.item, leaf.ident, runtime));
+        let leaf_ident = field_defaults.leaf_ident;
+        let mut container = ContainerDeclaration::new(name, syntax(self.item, leaf_ident, runtime));
         container.type_parameters = type_parameters(&self.item.generics);
         container.parent = parent;
         container.introspection = introspection;
+        container.field_defaults = field_defaults.defaults;
         container.concurrency = ConcurrencySetting::new(concurrency, self.concurrency_position);
-        container.leaf_constructor = leaf.constructor;
         container.dispatched_types = self.dispatch.declarations;
         container.extensions = self.dispatch.extensions;
         container.dependencies = self.dependencies;

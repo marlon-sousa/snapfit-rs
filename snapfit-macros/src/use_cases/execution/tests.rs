@@ -22,10 +22,10 @@ fn declared(
 ) -> DependencyDeclaration<()> {
     let mut dependency = test_support::dependency(name, &[]);
     if async_singletons.contains(&name) {
-        dependency.execution = Execution::Async;
+        dependency.execution = Execution::Async.into();
     }
     if async_transients.contains(&name) {
-        dependency.execution = Execution::Async;
+        dependency.execution = Execution::Async.into();
         dependency.lifecycle = Lifecycle::Transient;
     }
     dependency

@@ -13,7 +13,7 @@ impl<C, F, S: Clone, T: Clone> ContainerDeclaration<C, F, S, T> {
             parent: self.parent.clone(),
             introspection: self.introspection,
             concurrency: self.concurrency,
-            leaf_constructor: self.leaf_constructor.clone(),
+            field_defaults: self.field_defaults.clone(),
             dependencies: self
                 .dependencies
                 .iter()

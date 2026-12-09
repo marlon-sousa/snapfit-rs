@@ -11,8 +11,9 @@ mod plan;
 pub(crate) use declaration::{
     BorrowedLifetimes, Borrowing, BuilderMethods, Concurrency, ConcurrencySetting, Construction,
     Constructor, ContainerDeclaration, Context, DependencyDeclaration, Execution, Fallibility,
-    Implementation, Introspection, Lifecycle, ParentSetting, PlainReference, Prerequisite,
-    SelfMention, StrayLifetime, TypeParameters, TypeShape, VariantNaming,
+    FieldDefaults, FieldSetting, Implementation, Introspection, Lifecycle, ParentSetting,
+    PlainReference, Prerequisite, SelfMention, StrayLifetime, TypeParameters, TypeShape,
+    VariantNaming,
 };
 pub(crate) use dispatch_plan::{DispatchPlan, ForwardedItem, Rebuilding};
 pub(crate) use dispatched_trait::{
@@ -25,11 +26,11 @@ pub(crate) use dispatched_type::{
     DispatchedTypeFallback, DispatchedTypePlan, Respelling, Variant, WrittenType,
 };
 pub(crate) use errors::{
-    ArgumentProblem, AsyncProblem, AttributeProblem, BuildProblem, BuilderProblem, ContextFlaw,
-    ContextProblem, DeclarationProblem, DispatchAttributeKind, DispatchProblem, DispatchSubject,
-    DomainError, DomainErrors, Feature, FeatureProblem, GraphProblem, InfallibleBuild, ItemProblem,
-    Pipeline, SettingPlace, SettingProblem, StaticDispatchProblem, Suggestion, TraitObjectProblem,
-    TypedErrorProblem, Unreadability,
+    ArgumentProblem, AsyncProblem, AttributeProblem, BuildNeed, BuildProblem, BuilderProblem,
+    ContextFlaw, ContextProblem, DeclarationProblem, DefaultBuild, DispatchAttributeKind,
+    DispatchProblem, DispatchSubject, DomainError, DomainErrors, Feature, FeatureProblem,
+    GraphProblem, ItemProblem, Pipeline, SettingPlace, SettingProblem, SettingSource,
+    StaticDispatchProblem, Suggestion, TraitObjectProblem, TypedErrorProblem, Unreadability,
 };
 pub(crate) use names::{
     ConstantName, ContainerName, DependencyName, FunctionName, MacroName, MethodName, SetterName,

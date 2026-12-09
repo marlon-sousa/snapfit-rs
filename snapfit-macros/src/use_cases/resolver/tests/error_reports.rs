@@ -11,7 +11,7 @@ fn transient(
     let mut declared = dependency(text, prerequisites);
     declared.lifecycle = Lifecycle::Transient;
     if let Some(named) = named {
-        declared.fallibility = Fallibility::Fallible;
+        declared.fallibility = Fallibility::Fallible.into();
         declared.error = named.then_some(());
     }
     declared
@@ -78,7 +78,7 @@ fn one_fallible_field_without_an_error_boxes_every_getter_whose_chain_holds_it()
 #[test]
 fn a_singleton_is_no_part_of_a_transient_s_chain() {
     let mut config = dependency("config", &[]);
-    config.fallibility = Fallibility::Fallible;
+    config.fallibility = Fallibility::Fallible.into();
     let reports = variants(vec![config, transient("open", &["config"], Some(true))]);
 
     assert_eq!(reports, [None, named(&["open"])]);

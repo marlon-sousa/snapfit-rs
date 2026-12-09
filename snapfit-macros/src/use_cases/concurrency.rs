@@ -18,7 +18,12 @@ pub(crate) fn container_concurrency<C, F, S, T>(
 ) -> Result<Concurrency, DomainError> {
     let setting = container.concurrency;
     match setting.concurrency {
-        Concurrency::Concurrent if !container.dependencies.iter().any(is_async) => {
+        Concurrency::Concurrent
+            if !container
+                .dependencies
+                .iter()
+                .any(DependencyDeclaration::is_async) =>
+        {
             let refusal = DomainError::from(AsyncProblem::NothingToBuildConcurrently(
                 container.name.clone(),
             ));
@@ -29,10 +34,6 @@ pub(crate) fn container_concurrency<C, F, S, T>(
         }
         concurrency => Ok(concurrency),
     }
-}
-
-fn is_async<F, T>(dependency: &DependencyDeclaration<F, T>) -> bool {
-    dependency.execution.is_async()
 }
 
 /// The singletons another singleton reads while it is built, in

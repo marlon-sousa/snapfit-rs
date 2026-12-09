@@ -72,6 +72,7 @@ fn emit_provider(step: &Step<&FieldSyntax>, vis: &syn::Visibility, site: Site<'_
     let fields = step.held.iter().map(Rc::as_ref).map(held_field);
     let allow = private_interfaces(step);
     let TransientValue {
+        asyncness,
         output,
         body,
         doc: get_doc,
@@ -98,7 +99,7 @@ fn emit_provider(step: &Step<&FieldSyntax>, vis: &syn::Visibility, site: Site<'_
         impl #provider {
             #[doc = #get_doc]
             #allow
-            pub fn get(&self #parameter) -> #output {
+            pub #asyncness fn get(&self #parameter) -> #output {
                 #unused
                 #body
             }

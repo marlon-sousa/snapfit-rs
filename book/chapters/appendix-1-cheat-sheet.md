@@ -7,8 +7,8 @@ Every container attribute and field attribute in `snapfit` `0.4`, with a link to
 | Declaration | What it does | Taught in |
 | :--- | :--- | :--- |
 | `#[container]` | Keeps the struct as written (attributes, docs, visibility) but for its transient fields, builds each singleton after the fields it needs, and generates `new()`, `Default`, `Container`, and `get_<name>()` methods, with a provider type and `get_<name>_provider()` for each transient, and `try_get_<name>()` instead of `get_<name>()` for one that can fail; with a fallible singleton, `try_new()` and `FallibleContainer` instead of `new()`, `Default` and `Container`. | [Chapter 5](05-installing-and-first-singleton.md), [Chapter 15](15-when-building-can-fail.md), [Chapter 16](16-a-fresh-value-for-every-use.md), [Chapter 17](17-values-only-the-caller-knows.md) |
-| `#[container(leaf_build = default)]` | Builds every field with no `deps` and no `build` of its own with `Default`; a field's own `build` always wins. Without it, such fields call `new()`. A fallible field can't be one of them: give it a `build` of its own. | [Chapter 7](07-wiring-dependencies-and-constructors.md), [Chapter 15](15-when-building-can-fail.md) |
-| `#[container(leaf_build = constructor(<fn>))]` | Builds those same fields with `<Type>::<fn>()`; `constructor(new)` is what a container does without `leaf_build`. Unless `<fn>` is `new`, a fallible field can't be one of them. | [Chapter 7](07-wiring-dependencies-and-constructors.md) |
+| `#[container(field_defaults(leaf_build = default))]` | Builds every field with no `deps` and no `build` of its own with `Default`; a field's own `build` always wins. Without it, such fields call `new()`. A fallible field can't be one of them: give it a `build` of its own. | [Chapter 7](07-wiring-dependencies-and-constructors.md), [Chapter 15](15-when-building-can-fail.md) |
+| `#[container(field_defaults(leaf_build = constructor(<fn>)))]` | Builds those same fields with `<Type>::<fn>()`, which returns a `Result` for a fallible field; `constructor(new)` is what a container does without `leaf_build`. | [Chapter 7](07-wiring-dependencies-and-constructors.md) |
 | `#[di::container(crate = di)]` | For a crate whose `Cargo.toml` depends on `snapfit` under another name, such as `di = { package = "snapfit", version = "0.4" }`: the code the macro writes reaches `snapfit` through `di`. A trait it dispatches statically says the same, with `#[di::static_dispatch(crate = di)]`. | No chapter: this sheet only |
 
 ## Static dispatch
@@ -31,7 +31,7 @@ Every container attribute and field attribute in `snapfit` `0.4`, with a link to
 | `build = builder` | `<Type>::builder()`, one setter for each name in `deps`, then `.build()`, or the `start` and `finish` it names. | The type has a builder, or can have one, such as when two of its inputs have the same type. | [Chapter 10](10-passing-dependencies-by-name.md) |
 | `build = factory` | `build_<field>` of `<Container>Factories`, which you write, with the inputs by name; not beside `implementation`. | Building the field is the container's business, or the type isn't yours. | [Chapter 10](10-passing-dependencies-by-name.md), [Chapter 11](11-choosing-an-implementation.md) |
 
-A leaf is a field with no `deps` and no `build` of its own. `leaf_build` sets how every leaf of a container is built, `new` when it is left out, and a field's own `build` always wins. A fallible field can't be a leaf that `leaf_build` builds, unless that is `constructor(new)`.
+A leaf is a field with no `deps` and no `build` of its own. `leaf_build` sets how every leaf of a container is built, `new` when it is left out, and a field's own `build` always wins. A fallible field can't be a leaf that `leaf_build = default` builds.
 
 ## Field attributes
 

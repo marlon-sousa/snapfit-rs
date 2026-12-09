@@ -1,5 +1,7 @@
 use super::*;
-use crate::domain::{Constructor, DependencyName, Execution, Prerequisite, TypeName, Variant};
+use crate::domain::{
+    Constructor, DependencyName, Execution, FunctionName, Prerequisite, TypeName, Variant,
+};
 use crate::test_support::{builder, builder_methods};
 
 mod dispatched;
@@ -104,13 +106,17 @@ fn leaf_build_applies_only_to_fields_with_no_deps_and_no_build_of_their_own() {
 }
 
 #[test]
-fn leaf_build_leaves_an_async_leaf_to_its_own_constructor() {
+fn leaf_build_builds_an_async_leaf_too() {
     let mut async_leaf = dependency(TypeShape::Value, None);
-    async_leaf.execution = Execution::Async;
+    async_leaf.execution = Execution::Async.into();
+    let open = Constructor::Named(FunctionName::new("open").unwrap());
 
     assert_eq!(
-        undispatched(&async_leaf, &Constructor::Default),
-        Ok(constructor(Wrapping::None))
+        undispatched(&async_leaf, &open),
+        Ok(Call::Constructor {
+            constructor: open,
+            wrapping: Wrapping::None,
+        })
     );
 }
 

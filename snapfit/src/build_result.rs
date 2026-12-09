@@ -8,13 +8,12 @@ use crate::BuildError;
 #[cfg(test)]
 mod tests;
 
-/// What builds a field marked `fallible = true`: a `Result` whose error
-/// converts into `Box<dyn Error + Send + Sync>`. Generated code calls it;
-/// its message is what a user reads when the field's builder returns a
-/// plain value instead.
+/// What builds a fallible field: a `Result` whose error converts into
+/// `Box<dyn Error + Send + Sync>`. Generated code calls it; its message is
+/// what a user reads when the field's builder returns a plain value instead.
 #[diagnostic::on_unimplemented(
-    message = "the field is marked `fallible = true`, so what builds it must return a `Result`, not `{Self}`",
-    label = "this field is marked `fallible = true`",
+    message = "the field is fallible, so what builds it must return a `Result`, not `{Self}`",
+    label = "this field is fallible",
     note = "the `Result`'s error must convert into `Box<dyn Error + Send + Sync>`, as any error type, `String` and `anyhow::Error` do"
 )]
 pub trait BuildResult {
