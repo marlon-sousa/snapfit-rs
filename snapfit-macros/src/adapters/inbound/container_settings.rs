@@ -104,9 +104,11 @@ fn parent_of(parent: &ParentTypeMeta) -> Result<ParentSetting, DomainError> {
 /// without darling's location.
 fn execution_of(mode: &ModeMeta) -> Result<Execution, DomainError> {
     match mode {
-        ModeMeta::Written(mode) => mode
-            .parse()
-            .map_err(|_| container_problem(ArgumentProblem::InvalidMode(mode.clone()))),
+        ModeMeta::Written(mode) => mode.parse().map_err(|_| invalid_mode(mode)),
         ModeMeta::Bare => Err(container_problem(ArgumentProblem::BareMode)),
     }
+}
+
+fn invalid_mode(mode: &str) -> DomainError {
+    container_problem(ArgumentProblem::InvalidMode(mode.to_owned()))
 }

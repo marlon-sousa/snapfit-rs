@@ -1,5 +1,5 @@
 //! Adapter: sorts the container's dispatch attributes into declarations and
-//! extensions, reading each one's word once. Plays the role of its parent.
+//! extensions. Plays the role of its parent.
 
 use derive_new::new;
 use itertools::{Either, Itertools};

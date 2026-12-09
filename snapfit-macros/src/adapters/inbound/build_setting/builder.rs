@@ -4,7 +4,7 @@ use strum::EnumString;
 
 use super::super::darling_models::single_word;
 use super::written_settings;
-use crate::adapters::syntax::BuilderSyntax;
+use crate::adapters::syntax::{BuilderSyntax, ident_word};
 use crate::domain::{BuilderMethods, BuilderProblem, DependencyName, DomainError, FunctionName};
 
 #[cfg(test)]
@@ -41,20 +41,20 @@ pub(super) fn methods(
     Ok((methods, syntax))
 }
 
-/// The settings of `builder(...)` read so far.
-#[derive(Default)]
-struct Settings {
-    start: Option<syn::Ident>,
-    finish: Option<syn::Ident>,
-    refused: Vec<syn::Expr>,
-}
-
 /// The keys `builder(...)` takes, each naming a function.
 #[derive(EnumString, Debug, Clone, Copy, PartialEq, Eq)]
 #[strum(serialize_all = "snake_case")]
 enum BuilderKey {
     Start,
     Finish,
+}
+
+/// The settings of `builder(...)` read so far.
+#[derive(Default)]
+struct Settings {
+    start: Option<syn::Ident>,
+    finish: Option<syn::Ident>,
+    refused: Vec<syn::Expr>,
 }
 
 impl Settings {
@@ -77,7 +77,7 @@ fn function_setting(setting: &syn::Expr) -> Option<(BuilderKey, syn::Ident)> {
     let syn::Expr::Assign(assign) = setting else {
         return None;
     };
-    let key = single_word(&assign.left)?.to_string().parse().ok()?;
+    let key = ident_word(single_word(&assign.left)?)?;
     let function = single_word(&assign.right)?;
     Some((key, function.clone()))
 }

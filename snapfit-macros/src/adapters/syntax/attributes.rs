@@ -26,7 +26,12 @@ pub(crate) fn attribute_word<W: FromStr>(attr: &syn::Attribute) -> Option<W> {
 
 /// The word of `W` a path is, when it is that one word alone.
 pub(crate) fn path_word<W: FromStr>(path: &syn::Path) -> Option<W> {
-    path.get_ident().map(ToString::to_string)?.parse().ok()
+    ident_word(path.get_ident()?)
+}
+
+/// The word of `W` an identifier is; a raw identifier, such as `r#cfg`, is none.
+pub(crate) fn ident_word<W: FromStr>(ident: &syn::Ident) -> Option<W> {
+    ident.to_string().parse().ok()
 }
 
 pub(crate) fn is_snapfit_attribute(attr: &syn::Attribute) -> bool {
