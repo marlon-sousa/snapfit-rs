@@ -2,22 +2,22 @@
 //! `extend_static_dispatch`, through syn, into the declarations of the types
 //! it dispatches statically.
 
+mod by_kind;
 mod extension;
 mod site;
 mod tokens;
 
-use derive_new::new;
 use proc_macro2::TokenStream;
 use syn::ext::IdentExt;
 
 use super::type_inspector::compact_type_tokens;
 use crate::adapters::syntax::{
-    DispatchExtensionSyntax, DispatchSyntax, DispatchedTypeDeclarationSyntax, attribute_word,
-    is_dispatch_attribute,
+    DispatchExtensionSyntax, DispatchSyntax, DispatchedTypeDeclarationSyntax,
 };
 use crate::domain::{
     AttributePosition, DispatchAttributeKind, DomainErrors, Pipeline, TypeName, Unreadability,
 };
+use by_kind::{ByKind, Placed, by_kind};
 use extension::extension;
 use site::Site;
 use tokens::{Head, chunks, setting_name};
@@ -87,29 +87,6 @@ pub(super) fn read_readable_dispatch_declarations(
             .filter_map(Result::ok)
             .collect(),
     }
-}
-
-type Placed<'a> = (usize, &'a syn::Attribute);
-
-/// The declarations and the extensions, each with its position among the
-/// attributes of either kind, which the diagnostics count the same way.
-#[derive(new)]
-struct ByKind<'a> {
-    declarations: Vec<Placed<'a>>,
-    extensions: Vec<Placed<'a>>,
-}
-
-fn by_kind(attrs: &[syn::Attribute]) -> ByKind<'_> {
-    let (declarations, extensions) = attrs
-        .iter()
-        .filter(|attr| is_dispatch_attribute(attr))
-        .enumerate()
-        .partition(is_declaration);
-    ByKind::new(declarations, extensions)
-}
-
-fn is_declaration((_, attr): &Placed<'_>) -> bool {
-    attribute_word(attr) == Some(DispatchAttributeKind::Declaration)
 }
 
 fn read_declaration((index, attr): Placed<'_>) -> Result<Declaration, DomainErrors> {

@@ -3,9 +3,20 @@
 
 use proc_macro2::TokenStream;
 use quote::ToTokens;
+use strum::EnumString;
 use syn::parse::ParseStream;
 use syn::punctuated::Punctuated;
 use syn::{Token, parse_quote};
+
+use super::attributes::path_word;
+
+/// The attributes that can decide whether their item exists.
+#[derive(EnumString, Debug, Clone, Copy, PartialEq, Eq)]
+#[strum(serialize_all = "snake_case")]
+pub(crate) enum ConditionalAttribute {
+    Cfg,
+    CfgAttr,
+}
 
 /// `#[cfg(...)]`, or a `#[cfg_attr(...)]` that can write one; a `cfg_attr`
 /// that writes only other attributes, such as `doc`, leaves the item in
@@ -21,15 +32,17 @@ pub(crate) fn is_conditional(attr: &syn::Attribute) -> bool {
 /// on an item of an impl. A `cfg` that a `macro_rules!` passes as `$m:meta`
 /// is read through the group the macro wraps around it.
 pub(crate) fn conditional_part(meta: &syn::Meta) -> Option<syn::Meta> {
-    if meta.path().is_ident("cfg") {
-        return Some(meta.clone());
+    match path_word(meta.path())? {
+        ConditionalAttribute::Cfg => Some(meta.clone()),
+        ConditionalAttribute::CfgAttr => conditional_cfg_attr(meta),
     }
+}
+
+/// The `cfg` and `cfg_attr` a `cfg_attr` writes, under its condition.
+fn conditional_cfg_attr(meta: &syn::Meta) -> Option<syn::Meta> {
     let syn::Meta::List(list) = meta else {
         return None;
     };
-    if !list.path.is_ident("cfg_attr") {
-        return None;
-    }
     let Ok((condition, written)) = list.parse_args_with(cfg_attr_arguments) else {
         // rustc reports a cfg_attr it cannot read; until then, it may remove the item.
         return Some(meta.clone());
