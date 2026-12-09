@@ -111,3 +111,26 @@ fn a_sequential_async_container_builds_one_singleton_after_another() {
     );
     assert!(!code.contains("join!"));
 }
+
+#[test]
+fn a_fallible_field_in_a_fallible_container_keeps_its_own_failure() {
+    let code = shop(true);
+
+    let stop_check = compact(quote! {
+        if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop.stopped() {
+            return ::std::result::Result::Err(__snapfit_stopped);
+        }
+    });
+    assert!(code.contains(&format!(
+        "{stop_check}let__snapfit_building=async{{::std::result::Result::<Arc<Cache>,::snapfit::BuildError>::Ok("
+    )));
+    assert!(code.contains(&compact(quote! {
+        match __snapfit_building.await {
+            ::std::result::Result::Ok(__snapfit_value) => ::std::result::Result::Ok(::std::sync::Arc::new(__snapfit_value)),
+            ::std::result::Result::Err(__snapfit_error) => {
+                ::std::result::Result::Err(__snapfit_stop.fail(__snapfit_error))
+            }
+        }
+    })));
+    assert_eq!(code.matches("let__snapfit_building=").count(), 1);
+}
