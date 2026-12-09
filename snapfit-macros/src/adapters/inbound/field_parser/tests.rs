@@ -147,10 +147,16 @@ fn attributes_that_cannot_be_read_together_are_refused(
     assert_eq!(message(&field), expected);
 }
 
-#[test]
-fn a_conditional_field_is_refused_together_with_its_attribute_errors() {
+#[rstest]
+#[case::cfg(parse_quote!(#[cfg(test)]))]
+#[case::cfg_attr(parse_quote!(#[cfg_attr(test, allow(dead_code))]))]
+#[case::raw_cfg(parse_quote!(#[r#cfg(test)]))]
+#[case::raw_cfg_attr(parse_quote!(#[r#cfg_attr(test, allow(dead_code))]))]
+fn a_conditional_field_is_refused_together_with_its_attribute_errors(
+    #[case] condition: syn::Attribute,
+) {
     let field: syn::Field = parse_quote! {
-        #[cfg(test)]
+        #condition
         #[singleton]
         #[transient]
         config: Arc<Config>

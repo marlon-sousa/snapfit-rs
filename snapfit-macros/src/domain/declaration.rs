@@ -4,7 +4,7 @@
 //! domain carries unread so that the emitter gets them back with each decision.
 
 use derive_new::new;
-use strum::EnumIs;
+use strum::{EnumIs, EnumString};
 
 use crate::domain::dispatched_type::{DispatchExtension, DispatchedTypeDeclaration, WrittenType};
 use crate::domain::names::{ContainerName, DependencyName, FunctionName, SetterName};
@@ -31,7 +31,8 @@ pub(crate) enum Lifecycle {
     Transient,
 }
 
-#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(EnumIs, EnumString, Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[strum(serialize_all = "snake_case")]
 pub(crate) enum Execution {
     #[default]
     Sync,

@@ -3,16 +3,16 @@
 use std::sync::Arc;
 
 use cucumber::Parameter;
-use snapfit::BuildError;
 use strum::EnumString;
 
+mod built;
 mod keeping;
 mod regressions;
 
+pub use built::BuiltReader;
 pub use keeping::KeptForm;
 pub use regressions::PassedForm;
 
-use crate::swap_containers::built_desks::{BuiltDesk, LeafDesk, LockedDesk};
 use crate::swap_containers::desks::{DiskDesk, MemoryDesk};
 use crate::swap_containers::readers::Reader;
 use crate::swap_containers::written_by_a_macro::MacroDesk;
@@ -69,18 +69,10 @@ pub struct TransientReads {
     pub ledger: Source,
 }
 
-/// What each reader of the built desks reads from, by the way it was built,
-/// and the error of the desk whose reader cannot be built.
-#[derive(Debug)]
-pub struct BuiltReads {
-    pub sources: Vec<(&'static str, &'static str)>,
-    pub locked: BuildError,
-}
-
 #[derive(Default)]
 pub struct SwapRuns {
     desk: Option<DeskSources>,
-    built: Option<BuiltReads>,
+    built: Option<built::BuiltReads>,
     local: Option<Source>,
     passed: Option<regressions::PassedSources>,
     kept: Option<keeping::KeptSources>,
@@ -125,30 +117,5 @@ impl SwapRuns {
     pub fn transient(&self) -> TransientReads {
         self.transient
             .expect("the transient desk must be opened before Then assertions")
-    }
-
-    pub fn open_built_desks(&mut self) {
-        let desk = BuiltDesk::try_new()
-            .unwrap_or_else(|error| panic!("the built desk did not open: {error}"));
-        let leaf = LeafDesk::new();
-        let locked = LockedDesk::try_new()
-            .err()
-            .expect("the locked desk must fail to open");
-        self.built = Some(BuiltReads {
-            sources: vec![
-                ("opened", desk.get_opened().source()),
-                ("defaulted", desk.get_defaulted().source()),
-                ("built", desk.get_built().source()),
-                ("checked", desk.get_checked().source()),
-                ("leaf", leaf.get_reader().source()),
-            ],
-            locked,
-        });
-    }
-
-    pub fn built(&self) -> &BuiltReads {
-        self.built
-            .as_ref()
-            .expect("the built desks must be opened before Then assertions")
     }
 }

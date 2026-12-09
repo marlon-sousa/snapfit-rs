@@ -1,13 +1,53 @@
-//! The words the scenarios about dispatched containers name a field, an
-//! extension or a place with, and what each reads from the containers.
+//! The words the dispatch scenarios name a database, a store, a field, an
+//! extension or a place with, and what each one stands for.
 
 use cucumber::Parameter;
-use strum::EnumString;
+use strum::{EnumString, IntoStaticStr};
 
 use crate::dispatched_containers::accounts::{Accounts, Ledgers, Spare};
 use crate::dispatched_containers::conversions::{Conversions, Convert};
 use crate::dispatched_containers::ledgers::{Fake, Ledger};
 use crate::dispatched_containers::respelled;
+use crate::dispatched_traits::databases::{Db, Mock, MySql, Postgres};
+use crate::dispatched_traits::stores::{Counting, Memory, Shelves};
+
+/// A database on the list, as a scenario names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, IntoStaticStr, Parameter)]
+#[strum(serialize_all = "lowercase")]
+#[param(name = "database", regex = "mysql|postgres|mock")]
+pub enum DatabaseKind {
+    Mysql,
+    Postgres,
+    Mock,
+}
+
+impl DatabaseKind {
+    pub fn dispatched(self) -> Db {
+        match self {
+            Self::Mysql => Db::of(MySql::default()),
+            Self::Postgres => Db::of(Postgres::default()),
+            Self::Mock => Db::of(Mock::default()),
+        }
+    }
+}
+
+/// A store on the list, as a scenario names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, Parameter)]
+#[strum(serialize_all = "lowercase")]
+#[param(name = "store", regex = "memory|counting")]
+pub enum StoreKind {
+    Memory,
+    Counting,
+}
+
+impl StoreKind {
+    pub fn dispatched(self) -> Shelves<'static> {
+        match self {
+            Self::Memory => Shelves::of(Memory::default()),
+            Self::Counting => Shelves::of(Counting::default()),
+        }
+    }
+}
 
 /// A ledger field of the accounts, as a scenario names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, Parameter)]

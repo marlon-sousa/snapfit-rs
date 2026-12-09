@@ -98,10 +98,12 @@ fn word_of(ident: &syn::Ident) -> Option<BuildWord> {
     BuildWord::from_string(&ident.to_string()).ok()
 }
 
-/// The argument of `constructor(...)`, with its span. Only one bare function
-/// name (`constructor(connect)`) is accepted.
+/// The argument of `constructor(...)`, with the name's span when it is
+/// bare. Only one bare function name (`constructor(connect)`) is accepted.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::adapters::inbound) enum FunctionNameMeta {
+    /// `constructor()`, with nothing in the brackets.
+    Missing,
     Bare(syn::Ident),
     Quoted(String),
     Invalid(String),
@@ -109,8 +111,9 @@ pub(in crate::adapters::inbound) enum FunctionNameMeta {
 
 impl FunctionNameMeta {
     fn from_arguments(args: &Punctuated<syn::Expr, Token![,]>) -> Self {
-        match args.iter().exactly_one() {
-            Ok(argument) => Self::from_argument(argument),
+        match args.iter().at_most_one() {
+            Ok(None) => Self::Missing,
+            Ok(Some(argument)) => Self::from_argument(argument),
             Err(_) => Self::Invalid(quote!(#args).to_string()),
         }
     }
