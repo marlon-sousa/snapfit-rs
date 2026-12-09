@@ -1,6 +1,6 @@
 ---
 source: snapfit-macros/src/adapters/outbound/getters/tests/context.rs
-expression: "pretty(emit_getters_impl(&plan_for(parse_quote!\n{\n    struct Desk\n    {\n        #[transient(context = &Guest, build = factory)] greeting: Greeting,\n        #[transient(deps = [greeting])] bellhop: Bellhop,\n        #[transient(deps = [greeting], context = &Visitor)] usher: Usher,\n    }\n})))"
+expression: pretty(tokens)
 ---
 impl Desk {
     ///Builds a new `greeting` for this call, with the context it is given.

@@ -80,7 +80,7 @@ fn a_fallible_getter_with_a_context_tries_it_with_the_context_it_is_given() {
 
 #[test]
 fn a_transient_with_no_context_or_another_receives_the_provider() {
-    insta::assert_snapshot!(pretty(emit_getters_impl(&plan_for(parse_quote! {
+    let tokens = emit_getters_impl(&plan_for(parse_quote! {
         struct Desk {
             #[transient(context = &Guest, build = factory)]
             greeting: Greeting,
@@ -89,5 +89,7 @@ fn a_transient_with_no_context_or_another_receives_the_provider() {
             #[transient(deps = [greeting], context = &Visitor)]
             usher: Usher,
         }
-    }))));
+    }));
+
+    insta::assert_snapshot!(pretty(tokens));
 }

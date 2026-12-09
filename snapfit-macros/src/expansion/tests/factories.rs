@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn a_factory_field_adds_the_factories_trait_and_new_calls_it() {
-    insta::assert_snapshot!(pretty(expand_attribute(
+    let tokens = expand_attribute(
         quote!(),
         quote! {
             pub struct Shop {
@@ -15,5 +15,7 @@ fn a_factory_field_adds_the_factories_trait_and_new_calls_it() {
             }
         },
         FeatureGate::Stable,
-    )));
+    );
+
+    insta::assert_snapshot!(pretty(tokens));
 }

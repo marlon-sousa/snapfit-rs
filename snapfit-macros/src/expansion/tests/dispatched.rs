@@ -22,21 +22,17 @@ fn a_dispatched_type_becomes_an_alias_with_the_container_s_visibility_and_its_ch
         accounts(quote!(implementation = Disk)),
         FeatureGate::Stable,
     );
-    let code = pretty(tokens.clone());
 
     assert!(compile_errors(&tokens).is_empty());
-
-    insta::assert_snapshot!(code);
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]
 fn a_refused_container_keeps_its_alias_so_that_its_fields_still_name_a_type() {
     let tokens = expand_attribute(quote!(), accounts(quote!()), FeatureGate::Stable);
-    let code = pretty(tokens.clone());
 
     assert_eq!(compile_errors(&tokens).len(), 1);
-
-    insta::assert_snapshot!(code);
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]
@@ -57,7 +53,6 @@ fn a_container_whose_fields_cannot_be_read_still_writes_each_alias_with_what_rea
     };
 
     let tokens = expand_attribute(quote!(), input, FeatureGate::Stable);
-    let code = pretty(tokens.clone());
 
     assert_eq!(
         compile_errors(&tokens).len(),
@@ -65,8 +60,7 @@ fn a_container_whose_fields_cannot_be_read_still_writes_each_alias_with_what_rea
         "{:?}",
         compile_errors(&tokens)
     );
-
-    insta::assert_snapshot!(code);
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[rstest]

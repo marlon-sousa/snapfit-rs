@@ -1,6 +1,6 @@
 ---
 source: snapfit-macros/src/adapters/outbound/dispatch_impls/supertraits/tests.rs
-expression: "pretty(emitted(parse_quote!(trait Database<'a>: Named + ?Sized + Send + 'a\n{ fn find(&self) -> u32; })))"
+expression: pretty(tokens)
 ---
 #[automatically_derived]
 #[doc(hidden)]

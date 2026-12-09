@@ -1,6 +1,6 @@
 ---
 source: snapfit-macros/src/adapters/outbound/dispatch_impls/tests.rs
-expression: "pretty(emitted(parse_quote!(trait Store<'a, T: Clone = u32, const N: usize =\n3> where T: 'a, { fn put(&self, item: &'a T); })))"
+expression: pretty(tokens)
 ---
 #[automatically_derived]
 #[doc(hidden)]

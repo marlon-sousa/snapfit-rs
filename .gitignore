@@ -24,7 +24,6 @@ desktop.ini
 
 # Snapshots insta writes when one differs, for review
 *.snap.new
-*.pending-snap
 
 # Python bytecode of the gate's scripts
 __pycache__/

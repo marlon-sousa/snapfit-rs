@@ -96,6 +96,10 @@ fn a_field_naming_its_error_is_checked_to_return_it_then_boxed_or_held_by_its_va
         },
     ));
 
-    assert!(code.starts_with(&taken), "{code}");
-    assert!(code.contains(failure), "{code}");
+    assert_eq!(
+        code,
+        format!(
+            "{taken}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::{failure}}}}}"
+        )
+    );
 }

@@ -1,6 +1,6 @@
 ---
 source: snapfit-macros/src/expansion/tests/dispatched.rs
-expression: code
+expression: pretty(tokens)
 ---
 ::core::compile_error! {
     "field 'main' holds the dispatched type Ledgers, whose implementations the container cannot choose between; name the one it builds, such as implementation = MySql, or add build = factory to the field and build it in the build_main method of the container's factories trait"

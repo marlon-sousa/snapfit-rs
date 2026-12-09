@@ -50,11 +50,8 @@ fn a_fallible_dispatched_field_unwraps_the_implementation_before_wrapping_it() {
         }
     };
 
-    let code = built(item, "db", ValueSource::Locals);
-
-    assert!(
-        code.starts_with("::std::sync::Arc::new(<Db>::of("),
-        "{code}"
+    assert_eq!(
+        built(item, "db", ValueSource::Locals),
+        "::std::sync::Arc::new(<Db>::of(match{let__snapfit_built=<MySql>::new();::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"App\",\"db\")}{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}))"
     );
-    assert!(code.contains("<MySql>::new()"), "{code}");
 }

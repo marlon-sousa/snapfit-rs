@@ -1,6 +1,6 @@
 ---
 source: snapfit-macros/src/adapters/outbound/dispatched_types/tests.rs
-expression: "pretty(emit_dispatched_types(&plan.syntax.ident, &plan.dispatched_types,\n&plan.syntax.vis, &plan.syntax.runtime,))"
+expression: pretty(tokens)
 ---
 ///One of the implementations of `Database` that the container dispatches statically; `Db::of(value)` wraps one.
 #[allow(private_interfaces)]

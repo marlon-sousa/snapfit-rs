@@ -14,17 +14,19 @@ fn emitted(item: syn::Item) -> proc_macro2::TokenStream {
 
 #[test]
 fn each_impl_assumes_every_supertrait_but_sized_relaxed_and_lifetimes() {
-    insta::assert_snapshot!(pretty(emitted(parse_quote!(
+    let tokens = emitted(parse_quote!(
         trait Database<'a>: Named + ?Sized + Send + 'a {
             fn find(&self) -> u32;
         }
-    ))));
+    ));
+
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]
 fn each_supertrait_is_checked_for_the_last_implementation_with_the_trait_s_own_parameters_but_its_bounds_on_self()
  {
-    insta::assert_snapshot!(pretty(emitted(parse_quote!(
+    let tokens = emitted(parse_quote!(
         trait Store<T>: Named<T>
         where
             T: Copy,
@@ -32,14 +34,18 @@ fn each_supertrait_is_checked_for_the_last_implementation_with_the_trait_s_own_p
         {
             fn find(&self) -> T;
         }
-    ))));
+    ));
+
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]
 fn a_supertrait_that_cannot_be_dispatched_is_reported_in_words_naming_it_and_the_trait() {
-    insta::assert_snapshot!(pretty(emitted(parse_quote!(
+    let tokens = emitted(parse_quote!(
         trait Shown: std::fmt::Display {
             fn shown(&self) -> String;
         }
-    ))));
+    ));
+
+    insta::assert_snapshot!(pretty(tokens));
 }

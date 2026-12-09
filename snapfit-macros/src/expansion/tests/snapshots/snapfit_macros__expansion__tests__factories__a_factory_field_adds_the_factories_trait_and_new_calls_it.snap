@@ -1,6 +1,6 @@
 ---
 source: snapfit-macros/src/expansion/tests/factories.rs
-expression: "pretty(expand_attribute(quote!(), quote!\n{\n    pub struct Shop\n    {\n        #[singleton] config: Arc<Config>,\n        #[singleton(deps = [config], build = factory)] payments: Arc<dyn\n        PaymentGateway>,\n    }\n}, FeatureGate::Stable,))"
+expression: pretty(tokens)
 ---
 pub struct Shop {
     #[allow(dead_code)]

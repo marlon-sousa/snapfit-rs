@@ -20,8 +20,9 @@ fn desk() -> Plan<'static> {
     })
 }
 
-/// `greeting`'s factory and `usher`'s chain are passed the context `get`
-/// takes; `key`, a leaf whose `new` takes none, drops it.
+/// `greeting`'s `get` passes its context to the factory; `key`, whose `new`
+/// takes none, and `usher`, whose chain takes none, drop theirs; `bellhop`
+/// and `usher` are passed `greeting`'s provider.
 #[test]
 fn a_provider_s_get_takes_the_context_and_passes_it_to_the_factory_or_drops_it() {
     insta::assert_snapshot!(pretty(emit_providers(&desk())));

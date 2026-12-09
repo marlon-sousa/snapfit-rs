@@ -2,7 +2,7 @@ use syn::parse_quote;
 
 use super::*;
 use crate::adapters::outbound::test_support::plan_for;
-use crate::test_support::{compact, pretty};
+use crate::test_support::pretty;
 
 fn shop() -> Plan<'static> {
     plan_for(parse_quote! {
@@ -23,16 +23,15 @@ fn shop() -> Plan<'static> {
     })
 }
 
-/// Each chain that names its errors, `session`'s, `report`'s and `archive`'s,
-/// gets a documented enum, with the container's visibility and a variant per
-/// field in construction order, that says the sentence of `BuildError`, gives
-/// the field's own error as its source and converts into a `BuildError`
-/// naming the variant's field; `monitor`'s and `dashboard`'s chains, and
-/// `vault`, a singleton, get none; each error type a field names gets one
-/// source function and one into function.
+/// The chains of `session`, `report` and `archive`, which name every error,
+/// each get a documented enum, with the container's visibility, allowing
+/// private interfaces, with a variant per field in construction order, that
+/// says the sentence of `BuildError`, gives the field's own error as its
+/// source and converts into a `BuildError` naming the variant's field; those
+/// of `monitor` and `dashboard`, and `vault`, a singleton, get none. Each
+/// error type a field names gets one source function and one into function.
 #[test]
-fn each_chain_naming_every_error_gets_an_enum_and_each_error_type_one_source_and_one_into_function()
-{
+fn each_chain_naming_every_error_gets_an_enum() {
     insta::assert_snapshot!(pretty(emit_error_enums(&shop())));
 }
 
@@ -45,7 +44,7 @@ fn a_container_whose_fields_name_no_error_gets_no_source_function() {
         }
     });
 
-    assert!(compact(emit_error_enums(&plan)).is_empty());
+    assert!(emit_error_enums(&plan).is_empty());
 }
 
 #[test]

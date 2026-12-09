@@ -6,6 +6,8 @@ use crate::test_support::pretty;
 
 mod context;
 
+/// Each also has a getter of its provider, and `r#type` is documented as
+/// `type`.
 #[test]
 fn a_documented_getter_clones_a_singleton_and_builds_a_transient_fresh() {
     let plan = plan_for(parse_quote! {

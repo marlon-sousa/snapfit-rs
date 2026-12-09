@@ -1,6 +1,6 @@
 ---
 source: snapfit-macros/src/expansion/tests/dispatched.rs
-expression: code
+expression: pretty(tokens)
 ---
 pub struct Accounts {
     #[allow(dead_code)]

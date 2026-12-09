@@ -1,6 +1,6 @@
 ---
 source: snapfit-macros/src/adapters/outbound/dispatch_impls/tests.rs
-expression: "pretty(emitted(parse_quote!(trait Database\n{ fn made<'a, T: Default, const N: usize>(&'a self) -> T; })))"
+expression: pretty(tokens)
 ---
 #[automatically_derived]
 #[doc(hidden)]

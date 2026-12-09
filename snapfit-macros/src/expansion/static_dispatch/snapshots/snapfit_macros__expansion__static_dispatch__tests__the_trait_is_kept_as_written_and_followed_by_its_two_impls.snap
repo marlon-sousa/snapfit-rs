@@ -1,6 +1,6 @@
 ---
 source: snapfit-macros/src/expansion/static_dispatch/tests.rs
-expression: "pretty(static_dispatch_attribute(quote!(),\nquote!(pub trait Database { fn find(&self, id: u32) -> Option<Order>; }),))"
+expression: pretty(tokens)
 ---
 pub trait Database {
     fn find(&self, id: u32) -> Option<Order>;

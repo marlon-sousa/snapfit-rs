@@ -1,6 +1,6 @@
 ---
 source: snapfit-macros/src/expansion/tests/dispatched.rs
-expression: code
+expression: pretty(tokens)
 ---
 ::core::compile_error! {
     "static_dispatch_for takes the trait and its name and nothing else, not extra; remove extra, and add implementations with implementation on a field or with extend_static_dispatch, such as extend_static_dispatch(Db, [Sqlite])"

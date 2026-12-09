@@ -21,14 +21,16 @@ fn compile_errors(tokens: &TokenStream) -> Vec<String> {
 
 #[test]
 fn the_trait_is_kept_as_written_and_followed_by_its_two_impls() {
-    insta::assert_snapshot!(pretty(static_dispatch_attribute(
+    let tokens = static_dispatch_attribute(
         quote!(),
         quote!(
             pub trait Database {
                 fn find(&self, id: u32) -> Option<Order>;
             }
         ),
-    )));
+    );
+
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]
