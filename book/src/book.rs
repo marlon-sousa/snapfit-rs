@@ -3,6 +3,7 @@
 mod chapters;
 mod compile_errors;
 mod directives;
+mod markdown;
 mod problems;
 mod readme;
 mod stable_only;
@@ -71,17 +72,6 @@ fn sorted_files(dir: &Path, ext: &str) -> Vec<PathBuf> {
         .collect();
     files.sort();
     files
-}
-
-/// The lines after the first line that starts with `heading`, up to the next level 2 heading.
-fn section_lines<'a>(text: &'a str, heading: &str) -> impl Iterator<Item = &'a str> {
-    let mut lines = text.lines();
-    lines.find(|line| line.starts_with(heading));
-    lines.take_while(is_not_a_level_2_heading)
-}
-
-fn is_not_a_level_2_heading(line: &&str) -> bool {
-    !line.starts_with("## ")
 }
 
 fn file_stem(path: &Path) -> String {
