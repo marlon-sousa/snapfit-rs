@@ -1,11 +1,11 @@
 use cucumber::{given, then};
 
-use crate::dispatched_containers::accounts::{Accounts, Ledgers, Spare};
+use crate::dispatch_world::{ConverterField, Extension, LedgerField, RespelledPlace};
+use crate::dispatched_containers::accounts::Accounts;
 use crate::dispatched_containers::checked::CheckedAccounts;
 use crate::dispatched_containers::chosen::{self, Backend};
-use crate::dispatched_containers::conversions::{Conversions, Convert};
-use crate::dispatched_containers::ledgers::{Fake, Ledger};
-use crate::dispatched_containers::respelled;
+use crate::dispatched_containers::conversions::Conversions;
+use crate::dispatched_containers::ledgers::Ledger;
 use crate::dispatched_containers::written_by_a_macro::PassedAccounts;
 use crate::world::ContainerWorld;
 
@@ -14,17 +14,9 @@ fn given_accounts(world: &mut ContainerWorld) {
     world.built.dispatch.accounts = Some(Accounts::new());
 }
 
-#[then(expr = "its {word} ledger should answer from {string}")]
-fn then_field_answers_from(world: &mut ContainerWorld, field: String, expected: String) {
-    let accounts = world.built.dispatch.accounts();
-    let source = match field.as_str() {
-        "main" => accounts.get_main().source(),
-        "backup" => accounts.get_backup().source(),
-        "cache" => accounts.get_cache().source(),
-        "dynamic" => accounts.get_dynamic().source(),
-        other => panic!("the Accounts container has no ledger field '{other}'"),
-    };
-    assert_eq!(source, expected);
+#[then(expr = "its {ledger_field} ledger should answer from {string}")]
+fn then_field_answers_from(world: &mut ContainerWorld, field: LedgerField, expected: String) {
+    assert_eq!(field.source(world.built.dispatch.accounts()), expected);
 }
 
 #[then(expr = "its books should read from {string}")]
@@ -35,16 +27,9 @@ fn then_books_read_from(world: &mut ContainerWorld, expected: String) {
     );
 }
 
-#[then(
-    regex = r#"^a ledger built from (the unconditional|the conditional) extension should answer from "(.*)"$"#
-)]
-fn then_built_ledger_answers(_world: &mut ContainerWorld, built: String, expected: String) {
-    let ledger = match built.as_str() {
-        "the unconditional" => Ledgers::of(Fake),
-        "the conditional" => Ledgers::of(Spare),
-        other => panic!("no ledger is built from '{other}'"),
-    };
-    assert_eq!(ledger.source(), expected);
+#[then(expr = "a ledger built from {extension} extension should answer from {string}")]
+fn then_built_ledger_answers(_world: &mut ContainerWorld, extension: Extension, expected: String) {
+    assert_eq!(extension.ledger().source(), expected);
 }
 
 #[then(expr = "building the checked accounts should fail with {string}")]
@@ -69,15 +54,17 @@ fn given_conversions(world: &mut ContainerWorld) {
     world.built.dispatch.conversions = Some(Conversions::new());
 }
 
-#[then(expr = "its {word} converter should turn {int} into {int}")]
-fn then_converter_turns(world: &mut ContainerWorld, field: String, value: u8, expected: u16) {
-    let conversions = world.built.dispatch.conversions();
-    let converted = match field.as_str() {
-        "shared" => conversions.get_shared().convert(value),
-        "owned" => conversions.get_owned().convert(value),
-        other => panic!("the Conversions container has no converter field '{other}'"),
-    };
-    assert_eq!(converted, expected);
+#[then(expr = "its {converter_field} converter should turn {int} into {int}")]
+fn then_converter_turns(
+    world: &mut ContainerWorld,
+    field: ConverterField,
+    value: u8,
+    expected: u16,
+) {
+    assert_eq!(
+        field.convert(world.built.dispatch.conversions(), value),
+        expected
+    );
 }
 
 #[given(expr = "a container whose factories choose its ledgers from the setting {backend}")]
@@ -98,14 +85,10 @@ fn then_fixed_answers_from(world: &mut ContainerWorld, expected: String) {
 }
 
 #[then(
-    expr = "a container that writes its implementation with and without self:: {word} should answer from {string}, as should a value built with of"
+    expr = "a container that writes its implementation with and without self:: {respelled_place} should answer from {string}, as should a value built with of"
 )]
-fn then_respelled_answers(_world: &mut ContainerWorld, place: String, expected: String) {
-    let (field, built) = match place.as_str() {
-        "through_a_macro" => respelled::shelved_sources(),
-        "in_a_function" => respelled::sources_in_a_function(),
-        other => panic!("no container {other}"),
-    };
+fn then_respelled_answers(_world: &mut ContainerWorld, place: RespelledPlace, expected: String) {
+    let (field, built) = place.sources();
     assert_eq!(field, expected);
     assert_eq!(built, expected);
 }

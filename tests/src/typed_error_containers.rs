@@ -2,37 +2,21 @@
 //! their getters return an enum of the fields that can fail, and one whose
 //! chain holds a field naming none, whose getter returns `BuildError`.
 
-use std::error::Error;
-use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use snapfit::container;
 
 /// Why a session did not open, in words a caller shows as they are.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+#[error("{sentence}")]
 pub struct OpenFailed {
     pub sentence: &'static str,
 }
 
-impl fmt::Display for OpenFailed {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(self.sentence)
-    }
-}
-
-impl Error for OpenFailed {}
-
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+#[error("the archive is full")]
 pub struct ArchiveFull;
-
-impl fmt::Display for ArchiveFull {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("the archive is full")
-    }
-}
-
-impl Error for ArchiveFull {}
 
 /// The singleton every session opens, which the scenarios lock or fill.
 #[derive(Default)]

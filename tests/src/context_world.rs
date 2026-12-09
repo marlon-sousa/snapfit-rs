@@ -1,10 +1,27 @@
 //! The containers the scenarios about contexts open, and what they got,
 //! kept apart from the rest of the world.
 
+use cucumber::Parameter;
+use strum::EnumString;
+
 use crate::context_containers::callbacks::GreetingDesk;
 use crate::context_containers::queries::{Matcher, Query, Search, SearchDesk};
 use crate::context_containers::reports::{Filter, Report, ReportDesk, ReportRequest};
 use crate::context_containers::written_by_a_macro::{BothContextsDesk, SummaryContextDesk};
+
+/// The context types a macro_rules! is passed to write a desk with, as a
+/// scenario names them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, Parameter)]
+#[param(
+    name = "macro_desk",
+    regex = "the summary's context alone|both contexts"
+)]
+pub enum MacroDesk {
+    #[strum(serialize = "the summary's context alone")]
+    SummaryContextAlone,
+    #[strum(serialize = "both contexts")]
+    BothContexts,
+}
 
 #[derive(Default)]
 pub struct ContextRuns {
@@ -89,17 +106,17 @@ impl ContextRuns {
             .expect("a search must be got before it is checked")
     }
 
-    /// Opens the desk a macro writes as `written` says, and gets its
-    /// summary for a request of customer Ada, keeping the summary's filter.
-    pub fn summarise_through_macro_desk(&mut self, written: &str) {
+    /// Opens the desk a macro writes with the contexts `written` names, and
+    /// gets its summary for a request of customer Ada, keeping the
+    /// summary's filter.
+    pub fn summarise_through_macro_desk(&mut self, written: MacroDesk) {
         let request = ReportRequest {
             customer: "Ada".to_string(),
             month: 1,
         };
         let summary = match written {
-            "the summary's context alone" => SummaryContextDesk::new().get_summary(&request),
-            "both contexts" => BothContextsDesk::new().get_summary(&request),
-            other => panic!("no desk is written by a macro with {other}"),
+            MacroDesk::SummaryContextAlone => SummaryContextDesk::new().get_summary(&request),
+            MacroDesk::BothContexts => BothContextsDesk::new().get_summary(&request),
         };
         self.macro_filter = Some(summary.filter);
     }
