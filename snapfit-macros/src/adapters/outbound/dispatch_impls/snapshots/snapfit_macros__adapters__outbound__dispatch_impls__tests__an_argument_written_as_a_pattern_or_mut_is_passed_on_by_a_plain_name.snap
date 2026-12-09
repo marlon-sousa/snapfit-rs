@@ -1,0 +1,53 @@
+---
+source: snapfit-macros/src/adapters/outbound/dispatch_impls/tests.rs
+expression: "pretty(emitted(parse_quote!(trait Database\n{\n    fn shown(mut self, (a, b): (u32, u32), mut count: u8) -> String\n    { String::new() }\n})))"
+---
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<__SnapfitFirst, __SnapfitRest> Database
+for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
+where
+    __SnapfitFirst: Database,
+    __SnapfitRest: Database,
+{
+    #[inline]
+    fn shown(self, __snapfit_argument_1: (u32, u32), count: u8) -> String {
+        match self {
+            ::snapfit::__private::Either::First(__snapfit_inner) => {
+                <__SnapfitFirst as Database>::shown(
+                    __snapfit_inner,
+                    __snapfit_argument_1,
+                    count,
+                )
+            }
+            ::snapfit::__private::Either::Rest(__snapfit_inner) => {
+                <__SnapfitRest as Database>::shown(
+                    __snapfit_inner,
+                    __snapfit_argument_1,
+                    count,
+                )
+            }
+        }
+    }
+}
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<__SnapfitLast> Database for ::snapfit::__private::Only<__SnapfitLast>
+where
+    __SnapfitLast: Database,
+{
+    #[inline]
+    fn shown(self, __snapfit_argument_1: (u32, u32), count: u8) -> String {
+        match self {
+            ::snapfit::__private::Only(__snapfit_inner) => {
+                <__SnapfitLast as Database>::shown(
+                    __snapfit_inner,
+                    __snapfit_argument_1,
+                    count,
+                )
+            }
+        }
+    }
+}

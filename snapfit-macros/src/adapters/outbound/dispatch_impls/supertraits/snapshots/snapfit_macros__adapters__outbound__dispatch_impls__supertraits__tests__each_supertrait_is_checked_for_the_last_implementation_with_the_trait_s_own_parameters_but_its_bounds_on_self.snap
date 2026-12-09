@@ -1,0 +1,78 @@
+---
+source: snapfit-macros/src/adapters/outbound/dispatch_impls/supertraits/tests.rs
+expression: "pretty(emitted(parse_quote!(trait Store<T>: Named<T> where T: Copy, Self:\nClone, { fn find(&self) -> T; })))"
+---
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<T, __SnapfitFirst, __SnapfitRest> Store<T>
+for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
+where
+    T: Copy,
+    Self: Clone,
+    __SnapfitFirst: Store<T>,
+    __SnapfitRest: Store<T>,
+    ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>: Named<T>,
+{
+    #[inline]
+    fn find(&self) -> T {
+        match self {
+            ::snapfit::__private::Either::First(__snapfit_inner) => {
+                <__SnapfitFirst as Store<T>>::find(__snapfit_inner)
+            }
+            ::snapfit::__private::Either::Rest(__snapfit_inner) => {
+                <__SnapfitRest as Store<T>>::find(__snapfit_inner)
+            }
+        }
+    }
+}
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<T, __SnapfitLast> Store<T> for ::snapfit::__private::Only<__SnapfitLast>
+where
+    T: Copy,
+    Self: Clone,
+    __SnapfitLast: Store<T>,
+    ::snapfit::__private::Only<__SnapfitLast>: Named<T>,
+{
+    #[inline]
+    fn find(&self) -> T {
+        match self {
+            ::snapfit::__private::Only(__snapfit_inner) => {
+                <__SnapfitLast as Store<T>>::find(__snapfit_inner)
+            }
+        }
+    }
+}
+const _: () = {
+    #[diagnostic::on_unimplemented(
+        message = "snapfit cannot dispatch the supertrait `Named` of `Store` statically, because it is not marked #[snapfit::static_dispatch] or it is a trait of another crate",
+        label = "a supertrait of `Store` that its dispatch types do not implement",
+        note = "mark `Named` with #[snapfit::static_dispatch] where it is defined; a supertrait of another crate, other than Send, Sync, Sized, Clone and Debug, cannot be dispatched statically, so dispatch `Store` dynamically instead, through Arc<dyn Store>"
+    )]
+    #[allow(non_camel_case_types)]
+    trait __SnapfitStoreSupertrait0Named<T>
+    where
+        T: Copy,
+    {
+        fn __snapfit_holds() {}
+    }
+    #[diagnostic::do_not_recommend]
+    impl<
+        T,
+        __SnapfitHolder: ?::core::marker::Sized + Named<T>,
+    > __SnapfitStoreSupertrait0Named<T> for __SnapfitHolder
+    where
+        T: Copy,
+    {}
+    #[allow(dead_code)]
+    fn __snapfit_supertrait<T, __SnapfitLast: Store<T>>()
+    where
+        T: Copy,
+    {
+        <::snapfit::__private::Only<
+            __SnapfitLast,
+        > as __SnapfitStoreSupertrait0Named<T>>::__snapfit_holds();
+    }
+};

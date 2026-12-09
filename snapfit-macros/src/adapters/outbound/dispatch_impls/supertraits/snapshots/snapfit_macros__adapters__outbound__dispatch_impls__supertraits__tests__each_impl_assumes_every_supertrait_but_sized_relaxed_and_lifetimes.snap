@@ -1,0 +1,89 @@
+---
+source: snapfit-macros/src/adapters/outbound/dispatch_impls/supertraits/tests.rs
+expression: "pretty(emitted(parse_quote!(trait Database<'a>: Named + ?Sized + Send + 'a\n{ fn find(&self) -> u32; })))"
+---
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<'a, __SnapfitFirst, __SnapfitRest> Database<'a>
+for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
+where
+    __SnapfitFirst: Database<'a>,
+    __SnapfitRest: Database<'a>,
+    ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>: Named,
+    ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>: Send,
+{
+    #[inline]
+    fn find(&self) -> u32 {
+        match self {
+            ::snapfit::__private::Either::First(__snapfit_inner) => {
+                <__SnapfitFirst as Database<'a>>::find(__snapfit_inner)
+            }
+            ::snapfit::__private::Either::Rest(__snapfit_inner) => {
+                <__SnapfitRest as Database<'a>>::find(__snapfit_inner)
+            }
+        }
+    }
+}
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<'a, __SnapfitLast> Database<'a> for ::snapfit::__private::Only<__SnapfitLast>
+where
+    __SnapfitLast: Database<'a>,
+    ::snapfit::__private::Only<__SnapfitLast>: Named,
+    ::snapfit::__private::Only<__SnapfitLast>: Send,
+{
+    #[inline]
+    fn find(&self) -> u32 {
+        match self {
+            ::snapfit::__private::Only(__snapfit_inner) => {
+                <__SnapfitLast as Database<'a>>::find(__snapfit_inner)
+            }
+        }
+    }
+}
+const _: () = {
+    #[diagnostic::on_unimplemented(
+        message = "snapfit cannot dispatch the supertrait `Named` of `Database` statically, because it is not marked #[snapfit::static_dispatch] or it is a trait of another crate",
+        label = "a supertrait of `Database` that its dispatch types do not implement",
+        note = "mark `Named` with #[snapfit::static_dispatch] where it is defined; a supertrait of another crate, other than Send, Sync, Sized, Clone and Debug, cannot be dispatched statically, so dispatch `Database` dynamically instead, through Arc<dyn Database>"
+    )]
+    #[allow(non_camel_case_types)]
+    trait __SnapfitDatabaseSupertrait0Named<'a> {
+        fn __snapfit_holds() {}
+    }
+    #[diagnostic::do_not_recommend]
+    impl<
+        'a,
+        __SnapfitHolder: ?::core::marker::Sized + Named,
+    > __SnapfitDatabaseSupertrait0Named<'a> for __SnapfitHolder {}
+    #[allow(dead_code)]
+    fn __snapfit_supertrait<'a, __SnapfitLast: Database<'a>>() {
+        <::snapfit::__private::Only<
+            __SnapfitLast,
+        > as __SnapfitDatabaseSupertrait0Named<'a>>::__snapfit_holds();
+    }
+};
+const _: () = {
+    #[diagnostic::on_unimplemented(
+        message = "snapfit cannot dispatch the supertrait `Send` of `Database` statically, because it is not marked #[snapfit::static_dispatch] or it is a trait of another crate",
+        label = "a supertrait of `Database` that its dispatch types do not implement",
+        note = "mark `Send` with #[snapfit::static_dispatch] where it is defined; a supertrait of another crate, other than Send, Sync, Sized, Clone and Debug, cannot be dispatched statically, so dispatch `Database` dynamically instead, through Arc<dyn Database>"
+    )]
+    #[allow(non_camel_case_types)]
+    trait __SnapfitDatabaseSupertrait1Send<'a> {
+        fn __snapfit_holds() {}
+    }
+    #[diagnostic::do_not_recommend]
+    impl<
+        'a,
+        __SnapfitHolder: ?::core::marker::Sized + Send,
+    > __SnapfitDatabaseSupertrait1Send<'a> for __SnapfitHolder {}
+    #[allow(dead_code)]
+    fn __snapfit_supertrait<'a, __SnapfitLast: Database<'a>>() {
+        <::snapfit::__private::Only<
+            __SnapfitLast,
+        > as __SnapfitDatabaseSupertrait1Send<'a>>::__snapfit_holds();
+    }
+};
