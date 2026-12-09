@@ -65,11 +65,9 @@ These items existed before 0.1.0 but nothing generated or used them, so they wer
 * **A bare `async` on a field**, which was unstable: replaced in 0.5.0 by `async = true`, a boolean value as `fallible` takes. A bare `async` is refused at the field, asking for `async = true` (§8).
 * **`#[container(leaf_build = ...)]`**, stable from 0.1.0 to 0.4.0: moved in 0.5.0 into `field_defaults`, as `#[container(field_defaults(leaf_build = ...))]`, beside the other defaults of the container's fields (§2). Written directly on `#[container]`, it is refused at the setting, pointing to the new spelling ([#225](https://github.com/marlon-sousa/snapfit-rs/issues/225)).
 
-### Held back from The Snapfit Book (to restore later)
+### Held back from The Snapfit Book
 
-Each edition of the book, from `v0.1.0` on, teaches only the stable API of its release. Its chapters on the unstable APIs are kept, with their examples and expected output, in `book/unreleased/`, and return to Part 3 when those APIs are stabilised:
-
-* **Asynchronous containers**: `book/unreleased/chapters/08-asynchronous-containers.md`, example `ch08_async_container`, written for `mode = "async"` and `init()`. It returns in the 0.5.0 edition, rewritten for the API of §8 ([#229](https://github.com/marlon-sousa/snapfit-rs/issues/229)).
+Each edition of the book, from `v0.1.0` on, teaches only the stable API of its release. Until 0.4.0, its chapter on the unstable asynchronous containers was kept, with its example and expected output, in `book/unreleased/`. From the 0.5.0 edition nothing is held back: that draft is replaced by the chapters on asynchronous containers, concurrent builds and async transients, and `book/unreleased/` goes ([#229](https://github.com/marlon-sousa/snapfit-rs/issues/229)).
 
 ### Container shapes refused
 
