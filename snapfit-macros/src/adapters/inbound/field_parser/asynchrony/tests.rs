@@ -1,5 +1,5 @@
 use proc_macro2::TokenStream;
-use quote::quote;
+use quote::{format_ident, quote};
 use rstest::rstest;
 use syn::parse_quote;
 
@@ -58,6 +58,15 @@ fn async_without_a_boolean_is_refused_at_the_field_asking_for_one(
     #[case] expected: &str,
 ) {
     assert_eq!(messages(settings), [expected]);
+}
+
+#[test]
+fn only_an_async_field_keeps_its_async_word_for_the_span_of_its_await() {
+    let awaited = parse_field(&field(quote!(async = true))).unwrap();
+    let at_once = parse_field(&field(quote!(async = false))).unwrap();
+
+    assert_eq!(awaited.syntax.asynchrony, Some(format_ident!("async")));
+    assert_eq!(at_once.syntax.asynchrony, None);
 }
 
 #[test]

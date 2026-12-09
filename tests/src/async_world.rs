@@ -3,8 +3,9 @@
 
 use snapfit::{AsyncContainer, AsyncFallibleContainer, BuildError};
 
+use crate::async_containers::AsyncShopContainer;
+use crate::async_containers::kiosk::{KioskContainer, OfflineKioskContainer};
 use crate::async_containers::office::OfficeContainer;
-use crate::async_containers::{AsyncShopContainer, KioskContainer, OfflineKioskContainer};
 
 #[derive(Default)]
 pub struct AsyncContainers {

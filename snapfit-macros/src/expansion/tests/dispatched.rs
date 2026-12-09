@@ -1,4 +1,6 @@
+use proc_macro2::TokenStream;
 use quote::quote;
+use rstest::rstest;
 
 use super::*;
 
@@ -74,9 +76,8 @@ fn a_container_whose_fields_cannot_be_read_still_writes_each_alias_with_what_rea
     assert!(code.contains("pubtypeStores=();"));
 }
 
-#[test]
-fn the_crate_setting_is_the_path_every_item_reaches_snapfit_through() {
-    let fallible = quote! {
+fn fallible_accounts() -> TokenStream {
+    quote! {
         #[static_dispatch_for(Ledger as Ledgers)]
         pub struct Accounts {
             #[singleton(implementation = Disk)]
@@ -85,17 +86,38 @@ fn the_crate_setting_is_the_path_every_item_reaches_snapfit_through() {
             #[singleton(fallible = true)]
             config: Config,
         }
-    };
-    let cases = [
-        (quote!(crate = di), accounts(quote!(implementation = Disk))),
-        (quote!(crate = di), fallible),
-        (quote!(mode = "threaded", crate = di), accounts(quote!())),
-    ];
-    for (args, input) in cases {
-        let written = args.to_string();
-        let code = compact(container_attribute(args, input));
-
-        assert!(!code.contains("::snapfit::"), "{written}: {code}");
-        assert!(code.contains("=di::__private::"), "{written}: {code}");
     }
+}
+
+#[rstest]
+#[case::dispatched(quote!(crate = di), accounts(quote!(implementation = Disk)))]
+#[case::fallible(quote!(crate = di), fallible_accounts())]
+#[case::async_(quote!(crate = di), accounts(quote!(implementation = Disk, async = true)))]
+#[case::async_and_fallible(
+    quote!(crate = di),
+    accounts(quote!(implementation = Disk, async = true, fallible = true))
+)]
+#[case::refused(quote!(mode = "threaded", crate = di), accounts(quote!()))]
+fn the_crate_setting_is_the_path_every_item_reaches_snapfit_through(
+    #[case] args: TokenStream,
+    #[case] input: TokenStream,
+) {
+    let code = compact(container_attribute(args, input));
+
+    assert!(!code.contains("::snapfit::"), "{code}");
+    assert!(code.contains("=di::__private::"), "{code}");
+}
+
+#[rstest]
+#[case::async_(quote!(), "impldi::AsyncContainerforAccounts")]
+#[case::async_and_fallible(quote!(fallible = true), "impldi::AsyncFallibleContainerforAccounts")]
+fn an_async_container_reaches_its_trait_through_the_crate_setting(
+    #[case] settings: TokenStream,
+    #[case] expected: &str,
+) {
+    let input = accounts(quote!(implementation = Disk, async = true, #settings));
+
+    let code = compact(container_attribute(quote!(crate = di), input));
+
+    assert!(code.contains(expected), "{code}");
 }

@@ -12,8 +12,7 @@ use super::rules::attribute_error;
 use derive_new::new;
 
 use crate::domain::{
-    ArgumentProblem, Context, DependencyName, DomainError, DomainErrors, Execution, Pipeline,
-    SettingPlace,
+    ArgumentProblem, Context, DependencyName, DomainError, DomainErrors, Pipeline, SettingPlace,
 };
 
 #[cfg(test)]
@@ -27,8 +26,9 @@ pub(super) struct Settings {
     /// The `fallible` word, kept exactly when the field is fallible: the
     /// wrapping is spanned at it.
     pub(super) fallible: Option<syn::Ident>,
-    /// Whether what builds the field is awaited.
-    pub(super) execution: Execution,
+    /// The `async` word, kept exactly when what builds the field is
+    /// awaited: the `.await` is spanned at it.
+    pub(super) asynchrony: Option<syn::Ident>,
     pub(super) implementation: Option<WrittenImplementation>,
     /// The context as written, with what a policy checks of it.
     pub(super) context: Option<(syn::Type, Context<syn::Type>)>,
@@ -85,7 +85,7 @@ fn read_field_async(
     attribute: &FieldAttribute<'_>,
     settings: &mut Settings,
 ) -> Result<(), DomainErrors> {
-    settings.execution = read_async(attribute.name, attribute.meta.is_async.clone())?;
+    settings.asynchrony = read_async(attribute.name, attribute.meta.is_async.clone())?;
     Ok(())
 }
 

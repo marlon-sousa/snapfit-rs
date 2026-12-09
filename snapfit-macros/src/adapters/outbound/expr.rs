@@ -71,9 +71,9 @@ pub(super) fn construct(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStrea
         Call::Factory => (factory_call(step, site, args), Wrapping::None),
     };
     let value = match (step.execution, step.fallibility) {
-        (Execution::Async, Fallibility::Infallible) => quote!(#call.await),
+        (Execution::Async, Fallibility::Infallible) => awaited(call, field),
         (Execution::Async, Fallibility::Fallible) => {
-            fallible::value(quote!(#call.await), step, site)
+            fallible::value(awaited(call, field), step, site)
         }
         (Execution::Sync, Fallibility::Fallible) => fallible::value(call, step, site),
         (Execution::Sync, Fallibility::Infallible) => call,
@@ -102,6 +102,14 @@ pub(super) fn construct(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStrea
 /// `<Name>::of(value)`, spanned at the field's `implementation`, so that a
 /// type the list holds under two spellings, which `of` cannot choose
 /// between, is reported at the field rather than at the container.
+/// `call.await`, with the `.await` at the field's `async` word, where rustc
+/// reports a call that is no future.
+fn awaited(call: TokenStream, field: &FieldSyntax) -> TokenStream {
+    let span = field.asynchrony.as_ref().unwrap_or(&field.ident).span();
+    let awaiting = quote_spanned!(span=> .await);
+    quote!(#call #awaiting)
+}
+
 fn variant(
     dispatched: &syn::Type,
     implementation: Option<&syn::Type>,

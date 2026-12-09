@@ -1,5 +1,7 @@
 use super::*;
-use crate::domain::{DomainError, Execution, FeatureProblem, GraphProblem, Lifecycle, TypeShape};
+use crate::domain::{
+    Construction, DomainError, Execution, FeatureProblem, GraphProblem, Lifecycle, TypeShape,
+};
 use crate::test_support::{container, dependency};
 
 #[test]
@@ -39,7 +41,7 @@ fn an_async_singleton_makes_the_plan_async() {
 fn planned_features_and_graph_errors_are_reported_together() {
     let mut db = dependency("db", &["confog"]);
     db.execution = Execution::Async;
-    db.construction = Some(crate::domain::Construction::Factory);
+    db.construction = Some(Construction::Factory);
     let declared = container(vec![db, dependency("loop", &["loop"])]);
 
     let errors: Vec<_> = plan_container(&declared).unwrap_err().into_iter().collect();

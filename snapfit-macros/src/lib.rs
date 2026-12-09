@@ -18,6 +18,10 @@ use proc_macro::TokenStream;
 /// graph at compile time, makes a synchronous container implement
 /// `snapfit::Container`, or `snapfit::FallibleContainer` when a singleton
 /// says `fallible = true`, and gives each field a getter, `get_<field>()`.
+/// A container with a singleton that says `async = true` is built by
+/// `new().await`, or `try_new().await` when it can fail, and implements
+/// `snapfit::AsyncContainer` or `snapfit::AsyncFallibleContainer` instead;
+/// its singletons' getters stay synchronous.
 ///
 /// A field marked `#[transient]`, with the same settings, plus `context` and
 /// `error`, but never `async`, is left out of the struct and built afresh on

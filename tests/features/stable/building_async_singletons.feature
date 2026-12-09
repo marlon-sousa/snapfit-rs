@@ -5,7 +5,7 @@ Feature: Building async singletons
   So that its getter stays synchronous and every service built from it gets the connected value
 
   @v0_5_0
-  Scenario: An async container awaits its async singleton once, and builds what needs it after
+  Scenario: An async container awaits its async singleton once, and builds what needs it, which says async = false, at once after it
     When the async shop, whose gateway connects asynchronously, is built
     Then the order service should use the connected gateway
     And the gateway getter should return the same singleton every time
@@ -53,17 +53,17 @@ Feature: Building async singletons
     And the error should point at line 23 of the fixture
     And the compiler should report 2 errors
 
+  @v0_5_0
+  Scenario: What builds an async field and is no future is rustc's own error, at the field's async
+    Given an invalid container fixture "async_build_not_a_future"
+    When the fixture is compiled
+    Then the error at line 22 of the fixture should say "`Database` is not a future"
+    And the error at line 24 of the fixture should say "is not a future"
+    And the compiler should report 2 errors
+
   @v0_1_0
   Scenario: An async field cannot be built by Default
     Given an invalid container fixture "async_default"
     When the fixture is compiled
     Then compilation should fail with "async dependency 'db' cannot be built with build = default, because Default::default() cannot be awaited; remove async, or build it with build = constructor and the name of an async function in brackets"
     And the error should point at line 9 of the fixture
-
-  @v0_1_0 @regression
-  Scenario: A transient feeds a transient its value and a singleton its provider, and factories can make trait objects
-    Given a container where a transient price list feeds a transient quote and a singleton catalog
-    When the container is instantiated
-    Then every quote should get its own fresh price list
-    And the catalog, built once, should make a fresh price list through its provider every time
-    And the trait-object notifier made by its factory should send through "email:northwind"

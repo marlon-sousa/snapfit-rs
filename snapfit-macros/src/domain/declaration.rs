@@ -35,7 +35,7 @@ pub(crate) enum Lifecycle {
 pub(crate) enum Execution {
     #[default]
     Sync,
-    /// Awaited; for a dependency, its error is returned from the container's `init`.
+    /// Awaited where it is built.
     Async,
 }
 
