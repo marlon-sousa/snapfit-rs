@@ -13,8 +13,7 @@ mod tests;
 
 use super::repeats::{Repeats, repeats};
 
-/// Every rule a dependency breaks: a transient is read through a synchronous
-/// getter, so it cannot be awaited; `Default::default()` takes no
+/// Every rule a dependency breaks: `Default::default()` takes no
 /// prerequisites, and a field that writes `async = true` or `fallible =
 /// true` cannot be built by it, since it can be neither awaited nor fail;
 /// only a builder has setters for a label to name, and each setter takes one
