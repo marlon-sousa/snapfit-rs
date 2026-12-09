@@ -1,8 +1,9 @@
 use quote::quote;
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
-use crate::domain::DeclarationProblem;
+use crate::domain::{DeclarationProblem, SettingPosition};
 
 fn item() -> syn::ItemStruct {
     parse_quote! {
@@ -45,4 +46,28 @@ fn the_fallback_struct_is_the_item_without_snapfit_attributes() {
         }
     };
     assert_eq!(fallback, expected.to_string());
+}
+
+#[rstest]
+#[case::inside_the_second_setting(Some(1), 1, Some("async = maybe"))]
+#[case::inside_the_first_setting(Some(0), 0, None)]
+#[case::past_the_last_inner_setting(Some(1), 2, None)]
+#[case::with_no_outer_setting(None, 0, None)]
+fn a_place_inside_field_defaults_is_the_setting_written_there(
+    #[case] outer: Option<usize>,
+    #[case] inner: usize,
+    #[case] expected: Option<&str>,
+) {
+    let args = quote!(crate = ::snapfit, field_defaults(leaf_build = default, async = maybe));
+    let origins = Origins::new(&args, &item());
+    let place = SettingPlace::FieldDefaults {
+        outer: outer.map(SettingPosition::new),
+        inner: SettingPosition::new(inner),
+    };
+
+    let setting = origins
+        .setting_at(None, place)
+        .map(|tokens| tokens.to_string());
+
+    assert_eq!(setting.as_deref(), expected);
 }

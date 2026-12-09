@@ -16,8 +16,8 @@ pub(super) fn read_fallible(
     fallible: Option<BooleanMeta>,
 ) -> Result<WordedSetting<Fallibility>, DomainError> {
     let problem = match fallible {
-        Some(BooleanMeta::True(word)) => return Ok(WordedSetting::on(Fallibility::Fallible, word)),
-        Some(BooleanMeta::False) => return Ok(WordedSetting::off(Fallibility::Infallible)),
+        Some(BooleanMeta::True(word)) => return Ok(WordedSetting::On(Fallibility::Fallible, word)),
+        Some(BooleanMeta::False) => return Ok(WordedSetting::Off(Fallibility::Infallible)),
         None => return Ok(WordedSetting::default()),
         Some(BooleanMeta::Bare) => ArgumentProblem::BareFallible,
         Some(BooleanMeta::InParentheses) => ArgumentProblem::FallibleInParentheses,

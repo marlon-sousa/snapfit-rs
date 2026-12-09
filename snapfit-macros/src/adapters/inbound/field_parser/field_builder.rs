@@ -81,8 +81,8 @@ impl FieldBuilder<'_> {
             constructor,
             builder,
             setters,
-            fallible: fallible.word,
-            asynchrony: asynchrony.word,
+            fallible: fallible.word(),
+            asynchrony: asynchrony.word(),
             implementation,
             context: context_type,
             error: error.clone(),
@@ -91,8 +91,8 @@ impl FieldBuilder<'_> {
         let syntax = field_syntax(self.named.field, self.named.ident.clone(), written);
         let mut dependency = DependencyDeclaration::new(self.named.name.clone(), syntax);
         dependency.lifecycle = lifecycle;
-        dependency.execution = asynchrony.setting;
-        dependency.fallibility = fallible.setting;
+        dependency.execution = asynchrony.setting();
+        dependency.fallibility = fallible.setting();
         dependency.implementation = named;
         dependency.context = context;
         dependency.error = error;

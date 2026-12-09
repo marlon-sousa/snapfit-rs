@@ -60,7 +60,7 @@ Feature: Building a container whose fields can fail
   Scenario: A fallible field whose constructor returns a plain value is a compile error at its fallible setting
     Given an invalid container fixture "fallible_plain_value"
     When the fixture is compiled
-    Then compilation should fail with "the field is marked `fallible = true`, so what builds it must return a `Result`, not `Config`"
+    Then compilation should fail with "the field is fallible, so what builds it must return a `Result`, not `Config`"
     And the error should point at line 14 of the fixture
     And the compiler should report 1 errors
 

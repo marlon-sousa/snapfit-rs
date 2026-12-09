@@ -58,7 +58,7 @@ Feature: Saying once how a container's fields are built
   Scenario: A transient that names its error but is not fallible, by its own setting or by default, is refused saying which
     Given an invalid container fixture "error_without_fallible_under_field_defaults"
     When the fixture is compiled
-    Then the error at line 13 of the fixture should say "field 'session' names an error type but says fallible = false, so it cannot fail; a field that names its error can fail by its own fallible = true, or by fallible = true in the container's field_defaults"
+    Then the error at line 13 of the fixture should say "field 'session' names an error type but says fallible = false, so it cannot fail; a field that names its error can fail by saying fallible = true, or by leaving fallible out when the container's field_defaults say fallible = true"
     And the error at line 19 of the fixture should say "field 'session' names an error type but cannot fail, since the container's field_defaults say fallible = false; a field that names its error can fail by its own fallible = true"
     And the compiler should report 2 errors
 
@@ -67,4 +67,11 @@ Feature: Saying once how a container's fields are built
     Given an invalid container fixture "async_by_default_not_a_future"
     When the fixture is compiled
     Then the error at line 15 of the fixture should say "`Clock` is not a future"
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: What builds a field fallible by default and returns no Result is refused at the field's name
+    Given an invalid container fixture "fallible_by_default_not_a_result"
+    When the fixture is compiled
+    Then the error at line 15 of the fixture should say "the field is fallible, so what builds it must return a `Result`, not `Config`"
     And the compiler should report 1 errors

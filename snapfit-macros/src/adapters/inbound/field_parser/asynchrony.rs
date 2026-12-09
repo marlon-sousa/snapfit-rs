@@ -15,8 +15,8 @@ pub(super) fn read_async(
     asynchrony: Option<BooleanMeta>,
 ) -> Result<WordedSetting<Execution>, DomainError> {
     let problem = match asynchrony {
-        Some(BooleanMeta::True(word)) => return Ok(WordedSetting::on(Execution::Async, word)),
-        Some(BooleanMeta::False) => return Ok(WordedSetting::off(Execution::Sync)),
+        Some(BooleanMeta::True(word)) => return Ok(WordedSetting::On(Execution::Async, word)),
+        Some(BooleanMeta::False) => return Ok(WordedSetting::Off(Execution::Sync)),
         None => return Ok(WordedSetting::default()),
         Some(BooleanMeta::Bare) => ArgumentProblem::BareAsync,
         Some(BooleanMeta::InParentheses) => ArgumentProblem::AsyncInParentheses,

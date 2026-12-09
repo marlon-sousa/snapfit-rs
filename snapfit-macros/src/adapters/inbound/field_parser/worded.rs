@@ -3,30 +3,33 @@
 
 use crate::domain::FieldSetting;
 
-/// What a field writes of `async` or `fallible`: `Written(true value)` with
-/// the setting's word for `<setting> = true`, where the generated code that
-/// follows it is spanned, `Written(false value)` for `<setting> = false`,
-/// and unwritten when the field leaves the setting out.
+/// What a field writes of `async` or `fallible`.
 #[derive(Default)]
-pub(super) struct WordedSetting<T> {
-    pub(super) setting: FieldSetting<T>,
-    pub(super) word: Option<syn::Ident>,
+pub(super) enum WordedSetting<T> {
+    /// The field leaves the setting out.
+    #[default]
+    Unwritten,
+    /// `<setting> = false`.
+    Off(T),
+    /// `<setting> = true`, with the setting's word, where the generated code
+    /// that follows it is spanned.
+    On(T, syn::Ident),
 }
 
 impl<T> WordedSetting<T> {
-    /// `<setting> = true`, with its word.
-    pub(super) fn on(value: T, word: syn::Ident) -> Self {
-        Self {
-            setting: value.into(),
-            word: Some(word),
+    /// The word of `<setting> = true`, if the field writes it.
+    pub(super) fn word(&self) -> Option<syn::Ident> {
+        match self {
+            Self::On(_, word) => Some(word.clone()),
+            Self::Unwritten | Self::Off(_) => None,
         }
     }
 
-    /// `<setting> = false`.
-    pub(super) fn off(value: T) -> Self {
-        Self {
-            setting: value.into(),
-            word: None,
+    /// What the field writes, without its word.
+    pub(super) fn setting(self) -> FieldSetting<T> {
+        match self {
+            Self::Unwritten => FieldSetting::Unwritten,
+            Self::Off(value) | Self::On(value, _) => FieldSetting::Written(value),
         }
     }
 }

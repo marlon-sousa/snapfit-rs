@@ -69,7 +69,7 @@ The error is a `snapfit::BuildError`, and `ShopContainer` implements `snapfit::F
 
 `fallible = true` is a promise about what the constructor returns, and the compiler holds us to it.
 
-1. **A fallible field's constructor must return a `Result`.** If `connect` returned a plain `Database`, the build would stop at the field's `fallible = true`, with the message "the field is marked `fallible = true`, so what builds it must return a `Result`, not `Database`".
+1. **A fallible field's constructor must return a `Result`.** If `connect` returned a plain `Database`, the build would stop at the field's `fallible = true`, with the message "the field is fallible, so what builds it must return a `Result`, not `Database`".
 2. **Its error must be an error.** Any error that converts into `Box<dyn Error + Send + Sync>` works: a type that implements `Error`, `Send` and `Sync` and holds no borrowed data, a `String`, or an `anyhow::Error`. Something that isn't an error, such as `()`, is refused.
 3. **A `Result` of the wrong value is refused too.** `Result<Settings, E>` for a field of type `Arc<ShopConfig>` is a type mismatch, at the field.
 4. **`build = default` can't fail.** `Default::default()` returns the value itself, so a field can't say both `build = default` and `fallible = true`.

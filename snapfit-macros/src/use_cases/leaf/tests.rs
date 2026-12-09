@@ -1,3 +1,5 @@
+use rstest::rstest;
+
 use super::*;
 use crate::domain::{Construction, Constructor, Execution, Fallibility};
 use crate::test_support::dependency;
@@ -13,13 +15,15 @@ fn a_leaf_is_a_field_with_no_deps_and_no_build_of_its_own() {
     assert!(!is_leaf(&own_build));
 }
 
-#[test]
-fn an_async_or_fallible_field_is_a_leaf_too() {
-    let mut awaited = dependency("config", &[]);
-    awaited.execution = Execution::Async.into();
-    assert!(is_leaf(&awaited));
-
-    let mut fallible = dependency("config", &[]);
-    fallible.fallibility = Fallibility::Fallible.into();
-    assert!(is_leaf(&fallible));
+#[rstest]
+#[case::awaited(Execution::Async, Fallibility::Infallible)]
+#[case::fallible(Execution::Sync, Fallibility::Fallible)]
+fn an_async_or_fallible_field_is_a_leaf_too(
+    #[case] execution: Execution,
+    #[case] fallibility: Fallibility,
+) {
+    let mut leaf = dependency("config", &[]);
+    leaf.execution = execution.into();
+    leaf.fallibility = fallibility.into();
+    assert!(is_leaf(&leaf));
 }

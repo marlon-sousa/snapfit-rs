@@ -1,3 +1,6 @@
+//! Steps that open the containers whose fields follow the container's
+//! field_defaults, and check how each field was built.
+
 use std::error::Error;
 use std::sync::Arc;
 
