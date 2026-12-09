@@ -6,7 +6,7 @@
 
 ## 0. What ships in each version
 
-This document describes the full design. Only part of it ships as a stable API, from the version the table below gives for each capability; the rest is either behind the `unstable` Cargo feature or not implemented yet. Using a planned feature, or an unstable one without the feature, is a compile error that names the feature.
+This document describes the full design. Only part of it ships as a stable API, from the version the table below gives for each capability; the rest is not implemented yet. An API whose shape is not settled ships behind the `unstable` Cargo feature; from 0.5.0, none does. Using a planned feature, or an unstable one without the feature, is a compile error that names the feature.
 
 | Capability | Status | Where it is specified |
 | :--- | :--- | :--- |
@@ -21,7 +21,8 @@ This document describes the full design. Only part of it ships as a stable API, 
 | `Container` trait, `new()`, `Default` | Stable | §2 |
 | Fallible fields: `fallible = true`, `try_new()`, the `FallibleContainer` trait and `BuildError` | Not in 0.1.0; stable from 0.2.0 | §5.D |
 | Fields typed as their trait: `implementation = <Type>` on an `Arc<dyn Trait>` field | Not in 0.1.0; stable from 0.2.0 | §5.E |
-| Async fields: `async = true`, the async `new()` and `try_new()`, the `AsyncContainer` and `AsyncFallibleContainer` traits, async transients and their providers, async factories and builders | Unstable in 0.1.0 to 0.4.0, as `mode = "async"` and `init()`; stable from 0.5.0 | §4.E, §5, §8 |
+| Async fields: `async = true`, the async `new()` and `try_new()`, the `AsyncContainer` and `AsyncFallibleContainer` traits | Unstable in 0.1.0 to 0.4.0, as `mode = "async"` and `init()`; stable from 0.5.0 | §8 |
+| Async transients and their providers, async factories and async builders | Not in 0.4.0; stable from 0.5.0 | §4.E, §5.B, §5.C |
 | `#[transient]` dependencies | Unstable in 0.1.0 to 0.3.0; stable from 0.4.0 | §4.A |
 | Providers (`<ContainerName><Field>Provider`, `get_<field>_provider()`), contexts (`context = <Type>`), transients that can fail (`try_get_<field>()`, `error = <Type>`) and `BuildError::downcast` | Not in 0.3.0; stable from 0.4.0 | §4.B to §4.D |
 | Concurrent builds: `#[container(concurrent_build = true)]` | Not in 0.4.0; stable from 0.5.0 | §8 |
@@ -35,7 +36,7 @@ This document describes the full design. Only part of it ships as a stable API, 
 
 Each unstable and planned capability has an [open issue labelled `feature`](https://github.com/marlon-sousa/snapfit-rs/issues?q=is%3Aissue%20is%3Aopen%20label%3Afeature), which holds what is decided about it and what it must not break.
 
-Enable the unstable APIs with:
+Enabling the feature, which from 0.5.0 enables nothing, is written:
 
 ```toml
 [dependencies]
@@ -94,9 +95,9 @@ These are compile errors that point at the offending field or container, instead
 * **A bare `async`, and an `async` that is not `true` or `false`** (`async = "true"`, `async(true)`): refused at the field, asking for `async = true` (§8).
 * **`mode` on `#[container]`**, removed in 0.5.0: refused at the setting, saying that a container is async when one of its singletons is (§8).
 * **`leaf_build` written directly on `#[container]`**, its spelling until 0.4.0: refused at the setting, pointing to `field_defaults(leaf_build = ...)` (§2).
-* **A `field_defaults` that cannot be followed** (§2): bare, not a list of settings in parentheses, written more than once, holding a setting other than `leaf_build`, `async` and `fallible` or one of them more than once, or a value that setting refuses on a field, such as a bare `async` or `leaf_build = factory`. Each problem is reported at the setting, beside every other.
+* **A `field_defaults` that cannot be followed** (§2): bare, not a list of settings in parentheses, written more than once, holding a setting other than `leaf_build`, `async` and `fallible` or one of them more than once, or a value that setting refuses, such as a bare `async`, `fallible = "true"` or `leaf_build = factory`. Each problem is reported at the setting, beside every other.
 * **A field that cannot follow a default of `field_defaults`**: a field that a default makes async or fallible, but whose way of being built can be neither awaited nor fail, such as `build = default`, is refused at the field. The error states the fact, and may say which ways out exist, without asking for one: whether the field says `async = false` or is built another way is the developer's choice (§2).
-* **`concurrent_build = true` on a container with no async field**, singleton or transient: refused at the setting, since it has nothing to build concurrently (§8).
+* **`concurrent_build = true` on a container with no async field**, singleton or transient: refused at the setting, since it has nothing to build concurrently; and a `concurrent_build` with no value, or that is not `true` or `false` (`concurrent_build = "true"`), refused at the setting (§8).
 * **A field whose getter would be a provider's** (`cart_provider` beside a transient `cart`): refused at the field, naming both (§4.B).
 * **A `context` that cannot be followed** (§4.C): on a singleton; bare, repeated, or not a type the container can name; a type macro anywhere in it; a `&mut` reference; a named lifetime other than `'static`, and any written `'_` or left-out `&` lifetime other than the outer reference's own, outside `fn`, `Fn`, `FnMut` and `FnOnce` types; `Self` anywhere in it; and on a factory transient that lists a dependency named `context`.
 * **An `error` that cannot be followed** (§4.D): without `fallible = true`; bare, repeated, or not a type the container can name, `Self` included; a fallible field of a typed chain whose name gives no variant name; and, planned and refused as not implemented yet, on a singleton.
@@ -192,7 +193,7 @@ pub struct App {
 
 * **Spelled as a field spells it:** `async = true | false` and `fallible = true | false` are the defaults of the field settings of the same names (§8, §5.D); `leaf_build = default | constructor(<fn>)` is how a field with no `deps` and no `build` of its own is built (§5). Each is optional; left out, a field's `async` and `fallible` are `false`, and `leaf_build` is `constructor(new)`.
 * **A field's own setting wins.** `#[singleton(async = false)]` is sync under `field_defaults(async = true)`, and a field's own `build` is never replaced by `leaf_build`.
-* **Every field:** the defaults reach singletons and transients alike. Under `async = true`, every transient's getter is async, and a transient that should stay sync says `async = false`.
+* **Every field:** the defaults reach singletons and transients alike. Under `async = true`, every transient's getter is async, and a transient that should stay sync says `async = false`, unless a transient it receives as a fresh value is async (§4.E).
 * **A field that cannot follow a default is refused at the field**, never skipped silently: a field built by `build = default`, or by `leaf_build = default`, that a default makes async or fallible, since `Default::default()` can neither be awaited nor fail. The error states the fact, and may say which ways out exist without asking for one, since which fits is the developer's choice, such as "field 'region' is async, from the container's field_defaults, and build = default cannot build an async field, because Default::default() cannot be awaited; a field built by Default can say async = false, and an async field can be built by a constructor, a factory or a builder that is awaited".
 * **Only in the group:** `leaf_build` written directly on `#[container]`, its spelling until 0.4.0, is refused at the setting, pointing to `field_defaults(leaf_build = ...)`. `crate` and `concurrent_build` stay settings of `#[container]` itself, since they are not about how a field is built.
 
@@ -216,7 +217,7 @@ The settings are the arguments of the one `#[container(...)]` that declares the 
 | **`#[singleton(fallible = true, ...)]`** | **Fallible Singleton** | Stored in container struct. Built once at boot by its `build`, or its type's `new`, which returns a `Result`; the container is then built by `try_new()` (§5.D). |
 | **`#[singleton(implementation = MySql)] db: Arc<Db>`** | **Statically Dispatched Singleton** | A `Db` or `Arc<Db>` field, where `Db` is declared by the container's `static_dispatch_for`, stored as declared. Built once at boot like an `implementation` field, then wrapped in its variant, and in `Arc::new` when the field is an `Arc` (§7). |
 | **`#[singleton(build = factory, implementations = [Postgres, Sqlite])] db: Arc<Db>`** | **Statically Dispatched Factory** | A `Db` or `Arc<Db>` field built by its factory, which returns one of the variants the list names; each joins the dispatched type's list (§7). |
-| **`#[external]`** | **External Input (Planned)** | Passed as a parameter to `new(...)` / `init(...)` and exposed as a wireable leaf node in the DAG. |
+| **`#[external]`** | **External Input (Planned)** | Passed as a parameter to `new(...)` or `try_new(...)`, sync or async, and exposed as a wireable leaf node in the DAG. |
 | *(Unannotated field)* | **Pre-Init Computed (Planned)** | Populated via an optional `before_init` hook prior to DAG wiring and exposed as a wireable node in the DAG. |
 
 A container written by a `macro_rules!` is read as if written by hand: a setting's value, a `deps` entry or any part of one that the macro passes as `$e:expr` means what the same words would mean typed into the attribute ([#64](https://github.com/marlon-sousa/snapfit-rs/issues/64)), and a field's type that the macro passes as `$t:ty`, such as `Arc<Mailer>` or `Arc<dyn Reader>`, is built as the same type typed into the struct ([#114](https://github.com/marlon-sousa/snapfit-rs/issues/114)).
@@ -436,12 +437,12 @@ let session = shop.get_session(&choice).await;
 ```
 
 * **The getter keeps its name, as an `async fn`:** `get_<field>(&self, ...)`, or `try_get_<field>(&self, ...)` for a transient that can fail (§4.D), returns a future the caller awaits. Rust's convention keeps an async function's plain name, and a caller that forgets `.await` meets rustc's own error, which suggests adding it.
-* **Asynchrony follows the value chain,** as failure does (§4.D): a transient's getter is async when the transient says `async = true`, or when a transient it receives as a fresh value has an async getter, at any depth. Such a transient writes `async = true` only when what builds it is itself awaited. A provider it receives is not part of its chain.
+* **Asynchrony follows the value chain,** as failure does (§4.D): a transient's getter is async when the transient is async, by its own `async = true` or by the container's `field_defaults` (§2), or when a transient it receives as a fresh value has an async getter, at any depth. Such a transient writes `async = true` only when what builds it is itself awaited. A provider it receives is not part of its chain.
 * **Providers:** a transient's provider keeps its name, `<ContainerName><Field>Provider`, and its `get` is an `async fn` exactly when the transient's getter is. Making a transient async therefore changes its provider's `get`, and every caller that does not await it stops compiling, so the change is never silent. A provider still owns clones of the singletons it needs, so it can be cloned into a task the caller spawns, and the future of its `get` is `Send` exactly when building the transient is.
 * **A singleton is never made async by a transient.** It receives the transient's provider, never a value (§4.A), so its constructor is called without waiting, and the container is not made async by it. It awaits the provider in its own async methods. An async singleton may also await a provider once in its own constructor; that keeps one value for good, but it is the user's own code and choice.
 * **Who can await an async provider:** a sync singleton, in its async methods; an async singleton, there and in its constructor; a transient built by an async factory, while it is built; code outside the container, through `get_<field>_provider()`. A transient that receives the provider instead of a value, such as one built by a factory or one with a context of another type, is not made async by it: a sync factory can store the provider in the value it builds, but cannot await it. snapfit offers no blocking `get`, since it assumes no runtime.
 * **Contexts are unchanged** (§4.C): a borrowed context is borrowed by the getter's future until it completes, and an owned one moves into it.
-* **Built every way an async singleton is:** by its type's `new`, `build = constructor(<fn>)`, `build = factory`, `build = builder` and `implementation`, each awaited (§5, §8). `build = default` cannot be awaited and is refused, as for a singleton.
+* **Built every way an async singleton is:** by its type's `new`, `build = constructor(<fn>)`, `build = factory`, `build = builder`, `leaf_build = constructor(<fn>)`, `implementation` and static dispatch, each awaited (§5, §7, §8). `build = default` cannot be awaited and is refused, as for a singleton.
 * **Concurrent fresh values:** under `#[container(concurrent_build = true)]`, the fresh async values a transient's getter needs are built concurrently, and the first failure ends the build as §8 says.
 
 ---
@@ -817,7 +818,7 @@ let users = app.get_user_service();
 
 ### The setting: `async = true`
 * **A boolean value,** as `fallible` takes: `async = true` or `async = false`; leaving it out is `async = false`, unless the container's `field_defaults` say otherwise (§2). A bare `async`, and any value other than `true` or `false`, is refused at the field, asking for `async = true`.
-* **It means that what builds the field is awaited:** its type's `new`, its `build = constructor(<fn>)`, its factory's `build_<field>` (§5.B), its builder's finish (§5.C), or its `implementation`'s constructor (§5.E), including on a statically dispatched field (§7). `build = default` cannot be awaited, and is refused on an async field.
+* **It means that what builds the field is awaited:** its type's `new`, its `build = constructor(<fn>)`, its factory's `build_<field>` (§5.B), its builder's finish (§5.C), its `implementation`'s constructor (§5.E), including on a statically dispatched field (§7), or, for a leaf, the function the container's `leaf_build = constructor(<fn>)` names (§5). `build = default` cannot be awaited, and is refused on an async field.
 * **Fallible and async combine:** an async field with `fallible = true` returns a `Result` from what it awaits, as §5.D says.
 
 ### The async build: `new().await` and `try_new().await`
@@ -825,14 +826,14 @@ let users = app.get_user_service();
 * **The names stay:** an async container builds with `pub async fn new() -> Self`, or, when one of its singletons is fallible, `pub async fn try_new() -> Result<Self, snapfit::BuildError>`. Rust's convention keeps an async function's plain name, and a caller that forgets `.await` meets rustc's own error, which suggests adding it. Making one singleton async turns `AppContainer::new()` into `AppContainer::new().await`, and every caller is told.
 * **No `Default`:** `Default::default()` cannot be awaited, so an async container implements no `Default`, and neither `Container` nor `FallibleContainer`.
 * **The traits:** an async container implements `snapfit::AsyncContainer`, whose `async fn new() -> Self` calls its own, or, when it can fail, `snapfit::AsyncFallibleContainer`, whose `async fn try_new() -> Result<Self, BuildError>` does. They mirror `Container` and `FallibleContainer`, with Rust's own `async fn` in a trait.
-* **`Send` is not promised:** the future of `AppContainer::new()` is `Send` exactly when every field's build is, which rustc checks wherever the code names the container, such as a `spawn` of it. The traits make no such promise, so that every async container implements its trait whatever its fields hold; code generic over them cannot ask for `Send` until Rust stabilises a way to, such as `C: AsyncContainer<new(..): Send>`, which is still experimental. A later version may add, without breaking anyone, a setting that asks a container for a second trait whose future is `Send`.
-* **Cancelling:** the caller may drop the future of `new()` before it completes, by a timeout or a `select!`, as with any async function; the singletons already built are dropped, and the one being built stops at the `.await` it was waiting on.
+* **`Send` is not promised:** the future of `AppContainer::new()` is `Send` exactly when every field's build is, and, under `concurrent_build = true`, when every singleton another singleton needs is also `Sync`, since the builds that need it share it; rustc checks this wherever the code names the container, such as a `spawn` of it. The traits make no such promise, so that every async container implements its trait whatever its fields hold; code generic over them cannot ask for `Send` until Rust stabilises a way to, such as `C: AsyncContainer<new(..): Send>`, which is still experimental. A later version may add, without breaking anyone, a setting that asks a container for a second trait whose future is `Send`.
+* **Cancelling:** the caller may drop the future of `new()` before it completes, by a timeout or a `select!`, as with any async function; the singletons already built are dropped, and each one being built stops at the `.await` it was waiting on.
 
 ### Concurrent builds (`concurrent_build`)
 * **Off by default:** singletons are built one after another, in the order of §6, each awaited before the next starts.
 * **`#[container(concurrent_build = true)]`** builds the singletons concurrently: each starts as soon as the singletons it needs are built, so that independent ones, such as `db` and `payment` above, overlap while each waits ([#38](https://github.com/marlon-sousa/snapfit-rs/issues/38)). They share the one task that awaits `new()`, so they are concurrent, not run on several threads; spawning threads would need a runtime. The fresh async values an async transient's getter needs are built concurrently under the same setting (§4.E).
-* **The first failure ends the build, without interrupting one:** after the first failure no new build starts; the builds already running finish, every value built is dropped whole, and `try_new()` returns the first failure, one `BuildError`. snapfit never drops a build's future in the middle, so every build either completes or never starts. A failed boot therefore takes as long as the slowest build already running.
-* **Timing only:** the setting changes when singletons are built, and which failure is noticed first, never what the container holds or the types of what it returns.
+* **The first failure ends the build, and no running build is interrupted:** after the first failure no new build starts; the builds already running finish, every value built is dropped whole, and `try_new()` returns the first failure, one `BuildError`. snapfit never drops a build's future in the middle, so every build either completes or never starts. A failed boot therefore takes as long as the slowest build already running.
+* **Timing only:** the setting changes when singletons are built, and which failure is noticed first, never what the container holds or the types of what it returns, though a concurrent build's future is `Send` only when the singletons it shares are also `Sync` (above).
 * **Refused where it does nothing:** `concurrent_build = true` on a container with no async field, singleton or transient, is refused at the setting, stating that it has nothing to build concurrently. `concurrent_build = false`, the default, is accepted on every container. Its value is `true` or `false`, as `fallible` takes.
 
 ### Generated Initialization:
@@ -862,6 +863,8 @@ impl snapfit::AsyncContainer for AppContainer {
 ---
 
 ## 9. Testing Overrides via Generated Builders
+
+A sketch written before 0.5.0: the name of the builder's finish, here `init()`, is decided with [#42](https://github.com/marlon-sousa/snapfit-rs/issues/42).
 
 No `build.rs` or runtime configuration files are required for testing. The macro generates a fluent builder that allows overriding any node in the dependency graph:
 
