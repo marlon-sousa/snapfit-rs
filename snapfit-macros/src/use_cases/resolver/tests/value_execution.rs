@@ -62,9 +62,9 @@ fn a_value_is_awaited_through_fresh_transient_values_only(
 }
 
 #[rstest]
-#[case::singleton(Lifecycle::Singleton)]
-#[case::transient(Lifecycle::Transient)]
-fn an_async_field_s_own_value_is_awaited_whatever_its_lifecycle(#[case] lifecycle: Lifecycle) {
+fn an_async_field_s_own_value_is_awaited_whatever_its_lifecycle(
+    #[values(Lifecycle::Singleton, Lifecycle::Transient)] lifecycle: Lifecycle,
+) {
     let mut own = dependency("own", &[]);
     own.lifecycle = lifecycle;
     own.execution = Execution::Async.into();
