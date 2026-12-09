@@ -56,10 +56,12 @@ Feature: Generated code follows the container as written
     And the error should point at line <line> of the fixture
 
     Examples:
-      | fixture                  | line | expected_error                                                                               |
-      | conditional_field        | 10   | field 'metrics' cannot use #[cfg] or #[cfg_attr]; conditional dependencies are not supported |
-      | invalid_constructor_name | 12   | constructor 'connect()' on field 'db' must be a function name, such as build = constructor(connect) |
-      | quoted_constructor_name  | 8    | constructor "connect" on field 'db' must be written without quotes: build = constructor(connect)    |
+      | fixture                        | line | expected_error                                                                                      |
+      | conditional_field              | 10   | field 'metrics' cannot use #[cfg] or #[cfg_attr]; conditional dependencies are not supported        |
+      | conditional_field_raw_cfg      | 10   | field 'metrics' cannot use #[cfg] or #[cfg_attr]; conditional dependencies are not supported        |
+      | conditional_field_raw_cfg_attr | 10   | field 'metrics' cannot use #[cfg] or #[cfg_attr]; conditional dependencies are not supported        |
+      | invalid_constructor_name       | 12   | constructor 'connect()' on field 'db' must be a function name, such as build = constructor(connect) |
+      | quoted_constructor_name        | 8    | constructor "connect" on field 'db' must be written without quotes: build = constructor(connect)    |
 
   @v0_1_0 @regression
   Scenario: A trait-object field outside an Arc, without a factory, is told to build it in one

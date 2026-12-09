@@ -201,3 +201,11 @@ Feature: Refusing a trait that static dispatch cannot follow
     And the error should point at line 8 of the fixture
     And the error should point at line 12 of the fixture
     And the compiler should report 4 errors
+
+  @v0_3_0 @regression
+  Scenario: An associated type declared under a raw r#cfg is refused at the type, as one under cfg is
+    Given an invalid dispatched trait fixture "static_dispatch_raw_cfg_associated_type"
+    When the fixture is compiled
+    Then compilation should fail with "associated type 'Row' in trait 'Database' is declared under #[cfg] or #[cfg_attr], which the bound that makes every implementation agree on it cannot follow; declare it in every build"
+    And the error should point at line 3 of the fixture
+    And the compiler should report 1 errors

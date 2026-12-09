@@ -22,7 +22,7 @@ use crate::domain::{
 
 mod conditional;
 
-pub(crate) use conditional::{ConditionalAttribute, conditional_part, is_conditional};
+pub(crate) use conditional::{conditional_part, is_cfg_or_cfg_attr, is_conditional};
 
 /// The container struct, apart from its fields.
 #[derive(Debug, Clone)]

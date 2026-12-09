@@ -25,7 +25,7 @@ pub(crate) fn attribute_word<W: FromStr>(attr: &syn::Attribute) -> Option<W> {
 }
 
 /// The word of `W` a path is, when it is that one word alone.
-pub(crate) fn path_word<W: FromStr>(path: &syn::Path) -> Option<W> {
+fn path_word<W: FromStr>(path: &syn::Path) -> Option<W> {
     ident_word(path.get_ident()?)
 }
 

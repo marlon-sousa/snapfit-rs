@@ -4,16 +4,15 @@
 use proc_macro2::TokenStream;
 use quote::ToTokens;
 use strum::EnumString;
+use syn::ext::IdentExt;
 use syn::parse::ParseStream;
 use syn::punctuated::Punctuated;
 use syn::{Token, parse_quote};
 
-use super::attributes::path_word;
-
 /// The attributes that can decide whether their item exists.
 #[derive(EnumString, Debug, Clone, Copy, PartialEq, Eq)]
 #[strum(serialize_all = "snake_case")]
-pub(crate) enum ConditionalAttribute {
+enum ConditionalAttribute {
     Cfg,
     CfgAttr,
 }
@@ -25,6 +24,17 @@ pub(crate) fn is_conditional(attr: &syn::Attribute) -> bool {
     conditional_part(&attr.meta).is_some()
 }
 
+/// `#[cfg(...)]` or `#[cfg_attr(...)]`, whatever it writes.
+pub(crate) fn is_cfg_or_cfg_attr(attr: &syn::Attribute) -> bool {
+    conditional_word(attr.path()).is_some()
+}
+
+/// The word of a conditional attribute, written plain or raw, as `r#cfg`,
+/// which rustc reads as `cfg`.
+fn conditional_word(path: &syn::Path) -> Option<ConditionalAttribute> {
+    path.get_ident()?.unraw().to_string().parse().ok()
+}
+
 /// What of an attribute decides whether its item exists, which a forwarding
 /// item keeps so that it exists exactly when the trait's own item does: a
 /// `cfg` whole, and a `cfg_attr` with only the `cfg` and `cfg_attr` it
@@ -32,7 +42,7 @@ pub(crate) fn is_conditional(attr: &syn::Attribute) -> bool {
 /// on an item of an impl. A `cfg` that a `macro_rules!` passes as `$m:meta`
 /// is read through the group the macro wraps around it.
 pub(crate) fn conditional_part(meta: &syn::Meta) -> Option<syn::Meta> {
-    match path_word(meta.path())? {
+    match conditional_word(meta.path())? {
         ConditionalAttribute::Cfg => Some(meta.clone()),
         ConditionalAttribute::CfgAttr => conditional_cfg_attr(meta),
     }

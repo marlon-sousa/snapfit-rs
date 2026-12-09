@@ -10,6 +10,9 @@ use crate::domain::DispatchAttributeKind;
 #[case::nested_cfg_attr(parse_quote!(#[cfg_attr(unix, cfg_attr(test, cfg(feature = "mocks")))]))]
 #[case::literal_condition(parse_quote!(#[cfg_attr(true, cfg(false))]))]
 #[case::nested_literal_condition(parse_quote!(#[cfg_attr(all(), cfg_attr(true, cfg(false)))]))]
+#[case::raw_cfg(parse_quote!(#[r#cfg(test)]))]
+#[case::raw_cfg_attr(parse_quote!(#[r#cfg_attr(all(), cfg(any()))]))]
+#[case::cfg_attr_writing_a_raw_cfg(parse_quote!(#[cfg_attr(all(), r#cfg(any()))]))]
 fn a_cfg_and_a_cfg_attr_that_can_write_one_are_conditional(#[case] attr: syn::Attribute) {
     assert!(is_conditional(&attr));
 }
