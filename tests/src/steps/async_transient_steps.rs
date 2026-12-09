@@ -10,6 +10,10 @@ use crate::async_transient_containers::{HarbourTicketError, Refused, ServerChoic
 use crate::async_transient_world::SessionRead;
 use crate::world::ContainerWorld;
 
+fn is_refused(failure: &Option<HarbourTicketError>) -> bool {
+    matches!(failure, Some(HarbourTicketError::Ticket(Refused)))
+}
+
 fn assert_fresh_and_sharing(sessions: [SessionRead; 2]) {
     let [first, second] = sessions;
     assert_ne!(first.id, second.id, "two sessions were the same session");
@@ -100,9 +104,7 @@ async fn then_locked_tickets_fail(world: &mut ContainerWorld) {
         harbour.try_get_ticket().await.err(),
         harbour.get_ticket_provider().get().await.err(),
     ];
-    for failure in failures {
-        assert!(matches!(failure, Some(HarbourTicketError::Ticket(Refused))));
-    }
+    assert!(failures.iter().all(is_refused));
 }
 
 #[when("the dock, whose field_defaults say async = true, is opened with new()")]
@@ -124,7 +126,5 @@ async fn then_dock_follows_its_defaults(world: &mut ContainerWorld) {
     ];
     let _note: Note = dock.get_note();
     let _from_provider: Note = dock.get_note_provider().get();
-    for berth in berths {
-        assert!(Arc::ptr_eq(&berth.quay, &quay));
-    }
+    assert!(berths.iter().all(|berth| Arc::ptr_eq(&berth.quay, &quay)));
 }
