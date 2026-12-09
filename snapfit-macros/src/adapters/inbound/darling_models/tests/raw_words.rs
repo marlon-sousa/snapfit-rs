@@ -42,3 +42,16 @@ fn the_container_attribute_reads_a_raw_setting_name_as_the_plain_word() {
         })
     ));
 }
+
+#[test]
+fn a_setting_written_raw_and_plain_is_written_twice() {
+    let attr: syn::Attribute = parse_quote!(#[singleton(deps = [], r#deps = [])]);
+
+    let refused = DependencyAttrMeta::from_attribute(&attr).unwrap_err();
+
+    assert!(refused.repeated.is_empty());
+    assert_eq!(
+        refused.problem.value.to_string(),
+        "the setting 'deps' is written more than once; keep one"
+    );
+}

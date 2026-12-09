@@ -3,7 +3,7 @@
 use strum::EnumString;
 
 use super::super::darling_models::single_word;
-use super::written_settings;
+use super::written::written_settings;
 use crate::adapters::syntax::{BuilderSyntax, ident_word};
 use crate::domain::{BuilderMethods, BuilderProblem, DependencyName, DomainError, FunctionName};
 
@@ -44,7 +44,7 @@ pub(super) fn methods(
 /// The keys `builder(...)` takes, each naming a function.
 #[derive(EnumString, Debug, Clone, Copy, PartialEq, Eq)]
 #[strum(serialize_all = "snake_case")]
-enum BuilderKey {
+pub(super) enum BuilderKey {
     Start,
     Finish,
 }

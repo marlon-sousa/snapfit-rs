@@ -1,5 +1,6 @@
-//! Adapter: a setting named as rustc reads its name, before darling, which
-//! compares the text, reads it. Plays the role of its parent.
+//! Adapter: each setting's name without the `r#` of a raw identifier,
+//! before darling, which compares names as text, reads them. Plays the role
+//! of its parent.
 
 use darling::ast::NestedMeta;
 use syn::ext::IdentExt;

@@ -2,11 +2,8 @@
 //! container's `field_defaults(...)`.
 
 use derive_new::new;
-use itertools::Itertools;
-use quote::ToTokens;
-use syn::ext::IdentExt;
 
-use super::darling_models::{BuildMeta, BuildWord, FunctionNameMeta, single_word};
+use super::darling_models::{BuildMeta, BuildWord, FunctionNameMeta};
 use crate::adapters::syntax::BuilderSyntax;
 use crate::domain::{
     BuildProblem, BuilderMethods, Construction, Constructor, DependencyName, DomainError,
@@ -16,6 +13,9 @@ use crate::domain::{
 mod builder;
 #[cfg(test)]
 mod tests;
+mod written;
+
+use written::written;
 
 /// What a field's `build = ...` says, with the functions it names as the
 /// user wrote them; all empty when the field writes no `build`.
@@ -165,42 +165,4 @@ pub(super) fn leaf_build(setting: Option<BuildMeta>) -> Result<LeafBuild, Domain
 
 fn named_leaf(name: FunctionName, ident: syn::Ident) -> LeafBuild {
     LeafBuild::new(Constructor::Named(name), Some(ident))
-}
-
-/// The value as the user wrote it, for a message that quotes it.
-fn written(build: &BuildMeta) -> String {
-    match build {
-        BuildMeta::Word { written, .. } => written.unraw().to_string(),
-        BuildMeta::UnknownWord(written) => written.to_string(),
-        BuildMeta::Builder { settings, .. } => format!("builder({})", written_settings(settings)),
-        BuildMeta::Constructor(function) => format!("constructor({})", written_function(function)),
-        BuildMeta::Quoted(text) => format!("\"{text}\""),
-        BuildMeta::Invalid(text) => text.clone(),
-        BuildMeta::Bare => String::new(),
-    }
-}
-
-fn written_function(function: &FunctionNameMeta) -> String {
-    match function {
-        FunctionNameMeta::Missing => String::new(),
-        FunctionNameMeta::Bare(ident) => ident.to_token_stream().to_string(),
-        FunctionNameMeta::Quoted(text) => format!("\"{text}\""),
-        FunctionNameMeta::Invalid(text) => text.clone(),
-    }
-}
-
-fn written_settings(settings: &[syn::Expr]) -> String {
-    settings.iter().map(written_setting).join(", ")
-}
-
-/// A setting of `builder(...)` as written, its key, snapfit's word, without
-/// the `r#` of a raw identifier.
-fn written_setting(setting: &syn::Expr) -> String {
-    match setting {
-        syn::Expr::Assign(assign) => match single_word(&assign.left) {
-            Some(key) => format!("{} = {}", key.unraw(), assign.right.to_token_stream()),
-            None => setting.to_token_stream().to_string(),
-        },
-        _ => setting.to_token_stream().to_string(),
-    }
 }
