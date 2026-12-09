@@ -104,6 +104,7 @@ fn a_quoted_function_name_is_refused_with_its_bare_spelling() {
 #[case::call(parse_quote!(#[singleton(build = constructor(connect()))]), "connect ()")]
 #[case::path(parse_quote!(#[singleton(build = constructor(Db::connect))]), "Db :: connect")]
 #[case::two_names(parse_quote!(#[singleton(build = constructor(open, connect))]), "open , connect")]
+#[case::no_name(parse_quote!(#[singleton(build = constructor())]), "")]
 #[case::blank(parse_quote!(#[singleton(build = constructor("   "))]), "   ")]
 fn a_constructor_that_names_no_function_is_refused(
     #[case] attr: syn::Attribute,
