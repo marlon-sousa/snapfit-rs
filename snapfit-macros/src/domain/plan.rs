@@ -6,7 +6,7 @@ use derive_new::new;
 use strum::EnumIs;
 
 use crate::domain::declaration::{
-    Borrowing, BuilderMethods, Constructor, Execution, Fallibility, Lifecycle,
+    Borrowing, BuilderMethods, Concurrency, Constructor, Execution, Fallibility, Lifecycle,
 };
 use crate::domain::dispatched_type::{Dispatch, DispatchedTypePlan};
 use crate::domain::names::DependencyName;
@@ -123,6 +123,9 @@ pub(crate) struct ConstructionPlan<C, F, S = (), T = ()> {
     pub(crate) declaration_order: Vec<Rc<Step<F>>>,
     /// In the order their `static_dispatch_for` are written.
     pub(crate) dispatched_types: Vec<DispatchedTypePlan<S, T>>,
+    /// Whether the async values of a build are built concurrently.
+    #[new(default)]
+    pub(crate) concurrency: Concurrency,
 }
 
 impl<C, F, S, T> ConstructionPlan<C, F, S, T> {

@@ -1,6 +1,7 @@
 use super::*;
 use crate::domain::{
-    Construction, DomainError, Execution, FeatureProblem, GraphProblem, Lifecycle, TypeShape,
+    Concurrency, ConcurrencySetting, Construction, DomainError, Execution, FeatureProblem,
+    GraphProblem, Lifecycle, TypeShape,
 };
 use crate::test_support::{container, dependency};
 
@@ -72,4 +73,33 @@ fn a_trait_object_without_a_factory_is_refused_with_its_advice() {
         .collect();
 
     assert!(matches!(refusal[..], [DomainError::TraitObject { .. }]));
+}
+
+#[test]
+fn a_concurrent_build_with_nothing_async_is_refused_beside_the_graph_errors() {
+    let mut declared = container(vec![dependency("db", &["confog"])]);
+    declared.concurrency = ConcurrencySetting::new(Concurrency::Concurrent, None);
+
+    let errors = plan_container(&declared).unwrap_err();
+
+    let messages: Vec<_> = errors.iter().map(ToString::to_string).collect();
+    assert_eq!(
+        messages,
+        [
+            "concurrent_build = true has nothing to build concurrently, because no field of 'App' is async",
+            "unknown dependency 'confog' on field 'db'. You must choose between the dependencies the container can wire: []",
+        ]
+    );
+}
+
+#[test]
+fn a_concurrent_build_with_an_async_field_is_planned_concurrent() {
+    let mut db = dependency("db", &[]);
+    db.execution = Execution::Async;
+    let mut declared = container(vec![db]);
+    declared.concurrency = ConcurrencySetting::new(Concurrency::Concurrent, None);
+
+    let plan = plan_container(&declared).unwrap();
+
+    assert_eq!(plan.concurrency, Concurrency::Concurrent);
 }

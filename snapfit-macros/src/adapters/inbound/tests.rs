@@ -136,4 +136,5 @@ fn type_parameters_are_reported_for_the_domain_to_judge() {
     assert_eq!(container.type_parameters, TypeParameters::Declared);
 }
 
+mod concurrency;
 mod errors;

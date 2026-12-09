@@ -1,6 +1,7 @@
 //! Service: plans a container, reporting every problem its declaration has at once.
 
 use crate::domain::{ConstructionPlan, ContainerDeclaration, DomainErrors, Pipeline};
+use crate::use_cases::concurrency::container_concurrency;
 use crate::use_cases::context_rules::context_violations;
 use crate::use_cases::declaration_rules::rule_violations;
 use crate::use_cases::error_rules::error_violations;
@@ -21,6 +22,7 @@ pub(crate) fn plan_container<C, F, S: Clone, T: Clone + PartialEq>(
 ) -> Result<ConstructionPlan<&C, &F, S, T>, DomainErrors> {
     Pipeline::new()
         .step(check_rules)
+        .step(decide_concurrency)
         .step(resolve_steps)
         .process(&container, PlanBuilder::new(container))
         .map(PlanBuilder::build)
@@ -38,6 +40,14 @@ fn check_rules<C, F, S, T: Clone + PartialEq>(
     refusals.extend(dispatch_violations(container));
     refusals.extend(provider_getter_clashes(container));
     DomainErrors::check(refusals)
+}
+
+fn decide_concurrency<C, F, S, T>(
+    container: &&ContainerDeclaration<C, F, S, T>,
+    plan: &mut PlanBuilder<'_, C, F, S, T>,
+) -> Result<(), DomainErrors> {
+    plan.concurrency = container_concurrency(container)?;
+    Ok(())
 }
 
 fn resolve_steps<'a, C, F, S: Clone, T: Clone + PartialEq>(

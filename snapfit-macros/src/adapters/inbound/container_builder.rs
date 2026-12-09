@@ -6,7 +6,10 @@ use derive_new::new;
 use super::container_settings::ContainerSettings;
 use super::dispatch_declarations::DispatchDeclarations;
 use crate::adapters::syntax::{ContainerSyntax, Declaration, FieldDeclaration, is_user_attribute};
-use crate::domain::{ContainerDeclaration, ContainerName, DomainErrors, TypeParameters};
+use crate::domain::{
+    ConcurrencySetting, ContainerDeclaration, ContainerName, DomainErrors, SettingPosition,
+    TypeParameters,
+};
 
 /// The container's struct, with the parts each step has read.
 #[derive(new)]
@@ -14,6 +17,9 @@ pub(super) struct ContainerBuilder<'a> {
     item: &'a syn::ItemStruct,
     #[new(value = "ContainerSettings::new()")]
     pub(super) settings: ContainerSettings,
+    /// Where `concurrent_build` is written, when it is and can be found.
+    #[new(default)]
+    pub(super) concurrency_position: Option<SettingPosition>,
     #[new(default)]
     pub(super) dispatch: DispatchDeclarations,
     #[new(default)]
@@ -28,12 +34,14 @@ impl ContainerBuilder<'_> {
             parent,
             introspection,
             leaf,
+            concurrency,
             runtime,
         } = self.settings;
         let mut container = ContainerDeclaration::new(name, syntax(self.item, leaf.ident, runtime));
         container.type_parameters = type_parameters(&self.item.generics);
         container.parent = parent;
         container.introspection = introspection;
+        container.concurrency = ConcurrencySetting::new(concurrency, self.concurrency_position);
         container.leaf_constructor = leaf.constructor;
         container.dispatched_types = self.dispatch.declarations;
         container.extensions = self.dispatch.extensions;

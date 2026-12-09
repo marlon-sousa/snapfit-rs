@@ -2,7 +2,8 @@
 //! a part to. Plays the role of its parent.
 
 use crate::domain::{
-    ConstructionPlan, ContainerDeclaration, DispatchedTypePlan, Execution, Fallibility,
+    Concurrency, ConstructionPlan, ContainerDeclaration, DispatchedTypePlan, Execution,
+    Fallibility,
 };
 use crate::use_cases::execution::container_execution;
 use crate::use_cases::fallibility::container_fallibility;
@@ -14,6 +15,7 @@ use crate::use_cases::static_dispatch::dispatched_types;
 pub(super) struct PlanBuilder<'a, C, F, S, T> {
     pub(super) steps: ResolvedSteps<&'a C, &'a F>,
     execution: Execution,
+    pub(super) concurrency: Concurrency,
     fallibility: Fallibility,
     dispatched_types: Vec<DispatchedTypePlan<S, T>>,
 }
@@ -24,6 +26,7 @@ impl<'a, C, F, S: Clone, T: Clone> PlanBuilder<'a, C, F, S, T> {
         Self {
             steps: ResolvedSteps::none(&container.syntax),
             execution: container_execution(container),
+            concurrency: Concurrency::default(),
             fallibility: container_fallibility(container),
             dispatched_types: dispatched_types(container),
         }
@@ -32,7 +35,10 @@ impl<'a, C, F, S: Clone, T: Clone> PlanBuilder<'a, C, F, S, T> {
 
 impl<'a, C, F, S, T> PlanBuilder<'a, C, F, S, T> {
     pub(super) fn build(self) -> ConstructionPlan<&'a C, &'a F, S, T> {
-        self.steps
-            .into_plan(self.execution, self.fallibility, self.dispatched_types)
+        let mut plan =
+            self.steps
+                .into_plan(self.execution, self.fallibility, self.dispatched_types);
+        plan.concurrency = self.concurrency;
+        plan
     }
 }

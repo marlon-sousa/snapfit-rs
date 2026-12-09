@@ -16,7 +16,9 @@ mod field_type;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use container_settings::{Introspection, ParentSetting, TypeParameters};
+pub(crate) use container_settings::{
+    Concurrency, ConcurrencySetting, Introspection, ParentSetting, TypeParameters,
+};
 pub(crate) use context::{
     BorrowedLifetimes, Borrowing, Context, PlainReference, SelfMention, StrayLifetime,
 };
@@ -169,6 +171,8 @@ pub(crate) struct ContainerDeclaration<C, F, S = (), T = ()> {
     pub(crate) parent: Option<ParentSetting>,
     #[new(default)]
     pub(crate) introspection: Introspection,
+    #[new(default)]
+    pub(crate) concurrency: ConcurrencySetting,
     /// `leaf_build = ...`: how a field with no `deps` and no `build` of its own is built.
     #[new(default)]
     pub(crate) leaf_constructor: Constructor,

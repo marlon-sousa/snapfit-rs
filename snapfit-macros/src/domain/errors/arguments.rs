@@ -69,6 +69,17 @@ pub(crate) enum ArgumentProblem {
     RepeatedSetting(String),
     #[display("the setting 'crate' needs a value, such as crate = snapfit")]
     BareRuntimePath,
+    #[display("the setting 'concurrent_build' needs a value, such as concurrent_build = true")]
+    BareConcurrentBuild,
+    #[display(
+        "concurrent_build takes its value after '=', not in parentheses; write concurrent_build = true, or concurrent_build = false"
+    )]
+    ConcurrentBuildInParentheses,
+    /// The value as written, such as `"true"`.
+    #[display(
+        "concurrent_build takes true or false, not {_0}; write concurrent_build = true, or concurrent_build = false"
+    )]
+    NotAConcurrentBuildValue(String),
     #[display(
         "implementation needs a type; write the type the container builds for the field, such as implementation = StripeGateway"
     )]

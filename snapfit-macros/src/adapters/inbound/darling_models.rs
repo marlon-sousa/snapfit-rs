@@ -48,6 +48,8 @@ pub(super) struct ContainerAttrMeta {
     pub(super) introspection: bool,
     #[darling(default)]
     pub(super) leaf_build: Option<BuildMeta>,
+    #[darling(default)]
+    pub(super) concurrent_build: Option<BooleanMeta>,
     #[darling(default, rename = "crate")]
     pub(super) runtime: Option<RuntimeMeta>,
 }

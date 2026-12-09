@@ -9,10 +9,10 @@ mod names;
 mod plan;
 
 pub(crate) use declaration::{
-    BorrowedLifetimes, Borrowing, BuilderMethods, Construction, Constructor, ContainerDeclaration,
-    Context, DependencyDeclaration, Execution, Fallibility, Implementation, Introspection,
-    Lifecycle, ParentSetting, PlainReference, Prerequisite, SelfMention, StrayLifetime,
-    TypeParameters, TypeShape, VariantNaming,
+    BorrowedLifetimes, Borrowing, BuilderMethods, Concurrency, ConcurrencySetting, Construction,
+    Constructor, ContainerDeclaration, Context, DependencyDeclaration, Execution, Fallibility,
+    Implementation, Introspection, Lifecycle, ParentSetting, PlainReference, Prerequisite,
+    SelfMention, StrayLifetime, TypeParameters, TypeShape, VariantNaming,
 };
 pub(crate) use dispatch_plan::{DispatchPlan, ForwardedItem, Rebuilding};
 pub(crate) use dispatched_trait::{

@@ -1,8 +1,10 @@
 //! Entity: what a declaration says of the container as a whole, rather than
 //! of one of its fields. Plays the role of its parent.
 
+use derive_new::new;
 use strum::EnumIs;
 
+use crate::domain::dispatched_trait::SettingPosition;
 use crate::domain::names::TypeName;
 
 /// `parent = ...`, the container a container would extend, a planned feature.
@@ -26,4 +28,21 @@ pub(crate) enum Introspection {
     #[default]
     Off,
     On,
+}
+
+/// `concurrent_build = ...`: whether the async values of a build are built
+/// each as soon as what it needs is, or one after another.
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Concurrency {
+    #[default]
+    Sequential,
+    Concurrent,
+}
+
+/// The container's `concurrent_build`, with where it is written among the
+/// settings of `#[container]`, when the settings can be counted.
+#[derive(new, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct ConcurrencySetting {
+    pub(crate) concurrency: Concurrency,
+    pub(crate) position: Option<SettingPosition>,
 }

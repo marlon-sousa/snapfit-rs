@@ -1,5 +1,5 @@
 //! Adapter: the value of a setting that takes `true` or `false`, such as
-//! `fallible = ...` or `async = ...`, as darling reads it.
+//! `fallible = ...`, `async = ...` or `concurrent_build = ...`, as darling reads it.
 
 use darling::FromMeta;
 use quote::ToTokens;
