@@ -3,33 +3,18 @@
 //! can fail too.
 
 use std::error::Error;
-use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use snapfit::container;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+#[error("the vault is locked")]
 pub struct VaultLocked;
 
-impl fmt::Display for VaultLocked {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("the vault is locked")
-    }
-}
-
-impl Error for VaultLocked {}
-
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+#[error("the archive is full")]
 pub struct ArchiveFull;
-
-impl fmt::Display for ArchiveFull {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("the archive is full")
-    }
-}
-
-impl Error for ArchiveFull {}
 
 /// The singleton every session opens, which the scenarios lock or fill, and
 /// which records what was built from it.

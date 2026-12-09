@@ -1,11 +1,35 @@
 //! Adapter: which attributes the user wrote, snapfit's or their own. Plays
 //! the role of its parent.
 
+use std::str::FromStr;
+
+use strum::EnumString;
+
+use crate::domain::DispatchAttributeKind;
+
 /// The field attributes snapfit reads, and removes from the struct it writes.
+#[derive(EnumString, Debug, Clone, Copy, PartialEq, Eq)]
+#[strum(serialize_all = "snake_case")]
+pub(crate) enum FieldAttribute {
+    Singleton,
+    Transient,
+    /// `#[dispatch(...)]`, the syntax planned for static dispatch before
+    /// `static_dispatch_for` replaced it, read only to be refused.
+    Dispatch,
+}
+
+/// The word of `W` an attribute is written with, when its path is that one
+/// word alone: `#[singleton]`, never `#[snapfit::singleton]`.
+pub(crate) fn attribute_word<W: FromStr>(attr: &syn::Attribute) -> Option<W> {
+    attr.path()
+        .get_ident()
+        .map(ToString::to_string)?
+        .parse()
+        .ok()
+}
+
 pub(crate) fn is_snapfit_attribute(attr: &syn::Attribute) -> bool {
-    ["singleton", "transient", "dispatch"]
-        .iter()
-        .any(|name| attr.path().is_ident(name))
+    attribute_word::<FieldAttribute>(attr).is_some()
 }
 
 /// An attribute snapfit writes back as the user wrote it.
@@ -16,9 +40,7 @@ pub(crate) fn is_user_attribute(attr: &&syn::Attribute) -> bool {
 /// `static_dispatch_for` or `extend_static_dispatch`, which `#[container]`
 /// reads and removes from the struct it writes.
 pub(crate) fn is_dispatch_attribute(attr: &syn::Attribute) -> bool {
-    ["static_dispatch_for", "extend_static_dispatch"]
-        .iter()
-        .any(|name| attr.path().is_ident(name))
+    attribute_word::<DispatchAttributeKind>(attr).is_some()
 }
 
 /// An attribute named `static_dispatch` through any path, such as

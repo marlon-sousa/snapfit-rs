@@ -1,4 +1,5 @@
 use quote::quote;
+use rstest::rstest;
 
 use super::*;
 use crate::adapters::inbound::darling_models::Place;
@@ -34,4 +35,65 @@ fn an_unreadable_field_attribute_keeps_the_words_of_reading_it_whole() {
         panic!("the attribute should not read");
     };
     assert_eq!(problem.to_string(), "expected `,`");
+}
+
+/// How many settings of each kind a read keeps.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Counts {
+    implementations: usize,
+    contexts: usize,
+    errors: usize,
+    others: usize,
+}
+
+impl From<&FieldSettings> for Counts {
+    fn from(read: &FieldSettings) -> Self {
+        Self {
+            implementations: read.implementations.len(),
+            contexts: read.contexts.len(),
+            errors: read.errors.len(),
+            others: read.settings.len(),
+        }
+    }
+}
+
+#[rstest]
+#[case::implementation(
+    quote!(implementation = Postgres),
+    Counts { implementations: 1, ..Counts::default() }
+)]
+#[case::implementations(
+    quote!(implementations = [Postgres, Mock]),
+    Counts { implementations: 1, ..Counts::default() }
+)]
+#[case::context(quote!(context = Request), Counts { contexts: 1, ..Counts::default() })]
+#[case::error(quote!(error = DbError), Counts { errors: 1, ..Counts::default() })]
+#[case::each_once(
+    quote!(implementation = Postgres, context = Request, error = DbError, deps = [config]),
+    Counts { implementations: 1, contexts: 1, errors: 1, others: 1 }
+)]
+#[case::repeated(
+    quote!(context = A, context = B, error = E, error = F),
+    Counts { contexts: 2, errors: 2, ..Counts::default() }
+)]
+#[case::capitalised_word(quote!(Context = Request), Counts { others: 1, ..Counts::default() })]
+#[case::longer_word(quote!(contexts = Request), Counts { others: 1, ..Counts::default() })]
+fn each_setting_whose_value_is_a_type_is_taken_out_by_its_word(
+    #[case] tokens: proc_macro2::TokenStream,
+    #[case] expected: Counts,
+) {
+    let read = FieldSettings::read(&tokens).unwrap();
+    assert_eq!(Counts::from(&read), expected);
+}
+
+#[rstest]
+#[case::implementation(quote!(implementation = Postgres), ImplementationKey::One)]
+#[case::implementations(quote!(implementations = [Postgres]), ImplementationKey::Several)]
+fn an_implementation_setting_keeps_which_word_it_was_written_with(
+    #[case] tokens: proc_macro2::TokenStream,
+    #[case] key: ImplementationKey,
+) {
+    let read = FieldSettings::read(&tokens).unwrap();
+    let keys: Vec<_> = read.implementations.iter().map(|meta| meta.key).collect();
+    assert_eq!(keys, [key]);
 }

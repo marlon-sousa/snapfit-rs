@@ -12,9 +12,6 @@ use super::type_entry::{TypeEntry, one_type};
 pub(in crate::adapters::inbound) struct ContextMeta(pub(in crate::adapters::inbound) TypeEntry);
 
 impl ContextMeta {
-    /// The word every `context` setting is written with.
-    pub(super) const WORD: &'static str = "context";
-
     /// The value after the `context` word: a type generated code can name,
     /// a trait object included.
     pub(super) fn parse_value(input: ParseStream<'_>) -> syn::Result<Self> {

@@ -1517,10 +1517,12 @@ dependencies = [
  "bon",
  "compile-outcomes",
  "cucumber",
+ "derive_more 2.1.1",
  "futures",
  "rustc_version",
  "snapfit",
  "strum",
+ "thiserror 2.0.21",
  "typed-builder 0.22.0",
 ]
 

@@ -2,6 +2,7 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
+use crate::domain::DispatchAttributeKind;
 
 #[rstest]
 #[case::cfg(parse_quote!(#[cfg(test)]))]
@@ -60,4 +61,43 @@ fn a_cfg_attr_that_cannot_be_read_is_kept_whole() {
     let kept = conditional_part(&attr.meta);
 
     assert_eq!(kept, Some(attr.meta));
+}
+
+#[rstest]
+#[case::singleton(parse_quote!(#[singleton]), Some(FieldAttribute::Singleton))]
+#[case::singleton_with_settings(parse_quote!(#[singleton(deps = [db])]), Some(FieldAttribute::Singleton))]
+#[case::transient(parse_quote!(#[transient]), Some(FieldAttribute::Transient))]
+#[case::old_dispatch(parse_quote!(#[dispatch(Db)]), Some(FieldAttribute::Dispatch))]
+#[case::through_a_path(parse_quote!(#[snapfit::singleton]), None)]
+#[case::from_the_root(parse_quote!(#[::singleton]), None)]
+#[case::capitalised(parse_quote!(#[Singleton]), None)]
+#[case::longer_word(parse_quote!(#[singletons]), None)]
+#[case::raw_word(parse_quote!(#[r#transient]), None)]
+#[case::user_attribute(parse_quote!(#[serde(skip)]), None)]
+fn a_field_attribute_is_read_only_when_written_as_its_word_alone(
+    #[case] attr: syn::Attribute,
+    #[case] expected: Option<FieldAttribute>,
+) {
+    assert_eq!(attribute_word::<FieldAttribute>(&attr), expected);
+    assert_eq!(is_snapfit_attribute(&attr), expected.is_some());
+}
+
+#[rstest]
+#[case::declaration(
+    parse_quote!(#[static_dispatch_for(Database as Db)]),
+    Some(DispatchAttributeKind::Declaration)
+)]
+#[case::extension(
+    parse_quote!(#[extend_static_dispatch(Db, [Mock])]),
+    Some(DispatchAttributeKind::Extension)
+)]
+#[case::through_a_path(parse_quote!(#[snapfit::static_dispatch_for(Database as Db)]), None)]
+#[case::the_trait_attribute(parse_quote!(#[static_dispatch]), None)]
+#[case::a_field_attribute(parse_quote!(#[singleton]), None)]
+fn a_container_attribute_is_a_dispatch_attribute_only_when_written_as_its_word_alone(
+    #[case] attr: syn::Attribute,
+    #[case] expected: Option<DispatchAttributeKind>,
+) {
+    assert_eq!(attribute_word::<DispatchAttributeKind>(&attr), expected);
+    assert_eq!(is_dispatch_attribute(&attr), expected.is_some());
 }

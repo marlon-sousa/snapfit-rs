@@ -34,7 +34,7 @@ impl<F, T: Clone + PartialEq> Resolver<F, T> {
             let unknown = unknown_prerequisites(dependency.name.clone(), missing, available);
             self.errors.push(unknown);
         }
-        outcomes.into_iter().map(Outcome::into_resolved).collect()
+        outcomes.into_iter().map(Outcome::try_as_built).collect()
     }
 
     fn others_than(&self, name: &DependencyName) -> Vec<DependencyName> {

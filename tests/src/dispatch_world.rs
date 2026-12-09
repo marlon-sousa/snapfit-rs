@@ -11,6 +11,10 @@ use crate::dispatched_traits::databases::{Db, Mock, MySql, Postgres};
 use crate::dispatched_traits::stores::{Counting, Memory, Shelves};
 use crate::dispatched_traits::written_by_a_macro::Racks;
 
+mod parameters;
+
+pub use parameters::{ConverterField, Extension, LedgerField, RespelledPlace};
+
 /// A database on the list, as a scenario names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, IntoStaticStr, Parameter)]
 #[strum(serialize_all = "lowercase")]
