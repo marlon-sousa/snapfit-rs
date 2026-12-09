@@ -16,11 +16,7 @@ fn accounts(field_key: TokenStream) -> TokenStream {
 
 #[test]
 fn a_dispatched_type_becomes_an_alias_with_the_container_s_visibility_and_its_checks() {
-    let tokens = expand_attribute(
-        quote!(),
-        accounts(quote!(implementation = Disk)),
-        FeatureGate::Stable,
-    );
+    let tokens = container_attribute(quote!(), accounts(quote!(implementation = Disk)));
     let code = compact(tokens.clone());
 
     assert!(compile_errors(&tokens).is_empty());
@@ -35,7 +31,7 @@ fn a_dispatched_type_becomes_an_alias_with_the_container_s_visibility_and_its_ch
 
 #[test]
 fn a_refused_container_keeps_its_alias_so_that_its_fields_still_name_a_type() {
-    let tokens = expand_attribute(quote!(), accounts(quote!()), FeatureGate::Stable);
+    let tokens = container_attribute(quote!(), accounts(quote!()));
     let code = compact(tokens.clone());
 
     assert_eq!(compile_errors(&tokens).len(), 1);
@@ -62,7 +58,7 @@ fn a_container_whose_fields_cannot_be_read_still_writes_each_alias_with_what_rea
         }
     };
 
-    let tokens = expand_attribute(quote!(), input, FeatureGate::Stable);
+    let tokens = container_attribute(quote!(), input);
     let code = compact(tokens.clone());
 
     assert_eq!(
@@ -97,7 +93,7 @@ fn the_crate_setting_is_the_path_every_item_reaches_snapfit_through() {
     ];
     for (args, input) in cases {
         let written = args.to_string();
-        let code = compact(expand_attribute(args, input, FeatureGate::Stable));
+        let code = compact(container_attribute(args, input));
 
         assert!(!code.contains("::snapfit::"), "{written}: {code}");
         assert!(code.contains("=di::__private::"), "{written}: {code}");

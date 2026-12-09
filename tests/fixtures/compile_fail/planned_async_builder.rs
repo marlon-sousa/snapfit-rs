@@ -3,8 +3,8 @@ use snapfit::container;
 
 pub struct Exporter;
 
-#[container(mode = "async")]
+#[container]
 pub struct Shop {
-    #[singleton(async, build = builder)]
+    #[singleton(async = true, build = builder)]
     exporter: Arc<Exporter>,
 }

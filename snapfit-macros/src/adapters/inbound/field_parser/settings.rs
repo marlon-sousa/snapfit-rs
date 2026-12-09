@@ -2,6 +2,7 @@
 
 use super::super::build_setting::{WrittenBuild, field_construction};
 use super::super::darling_models::{DependencyAttrMeta, Placed, UnreadableAttribute};
+use super::asynchrony::read_async;
 use super::context::read_context;
 use super::deps::{Deps, read_deps};
 use super::error::read_error;
@@ -11,7 +12,8 @@ use super::rules::attribute_error;
 use derive_new::new;
 
 use crate::domain::{
-    ArgumentProblem, Context, DependencyName, DomainError, DomainErrors, Pipeline, SettingPlace,
+    ArgumentProblem, Context, DependencyName, DomainError, DomainErrors, Execution, Pipeline,
+    SettingPlace,
 };
 
 #[cfg(test)]
@@ -25,6 +27,8 @@ pub(super) struct Settings {
     /// The `fallible` word, kept exactly when the field is fallible: the
     /// wrapping is spanned at it.
     pub(super) fallible: Option<syn::Ident>,
+    /// Whether what builds the field is awaited.
+    pub(super) execution: Execution,
     pub(super) implementation: Option<WrittenImplementation>,
     /// The context as written, with what a policy checks of it.
     pub(super) context: Option<(syn::Type, Context<syn::Type>)>,
@@ -49,6 +53,7 @@ pub(super) fn read_settings(
         .step(read_build)
         .step(read_field_deps)
         .step(read_field_fallible)
+        .step(read_field_async)
         .step(read_field_implementation)
         .step(read_field_context)
         .step(read_field_error)
@@ -73,6 +78,14 @@ fn read_field_fallible(
     settings: &mut Settings,
 ) -> Result<(), DomainErrors> {
     settings.fallible = read_fallible(attribute.name, attribute.meta.fallible.clone())?;
+    Ok(())
+}
+
+fn read_field_async(
+    attribute: &FieldAttribute<'_>,
+    settings: &mut Settings,
+) -> Result<(), DomainErrors> {
+    settings.execution = read_async(attribute.name, attribute.meta.is_async.clone())?;
     Ok(())
 }
 

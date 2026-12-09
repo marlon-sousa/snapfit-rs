@@ -1,25 +1,26 @@
-//! Adapter: the value of `fallible = ...` as darling reads it.
+//! Adapter: the value of a setting that takes `true` or `false`, such as
+//! `fallible = ...` or `async = ...`, as darling reads it.
 
 use darling::FromMeta;
 use quote::ToTokens;
 
 use super::expressions::ungrouped;
 
-/// `fallible = true`, with its `fallible` word for its span, `fallible =
+/// `<setting> = true`, with the setting's word for its span, `<setting> =
 /// false`, or the shape it was written in instead, refused when it is read.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(in crate::adapters::inbound) enum FallibleMeta {
+pub(in crate::adapters::inbound) enum BooleanMeta {
     True(syn::Ident),
     False,
-    /// `fallible` with no value.
+    /// The setting with no value.
     Bare,
-    /// `fallible(...)`.
+    /// `<setting>(...)`.
     InParentheses,
     /// A value other than `true` or `false`, as written.
     NotABoolean(String),
 }
 
-impl FromMeta for FallibleMeta {
+impl FromMeta for BooleanMeta {
     /// Every shape is read here, so that a bare word is not taken as `true`,
     /// as darling takes it for a `bool`.
     fn from_meta(meta: &syn::Meta) -> darling::Result<Self> {
@@ -31,7 +32,7 @@ impl FromMeta for FallibleMeta {
     }
 }
 
-impl FallibleMeta {
+impl BooleanMeta {
     fn from_value(path: &syn::Path, value: &syn::Expr) -> Self {
         match (path.get_ident(), value) {
             (

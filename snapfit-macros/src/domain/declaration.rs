@@ -165,9 +165,6 @@ pub(crate) struct ContainerDeclaration<C, F, S = (), T = ()> {
     pub(crate) syntax: C,
     #[new(default)]
     pub(crate) type_parameters: TypeParameters,
-    /// `mode = "..."`, absent when the container's dependencies decide.
-    #[new(default)]
-    pub(crate) mode: Option<Execution>,
     #[new(default)]
     pub(crate) parent: Option<ParentSetting>,
     #[new(default)]

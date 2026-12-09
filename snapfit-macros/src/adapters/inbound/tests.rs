@@ -17,7 +17,7 @@ fn every_setting_and_field_is_read_into_the_declaration() {
             #[singleton]
             config: Arc<Config>,
 
-            #[singleton(deps = [config], async, build = constructor(connect))]
+            #[singleton(deps = [config], async = true, build = constructor(connect))]
             db: Arc<Database>,
 
             #[singleton(deps = [config, db, parent(audit)], build = factory)]
@@ -31,14 +31,10 @@ fn every_setting_and_field_is_read_into_the_declaration() {
         }
     };
 
-    let container = parse_attribute(
-        quote!(mode = "async", parent = RootContainer, introspection = true),
-        &input,
-    )
-    .unwrap();
+    let container =
+        parse_attribute(quote!(parent = RootContainer, introspection = true), &input).unwrap();
 
     assert_eq!(container.name.as_str(), "AppContainer");
-    assert_eq!(container.mode, Some(Execution::Async));
     assert_eq!(
         container.parent,
         Some(ParentSetting::Named(
@@ -100,9 +96,9 @@ fn the_attribute_s_arguments_are_its_settings() {
         }
     };
 
-    let container = parse_attribute(quote!(mode = "sync"), &input).unwrap();
+    let container = parse_attribute(quote!(introspection = true), &input).unwrap();
 
-    assert_eq!(container.mode, Some(Execution::Sync));
+    assert_eq!(container.introspection, Introspection::On);
 }
 
 #[test]

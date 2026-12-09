@@ -6,13 +6,13 @@ impl Config { pub fn new() -> Self { Self } }
 
 #[container(
     crate = snapfit,
-    mode = "sync",
+    introspection = false,
     leaf_build = default,
     crate = snapfit,
-    mode = "threaded",
+    introspection = "on",
     leaf_build = default,
     crate = snapfit,
-    mode = 3,
+    introspection = 3,
 )]
 pub struct App {
     #[singleton]

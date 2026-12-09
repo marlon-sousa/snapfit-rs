@@ -1,5 +1,5 @@
 //! Error: why a container's or a field's snapfit attributes cannot be read,
-//! or are missing or repeated.
+//! are missing or repeated, or hold a setting that was removed.
 
 use thiserror::Error;
 
@@ -19,6 +19,10 @@ pub(crate) enum AttributeProblem {
         "field '{dependency}' has no snapfit attribute; add #[singleton] to have the container build it once, or #[transient] for a fresh value on every get"
     )]
     Unannotated { dependency: DependencyName },
+    #[error(
+        "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons says async = true; remove mode"
+    )]
+    RemovedMode,
     #[error("field '{dependency}' cannot declare multiple lifecycle attributes")]
     MultipleLifecycles { dependency: DependencyName },
 }
@@ -29,7 +33,7 @@ impl AttributeProblem {
             Self::Field { dependency, .. }
             | Self::Unannotated { dependency }
             | Self::MultipleLifecycles { dependency } => Some(dependency),
-            Self::Container { .. } => None,
+            Self::Container { .. } | Self::RemovedMode => None,
         }
     }
 }

@@ -7,10 +7,6 @@ use crate::domain::names::DependencyName;
 /// What is wrong with an async dependency, which each variant names.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub(crate) enum AsyncProblem {
-    #[error(
-        "container with mode = \"sync\" cannot contain async dependencies: dependency '{0}' is async"
-    )]
-    InSyncContainer(DependencyName),
     #[error("transient dependency '{0}' cannot be async because getters are synchronous")]
     Transient(DependencyName),
     #[error(
@@ -22,9 +18,7 @@ pub(crate) enum AsyncProblem {
 impl AsyncProblem {
     pub(crate) fn subject(&self) -> &DependencyName {
         match self {
-            Self::InSyncContainer(dependency)
-            | Self::Transient(dependency)
-            | Self::BuiltByDefault(dependency) => dependency,
+            Self::Transient(dependency) | Self::BuiltByDefault(dependency) => dependency,
         }
     }
 }

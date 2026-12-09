@@ -1,5 +1,5 @@
-//! Adapter: the container's `new()` and its impls, its `try_new()` and its
-//! impl when it can fail, or its async `init()`.
+//! Adapter: the container's `new()` and its impls, or its `try_new()` and its
+//! impl when it can fail, each async when the container is.
 
 use proc_macro2::TokenStream;
 use quote::quote;
@@ -16,7 +16,8 @@ pub(super) fn emit_init_impl(plan: &Plan<'_>) -> TokenStream {
     match (plan.execution, plan.fallibility) {
         (Execution::Sync, Fallibility::Infallible) => emit_sync_new_impl(plan),
         (Execution::Sync, Fallibility::Fallible) => emit_sync_try_new_impl(plan),
-        (Execution::Async, _) => emit_async_init_impl(plan),
+        (Execution::Async, Fallibility::Infallible) => emit_async_new_impl(plan),
+        (Execution::Async, Fallibility::Fallible) => emit_async_try_new_impl(plan),
     }
 }
 
@@ -78,22 +79,53 @@ fn emit_sync_try_new_impl(plan: &Plan<'_>) -> TokenStream {
     }
 }
 
-fn emit_async_init_impl(plan: &Plan<'_>) -> TokenStream {
+/// The async `new()`; the container has no `Default`, which cannot be awaited.
+fn emit_async_new_impl(plan: &Plan<'_>) -> TokenStream {
     let container_ident = &plan.syntax.ident;
+    let runtime = &plan.syntax.runtime;
     let body = emit_construction_body(plan);
     let doc = format!(
-        "Builds `{}` with each of its singletons, awaiting those built asynchronously, or returns the first error.",
+        "Builds `{}` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.",
         container_ident.unraw()
     );
 
     quote! {
         impl #container_ident {
             #[doc = #doc]
-            pub async fn init() -> ::std::result::Result<
-                Self,
-                ::std::boxed::Box<dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync>,
-            > {
+            pub async fn new() -> Self {
+                #body
+            }
+        }
+
+        impl #runtime::AsyncContainer for #container_ident {
+            async fn new() -> Self {
+                Self::new().await
+            }
+        }
+    }
+}
+
+/// The async `try_new()`, which returns the first field's error.
+fn emit_async_try_new_impl(plan: &Plan<'_>) -> TokenStream {
+    let container_ident = &plan.syntax.ident;
+    let runtime = &plan.syntax.runtime;
+    let body = emit_construction_body(plan);
+    let doc = format!(
+        "Builds `{}` with each of its singletons, awaiting those built asynchronously, or returns the `snapfit::BuildError` of the first field that fails.",
+        container_ident.unraw()
+    );
+
+    quote! {
+        impl #container_ident {
+            #[doc = #doc]
+            pub async fn try_new() -> ::std::result::Result<Self, #runtime::BuildError> {
                 ::std::result::Result::Ok({ #body })
+            }
+        }
+
+        impl #runtime::AsyncFallibleContainer for #container_ident {
+            async fn try_new() -> ::std::result::Result<Self, #runtime::BuildError> {
+                Self::try_new().await
             }
         }
     }

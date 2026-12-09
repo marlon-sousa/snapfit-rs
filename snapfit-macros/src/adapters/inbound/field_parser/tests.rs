@@ -17,7 +17,7 @@ fn message(field: &syn::Field) -> String {
 #[test]
 fn a_singleton_reads_its_prerequisites_execution_and_constructor() {
     let field: syn::Field = parse_quote! {
-        #[singleton(deps = [config], async, build = constructor(connect))]
+        #[singleton(deps = [config], async = true, build = constructor(connect))]
         db: std::sync::Arc<Database>
     };
 

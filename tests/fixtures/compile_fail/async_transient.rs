@@ -14,6 +14,6 @@ impl Request {
 pub struct Shop {
     #[singleton]
     config: Arc<Config>,
-    #[transient(deps = [config], async)]
+    #[transient(deps = [config], async = true)]
     request: Request,
 }

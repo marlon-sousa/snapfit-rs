@@ -80,14 +80,14 @@ fn an_async_constructor_is_awaited() {
         struct App {
             #[singleton]
             config: Arc<Config>,
-            #[singleton(deps = [config], async, build = constructor(connect))]
+            #[singleton(deps = [config], async = true, build = constructor(connect))]
             db: Arc<Database>,
         }
     };
 
     assert_eq!(
         built(item, "db", ValueSource::Locals),
-        "::std::sync::Arc::new(<Database>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await?)"
+        "::std::sync::Arc::new(<Database>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await)"
     );
 }
 

@@ -1,10 +1,12 @@
-// Facade: snapfit's public API, the re-exports of the `Container` and `FallibleContainer` traits, of `BuildError` and of the `container` and `static_dispatch` macros, and the hidden `__private` module of what generated code calls.
+// Facade: snapfit's public API, the re-exports of the `Container`, `FallibleContainer`, `AsyncContainer` and `AsyncFallibleContainer` traits, of `BuildError` and of the `container` and `static_dispatch` macros, and the hidden `__private` module of what generated code calls.
 
 #![doc = include_str!("../README.md")]
 #![deny(warnings)]
 
 extern crate self as snapfit;
 
+mod async_container;
+mod async_fallible_container;
 mod build_error;
 mod build_result;
 mod container;
@@ -15,6 +17,8 @@ mod typed_build_result;
 #[cfg(test)]
 mod tests;
 
+pub use async_container::AsyncContainer;
+pub use async_fallible_container::AsyncFallibleContainer;
 pub use build_error::BuildError;
 pub use container::Container;
 pub use fallible_container::FallibleContainer;

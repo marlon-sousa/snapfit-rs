@@ -31,8 +31,9 @@ thiserror = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }
+rstest = { workspace = true }
 
 [features]
-# Enables APIs whose shape is not settled yet: async containers. Enable it
+# Enables APIs whose shape is not settled yet; from 0.5.0, none. Enable it
 # through `snapfit`.
 unstable = []

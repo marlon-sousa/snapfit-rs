@@ -3,8 +3,8 @@ use snapfit::container;
 
 pub struct Config;
 
-#[container(mode = "threaded")]
-pub struct InvalidModeContainer {
+#[container(mode = "async")]
+pub struct RemovedModeContainer {
     #[singleton]
     config: Arc<Config>,
 }

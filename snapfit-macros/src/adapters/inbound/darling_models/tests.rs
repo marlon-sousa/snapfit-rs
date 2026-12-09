@@ -23,7 +23,7 @@ fn the_container_attribute_reads_every_setting() {
     ))
     .unwrap();
 
-    assert_eq!(meta.mode, Some(ModeMeta::Written("async".to_owned())));
+    assert_eq!(meta.mode, Some(darling::util::Ignored));
     assert_eq!(
         meta.parent,
         Some(ParentTypeMeta::Named("AppContainer".to_string()))
@@ -44,13 +44,16 @@ fn the_container_attribute_reads_a_quoted_parent_and_no_settings() {
 }
 
 #[test]
-fn a_dependency_attribute_reads_the_async_keyword_and_bracketed_deps() {
+fn a_dependency_attribute_reads_async_and_bracketed_deps() {
     let attr: syn::Attribute =
-        parse_quote!(#[singleton(deps = [config, db], async, build = constructor(connect))]);
+        parse_quote!(#[singleton(deps = [config, db], async = true, build = constructor(connect))]);
     let meta = DependencyAttrMeta::from_attribute(&attr).unwrap();
 
     assert_eq!(meta.deps.0, vec![sibling("config"), sibling("db")]);
-    assert!(meta.is_async);
+    assert_eq!(
+        meta.is_async,
+        Some(BooleanMeta::True(quote::format_ident!("async")))
+    );
     assert_eq!(
         meta.build,
         Some(BuildMeta::Constructor(FunctionNameMeta::Bare(

@@ -25,7 +25,6 @@ impl ContainerBuilder<'_> {
     pub(super) fn build(self) -> Result<Declaration, DomainErrors> {
         let name = ContainerName::new(self.item.ident.to_string())?;
         let ContainerSettings {
-            mode,
             parent,
             introspection,
             leaf,
@@ -33,7 +32,6 @@ impl ContainerBuilder<'_> {
         } = self.settings;
         let mut container = ContainerDeclaration::new(name, syntax(self.item, leaf.ident, runtime));
         container.type_parameters = type_parameters(&self.item.generics);
-        container.mode = mode;
         container.parent = parent;
         container.introspection = introspection;
         container.leaf_constructor = leaf.constructor;

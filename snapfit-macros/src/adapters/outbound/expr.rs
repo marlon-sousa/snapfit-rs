@@ -71,7 +71,7 @@ pub(super) fn construct(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStrea
         Call::Factory => (factory_call(step, site, args), Wrapping::None),
     };
     let value = match (step.execution, step.fallibility) {
-        (Execution::Async, Fallibility::Infallible) => quote!(#call.await?),
+        (Execution::Async, Fallibility::Infallible) => quote!(#call.await),
         (Execution::Async, Fallibility::Fallible) => {
             fallible::value(quote!(#call.await), step, site)
         }

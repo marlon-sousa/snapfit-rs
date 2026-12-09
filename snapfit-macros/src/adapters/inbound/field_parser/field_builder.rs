@@ -13,7 +13,7 @@ use super::settings::{Settings, read_settings};
 use super::written::{WrittenField, field_syntax};
 use crate::adapters::syntax::{FieldDeclaration, pascal_case};
 use crate::domain::{
-    AttributeProblem, DependencyDeclaration, DependencyName, DomainError, DomainErrors, Execution,
+    AttributeProblem, DependencyDeclaration, DependencyName, DomainError, DomainErrors,
     Fallibility, Implementation, Lifecycle, TypeName, Variant, VariantNaming,
 };
 
@@ -51,6 +51,7 @@ impl FieldBuilder<'_> {
             build,
             deps,
             fallible,
+            execution,
             implementation,
             context,
             error,
@@ -94,11 +95,7 @@ impl FieldBuilder<'_> {
         let syntax = field_syntax(self.named.field, self.named.ident.clone(), written);
         let mut dependency = DependencyDeclaration::new(self.named.name.clone(), syntax);
         dependency.lifecycle = lifecycle;
-        dependency.execution = if meta.is_async {
-            Execution::Async
-        } else {
-            Execution::Sync
-        };
+        dependency.execution = execution;
         dependency.fallibility = fallibility;
         dependency.implementation = named;
         dependency.context = context;

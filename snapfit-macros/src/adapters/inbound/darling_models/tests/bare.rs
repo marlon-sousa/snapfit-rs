@@ -10,7 +10,7 @@ use super::super::*;
 fn every_container_setting_that_takes_a_value_is_read_bare() {
     let meta = ContainerAttrMeta::from_tokens(quote!(mode, parent, leaf_build, crate)).unwrap();
 
-    assert_eq!(meta.mode, Some(ModeMeta::Bare));
+    assert_eq!(meta.mode, Some(darling::util::Ignored));
     assert_eq!(meta.parent, Some(ParentTypeMeta::Bare));
     assert_eq!(meta.leaf_build, Some(BuildMeta::Bare));
     assert_eq!(meta.runtime, Some(RuntimeMeta::Bare));

@@ -5,14 +5,13 @@ use proc_macro2::TokenStream;
 
 use crate::domain::ArgumentProblem;
 
+mod boolean_meta;
 mod build_meta;
 mod context_meta;
 mod error_meta;
 mod expressions;
-mod fallible_meta;
 mod field_settings;
 mod implementation_meta;
-mod mode_meta;
 mod parent_meta;
 mod prerequisites;
 mod repeats;
@@ -22,14 +21,13 @@ mod tests;
 mod type_entry;
 mod unreadable_attribute;
 
+pub(super) use boolean_meta::BooleanMeta;
 pub(super) use build_meta::{BuildMeta, BuildWord, FunctionNameMeta};
 pub(super) use context_meta::ContextMeta;
 pub(super) use error_meta::ErrorMeta;
 pub(super) use expressions::single_word;
-pub(super) use fallible_meta::FallibleMeta;
 use field_settings::FieldSettings;
 pub(super) use implementation_meta::{ImplementationKey, ImplementationMeta, ImplementationValue};
-pub(super) use mode_meta::ModeMeta;
 pub(super) use parent_meta::ParentTypeMeta;
 pub(super) use prerequisites::{PrerequisiteEntry, PrerequisiteList, PrerequisiteMeta};
 pub(super) use runtime_meta::RuntimeMeta;
@@ -41,8 +39,9 @@ use unreadable_attribute::{read_list, read_nested, unreadable};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, FromMeta)]
 pub(super) struct ContainerAttrMeta {
+    /// Removed in 0.5.0: read whatever it holds, so that it is refused as removed.
     #[darling(default)]
-    pub(super) mode: Option<ModeMeta>,
+    pub(super) mode: Option<darling::util::Ignored>,
     #[darling(default)]
     pub(super) parent: Option<ParentTypeMeta>,
     #[darling(default)]
@@ -64,11 +63,11 @@ pub(super) struct DependencyAttrMeta {
     #[darling(default)]
     pub(super) deps: PrerequisiteList,
     #[darling(default, rename = "async")]
-    pub(super) is_async: bool,
+    pub(super) is_async: Option<BooleanMeta>,
     #[darling(default)]
     pub(super) build: Option<BuildMeta>,
     #[darling(default)]
-    pub(super) fallible: Option<FallibleMeta>,
+    pub(super) fallible: Option<BooleanMeta>,
     /// Filled by `FieldSettings`, never by darling.
     #[darling(skip)]
     pub(super) implementations: Vec<ImplementationMeta>,

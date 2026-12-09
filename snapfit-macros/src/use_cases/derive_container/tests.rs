@@ -1,7 +1,5 @@
 use super::*;
-use crate::domain::{
-    AsyncProblem, DomainError, Execution, FeatureProblem, GraphProblem, TypeShape,
-};
+use crate::domain::{DomainError, Execution, FeatureProblem, GraphProblem, Lifecycle, TypeShape};
 use crate::test_support::{container, dependency};
 
 #[test]
@@ -12,7 +10,7 @@ fn a_valid_container_is_planned_in_dependency_order() {
         dependency("config", &[]),
     ]);
 
-    let plan = plan_container(&declared, FeatureGate::Stable).unwrap();
+    let plan = plan_container(&declared).unwrap();
 
     let order: Vec<_> = plan
         .construction_order
@@ -24,63 +22,52 @@ fn a_valid_container_is_planned_in_dependency_order() {
 }
 
 #[test]
-fn an_async_dependency_makes_the_plan_async() {
+fn an_async_singleton_makes_the_plan_async() {
     let mut db = dependency("db", &[]);
     db.execution = Execution::Async;
+    let mut request = dependency("request", &[]);
+    request.lifecycle = Lifecycle::Transient;
 
-    let declared = container(vec![db]);
+    let declared = container(vec![db, request]);
 
-    let plan = plan_container(&declared, FeatureGate::Unstable).unwrap();
+    let plan = plan_container(&declared).unwrap();
 
     assert_eq!(plan.execution, Execution::Async);
 }
 
 #[test]
-fn refusals_mode_errors_and_graph_errors_are_reported_together() {
+fn planned_features_and_graph_errors_are_reported_together() {
     let mut db = dependency("db", &["confog"]);
     db.execution = Execution::Async;
-    let mut declared = container(vec![db, dependency("loop", &["loop"])]);
-    declared.mode = Some(Execution::Sync);
+    db.construction = Some(crate::domain::Construction::Factory);
+    let declared = container(vec![db, dependency("loop", &["loop"])]);
 
-    let errors: Vec<_> = plan_container(&declared, FeatureGate::Stable)
+    let errors: Vec<_> = plan_container(&declared).unwrap_err().into_iter().collect();
+
+    assert!(matches!(
+        errors[0],
+        DomainError::Feature(FeatureProblem::NotYetImplemented(_))
+    ));
+    assert!(matches!(
+        errors[1],
+        DomainError::Graph(GraphProblem::UnknownPrerequisites { .. })
+    ));
+    assert!(matches!(
+        errors[2],
+        DomainError::Graph(GraphProblem::Cycle { .. })
+    ));
+    assert_eq!(errors.len(), 3);
+}
+
+#[test]
+fn a_trait_object_without_a_factory_is_refused_with_its_advice() {
+    let mut store = dependency("store", &[]);
+    store.shape = TypeShape::TraitObject;
+
+    let refusal: Vec<_> = plan_container(&container(vec![store]))
         .unwrap_err()
         .into_iter()
         .collect();
 
-    assert!(matches!(
-        errors[0],
-        DomainError::Feature(FeatureProblem::RequiresUnstable(_))
-    ));
-    assert!(matches!(
-        errors[1],
-        DomainError::Async(AsyncProblem::InSyncContainer(_))
-    ));
-    assert!(matches!(
-        errors[2],
-        DomainError::Graph(GraphProblem::UnknownPrerequisites { .. })
-    ));
-    assert!(matches!(
-        errors[3],
-        DomainError::Graph(GraphProblem::Cycle { .. })
-    ));
-    assert_eq!(errors.len(), 4);
-}
-
-#[test]
-fn both_builds_refuse_a_trait_object_without_a_factory_with_the_same_advice() {
-    let mut store = dependency("store", &[]);
-    store.shape = TypeShape::TraitObject;
-    let refusal = |gate| {
-        plan_container(&container(vec![store.clone()]), gate)
-            .unwrap_err()
-            .into_iter()
-            .collect::<Vec<_>>()
-    };
-
-    for gate in [FeatureGate::Stable, FeatureGate::Unstable] {
-        assert!(
-            matches!(refusal(gate)[..], [DomainError::TraitObject { .. }]),
-            "{gate:?}"
-        );
-    }
+    assert!(matches!(refusal[..], [DomainError::TraitObject { .. }]));
 }

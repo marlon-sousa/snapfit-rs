@@ -33,14 +33,9 @@ fn every_bad_field_is_reported_at_once() {
 }
 
 #[test]
-fn shapes_that_cannot_be_a_container_are_refused() {
-    let invalid_mode: syn::ItemStruct = parse_quote! { struct Bad {} };
+fn a_tuple_struct_cannot_be_a_container() {
     let tuple_struct: syn::ItemStruct = parse_quote! { struct Bad(Arc<Config>); };
 
-    assert_eq!(
-        messages(parse_attribute(quote!(mode = "threaded"), &invalid_mode).unwrap_err())[0],
-        "invalid container mode 'threaded': write mode = \"sync\", or leave mode out"
-    );
     assert_eq!(
         messages(parse_attribute(quote!(), &tuple_struct).unwrap_err()),
         ["tuple structs are not supported by #[container]; use named fields"]
@@ -50,12 +45,12 @@ fn shapes_that_cannot_be_a_container_are_refused() {
 #[test]
 fn a_second_container_attribute_is_refused() {
     let input: syn::ItemStruct = parse_quote! {
-        #[container(mode = "sync")]
+        #[container(introspection = true)]
         struct App {}
     };
 
     assert_eq!(
-        messages(parse_attribute(quote!(mode = "async"), &input).unwrap_err()),
+        messages(parse_attribute(quote!(introspection = true), &input).unwrap_err()),
         ["multiple #[container] attributes are not allowed"]
     );
 }
@@ -63,7 +58,7 @@ fn a_second_container_attribute_is_refused() {
 #[test]
 fn a_container_attribute_after_the_macro_is_a_second_declaration() {
     let input: syn::ItemStruct = parse_quote! {
-        #[container(mode = "sync")]
+        #[container(introspection = true)]
         struct App {}
     };
 
@@ -82,11 +77,11 @@ fn every_bad_container_setting_is_reported_with_the_bad_fields() {
     };
 
     let errors = messages(
-        parse_attribute(quote!(mode = "threaded", leaf_build = factory), &input).unwrap_err(),
+        parse_attribute(quote!(mode = "async", leaf_build = factory), &input).unwrap_err(),
     );
 
     assert_eq!(errors.len(), 3, "{errors:?}");
-    assert!(errors[0].starts_with("invalid container mode 'threaded'"));
+    assert!(errors[0].starts_with("the setting 'mode' was removed in snapfit 0.5.0"));
     assert!(errors[1].starts_with("leaf_build = factory cannot build"));
     assert!(errors[2].starts_with("field 'config' has no snapfit attribute"));
 }
@@ -118,7 +113,7 @@ fn every_bad_container_setting_is_reported_beside_one_that_does_not_read() {
         [
             "Unknown field: `bogus`. Available values: `crate`, `introspection`, `leaf_build`, `mode`, `parent`",
             "leaf_build = frobnicate cannot build the container's fields that have no deps; write leaf_build = default, or leaf_build = constructor with the function's name in brackets, such as leaf_build = constructor(open)",
-            "invalid container mode 'threaded': write mode = \"sync\", or leave mode out",
+            "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons says async = true; remove mode",
             "a type name cannot be blank",
             "field 'config': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`",
             "build = frobnicate on field 'config' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(frobnicate) to call a function of that name",

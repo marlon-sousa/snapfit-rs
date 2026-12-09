@@ -45,7 +45,7 @@ fn each_setting_that_reads_alone_is_kept_when_another_does_not_read() {
     );
     assert_eq!(
         kept[2].fallible,
-        Some(FallibleMeta::NotABoolean("maybe".to_string()))
+        Some(BooleanMeta::NotABoolean("maybe".to_string()))
     );
     assert_eq!(
         kept[3].deps.0,
@@ -63,7 +63,7 @@ fn a_setting_that_does_not_read_alone_is_left_to_darlings_problem() {
         [placed(
             Place::at(1),
             DependencyAttrMeta {
-                fallible: Some(FallibleMeta::InParentheses),
+                fallible: Some(BooleanMeta::InParentheses),
                 ..DependencyAttrMeta::default()
             }
         )]
@@ -93,7 +93,7 @@ fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() 
             placed(
                 Place::at(2),
                 ContainerAttrMeta {
-                    mode: Some(ModeMeta::Written("turbo".to_string())),
+                    mode: Some(darling::util::Ignored),
                     ..ContainerAttrMeta::default()
                 }
             ),
@@ -125,7 +125,7 @@ fn a_setting_written_again_is_refused_after_the_rest_reads() {
     assert_eq!(places, [Place::Attribute, Place::at(1), Place::at(3)]);
     assert_eq!(
         unreadable.settings[1].value.mode,
-        Some(ModeMeta::Written("async".to_string()))
+        Some(darling::util::Ignored)
     );
     assert_eq!(
         unreadable.settings[2].value.runtime,
@@ -136,7 +136,8 @@ fn a_setting_written_again_is_refused_after_the_rest_reads() {
 #[test]
 fn a_setting_written_again_is_refused_beside_darlings_problem() {
     let unreadable =
-        ContainerAttrMeta::from_tokens(quote!(bogus, mode = "sync", mode = 3)).unwrap_err();
+        ContainerAttrMeta::from_tokens(quote!(bogus, introspection = true, introspection = 3))
+            .unwrap_err();
 
     assert!(matches!(
         unreadable.problem.value,
@@ -147,7 +148,7 @@ fn a_setting_written_again_is_refused_beside_darlings_problem() {
         unreadable.repeated[0],
         placed(
             Place::at(2),
-            ArgumentProblem::RepeatedSetting("mode".to_string())
+            ArgumentProblem::RepeatedSetting("introspection".to_string())
         )
     );
     assert_eq!(unreadable.repeated[1].place, Place::at(2));
@@ -160,7 +161,7 @@ fn a_setting_written_again_is_refused_beside_darlings_problem() {
         [placed(
             Place::at(1),
             ContainerAttrMeta {
-                mode: Some(ModeMeta::Written("sync".to_string())),
+                introspection: true,
                 ..ContainerAttrMeta::default()
             }
         )]

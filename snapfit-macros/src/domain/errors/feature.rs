@@ -1,5 +1,4 @@
-//! Error: a feature this build of snapfit refuses, because it is unstable or
-//! not implemented yet.
+//! Error: a feature snapfit refuses, because it is not implemented yet.
 
 use derive_more::Display;
 use thiserror::Error;
@@ -8,10 +7,6 @@ use crate::domain::names::{ContainerName, DependencyName};
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub(crate) enum FeatureProblem {
-    #[error(
-        "{0} is unstable in this version of snapfit; enable the `unstable` feature of the `snapfit` crate to use it"
-    )]
-    RequiresUnstable(Feature),
     #[error("{0} is planned for a future version of snapfit and is not implemented yet")]
     NotYetImplemented(Feature),
 }
@@ -19,14 +14,12 @@ pub(crate) enum FeatureProblem {
 impl FeatureProblem {
     pub(crate) fn subject(&self) -> Option<&DependencyName> {
         match self {
-            Self::RequiresUnstable(feature) | Self::NotYetImplemented(feature) => {
-                feature.dependency()
-            }
+            Self::NotYetImplemented(feature) => feature.dependency(),
         }
     }
 }
 
-/// A feature this build of snapfit refuses, as its diagnostic names it.
+/// A feature snapfit refuses, as its diagnostic names it.
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
 pub(crate) enum Feature {
     #[display("#[container(parent = ...)]")]
@@ -40,10 +33,6 @@ pub(crate) enum Feature {
         parent: DependencyName,
         dependency: DependencyName,
     },
-    #[display("#[container(mode = \"async\")]")]
-    AsyncMode,
-    #[display("async dependency '{dependency}'")]
-    AsyncDependency { dependency: DependencyName },
     #[display("build = factory on async dependency '{dependency}'")]
     AsyncFactory { dependency: DependencyName },
     #[display("build = builder on async dependency '{dependency}'")]
@@ -58,14 +47,12 @@ impl Feature {
     pub(crate) fn dependency(&self) -> Option<&DependencyName> {
         match self {
             Self::ParentDependency { dependency, .. }
-            | Self::AsyncDependency { dependency }
             | Self::AsyncFactory { dependency }
             | Self::AsyncBuilder { dependency }
             | Self::SingletonError { dependency } => Some(dependency),
             Self::ParentContainer
             | Self::Introspection
             | Self::GenericContainer { .. }
-            | Self::AsyncMode
             | Self::RemoteStaticDispatch => None,
         }
     }

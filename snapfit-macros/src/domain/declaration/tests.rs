@@ -15,11 +15,10 @@ fn a_declared_dependency_starts_as_a_synchronous_singleton_with_no_build_of_its_
 }
 
 #[test]
-fn a_declared_container_leaves_its_mode_to_its_dependencies() {
+fn a_declared_container_starts_with_no_settings_and_no_fields() {
     let container: ContainerDeclaration<(), ()> =
         ContainerDeclaration::new(ContainerName::new("App").unwrap(), ());
 
-    assert_eq!(container.mode, None);
     assert_eq!(container.parent, None);
     assert!(container.introspection.is_off());
     assert!(container.dependencies.is_empty());

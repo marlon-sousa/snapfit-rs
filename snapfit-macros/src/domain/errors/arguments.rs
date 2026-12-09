@@ -43,6 +43,17 @@ pub(crate) enum ArgumentProblem {
     /// The value as written, such as `"yes"`.
     #[display("fallible takes true or false, not {_0}; write fallible = true, or fallible = false")]
     NotAFallibleValue(String),
+    #[display(
+        "async needs a value; write async = true to have the container await what builds the field, or leave async out"
+    )]
+    BareAsync,
+    #[display(
+        "async takes its value after '=', not in parentheses; write async = true, or async = false"
+    )]
+    AsyncInParentheses,
+    /// The value as written, such as `"yes"`.
+    #[display("async takes true or false, not {_0}; write async = true, or async = false")]
+    NotAnAsyncValue(String),
     /// The string's own text, such as `di`.
     #[display(
         "crate takes the path snapfit is reached through, not a string; write it unquoted: crate = {_0}"
@@ -58,8 +69,6 @@ pub(crate) enum ArgumentProblem {
     RepeatedSetting(String),
     #[display("the setting 'crate' needs a value, such as crate = snapfit")]
     BareRuntimePath,
-    #[display("the setting 'mode' needs a value, such as mode = \"sync\"")]
-    BareMode,
     #[display(
         "implementation needs a type; write the type the container builds for the field, such as implementation = StripeGateway"
     )]
@@ -158,6 +167,4 @@ pub(crate) enum ArgumentProblem {
     NotAnErrorType(String),
     #[display("error is given more than once; give the field one error type")]
     RepeatedError,
-    #[display("invalid container mode '{_0}': write mode = \"sync\", or leave mode out")]
-    InvalidMode(String),
 }

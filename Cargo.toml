@@ -46,3 +46,4 @@ bon = "=3.9.3"
 mockall = "=0.15.0"
 typed-builder = "=0.22.0"
 proptest = { version = "1.11", default-features = false, features = ["std"] }
+rstest = { version = "0.29.1", default-features = false }
