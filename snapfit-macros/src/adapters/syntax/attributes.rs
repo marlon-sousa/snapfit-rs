@@ -29,7 +29,7 @@ pub(crate) fn path_word<W: FromStr>(path: &syn::Path) -> Option<W> {
     ident_word(path.get_ident()?)
 }
 
-/// The word of `W` an identifier is; a raw identifier, such as `r#cfg`, is none.
+/// The word of `W` an identifier is; a raw identifier is none.
 pub(crate) fn ident_word<W: FromStr>(ident: &syn::Ident) -> Option<W> {
     ident.to_string().parse().ok()
 }

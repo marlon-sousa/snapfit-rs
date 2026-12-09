@@ -1,5 +1,5 @@
-//! What the tills a `macro_rules!` writes from the tokens it is passed built,
-//! by the form they were passed in.
+//! The ledgers that the tills a `macro_rules!` writes built, by the form the
+//! macro was passed them in.
 
 use cucumber::Parameter;
 use strum::EnumString;
