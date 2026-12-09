@@ -18,3 +18,22 @@ pub(super) fn step<'a>(plan: &'a Plan<'_>, name: &str) -> &'a Step<&'a FieldSynt
         .find(|step| step.name.as_str() == name)
         .unwrap()
 }
+
+/// A shop whose transient session is async, whose report is made async by
+/// it, whose receipt is sync, and whose terminal holds the session's provider.
+pub(super) fn shop_with_an_async_session() -> Plan<'static> {
+    plan_for(syn::parse_quote! {
+        struct Shop {
+            #[singleton]
+            vault: Arc<Vault>,
+            #[transient(deps = [vault], async = true)]
+            session: Session,
+            #[transient(deps = [session])]
+            report: Report,
+            #[transient(deps = [vault])]
+            receipt: Receipt,
+            #[singleton(deps = [session])]
+            terminal: Arc<Terminal>,
+        }
+    })
+}

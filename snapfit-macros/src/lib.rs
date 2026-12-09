@@ -24,8 +24,10 @@ use proc_macro::TokenStream;
 /// its singletons' getters stay synchronous.
 ///
 /// A field marked `#[transient]`, with the same settings, plus `context` and
-/// `error`, but never `async`, is left out of the struct and built afresh on
-/// every call of its getter. A transient that can fail, itself or through a
+/// `error`, is left out of the struct and built afresh on every call of its
+/// getter. A transient that is awaited, itself with `async = true` or through
+/// a fresh value it receives, has an `async fn` getter, and its provider's
+/// `get` is an `async fn` too. A transient that can fail, itself or through a
 /// fresh value it receives, has `try_get_<field>()` instead, which returns
 /// the first error as a `snapfit::BuildError`, or, when every field of its
 /// chain that can fail names its error with `error = <Type>`, as the

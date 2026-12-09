@@ -1,6 +1,8 @@
 #![deny(warnings)]
 
 mod async_containers;
+mod async_transient_containers;
+mod async_transient_world;
 mod async_world;
 mod build_containers;
 mod build_world;
@@ -26,6 +28,7 @@ mod stale_library;
 mod steps;
 mod swap_containers;
 mod swap_world;
+mod tasks;
 mod transient_containers;
 mod transient_world;
 mod typed_error_containers;

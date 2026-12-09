@@ -3,6 +3,7 @@ use std::sync::Arc;
 use cucumber::{then, when};
 
 use crate::async_containers::AsyncShopContainer;
+use crate::tasks::spawn;
 use crate::world::ContainerWorld;
 
 #[when("the async shop, whose gateway connects asynchronously, is built")]
@@ -41,7 +42,7 @@ fn then_payments_are_fresh(world: &mut ContainerWorld) {
 #[when("the future of the async shop's new is moved to another thread and awaited there")]
 fn when_shop_built_on_another_thread(world: &mut ContainerWorld) {
     let future = AsyncShopContainer::new();
-    let built = std::thread::spawn(move || futures::executor::block_on(future))
+    let built = spawn(future)
         .join()
         .expect("the thread that builds the shop does not panic");
     world.asynchronous.keep_shop(built);

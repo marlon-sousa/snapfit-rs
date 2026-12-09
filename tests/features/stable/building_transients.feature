@@ -48,14 +48,6 @@ Feature: Building transient fields afresh on every get
       | machine | machine |
       | dynamic | clerk   |
 
-  @v0_4_0 @regression
-  Scenario: An async transient is refused at its field
-    Given an invalid container fixture "async_transient"
-    When the fixture is compiled
-    Then compilation should fail with "transient dependency 'request' cannot be async because getters are synchronous"
-    And the error should point at line 17 of the fixture
-    And the compiler should report 1 errors
-
   @v0_1_0 @regression
   Scenario: A transient feeds a transient its value and a singleton its provider, and factories can make trait objects
     Given a container where a transient price list feeds a transient quote and a singleton catalog

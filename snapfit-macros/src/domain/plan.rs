@@ -56,6 +56,10 @@ pub(crate) struct Step<F> {
     /// when the field has none.
     #[new(default)]
     pub(crate) context: Option<Borrowing>,
+    /// Whether building one value is awaited: its own build, or that of a
+    /// fresh value it receives, at any depth.
+    #[new(default)]
+    pub(crate) value_execution: Execution,
     /// Whether building one value can fail: its own build, or that of a fresh
     /// value it receives, at any depth.
     #[new(default)]

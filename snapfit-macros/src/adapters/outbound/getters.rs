@@ -11,7 +11,7 @@ use super::error_enums::error_enum_ident;
 use super::expr::{ErrorTarget, Site, ValueSource, cloned, construct};
 use super::providers::{provider_ident, provider_value};
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{ErrorReport, Fallibility, Lifecycle, Link, Step};
+use crate::domain::{ErrorReport, Execution, Fallibility, Lifecycle, Link, Step};
 
 #[cfg(test)]
 mod tests;
@@ -42,13 +42,14 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
         (Lifecycle::Singleton, _) => {
             let getter = format_ident!("get_{field}");
             (
-                quote!(#getter(&self) -> #ty),
+                quote!(fn #getter(&self) -> #ty),
                 cloned(ty, quote!(self.#ident)),
                 format!("Returns a clone of `{field}`, built once with the container."),
             )
         }
         (Lifecycle::Transient, fallibility) => {
             let TransientValue {
+                asyncness,
                 output,
                 body,
                 doc,
@@ -60,7 +61,7 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
                 Fallibility::Fallible => format_ident!("try_get_{field}"),
             };
             (
-                quote!(#getter(&self #parameter) -> #output),
+                quote!(#asyncness fn #getter(&self #parameter) -> #output),
                 quote!(#unused #body),
                 doc,
             )
@@ -75,7 +76,7 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     quote! {
         #[doc = #doc]
         #allow
-        pub fn #signature {
+        pub #signature {
             #body
         }
 
@@ -83,10 +84,12 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     }
 }
 
-/// What a transient's getter and its provider's `get` share: the context
-/// parameter, the value or a `Result` of it when building it can fail, the
-/// body that builds it, and their doc.
+/// What a transient's getter and its provider's `get` share: `async` when
+/// building the value is awaited, the context parameter, the value or a
+/// `Result` of it when building it can fail, the body that builds it, and
+/// their doc.
 pub(super) struct TransientValue {
+    pub(super) asyncness: Option<TokenStream>,
     pub(super) output: TokenStream,
     pub(super) body: TokenStream,
     pub(super) doc: String,
@@ -103,8 +106,13 @@ pub(super) fn transient_value(step: &Step<&FieldSyntax>, site: Site<'_>) -> Tran
     };
     let parameter = step.syntax.context.as_ref().map(context_parameter);
     let unused = unused_context(step);
+    let asyncness = match step.value_execution {
+        Execution::Async => Some(quote!(async)),
+        Execution::Sync => None,
+    };
     match step.value_fallibility {
         Fallibility::Infallible => TransientValue {
+            asyncness,
             output: quote!(#ty),
             body: construct(step, site),
             doc: format!("Builds a new `{field}` for this call{with_context}."),
@@ -122,6 +130,7 @@ pub(super) fn transient_value(step: &Step<&FieldSyntax>, site: Site<'_>) -> Tran
             };
             let value = construct(step, Site { errors, ..site });
             TransientValue {
+                asyncness,
                 output: quote!(::std::result::Result<#ty, #error>),
                 body: quote!(::std::result::Result::Ok(#value)),
                 doc: format!(

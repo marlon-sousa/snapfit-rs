@@ -9,6 +9,7 @@ mod deliveries;
 mod error_reports;
 mod errors;
 mod properties;
+mod value_execution;
 mod value_fallibility;
 
 fn dependency(text: &str, prerequisites: &[&str]) -> DependencyDeclaration<&'static str> {

@@ -1,5 +1,6 @@
 //! The containers whose fields say how they are built, kept apart from the rest of the world.
 
+use crate::async_transient_world::AsyncTransientRuns;
 use crate::build_containers::{archive, generated, leaves, named};
 use crate::builder_containers::{catalog, handmade, site};
 use crate::context_world::ContextRuns;
@@ -24,6 +25,7 @@ pub struct BuildContainers {
     reports: Option<handmade::Reports>,
     office: Option<generated::Office>,
     front_desk: Option<generated::FrontDesk>,
+    pub async_transients: AsyncTransientRuns,
     pub contexts: ContextRuns,
     pub dispatch: DispatchRuns,
     pub fallible: FallibleRuns,

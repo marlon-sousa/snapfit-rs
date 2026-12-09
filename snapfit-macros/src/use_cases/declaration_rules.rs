@@ -44,8 +44,6 @@ fn fallible_leaf<F, T>(
 
 fn violations_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<DomainError> {
     let name = &dependency.name;
-    let is_async_transient = dependency.lifecycle.is_transient() && dependency.execution.is_async();
-    let async_transient = is_async_transient.then(|| async_transient(name));
     let is_default =
         dependency.construction == Some(Construction::Constructor(Constructor::Default));
     let default_with_dependencies = (is_default && !dependency.prerequisites.is_empty())
@@ -54,21 +52,12 @@ fn violations_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<DomainEr
         (is_default && dependency.execution.is_async()).then(|| async_default(name));
     let fallible_default = (is_default && dependency.fallibility.is_fallible())
         .then(|| cannot_fail(name, InfallibleBuild::Default));
-    [
-        async_transient,
-        default_with_dependencies,
-        async_default,
-        fallible_default,
-    ]
-    .into_iter()
-    .flatten()
-    .chain(repeated_prerequisites(dependency))
-    .chain(setter_violations(dependency))
-    .collect()
-}
-
-fn async_transient(dependency: &DependencyName) -> DomainError {
-    AsyncProblem::Transient(dependency.clone()).into()
+    [default_with_dependencies, async_default, fallible_default]
+        .into_iter()
+        .flatten()
+        .chain(repeated_prerequisites(dependency))
+        .chain(setter_violations(dependency))
+        .collect()
 }
 
 fn default_with_dependencies(dependency: &DependencyName) -> DomainError {
