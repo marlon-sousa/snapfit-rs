@@ -58,7 +58,7 @@ Feature: Building async singletons
     Given an invalid container fixture "async_build_not_a_future"
     When the fixture is compiled
     Then the error at line 22 of the fixture should say "`Database` is not a future"
-    And the error at line 24 of the fixture should say "is not a future"
+    And the error at line 24 of the fixture should say "`Clock` is not a future"
     And the compiler should report 2 errors
 
   @v0_1_0

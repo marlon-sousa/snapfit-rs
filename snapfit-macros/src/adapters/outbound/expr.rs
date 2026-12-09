@@ -99,9 +99,6 @@ pub(super) fn construct(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStrea
     }
 }
 
-/// `<Name>::of(value)`, spanned at the field's `implementation`, so that a
-/// type the list holds under two spellings, which `of` cannot choose
-/// between, is reported at the field rather than at the container.
 /// `call.await`, with the `.await` at the field's `async` word, where rustc
 /// reports a call that is no future.
 fn awaited(call: TokenStream, field: &FieldSyntax) -> TokenStream {
@@ -110,6 +107,9 @@ fn awaited(call: TokenStream, field: &FieldSyntax) -> TokenStream {
     quote!(#call #awaiting)
 }
 
+/// `<Name>::of(value)`, spanned at the field's `implementation`, so that a
+/// type the list holds under two spellings, which `of` cannot choose
+/// between, is reported at the field rather than at the container.
 fn variant(
     dispatched: &syn::Type,
     implementation: Option<&syn::Type>,
