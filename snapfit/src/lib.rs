@@ -11,6 +11,7 @@ mod build_error;
 mod build_result;
 mod container;
 mod dispatch;
+mod draining;
 mod fallible_container;
 mod typed_build_result;
 
@@ -33,6 +34,7 @@ pub mod __private {
     pub use crate::dispatch::{
         Either, Here, Holds, NotOnTheList, Only, SameType, There, same_type,
     };
+    pub use crate::draining::{Draining, Stopped};
     pub use crate::typed_build_result::TypedBuildResult;
     pub use futures_util::{FutureExt, join};
 }
