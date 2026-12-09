@@ -71,6 +71,7 @@ fn passed(tokens: proc_macro2::TokenStream) -> syn::Type {
 #[case::boxed_dyn(parse_quote!(Box<dyn Store + Send>), TypeShape::TraitObject)]
 #[case::arc_of_dyn_passed_whole(passed(quote!(Arc<dyn Store>)), TypeShape::ArcTraitObject)]
 #[case::arc(parse_quote!(Arc<Store>), TypeShape::Arc)]
+#[case::raw_arc_by_path(parse_quote!(std::r#sync::r#Arc<Store>), TypeShape::Arc)]
 #[case::arc_passed_whole(passed(quote!(Arc<Store>)), TypeShape::Arc)]
 #[case::rc(parse_quote!(std::rc::Rc<Store>), TypeShape::Value)]
 #[case::value(parse_quote!(Store), TypeShape::Value)]

@@ -464,6 +464,8 @@ A container can say once how its leaves are built, among its field defaults (§2
 
 A field and a `deps` entry, label included, are named as Rust reads them: a raw identifier names the same field as the plain word, so `r#config` and `config` are one field, and messages name it without the `r#` ([#83](https://github.com/marlon-sousa/snapfit-rs/issues/83)).
 
+snapfit's own words are read as Rust reads them too: written as raw identifiers, the attributes `#[r#singleton]`, `#[r#transient]`, `#[r#container]`, `#[r#static_dispatch_for(...)]`, `#[r#extend_static_dispatch(...)]` and `#[snapfit::r#static_dispatch]`, the words of a build, such as `build = r#default` or `build = r#constructor(open)`, and the keys inside `builder(...)`, such as `r#start = begin`, mean what the plain words mean, and `#[r#dispatch(...)]` and `r#remote = <path>` are refused as the plain ones are ([#262](https://github.com/marlon-sousa/snapfit-rs/issues/262)). The name of a field's or a container's setting is the exception: `#[singleton(r#build = default)]` is refused as an unknown setting, suggesting `build`.
+
 Where the user names a function in a field's `build = constructor(connect)`, the generated code calls it with the user's own token, keeping its position, so that an editor completing or hovering inside the attribute sees the type's real functions. The function a container's `leaf_build = constructor(open)` names is called at each leaf's type instead, so that rustc reports a type that lacks it, or whose function takes arguments, at each such field, and an editor no longer resolves it inside `leaf_build` ([#171](https://github.com/marlon-sousa/snapfit-rs/issues/171)).
 
 ### A. Standard Constructors (`::new`, `default`, `constructor(...)`)

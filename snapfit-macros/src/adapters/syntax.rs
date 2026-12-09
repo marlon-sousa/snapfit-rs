@@ -6,7 +6,7 @@ mod settings;
 
 pub(crate) use attributes::{
     FieldAttribute, attribute_word, ident_word, is_container_attribute, is_dispatch_attribute,
-    is_snapfit_attribute, is_static_dispatch_attribute, is_user_attribute,
+    is_snapfit_attribute, is_static_dispatch_attribute, is_user_attribute, is_word,
 };
 pub(crate) use settings::{next_raw_token, reads_to_its_end, settings, type_value};
 

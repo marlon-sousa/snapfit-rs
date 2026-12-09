@@ -29,6 +29,7 @@ fn a_builder_without_settings_starts_with_builder_and_finishes_with_build() {
 #[case::start(vec![parse_quote!(start = make)], "make", "build")]
 #[case::finish(vec![parse_quote!(finish = done)], "builder", "done")]
 #[case::both(vec![parse_quote!(finish = done), parse_quote!(start = make)], "make", "done")]
+#[case::raw_keys(vec![parse_quote!(r#start = make), parse_quote!(r#finish = done)], "make", "done")]
 fn start_and_finish_each_replace_their_default_alone_or_together(
     #[case] settings: Vec<syn::Expr>,
     #[case] start: &str,

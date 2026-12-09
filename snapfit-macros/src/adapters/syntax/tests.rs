@@ -75,7 +75,9 @@ fn a_cfg_attr_that_cannot_be_read_is_kept_whole() {
 #[case::from_the_root(parse_quote!(#[::singleton]), None)]
 #[case::capitalised(parse_quote!(#[Singleton]), None)]
 #[case::longer_word(parse_quote!(#[singletons]), None)]
-#[case::raw_word(parse_quote!(#[r#transient]), None)]
+#[case::raw_transient(parse_quote!(#[r#transient]), Some(FieldAttribute::Transient))]
+#[case::raw_singleton_with_settings(parse_quote!(#[r#singleton(deps = [db])]), Some(FieldAttribute::Singleton))]
+#[case::raw_dispatch(parse_quote!(#[r#dispatch(Db)]), Some(FieldAttribute::Dispatch))]
 #[case::user_attribute(parse_quote!(#[serde(skip)]), None)]
 fn a_field_attribute_is_read_only_when_written_as_its_word_alone(
     #[case] attr: syn::Attribute,
@@ -94,6 +96,14 @@ fn a_field_attribute_is_read_only_when_written_as_its_word_alone(
     parse_quote!(#[extend_static_dispatch(Db, [Mock])]),
     Some(DispatchAttributeKind::Extension)
 )]
+#[case::raw_declaration(
+    parse_quote!(#[r#static_dispatch_for(Database as Db)]),
+    Some(DispatchAttributeKind::Declaration)
+)]
+#[case::raw_extension(
+    parse_quote!(#[r#extend_static_dispatch(Db, [Mock])]),
+    Some(DispatchAttributeKind::Extension)
+)]
 #[case::through_a_path(parse_quote!(#[snapfit::static_dispatch_for(Database as Db)]), None)]
 #[case::the_trait_attribute(parse_quote!(#[static_dispatch]), None)]
 #[case::a_field_attribute(parse_quote!(#[singleton]), None)]
@@ -103,4 +113,39 @@ fn a_container_attribute_is_a_dispatch_attribute_only_when_written_as_its_word_a
 ) {
     assert_eq!(attribute_word::<DispatchAttributeKind>(&attr), expected);
     assert_eq!(is_dispatch_attribute(&attr), expected.is_some());
+}
+
+#[rstest]
+#[case::plain(parse_quote!(#[container]), true)]
+#[case::with_settings(parse_quote!(#[container(leaf_build = default)]), true)]
+#[case::raw(parse_quote!(#[r#container]), true)]
+#[case::through_a_path(parse_quote!(#[snapfit::container]), false)]
+#[case::another_word(parse_quote!(#[containers]), false)]
+fn a_container_attribute_is_read_written_plain_or_raw(
+    #[case] attr: syn::Attribute,
+    #[case] expected: bool,
+) {
+    assert_eq!(is_container_attribute(&attr), expected);
+}
+
+#[rstest]
+#[case::plain(parse_quote!(#[static_dispatch]), true)]
+#[case::through_a_path(parse_quote!(#[snapfit::static_dispatch]), true)]
+#[case::raw(parse_quote!(#[r#static_dispatch]), true)]
+#[case::raw_through_a_path(parse_quote!(#[snapfit::r#static_dispatch]), true)]
+#[case::the_container_attribute(parse_quote!(#[static_dispatch_for(Database as Db)]), false)]
+fn a_static_dispatch_attribute_is_read_written_plain_or_raw(
+    #[case] attr: syn::Attribute,
+    #[case] expected: bool,
+) {
+    assert_eq!(is_static_dispatch_attribute(&attr), expected);
+}
+
+#[rstest]
+#[case::plain(parse_quote!(remote), true)]
+#[case::raw(parse_quote!(r#remote), true)]
+#[case::another_word(parse_quote!(remotes), false)]
+#[case::raw_keyword(parse_quote!(r#type), false)]
+fn an_identifier_is_a_word_written_plain_or_raw(#[case] ident: syn::Ident, #[case] expected: bool) {
+    assert_eq!(is_word(&ident, "remote"), expected);
 }
