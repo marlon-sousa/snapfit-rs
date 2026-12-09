@@ -8,6 +8,7 @@ impl Config { pub fn new() -> Self { Self } }
     crate,
     mode,
     leaf_build,
+    field_defaults,
 )]
 pub struct App {
     #[singleton]

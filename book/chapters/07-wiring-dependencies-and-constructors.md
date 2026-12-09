@@ -70,7 +70,7 @@ It prints:
 name: ch07_leaf_build
 ```
 
-`leaf_build = default` changes how the container builds its leaves: the fields that need nothing and say nothing about how they are built. `discounts`, and `gift_wrap`, a new settings struct that also derives `Default`, are built with `Default`, so both lists are empty. `tax` still wants its own constructor, which gives the shop its 10% rate, so it says `build = constructor(new)`, and a field's own `build` always wins. If your leaves share a constructor with another name, `leaf_build = constructor(open)` does the same with that constructor.
+`field_defaults(leaf_build = default)` on the container changes how it builds its leaves: the fields that need nothing and say nothing about how they are built. `discounts`, and `gift_wrap`, a new settings struct that also derives `Default`, are built with `Default`, so both lists are empty. `tax` still wants its own constructor, which gives the shop its 10% rate, so it says `build = constructor(new)`, and a field's own `build` always wins. If your leaves share a constructor with another name, `leaf_build = constructor(open)` does the same with that constructor.
 
 Think of a hotel that makes every bed with the same white sheets unless the guest asked for something else when booking. The housekeeping rule is written once, and the guests with a wish write it on their own card. Without `leaf_build`, the container behaves as before, and calls `new` on every field that says nothing. One kind of leaf always needs its own card: a field whose constructor can fail, which we'll meet in [Chapter 15](15-when-building-can-fail.md).
 
@@ -83,6 +83,6 @@ Think of a hotel that makes every bed with the same white sheets unless the gues
 
 1. A singleton's getter hands out a clone. Leave out the `Arc` when a copy is as good as the original, such as a small configuration struct nobody changes, or when the type already shares its insides, such as a connection pool or an HTTP client; keep it when everyone must share one value.
 2. Without `build`, a field is built with `new`, which receives the fields `deps` lists, in that order.
-3. Use `build = default` for a type that derives `Default`, and `#[container(leaf_build = default)]` when most leaves of a container do; a field's own `build` always wins.
+3. Use `build = default` for a type that derives `Default`, and `#[container(field_defaults(leaf_build = default))]` when most leaves of a container do; a field's own `build` always wins.
 4. Use `build = constructor(<fn_name>)` when a type's constructor has another name; it returns `T`, and you write the name without quotes.
 5. Put construction logic in the domain type's own constructor, where a unit test can call it too.

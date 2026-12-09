@@ -8,7 +8,7 @@ mod properties;
 fn transient(name: &str, execution: Execution) -> DependencyDeclaration<()> {
     let mut dependency = dependency(name, &[]);
     dependency.lifecycle = Lifecycle::Transient;
-    dependency.execution = execution;
+    dependency.execution = execution.into();
     dependency
 }
 
@@ -59,7 +59,7 @@ fn default_is_refused_with_deps_and_accepted_without() {
 fn default_on_an_async_dependency_is_refused() {
     let mut rates = dependency("rates", &[]);
     rates.construction = Some(Construction::Constructor(Constructor::Default));
-    rates.execution = Execution::Async;
+    rates.execution = Execution::Async.into();
 
     assert_eq!(
         rule_violations(&container(vec![rates])),

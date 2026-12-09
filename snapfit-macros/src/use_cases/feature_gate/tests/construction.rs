@@ -9,7 +9,7 @@ use crate::test_support::{builder, container, dependency};
 #[test]
 fn an_async_factory_is_planned() {
     let mut db = dependency("db", &[]);
-    db.execution = Execution::Async;
+    db.execution = Execution::Async.into();
     db.construction = Some(Construction::Factory);
 
     assert_eq!(
@@ -30,7 +30,7 @@ fn a_builder_is_accepted() {
 fn an_async_builder_is_planned() {
     let mut exporter = dependency("exporter", &[]);
     exporter.construction = Some(builder());
-    exporter.execution = Execution::Async;
+    exporter.execution = Execution::Async.into();
 
     assert_eq!(
         features(&planned_refusals(&container(vec![exporter]))),
@@ -42,9 +42,9 @@ fn an_async_builder_is_planned() {
 fn a_fallible_transient_and_a_fallible_singleton_are_accepted() {
     let mut request = dependency("request", &[]);
     request.lifecycle = Lifecycle::Transient;
-    request.fallibility = Fallibility::Fallible;
+    request.fallibility = Fallibility::Fallible.into();
     let mut config = dependency("config", &[]);
-    config.fallibility = Fallibility::Fallible;
+    config.fallibility = Fallibility::Fallible.into();
 
     assert!(planned_refusals(&container(vec![config, request])).is_empty());
 }
@@ -52,11 +52,11 @@ fn a_fallible_transient_and_a_fallible_singleton_are_accepted() {
 #[test]
 fn an_error_type_on_a_singleton_is_planned_and_on_a_transient_accepted() {
     let mut config = dependency("config", &[]);
-    config.fallibility = Fallibility::Fallible;
+    config.fallibility = Fallibility::Fallible.into();
     config.error = Some(());
     let mut request = dependency("request", &[]);
     request.lifecycle = Lifecycle::Transient;
-    request.fallibility = Fallibility::Fallible;
+    request.fallibility = Fallibility::Fallible.into();
     request.error = Some(());
 
     assert_eq!(

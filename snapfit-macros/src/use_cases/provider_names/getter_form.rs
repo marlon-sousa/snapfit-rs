@@ -37,7 +37,7 @@ impl<'a, F, T: PartialEq> GetterForms<'a, F, T> {
         if dependency.lifecycle.is_singleton() || !visited.insert(&dependency.name) {
             return false;
         }
-        dependency.fallibility.is_fallible()
+        dependency.is_fallible()
             || dependency
                 .prerequisites
                 .iter()

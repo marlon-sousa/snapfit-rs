@@ -120,9 +120,9 @@ fn trait_object<F, T>(
 }
 
 /// The field's own `build`; without one, the container's `leaf_build` for a
-/// leaf, and the type's own `new` for any other field. The declaration rules
-/// refuse a fallible leaf under another `leaf_build` than `new`, so no plan
-/// is emitted for one.
+/// leaf, awaited or returning a `Result` as the leaf says, and the type's own
+/// `new` for any other field. The field defaults refuse an async or fallible
+/// leaf under `leaf_build = default`, so no plan is emitted for one.
 fn construction_of<F, T>(
     dependency: &DependencyDeclaration<F, T>,
     leaf: &Constructor,

@@ -13,8 +13,8 @@ use super::settings::{Settings, read_settings};
 use super::written::{WrittenField, field_syntax};
 use crate::adapters::syntax::{FieldDeclaration, pascal_case};
 use crate::domain::{
-    AttributeProblem, DependencyDeclaration, DependencyName, DomainError, DomainErrors, Execution,
-    Fallibility, Implementation, Lifecycle, TypeName, Variant, VariantNaming,
+    AttributeProblem, DependencyDeclaration, DependencyName, DomainError, DomainErrors,
+    Implementation, Lifecycle, TypeName, Variant, VariantNaming,
 };
 
 /// A field with its name, which every problem about it names.
@@ -57,16 +57,6 @@ impl FieldBuilder<'_> {
             error,
         } = read_settings(&self.named.name, &meta)?;
         let (context_type, context) = context.unzip();
-        let execution = if asynchrony.is_some() {
-            Execution::Async
-        } else {
-            Execution::Sync
-        };
-        let fallibility = if fallible.is_some() {
-            Fallibility::Fallible
-        } else {
-            Fallibility::Infallible
-        };
         let WrittenBuild {
             construction,
             constructor,
@@ -91,8 +81,8 @@ impl FieldBuilder<'_> {
             constructor,
             builder,
             setters,
-            fallible,
-            asynchrony,
+            fallible: fallible.word,
+            asynchrony: asynchrony.word,
             implementation,
             context: context_type,
             error: error.clone(),
@@ -101,8 +91,8 @@ impl FieldBuilder<'_> {
         let syntax = field_syntax(self.named.field, self.named.ident.clone(), written);
         let mut dependency = DependencyDeclaration::new(self.named.name.clone(), syntax);
         dependency.lifecycle = lifecycle;
-        dependency.execution = execution;
-        dependency.fallibility = fallibility;
+        dependency.execution = asynchrony.setting;
+        dependency.fallibility = fallible.setting;
         dependency.implementation = named;
         dependency.context = context;
         dependency.error = error;

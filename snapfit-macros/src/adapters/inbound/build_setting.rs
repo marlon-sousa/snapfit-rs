@@ -159,7 +159,7 @@ fn named_leaf(name: FunctionName, ident: syn::Ident) -> LeafBuild {
 }
 
 /// The value as the user wrote it, for a message that quotes it.
-fn written(build: &BuildMeta) -> String {
+pub(super) fn written(build: &BuildMeta) -> String {
     match build {
         BuildMeta::Word { written, .. } | BuildMeta::UnknownWord(written) => written.to_string(),
         BuildMeta::Builder { settings, .. } => format!("builder({})", written_settings(settings)),

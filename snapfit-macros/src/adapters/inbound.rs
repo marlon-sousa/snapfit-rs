@@ -9,6 +9,7 @@ mod context_type;
 mod darling_models;
 mod dispatch_declarations;
 mod dispatched_trait;
+mod field_defaults;
 mod field_parser;
 mod runtime_path;
 mod type_inspector;

@@ -7,10 +7,10 @@ impl Config { pub fn new() -> Self { Self } }
 #[container(
     crate = snapfit,
     introspection = false,
-    leaf_build = default,
+    field_defaults(leaf_build = default),
     crate = snapfit,
     introspection = "on",
-    leaf_build = default,
+    field_defaults(leaf_build = default),
     crate = snapfit,
     introspection = 3,
 )]

@@ -2,20 +2,22 @@
 
 use super::super::darling_models::BooleanMeta;
 use super::rules::attribute_error;
-use crate::domain::{ArgumentProblem, DependencyName, DomainError};
+use super::worded::WordedSetting;
+use crate::domain::{ArgumentProblem, DependencyName, DomainError, Execution};
 
 #[cfg(test)]
 mod tests;
 
-/// The `async` word of `async = true`, or none when the field says `async =
-/// false` or leaves the setting out.
+/// What the field writes of `async`, with the `async` word of `async =
+/// true`, where the `.await` is spanned.
 pub(super) fn read_async(
     name: &DependencyName,
     asynchrony: Option<BooleanMeta>,
-) -> Result<Option<syn::Ident>, DomainError> {
+) -> Result<WordedSetting<Execution>, DomainError> {
     let problem = match asynchrony {
-        Some(BooleanMeta::True(word)) => return Ok(Some(word)),
-        None | Some(BooleanMeta::False) => return Ok(None),
+        Some(BooleanMeta::True(word)) => return Ok(WordedSetting::on(Execution::Async, word)),
+        Some(BooleanMeta::False) => return Ok(WordedSetting::off(Execution::Sync)),
+        None => return Ok(WordedSetting::default()),
         Some(BooleanMeta::Bare) => ArgumentProblem::BareAsync,
         Some(BooleanMeta::InParentheses) => ArgumentProblem::AsyncInParentheses,
         Some(BooleanMeta::NotABoolean(written)) => ArgumentProblem::NotAnAsyncValue(written),

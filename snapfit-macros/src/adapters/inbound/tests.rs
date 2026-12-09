@@ -50,7 +50,7 @@ fn every_setting_and_field_is_read_into_the_declaration() {
     assert_eq!(config.shape, TypeShape::Arc);
     assert_eq!(config.construction, None);
 
-    assert_eq!(db.execution, Execution::Async);
+    assert_eq!(db.execution, Execution::Async.into());
     assert_eq!(
         db.construction,
         Some(Construction::Constructor(Constructor::Named(

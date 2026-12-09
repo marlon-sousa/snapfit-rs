@@ -4,56 +4,45 @@ use std::iter;
 
 use crate::domain::{
     AsyncProblem, BuildProblem, BuilderProblem, Construction, Constructor, ContainerDeclaration,
-    DependencyDeclaration, DependencyName, DomainError, GraphProblem, InfallibleBuild,
+    DependencyDeclaration, DependencyName, DomainError, Execution, Fallibility, GraphProblem,
     Prerequisite, SetterName,
 };
 
 #[cfg(test)]
 mod tests;
 
-use super::leaf::is_leaf;
 use super::repeats::{Repeats, repeats};
 
 /// Every rule a dependency breaks: a transient is read through a synchronous
 /// getter, so it cannot be awaited; `Default::default()` takes no
-/// prerequisites, cannot be awaited and cannot fail, and neither can the
-/// function `leaf_build` names; only a builder has setters for a label to
-/// name, and each setter takes one dependency; and no field is passed twice
-/// to the same setter.
+/// prerequisites, and a field that writes `async = true` or `fallible =
+/// true` cannot be built by it, since it can be neither awaited nor fail;
+/// only a builder has setters for a label to name, and each setter takes one
+/// dependency; and no field is passed twice to the same setter. A field
+/// that a default of `field_defaults` makes async or fallible is the field
+/// defaults' to refuse.
 pub(crate) fn rule_violations<C, F, S, T>(
     container: &ContainerDeclaration<C, F, S, T>,
 ) -> Vec<DomainError> {
-    let leaves = iter::repeat(&container.leaf_constructor).zip(&container.dependencies);
     container
         .dependencies
         .iter()
         .flat_map(violations_of)
-        .chain(leaves.filter_map(fallible_leaf))
         .collect()
-}
-
-/// A fallible field that a `leaf_build` other than `new` would build. Left
-/// to its own `new` instead, the container would say one thing and do
-/// another.
-fn fallible_leaf<F, T>(
-    (leaf, dependency): (&Constructor, &DependencyDeclaration<F, T>),
-) -> Option<DomainError> {
-    (!leaf.is_new() && is_leaf(dependency) && dependency.fallibility.is_fallible())
-        .then(|| cannot_fail(&dependency.name, InfallibleBuild::LeafBuild))
 }
 
 fn violations_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<DomainError> {
     let name = &dependency.name;
-    let is_async_transient = dependency.lifecycle.is_transient() && dependency.execution.is_async();
+    let is_async_transient = dependency.lifecycle.is_transient() && dependency.is_async();
     let async_transient = is_async_transient.then(|| async_transient(name));
     let is_default =
         dependency.construction == Some(Construction::Constructor(Constructor::Default));
     let default_with_dependencies = (is_default && !dependency.prerequisites.is_empty())
         .then(|| default_with_dependencies(name));
-    let async_default =
-        (is_default && dependency.execution.is_async()).then(|| async_default(name));
-    let fallible_default = (is_default && dependency.fallibility.is_fallible())
-        .then(|| cannot_fail(name, InfallibleBuild::Default));
+    let async_default = (is_default && dependency.execution == Execution::Async.into())
+        .then(|| async_default(name));
+    let fallible_default = (is_default && dependency.fallibility == Fallibility::Fallible.into())
+        .then(|| cannot_fail(name));
     [
         async_transient,
         default_with_dependencies,
@@ -82,10 +71,9 @@ fn async_default(dependency: &DependencyName) -> DomainError {
     AsyncProblem::BuiltByDefault(dependency.clone()).into()
 }
 
-fn cannot_fail(dependency: &DependencyName, build: InfallibleBuild) -> DomainError {
+fn cannot_fail(dependency: &DependencyName) -> DomainError {
     BuildProblem::CannotFail {
         dependency: dependency.clone(),
-        build,
     }
     .into()
 }

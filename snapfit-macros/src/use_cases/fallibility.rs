@@ -17,5 +17,5 @@ pub(crate) fn container_fallibility<C, F, S, T>(
 }
 
 fn is_fallible_singleton<F, T>(dependency: &DependencyDeclaration<F, T>) -> bool {
-    dependency.lifecycle.is_singleton() && dependency.fallibility.is_fallible()
+    dependency.lifecycle.is_singleton() && dependency.is_fallible()
 }

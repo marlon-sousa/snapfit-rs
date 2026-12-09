@@ -1,4 +1,4 @@
-error: field 'config' is built with the container's leaf_build, since it has no deps and no build of its own, and leaf_build cannot fail; give the field a build of its own, such as build = constructor(new), or remove fallible = true
+error: field 'config' is fallible, and the container's leaf_build = default cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result
   --> book/compile-errors/ch15_fallible_leaf_build.rs:22:5
    |
 22 |     #[singleton(fallible = true)]

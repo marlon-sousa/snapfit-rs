@@ -3,8 +3,9 @@
 
 use derive_new::new;
 
-use super::build_setting::{self, LeafBuild};
-use super::darling_models::{ContainerAttrMeta, ParentTypeMeta};
+use super::build_setting::{LeafBuild, leaf_build, written};
+use super::darling_models::{BuildMeta, ContainerAttrMeta, ParentTypeMeta};
+use super::field_defaults::{WrittenFieldDefaults, field_defaults};
 use super::runtime_path::{default_runtime_path, runtime_path};
 use crate::domain::{
     ArgumentProblem, AttributeProblem, DomainError, DomainErrors, Introspection, ParentSetting,
@@ -21,7 +22,7 @@ pub(super) struct ContainerSettings {
     #[new(default)]
     pub(super) introspection: Introspection,
     #[new(default)]
-    pub(super) leaf: LeafBuild,
+    pub(super) field_defaults: WrittenFieldDefaults,
     #[new(value = "default_runtime_path()")]
     pub(super) runtime: syn::Path,
 }
@@ -36,7 +37,8 @@ pub(super) fn container_settings(
         .step(refuse_mode)
         .step(read_parent)
         .step(read_introspection)
-        .step(read_leaf_build)
+        .step(refuse_leaf_build)
+        .step(read_field_defaults)
         .step(read_runtime)
         .process(meta, ContainerSettings::new())
 }
@@ -69,11 +71,39 @@ fn read_introspection(
     Ok(())
 }
 
-fn read_leaf_build(
+/// `leaf_build`, whatever its value, moved in 0.5.0 into `field_defaults`,
+/// with what `field_defaults` would refuse of its value.
+fn refuse_leaf_build(
+    meta: &ContainerAttrMeta,
+    _: &mut ContainerSettings,
+) -> Result<(), DomainErrors> {
+    let Some(leaf) = &meta.leaf_build else {
+        return Ok(());
+    };
+    let value = match leaf {
+        BuildMeta::Bare => Ok(LeafBuild::default()),
+        written_leaf => leaf_build(Some(written_leaf.clone())),
+    };
+    let moved = AttributeProblem::MovedLeafBuild {
+        written: moved_value(leaf),
+    };
+    DomainErrors::check(std::iter::once(moved.into()).chain(value.err()).collect())
+}
+
+/// The value `leaf_build` was written with, or `default` when it has none,
+/// for the message to show in the new spelling.
+fn moved_value(leaf: &BuildMeta) -> String {
+    match leaf {
+        BuildMeta::Bare => "default".to_string(),
+        written_leaf => written(written_leaf),
+    }
+}
+
+fn read_field_defaults(
     meta: &ContainerAttrMeta,
     settings: &mut ContainerSettings,
 ) -> Result<(), DomainErrors> {
-    settings.leaf = build_setting::leaf_build(meta.leaf_build.clone())?;
+    settings.field_defaults = field_defaults(meta.field_defaults.as_ref())?;
     Ok(())
 }
 

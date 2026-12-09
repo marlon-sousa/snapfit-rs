@@ -2,8 +2,9 @@
 
 use crate::BuildError;
 
-/// Implemented by every `#[container]` struct with a singleton marked
-/// `async = true` and one marked `fallible = true`, in place of
+/// Implemented by every `#[container]` struct with a singleton that is async
+/// and one that is fallible, by its own setting or by the container's
+/// `field_defaults`, in place of
 /// [`FallibleContainer`](crate::FallibleContainer).
 ///
 /// The `#[container]` attribute writes the implementation: such a container

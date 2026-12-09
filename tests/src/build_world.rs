@@ -3,6 +3,7 @@
 use crate::build_containers::{archive, generated, leaves, named};
 use crate::builder_containers::{catalog, handmade, site};
 use crate::context_world::ContextRuns;
+use crate::defaults_world::DefaultsRuns;
 use crate::dispatch_world::DispatchRuns;
 use crate::factory_containers::{orders, payments};
 use crate::fallible_transient_world::TransientFailures;
@@ -25,6 +26,7 @@ pub struct BuildContainers {
     office: Option<generated::Office>,
     front_desk: Option<generated::FrontDesk>,
     pub contexts: ContextRuns,
+    pub defaults: DefaultsRuns,
     pub dispatch: DispatchRuns,
     pub fallible: FallibleRuns,
     pub providers: ProviderRuns,

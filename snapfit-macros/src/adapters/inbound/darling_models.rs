@@ -10,8 +10,10 @@ mod build_meta;
 mod context_meta;
 mod error_meta;
 mod expressions;
+mod field_defaults_meta;
 mod field_settings;
 mod implementation_meta;
+mod one_by_one;
 mod parent_meta;
 mod prerequisites;
 mod repeats;
@@ -26,8 +28,10 @@ pub(super) use build_meta::{BuildMeta, BuildWord, FunctionNameMeta};
 pub(super) use context_meta::ContextMeta;
 pub(super) use error_meta::ErrorMeta;
 pub(super) use expressions::single_word;
+pub(super) use field_defaults_meta::{FieldDefaultSettingsMeta, FieldDefaultsMeta};
 use field_settings::FieldSettings;
 pub(super) use implementation_meta::{ImplementationKey, ImplementationMeta, ImplementationValue};
+pub(super) use one_by_one::{OneByOne, read_one_by_one};
 pub(super) use parent_meta::ParentTypeMeta;
 pub(super) use prerequisites::{PrerequisiteEntry, PrerequisiteList, PrerequisiteMeta};
 pub(super) use runtime_meta::RuntimeMeta;
@@ -46,8 +50,12 @@ pub(super) struct ContainerAttrMeta {
     pub(super) parent: Option<ParentTypeMeta>,
     #[darling(default)]
     pub(super) introspection: bool,
+    /// Moved in 0.5.0 into `field_defaults`: read, so that it is refused
+    /// with its value in the new spelling.
     #[darling(default)]
     pub(super) leaf_build: Option<BuildMeta>,
+    #[darling(default)]
+    pub(super) field_defaults: Option<FieldDefaultsMeta>,
     #[darling(default, rename = "crate")]
     pub(super) runtime: Option<RuntimeMeta>,
 }

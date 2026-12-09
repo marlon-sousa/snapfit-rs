@@ -20,9 +20,14 @@ pub(crate) enum AttributeProblem {
     )]
     Unannotated { dependency: DependencyName },
     #[error(
-        "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons says async = true; remove mode"
+        "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons is async; remove mode"
     )]
     RemovedMode,
+    /// The value as written, such as `default`.
+    #[error(
+        "the setting 'leaf_build' moved in snapfit 0.5.0 into field_defaults, beside the other defaults of the container's fields, where it is written field_defaults(leaf_build = {written})"
+    )]
+    MovedLeafBuild { written: String },
     #[error("field '{dependency}' cannot declare multiple lifecycle attributes")]
     MultipleLifecycles { dependency: DependencyName },
 }
@@ -33,7 +38,7 @@ impl AttributeProblem {
             Self::Field { dependency, .. }
             | Self::Unannotated { dependency }
             | Self::MultipleLifecycles { dependency } => Some(dependency),
-            Self::Container { .. } | Self::RemovedMode => None,
+            Self::Container { .. } | Self::RemovedMode | Self::MovedLeafBuild { .. } => None,
         }
     }
 }

@@ -62,7 +62,7 @@ pub struct BuiltDesk {
     checked: Arc<dyn Reader>,
 }
 
-#[container(leaf_build = default)]
+#[container(field_defaults(leaf_build = default))]
 pub struct LeafDesk {
     #[singleton(implementation = ShelfReader)]
     reader: Arc<dyn Reader>,

@@ -42,7 +42,7 @@ fn planned_features<C, F, S, T>(
 
 fn planned_features_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<Feature> {
     let name = dependency.name.clone();
-    let async_build = match (&dependency.construction, dependency.execution) {
+    let async_build = match (&dependency.construction, dependency.execution.value()) {
         (Some(Construction::Factory), Execution::Async) => {
             Some(Feature::AsyncFactory { dependency: name })
         }

@@ -9,7 +9,7 @@ impl Session {
     }
 }
 
-#[container(leaf_build = default)]
+#[container(field_defaults(leaf_build = default))]
 pub struct Console {
     #[transient(fallible = true)]
     session: Session,
