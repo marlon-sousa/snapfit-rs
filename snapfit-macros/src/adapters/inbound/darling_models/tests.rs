@@ -1,4 +1,5 @@
 use quote::quote;
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
@@ -93,37 +94,36 @@ fn a_dependency_attribute_reads_parent_deps_and_a_factory() {
     );
 }
 
-#[test]
-fn a_build_value_keeps_every_shape_the_user_can_write() {
-    let cases: [(syn::Attribute, BuildMeta); 5] = [
-        (
-            parse_quote!(#[singleton(build = default)]),
-            BuildMeta::Word {
-                word: BuildWord::Default,
-                written: quote::format_ident!("default"),
-            },
-        ),
-        (
-            parse_quote!(#[singleton(build = factroy)]),
-            BuildMeta::UnknownWord(quote::format_ident!("factroy")),
-        ),
-        (
-            parse_quote!(#[singleton(build = constructor("connect"))]),
-            BuildMeta::Constructor(FunctionNameMeta::Quoted("connect".into())),
-        ),
-        (
-            parse_quote!(#[singleton(build = "factory")]),
-            BuildMeta::Quoted("factory".into()),
-        ),
-        (
-            parse_quote!(#[singleton(build = Db::connect)]),
-            BuildMeta::Invalid("Db :: connect".into()),
-        ),
-    ];
-    for (attr, expected) in cases {
-        let meta = DependencyAttrMeta::from_attribute(&attr).unwrap();
-        assert_eq!(meta.build, Some(expected));
+#[rstest]
+#[case::default_word(
+    parse_quote!(#[singleton(build = default)]),
+    BuildMeta::Word {
+        word: BuildWord::Default,
+        written: quote::format_ident!("default"),
     }
+)]
+#[case::misspelt_word(
+    parse_quote!(#[singleton(build = factroy)]),
+    BuildMeta::UnknownWord(quote::format_ident!("factroy"))
+)]
+#[case::quoted_constructor(
+    parse_quote!(#[singleton(build = constructor("connect"))]),
+    BuildMeta::Constructor(FunctionNameMeta::Quoted("connect".into()))
+)]
+#[case::quoted_word(
+    parse_quote!(#[singleton(build = "factory")]),
+    BuildMeta::Quoted("factory".into())
+)]
+#[case::path(
+    parse_quote!(#[singleton(build = Db::connect)]),
+    BuildMeta::Invalid("Db :: connect".into())
+)]
+fn a_build_value_keeps_every_shape_the_user_can_write(
+    #[case] attr: syn::Attribute,
+    #[case] expected: BuildMeta,
+) {
+    let meta = DependencyAttrMeta::from_attribute(&attr).unwrap();
+    assert_eq!(meta.build, Some(expected));
 }
 
 #[test]

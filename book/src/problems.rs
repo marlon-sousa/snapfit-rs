@@ -2,10 +2,11 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::{section_lines, sorted_files};
+use super::markdown::{first_cells_of_first_table, numbered_item_openings, section};
+use super::sorted_files;
 
-const PROBLEMS_HEADING: &str = "## What we found";
-const ANSWERS_HEADING: &str = "## Which problem this solves";
+const PROBLEMS_HEADING: &str = "What we found";
+const ANSWERS_HEADING: &str = "Which problem this solves";
 
 #[test]
 fn every_named_problem_is_answered_and_every_answer_names_one() {
@@ -35,8 +36,9 @@ fn the_problem_table_lists_every_named_problem() {
     let named = bold_names_under(&pages, PROBLEMS_HEADING);
     let tabled: BTreeSet<String> = pages
         .iter()
-        .flat_map(|page| table_rows(page, ANSWERS_HEADING))
-        .filter_map(first_cell)
+        .map(String::as_str)
+        .flat_map(first_cells_under_answers)
+        .filter(|cell| is_not_empty(cell))
         .collect();
     assert_eq!(
         tabled, named,
@@ -56,34 +58,28 @@ fn read_chapter(path: PathBuf) -> String {
     fs::read_to_string(path).expect("failed to read a chapter")
 }
 
-/// The bold names that open the numbered items of every section with this heading.
+/// The bold names that open the numbered items of every section with this heading, a final full stop left out, so that `1. **Duplicated resources.** ...` and `1. **Duplicated resources** (...)` both name `Duplicated resources`.
 fn bold_names_under(pages: &[String], heading: &str) -> BTreeSet<String> {
     pages
         .iter()
-        .flat_map(|page| section_lines(page, heading))
-        .filter_map(opening_bold_name)
+        .flat_map(|page| bold_openings_under(page, heading))
+        .map(without_final_full_stop)
         .collect()
 }
 
-/// `1. **Duplicated resources.** ...` and `1. **Duplicated resources** (...)` both name `Duplicated resources`.
-fn opening_bold_name(line: &str) -> Option<String> {
-    let (number, rest) = line.split_once(". **")?;
-    let (name, _) = rest.split_once("**")?;
-    number
-        .chars()
-        .all(|ch| ch.is_ascii_digit())
-        .then_some(name.trim_end_matches('.').to_string())
+fn bold_openings_under(page: &str, heading: &str) -> Vec<String> {
+    numbered_item_openings(section(page, heading))
 }
 
-/// The body rows of the first table in the section with this heading.
-fn table_rows<'a>(page: &'a str, heading: &str) -> impl Iterator<Item = &'a str> {
-    let mut lines = section_lines(page, heading);
-    lines.find(|line| line.starts_with("| :---"));
-    lines.take_while(|line| line.starts_with('|'))
+fn without_final_full_stop(name: String) -> String {
+    name.trim_end_matches('.').to_string()
 }
 
-/// `| Duplicated resources | ... |` names `Duplicated resources`.
-fn first_cell(row: &str) -> Option<String> {
-    let cell = row.strip_prefix('|')?.split('|').next()?.trim();
-    (!cell.is_empty()).then_some(cell.to_string())
+/// `| Duplicated resources | ... |`, in the first table under the answers, names `Duplicated resources`.
+fn first_cells_under_answers(page: &str) -> Vec<String> {
+    first_cells_of_first_table(section(page, ANSWERS_HEADING))
+}
+
+fn is_not_empty(cell: &str) -> bool {
+    !cell.trim().is_empty()
 }

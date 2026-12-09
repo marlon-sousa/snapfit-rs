@@ -1,54 +1,56 @@
 //! Unit tests: a type macro anywhere in a context is refused at its field.
 
+use proc_macro2::TokenStream;
 use quote::quote;
+use rstest::rstest;
 
 use super::messages;
 use crate::test_support::through_a_macro;
 
-#[test]
-fn a_type_macro_anywhere_in_a_context_is_refused_at_the_field_naming_it() {
-    let message = |context: &str, type_macro: &str| {
-        format!(
+#[rstest]
+#[case::alone(quote!(context = request_type!()), "request_type!()", "request_type!")]
+#[case::behind_a_reference(quote!(context = &request_type!()), "&request_type!()", "request_type!")]
+#[case::path_in_an_argument(
+    quote!(context = &Vec<types::request!()>),
+    "&Vec<types::request!()>",
+    "types::request!"
+)]
+#[case::in_a_tuple_array(
+    quote!(context = (Query, [request_type!(); 2])),
+    "(Query, [request_type!() ; 2])",
+    "request_type!"
+)]
+#[case::first_of_two(
+    quote!(context = Box<dyn Fn(first!()) -> second!()>),
+    "Box<dyn Fn(first!()) -> second!()>",
+    "first!"
+)]
+#[case::qualified_self(
+    quote!(context = <request_type!() as Tr>::X),
+    "<request_type!() as Tr>::X",
+    "request_type!"
+)]
+#[case::brackets(
+    quote!(context = &dyn Gen<request_type![]>),
+    "&dyn Gen<request_type![]>",
+    "request_type!"
+)]
+#[case::braces(
+    quote!(context = Box<dyn Fn(request_type!{}) -> !>),
+    "Box<dyn Fn(request_type!{}) -> !>",
+    "request_type!"
+)]
+fn a_type_macro_anywhere_in_a_context_is_refused_at_the_field_naming_it(
+    #[case] settings: TokenStream,
+    #[case] context: &str,
+    #[case] type_macro: &str,
+) {
+    assert_eq!(
+        messages(settings),
+        [format!(
             "field 'report': '{context}' is written with the type macro '{type_macro}', and snapfit cannot check the references, lifetimes or Self it writes; write the type itself, such as context = &ReportRequest"
-        )
-    };
-    let cases = [
-        (
-            quote!(context = request_type!()),
-            message("request_type!()", "request_type!"),
-        ),
-        (
-            quote!(context = &request_type!()),
-            message("&request_type!()", "request_type!"),
-        ),
-        (
-            quote!(context = &Vec<types::request!()>),
-            message("&Vec<types::request!()>", "types::request!"),
-        ),
-        (
-            quote!(context = (Query, [request_type!(); 2])),
-            message("(Query, [request_type!() ; 2])", "request_type!"),
-        ),
-        (
-            quote!(context = Box<dyn Fn(first!()) -> second!()>),
-            message("Box<dyn Fn(first!()) -> second!()>", "first!"),
-        ),
-        (
-            quote!(context = <request_type!() as Tr>::X),
-            message("<request_type!() as Tr>::X", "request_type!"),
-        ),
-        (
-            quote!(context = &dyn Gen<request_type![]>),
-            message("&dyn Gen<request_type![]>", "request_type!"),
-        ),
-        (
-            quote!(context = Box<dyn Fn(request_type!{}) -> !>),
-            message("Box<dyn Fn(request_type!{}) -> !>", "request_type!"),
-        ),
-    ];
-    for (settings, expected) in cases {
-        assert_eq!(messages(settings.clone()), [expected], "{settings}");
-    }
+        )]
+    );
 }
 
 #[test]

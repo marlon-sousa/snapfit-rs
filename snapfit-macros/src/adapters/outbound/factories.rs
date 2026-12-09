@@ -120,21 +120,28 @@ fn into_parts(input: ContextInput) -> (Option<TokenStream>, Option<TokenStream>)
     (input.lifetime, Some(input.field))
 }
 
+/// An inputs struct's field: its type, its doc and the lint it allows.
+struct InputField {
+    ty: TokenStream,
+    doc: String,
+    allow: TokenStream,
+}
+
 /// The prerequisite's own type, or its provider's when the link delivers one.
 fn input_field(container: &syn::Ident, link: &Link<&FieldSyntax>) -> TokenStream {
     let prerequisite = link.step.as_ref();
     let FieldSyntax { ident, ty, .. } = &prerequisite.syntax;
-    let (ty, doc, allow) = match link.delivery {
-        Delivery::Value | Delivery::WithContext(_) => (
-            ty.to_token_stream(),
-            format!("The container's `{}`.", ident.unraw()),
-            private_interfaces(prerequisite),
-        ),
-        Delivery::Provider => (
-            provider_ident(container, ident).to_token_stream(),
-            format!("A provider of the container's `{}`.", ident.unraw()),
-            TokenStream::new(),
-        ),
+    let InputField { ty, doc, allow } = match link.delivery {
+        Delivery::Value | Delivery::WithContext(_) => InputField {
+            ty: ty.to_token_stream(),
+            doc: format!("The container's `{}`.", ident.unraw()),
+            allow: private_interfaces(prerequisite),
+        },
+        Delivery::Provider => InputField {
+            ty: provider_ident(container, ident).to_token_stream(),
+            doc: format!("A provider of the container's `{}`.", ident.unraw()),
+            allow: TokenStream::new(),
+        },
     };
     quote! {
         #[doc = #doc]

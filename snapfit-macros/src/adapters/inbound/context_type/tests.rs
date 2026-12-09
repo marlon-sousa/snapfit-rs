@@ -1,5 +1,6 @@
 use proc_macro2::TokenStream;
 use quote::quote;
+use rstest::rstest;
 
 use super::context_of;
 use crate::domain::{Borrowing, SelfMention, StrayLifetime};
@@ -11,125 +12,111 @@ fn read(tokens: TokenStream) -> crate::domain::Context<syn::Type> {
     context_of(&syn::parse2(tokens).unwrap()).unwrap()
 }
 
-#[test]
-fn the_outer_reference_says_how_the_getter_takes_the_context() {
-    let cases = [
-        (quote!(ReportRequest), Borrowing::Owned),
-        (quote!(&ReportRequest), Borrowing::Shared),
-        (quote!(&'_ ReportRequest), Borrowing::Shared),
-        (quote!(&'a ReportRequest), Borrowing::Shared),
-        (quote!(&'static ReportRequest), Borrowing::SharedStatic),
-        (quote!(&mut ReportRequest), Borrowing::Exclusive),
-        (through_a_macro(quote!(&ReportRequest)), Borrowing::Shared),
-    ];
-    for (written, borrowing) in cases {
-        assert_eq!(read(written.clone()).borrowing, borrowing, "{written}");
-    }
+#[rstest]
+#[case::owned(quote!(ReportRequest), Borrowing::Owned)]
+#[case::shared(quote!(&ReportRequest), Borrowing::Shared)]
+#[case::placeholder(quote!(&'_ ReportRequest), Borrowing::Shared)]
+#[case::named(quote!(&'a ReportRequest), Borrowing::Shared)]
+#[case::shared_static(quote!(&'static ReportRequest), Borrowing::SharedStatic)]
+#[case::exclusive(quote!(&mut ReportRequest), Borrowing::Exclusive)]
+#[case::through_a_macro(through_a_macro(quote!(&ReportRequest)), Borrowing::Shared)]
+fn the_outer_reference_says_how_the_getter_takes_the_context(
+    #[case] written: TokenStream,
+    #[case] borrowing: Borrowing,
+) {
+    assert_eq!(read(written).borrowing, borrowing);
 }
 
-#[test]
-fn every_lifetime_but_static_and_the_outer_references_own_is_stray() {
-    let named = || StrayLifetime::Named("'a".to_string());
-    let cases = [
-        (quote!(&ReportRequest), vec![]),
-        (quote!(&'_ ReportRequest), vec![]),
-        (quote!(&'static Request<'static>), vec![]),
-        (quote!(&'a ReportRequest), vec![named()]),
-        (quote!(Request<'a>), vec![named()]),
-        (quote!(Request<'_>), vec![StrayLifetime::Placeholder]),
-        (quote!(&Request<'_>), vec![StrayLifetime::Placeholder]),
-        (quote!(&&ReportRequest), vec![StrayLifetime::LeftOut]),
-        (quote!(Box<dyn Report + 'a>), vec![named()]),
-    ];
-    for (written, strays) in cases {
-        assert_eq!(read(written.clone()).stray_lifetimes, strays, "{written}");
-    }
+fn named(name: &str) -> StrayLifetime {
+    StrayLifetime::Named(name.to_string())
 }
 
-#[test]
-fn each_stray_lifetime_is_kept_once_in_the_order_first_met() {
-    let named = |name: &str| StrayLifetime::Named(name.to_string());
-    let cases = [
-        (quote!((&A, &B)), vec![StrayLifetime::LeftOut]),
-        (
-            quote!((&'a R, &'b R, &'a R)),
-            vec![named("'a"), named("'b")],
-        ),
-        (
-            quote!((&'_ R, &R, &'_ R)),
-            vec![StrayLifetime::Placeholder, StrayLifetime::LeftOut],
-        ),
-    ];
-    for (written, strays) in cases {
-        assert_eq!(read(written.clone()).stray_lifetimes, strays, "{written}");
-    }
+#[rstest]
+#[case::shared(quote!(&ReportRequest), vec![])]
+#[case::placeholder_of_the_reference(quote!(&'_ ReportRequest), vec![])]
+#[case::static_everywhere(quote!(&'static Request<'static>), vec![])]
+#[case::named_reference(quote!(&'a ReportRequest), vec![named("'a")])]
+#[case::named_argument(quote!(Request<'a>), vec![named("'a")])]
+#[case::placeholder_argument(quote!(Request<'_>), vec![StrayLifetime::Placeholder])]
+#[case::placeholder_behind_a_reference(quote!(&Request<'_>), vec![StrayLifetime::Placeholder])]
+#[case::inner_reference(quote!(&&ReportRequest), vec![StrayLifetime::LeftOut])]
+#[case::object_bound(quote!(Box<dyn Report + 'a>), vec![named("'a")])]
+fn every_lifetime_but_static_and_the_outer_references_own_is_stray(
+    #[case] written: TokenStream,
+    #[case] strays: Vec<StrayLifetime>,
+) {
+    assert_eq!(read(written).stray_lifetimes, strays);
 }
 
-#[test]
-fn the_lifetimes_of_fn_types_and_the_fn_traits_are_their_own() {
-    let cases = [
-        quote!(Box<dyn Fn(&str) -> String>),
-        quote!(&dyn FnMut(&'a str)),
-        quote!(Box<dyn FnOnce(&str, &str)>),
-        quote!(fn(&str) -> &str),
-        quote!(&for<'a> fn(&'a str)),
-        quote!(Box<dyn for<'a> Fn(&'a str) -> &'a str>),
-        quote!(&dyn for<'a> FnMut(&'a str)),
-    ];
-    for written in cases {
-        assert_eq!(read(written.clone()).stray_lifetimes, vec![], "{written}");
-    }
+#[rstest]
+#[case::left_out_twice(quote!((&A, &B)), vec![StrayLifetime::LeftOut])]
+#[case::named_twice(quote!((&'a R, &'b R, &'a R)), vec![named("'a"), named("'b")])]
+#[case::placeholder_twice(
+    quote!((&'_ R, &R, &'_ R)),
+    vec![StrayLifetime::Placeholder, StrayLifetime::LeftOut]
+)]
+fn each_stray_lifetime_is_kept_once_in_the_order_first_met(
+    #[case] written: TokenStream,
+    #[case] strays: Vec<StrayLifetime>,
+) {
+    assert_eq!(read(written).stray_lifetimes, strays);
 }
 
-#[test]
-fn self_anywhere_in_the_context_is_seen() {
-    let cases = [
-        (quote!(ReportRequest), SelfMention::Absent),
-        (quote!(&Self), SelfMention::Present),
-        (quote!(Vec<Self>), SelfMention::Present),
-        (quote!(Box<dyn Fn(Self)>), SelfMention::Present),
-    ];
-    for (written, mention) in cases {
-        assert_eq!(read(written.clone()).self_mention, mention, "{written}");
-    }
+#[rstest]
+#[case::fn_trait(quote!(Box<dyn Fn(&str) -> String>))]
+#[case::fn_mut_trait(quote!(&dyn FnMut(&'a str)))]
+#[case::fn_once_trait(quote!(Box<dyn FnOnce(&str, &str)>))]
+#[case::fn_type(quote!(fn(&str) -> &str))]
+#[case::higher_ranked_fn_type(quote!(&for<'a> fn(&'a str)))]
+#[case::higher_ranked_fn_trait(quote!(Box<dyn for<'a> Fn(&'a str) -> &'a str>))]
+#[case::higher_ranked_fn_mut_trait(quote!(&dyn for<'a> FnMut(&'a str)))]
+fn the_lifetimes_of_fn_types_and_the_fn_traits_are_their_own(#[case] written: TokenStream) {
+    assert_eq!(read(written).stray_lifetimes, vec![]);
 }
 
-#[test]
-fn two_spellings_read_the_same_way_compare_equal() {
-    let by_hand = read(quote!(&ReportRequest)).compared;
-    let grouped_name = through_a_macro(quote!(ReportRequest));
-    let same = [
-        quote!(&'_ ReportRequest),
-        through_a_macro(quote!(&ReportRequest)),
-        quote!(&#grouped_name),
-    ];
-    for written in same {
-        assert_eq!(read(written.clone()).compared, by_hand, "{written}");
-    }
+#[rstest]
+#[case::absent(quote!(ReportRequest), SelfMention::Absent)]
+#[case::behind_a_reference(quote!(&Self), SelfMention::Present)]
+#[case::type_argument(quote!(Vec<Self>), SelfMention::Present)]
+#[case::fn_trait_argument(quote!(Box<dyn Fn(Self)>), SelfMention::Present)]
+fn self_anywhere_in_the_context_is_seen(
+    #[case] written: TokenStream,
+    #[case] mention: SelfMention,
+) {
+    assert_eq!(read(written).self_mention, mention);
 }
 
-#[test]
-fn a_type_a_macro_passes_is_compared_as_typed_by_hand_wherever_it_is() {
-    let request = through_a_macro(quote!(Request));
-    let cases = [
-        (quote!(Option<#request>), quote!(Option<Request>)),
-        (quote!(&dyn Lookup<#request>), quote!(&dyn Lookup<Request>)),
-        (quote!(Box<dyn Fn(#request)>), quote!(Box<dyn Fn(Request)>)),
-        (
-            quote!(Box<dyn Iterator<Item = #request>>),
-            quote!(Box<dyn Iterator<Item = Request>>),
-        ),
-        (quote!(fn(#request)), quote!(fn(Request))),
-        (quote!(<#request as Tr>::X), quote!(<Request as Tr>::X)),
-        (quote!(&'_ #request), quote!(&Request)),
-    ];
-    for (by_macro, by_hand) in cases {
-        assert_eq!(
-            read(by_macro.clone()).compared,
-            read(by_hand).compared,
-            "{by_macro}"
-        );
-    }
+#[rstest]
+#[case::placeholder(quote!(&'_ ReportRequest))]
+#[case::through_a_macro(through_a_macro(quote!(&ReportRequest)))]
+#[case::name_through_a_macro({
+    let name = through_a_macro(quote!(ReportRequest));
+    quote!(&#name)
+})]
+fn two_spellings_read_the_same_way_compare_equal(#[case] written: TokenStream) {
+    assert_eq!(
+        read(written).compared,
+        read(quote!(&ReportRequest)).compared
+    );
+}
+
+#[rstest]
+#[case::type_argument(|r: TokenStream| quote!(Option<#r>), quote!(Option<Request>))]
+#[case::trait_argument(|r: TokenStream| quote!(&dyn Lookup<#r>), quote!(&dyn Lookup<Request>))]
+#[case::fn_trait_argument(|r: TokenStream| quote!(Box<dyn Fn(#r)>), quote!(Box<dyn Fn(Request)>))]
+#[case::associated_type_binding(
+    |r: TokenStream| quote!(Box<dyn Iterator<Item = #r>>),
+    quote!(Box<dyn Iterator<Item = Request>>)
+)]
+#[case::fn_type_argument(|r: TokenStream| quote!(fn(#r)), quote!(fn(Request)))]
+#[case::qualified_self(|r: TokenStream| quote!(<#r as Tr>::X), quote!(<Request as Tr>::X))]
+#[case::placeholder_reference(|r: TokenStream| quote!(&'_ #r), quote!(&Request))]
+fn a_type_a_macro_passes_is_compared_as_typed_by_hand_wherever_it_is(
+    #[case] by_macro: fn(TokenStream) -> TokenStream,
+    #[case] by_hand: TokenStream,
+) {
+    let by_macro = by_macro(through_a_macro(quote!(Request)));
+    assert_eq!(read(by_macro).compared, read(by_hand).compared);
 }
 
 #[test]
@@ -141,17 +128,15 @@ fn a_type_that_does_not_read_once_ungrouped_drops_its_outer_placeholder() {
     );
 }
 
-#[test]
-fn other_spellings_of_one_type_compare_different() {
-    let by_hand = read(quote!(&ReportRequest)).compared;
-    let different = [
-        quote!(&self::ReportRequest),
-        quote!(&'static ReportRequest),
-        quote!(ReportRequest),
-    ];
-    for written in different {
-        assert_ne!(read(written.clone()).compared, by_hand, "{written}");
-    }
+#[rstest]
+#[case::path(quote!(&self::ReportRequest))]
+#[case::static_reference(quote!(&'static ReportRequest))]
+#[case::owned(quote!(ReportRequest))]
+fn other_spellings_of_one_type_compare_different(#[case] written: TokenStream) {
+    assert_ne!(
+        read(written).compared,
+        read(quote!(&ReportRequest)).compared
+    );
 }
 
 #[test]

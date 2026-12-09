@@ -3,6 +3,7 @@
 mod chapters;
 mod compile_errors;
 mod directives;
+mod markdown;
 mod problems;
 mod readme;
 mod stable_only;
@@ -12,31 +13,23 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use expect_test::expect_file;
+
 #[test]
 fn examples_compile_run_and_match_expected_output() {
     let book_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let examples_dir = book_dir.join("examples");
     let expected_dir = book_dir.join("expected");
-    let bless = env::var("SNAPFIT_BOOK_BLESS").is_ok();
 
     build_all_example_binaries(book_dir);
 
     for rs_file in sorted_files(&examples_dir, "rs") {
         let name = file_stem(&rs_file);
-        let actual = run_example(book_dir, &name);
-        let expected_path = expected_dir.join(format!("{name}.txt"));
-
-        if bless {
-            fs::write(&expected_path, &actual).expect("failed to write expected output");
-            continue;
-        }
-
-        let expected = fs::read_to_string(&expected_path)
-            .unwrap_or_else(|_| panic!("missing book/expected/{name}.txt"))
-            .replace("\r\n", "\n");
-        assert_eq!(
-            actual, expected,
-            "stdout mismatch for book example '{name}'"
+        let recorded = expected_dir.join(format!("{name}.txt"));
+        expect_file![&recorded].assert_eq(&run_example(book_dir, &name));
+        assert!(
+            recorded.exists(),
+            "book/expected/{name}.txt is missing: the example prints nothing, so create the file empty"
         );
     }
 }
@@ -79,17 +72,6 @@ fn sorted_files(dir: &Path, ext: &str) -> Vec<PathBuf> {
         .collect();
     files.sort();
     files
-}
-
-/// The lines after the first line that starts with `heading`, up to the next level 2 heading.
-fn section_lines<'a>(text: &'a str, heading: &str) -> impl Iterator<Item = &'a str> {
-    let mut lines = text.lines();
-    lines.find(|line| line.starts_with(heading));
-    lines.take_while(is_not_a_level_2_heading)
-}
-
-fn is_not_a_level_2_heading(line: &&str) -> bool {
-    !line.starts_with("## ")
 }
 
 fn file_stem(path: &Path) -> String {

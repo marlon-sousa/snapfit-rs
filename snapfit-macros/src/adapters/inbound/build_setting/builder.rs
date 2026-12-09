@@ -1,8 +1,10 @@
 //! Adapter: reads `build = builder` and `build = builder(start = ..., finish = ...)`.
 
+use strum::EnumString;
+
 use super::super::darling_models::single_word;
 use super::written_settings;
-use crate::adapters::syntax::BuilderSyntax;
+use crate::adapters::syntax::{BuilderSyntax, ident_word};
 use crate::domain::{BuilderMethods, BuilderProblem, DependencyName, DomainError, FunctionName};
 
 #[cfg(test)]
@@ -39,6 +41,14 @@ pub(super) fn methods(
     Ok((methods, syntax))
 }
 
+/// The keys `builder(...)` takes, each naming a function.
+#[derive(EnumString, Debug, Clone, Copy, PartialEq, Eq)]
+#[strum(serialize_all = "snake_case")]
+enum BuilderKey {
+    Start,
+    Finish,
+}
+
 /// The settings of `builder(...)` read so far.
 #[derive(Default)]
 struct Settings {
@@ -50,10 +60,10 @@ struct Settings {
 impl Settings {
     fn with(mut self, setting: &syn::Expr) -> Self {
         match function_setting(setting) {
-            Some((key, function)) if key == "start" && self.start.is_none() => {
+            Some((BuilderKey::Start, function)) if self.start.is_none() => {
                 self.start = Some(function);
             }
-            Some((key, function)) if key == "finish" && self.finish.is_none() => {
+            Some((BuilderKey::Finish, function)) if self.finish.is_none() => {
                 self.finish = Some(function);
             }
             _ => self.refused.push(setting.clone()),
@@ -63,11 +73,11 @@ impl Settings {
 }
 
 /// `key = function`, both single words.
-fn function_setting(setting: &syn::Expr) -> Option<(&syn::Ident, syn::Ident)> {
+fn function_setting(setting: &syn::Expr) -> Option<(BuilderKey, syn::Ident)> {
     let syn::Expr::Assign(assign) = setting else {
         return None;
     };
-    let key = single_word(&assign.left)?;
+    let key = ident_word(single_word(&assign.left)?)?;
     let function = single_word(&assign.right)?;
     Some((key, function.clone()))
 }

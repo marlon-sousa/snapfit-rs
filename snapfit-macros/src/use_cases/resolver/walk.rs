@@ -2,24 +2,18 @@
 
 use std::rc::Rc;
 
+use strum::{EnumIs, EnumTryAs};
+
 use crate::domain::{Context, DependencyDeclaration, DependencyName, Prerequisite, Step};
 
 /// What visiting one name found.
+#[derive(EnumIs, EnumTryAs)]
 pub(super) enum Outcome<F, T> {
     Built(Resolved<F, T>),
     /// No field of the container has this name.
     Unknown,
     /// Declared, but it or something it needs could not be built.
     Failed,
-}
-
-impl<F, T> Outcome<F, T> {
-    pub(super) fn into_resolved(self) -> Option<Resolved<F, T>> {
-        match self {
-            Self::Built(resolved) => Some(resolved),
-            Self::Unknown | Self::Failed => None,
-        }
-    }
 }
 
 /// A built step, with the context its field declares, which a dependent's
@@ -58,7 +52,7 @@ pub(super) struct Placed<F> {
 }
 
 pub(super) fn is_unknown<F, T>(pair: &(&Prerequisite, &Outcome<F, T>)) -> bool {
-    matches!(pair.1, Outcome::Unknown)
+    pair.1.is_unknown()
 }
 
 pub(super) fn name_of_outcome<F, T>(pair: (&Prerequisite, &Outcome<F, T>)) -> DependencyName {

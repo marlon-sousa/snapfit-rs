@@ -1,9 +1,8 @@
-use std::env;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 use compile_outcomes::{Compilation, Dependency, Edition, Outcome, Outcomes, compile};
+use expect_test::expect_file;
 
 use super::{file_stem, sorted_files};
 
@@ -21,23 +20,9 @@ static OUTCOMES: LazyLock<Outcomes> = LazyLock::new(|| {
 
 #[test]
 fn compile_error_fixtures_fail_and_match_recorded_diagnostics() {
-    let bless = env::var("SNAPFIT_BOOK_BLESS").is_ok();
-
     for rs_file in sorted_files(&compile_errors_dir(), "rs") {
         let name = file_stem(&rs_file);
-        let actual = recorded_form(&rs_file, &name);
-        let txt_path = recorded_path(&name);
-
-        if bless {
-            fs::write(&txt_path, &actual).expect("failed to write recorded compile error");
-            continue;
-        }
-
-        assert_eq!(
-            actual,
-            recorded(&txt_path, &name),
-            "compiler diagnostic mismatch for book/compile-errors/{name}.rs"
-        );
+        expect_file![recorded_path(&name)].assert_eq(&recorded_form(&rs_file, &name));
     }
 }
 
@@ -51,12 +36,6 @@ fn compile_errors_dir() -> PathBuf {
 
 fn recorded_path(name: &str) -> PathBuf {
     compile_errors_dir().join(format!("{name}.txt"))
-}
-
-fn recorded(txt_path: &Path, name: &str) -> String {
-    fs::read_to_string(txt_path)
-        .unwrap_or_else(|_| panic!("missing book/compile-errors/{name}.txt"))
-        .replace("\r\n", "\n")
 }
 
 /// The fixture's errors as the book records them: rendered as a terminal shows them, with the fixture's path written alike on every platform.

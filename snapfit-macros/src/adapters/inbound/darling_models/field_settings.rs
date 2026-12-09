@@ -4,6 +4,7 @@
 
 use darling::ast::NestedMeta;
 use proc_macro2::TokenStream;
+use strum::EnumString;
 use syn::Token;
 use syn::parse::{Parse, ParseStream, Parser};
 use syn::punctuated::Punctuated;
@@ -20,6 +21,16 @@ pub(super) struct FieldSettings {
     pub(super) implementations: Vec<ImplementationMeta>,
     pub(super) contexts: Vec<ContextMeta>,
     pub(super) errors: Vec<ErrorMeta>,
+}
+
+/// The words of the settings whose value is a type.
+#[derive(EnumString, Debug, Clone, Copy, PartialEq, Eq)]
+#[strum(serialize_all = "snake_case")]
+enum TypeSettingWord {
+    Implementation,
+    Implementations,
+    Context,
+    Error,
 }
 
 enum Setting {
@@ -52,24 +63,34 @@ impl FieldSettings {
 
 impl Parse for Setting {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
-        let Ok(word) = input.fork().parse::<syn::Ident>() else {
+        let Some(word) = type_setting_word(input) else {
             return input.parse().map(Self::Other);
         };
-        let word = word.to_string();
-        if let Ok(key) = word.parse::<ImplementationKey>() {
-            input.parse::<syn::Ident>()?;
-            return ImplementationMeta::parse_value(key, input).map(Self::Implementation);
+        input.parse::<syn::Ident>()?;
+        match word {
+            TypeSettingWord::Implementation => {
+                ImplementationMeta::parse_value(ImplementationKey::One, input)
+                    .map(Self::Implementation)
+            }
+            TypeSettingWord::Implementations => {
+                ImplementationMeta::parse_value(ImplementationKey::Several, input)
+                    .map(Self::Implementation)
+            }
+            TypeSettingWord::Context => ContextMeta::parse_value(input).map(Self::Context),
+            TypeSettingWord::Error => ErrorMeta::parse_value(input).map(Self::Error),
         }
-        if word == ContextMeta::WORD {
-            input.parse::<syn::Ident>()?;
-            return ContextMeta::parse_value(input).map(Self::Context);
-        }
-        if word == ErrorMeta::WORD {
-            input.parse::<syn::Ident>()?;
-            return ErrorMeta::parse_value(input).map(Self::Error);
-        }
-        input.parse().map(Self::Other)
     }
+}
+
+/// The word the setting ahead starts with, when its value is a type.
+fn type_setting_word(input: ParseStream<'_>) -> Option<TypeSettingWord> {
+    input
+        .fork()
+        .parse::<syn::Ident>()
+        .ok()?
+        .to_string()
+        .parse()
+        .ok()
 }
 
 #[cfg(test)]

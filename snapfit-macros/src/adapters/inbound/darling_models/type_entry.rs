@@ -1,11 +1,13 @@
 //! Adapter: the value of a setting that takes a type, such as
 //! `implementation` or `context`, which darling cannot read, as written.
 
-use proc_macro2::{TokenStream, TokenTree};
+use proc_macro2::TokenStream;
 use quote::quote;
 use syn::parse::ParseStream;
 
 use super::super::type_inspector::compact_type_tokens;
+use super::super::unread_type::to_next_comma;
+use crate::adapters::syntax::{reads_to_its_end, type_value};
 
 /// One type a setting names, or the shape it was written in instead.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,21 +57,14 @@ pub(super) fn entry_value(input: ParseStream<'_>, accepts: Accepts) -> syn::Resu
             text => TypeEntry::Quoted(text),
         });
     }
-    if reads_as_a_whole_type(input) {
+    if reads_to_its_end(input, type_value) {
         let ty: syn::Type = input.parse()?;
         return Ok(match accepts(&ty) {
             true => TypeEntry::Type(ty),
             false => not_a_type(quote!(#ty)),
         });
     }
-    rest_of_setting(input).map(not_a_type)
-}
-
-/// Whether the value is one type that ends the setting, so that a comma
-/// inside it, as in `HashMap<_, String>`, is not read as the setting's end.
-fn reads_as_a_whole_type(input: ParseStream<'_>) -> bool {
-    let fork = input.fork();
-    fork.parse::<syn::Type>().is_ok() && ends_setting(&fork)
+    to_next_comma(input).map(not_a_type)
 }
 
 fn not_a_type(written: TokenStream) -> TypeEntry {
@@ -82,13 +77,4 @@ fn not_a_type(written: TokenStream) -> TypeEntry {
 
 pub(super) fn ends_setting(input: ParseStream<'_>) -> bool {
     input.is_empty() || input.peek(syn::Token![,])
-}
-
-/// The tokens up to the next setting, as written.
-fn rest_of_setting(input: ParseStream<'_>) -> syn::Result<TokenStream> {
-    let mut written = TokenStream::new();
-    while !ends_setting(input) {
-        written.extend([input.parse::<TokenTree>()?]);
-    }
-    Ok(written)
 }

@@ -1,0 +1,23 @@
+---
+source: snapfit-macros/src/adapters/outbound/factories/tests/providers.rs
+expression: pretty(emit_factories(&plan))
+---
+///The factories of `Desk`, one for each field marked `build = factory`, which you implement on `Desk`.
+pub trait DeskFactories {
+    ///Builds `greeting` from its inputs.
+    fn build_greeting(inputs: DeskGreetingInputs<'_>) -> Greeting;
+    ///Builds `confirmation` from its inputs.
+    fn build_confirmation(inputs: DeskConfirmationInputs<'_>) -> Confirmation;
+}
+///The dependencies `greeting` is built from, by name, passed to `DeskFactories::build_greeting`.
+pub struct DeskGreetingInputs<'a> {
+    ///The context the caller passed to build `greeting` with.
+    pub context: &'a Guest,
+}
+///The dependencies `confirmation` is built from, by name, passed to `DeskFactories::build_confirmation`.
+pub struct DeskConfirmationInputs<'a> {
+    ///A provider of the container's `greeting`.
+    pub greeting: DeskGreetingProvider,
+    ///The context the caller passed to build `confirmation` with.
+    pub context: &'a Booking,
+}

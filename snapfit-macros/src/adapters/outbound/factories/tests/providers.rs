@@ -17,22 +17,7 @@ fn a_singleton_s_factory_receives_a_documented_provider_of_each_transient_it_lis
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(code.contains(&compact(quote::quote! {
-        pub struct ShopCheckoutInputs {
-            #[doc = "The container's `config`."]
-            pub config: Arc<Config>,
-            #[doc = "A provider of the container's `cart`."]
-            pub cart: ShopCartProvider,
-        }
-    })));
-    assert!(code.contains(&compact(quote::quote! {
-        pub struct ShopReceiptInputs {
-            #[doc = "The container's `cart`."]
-            pub cart: Cart,
-        }
-    })));
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
 
 #[test]
@@ -46,17 +31,5 @@ fn a_transient_s_factory_receives_the_provider_of_a_transient_with_a_context() {
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(
-        code.contains(&compact(quote::quote! {
-            pub struct DeskConfirmationInputs<'a> {
-                #[doc = "A provider of the container's `greeting`."]
-                pub greeting: DeskGreetingProvider,
-                #[doc = "The context the caller passed to build `confirmation` with."]
-                pub context: &'a Booking,
-            }
-        })),
-        "{code}"
-    );
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }

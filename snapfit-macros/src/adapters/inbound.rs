@@ -13,6 +13,7 @@ mod field_defaults;
 mod field_parser;
 mod runtime_path;
 mod type_inspector;
+mod unread_type;
 
 #[cfg(test)]
 mod tests;

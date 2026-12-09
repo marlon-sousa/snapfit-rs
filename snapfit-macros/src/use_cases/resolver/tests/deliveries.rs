@@ -1,3 +1,5 @@
+use rstest::rstest;
+
 use super::*;
 use crate::test_support::transient_with;
 
@@ -20,26 +22,17 @@ fn transient(text: &str, prerequisites: &[&str]) -> DependencyDeclaration<&'stat
     transient_with(text, prerequisites, "syntax")
 }
 
-#[test]
-fn a_dependent_receives_a_value_unless_a_singleton_lists_a_transient() {
-    let cases = [
-        (Lifecycle::Singleton, Lifecycle::Singleton, Delivery::Value),
-        (
-            Lifecycle::Singleton,
-            Lifecycle::Transient,
-            Delivery::Provider,
-        ),
-        (Lifecycle::Transient, Lifecycle::Singleton, Delivery::Value),
-        (Lifecycle::Transient, Lifecycle::Transient, Delivery::Value),
-    ];
-
-    for (dependent, prerequisite, delivery) in cases {
-        assert_eq!(
-            deliveries_to(dependent, prerequisite),
-            [delivery],
-            "{dependent:?} depending on {prerequisite:?}"
-        );
-    }
+#[rstest]
+#[case::singleton_of_a_singleton(Lifecycle::Singleton, Lifecycle::Singleton, Delivery::Value)]
+#[case::singleton_of_a_transient(Lifecycle::Singleton, Lifecycle::Transient, Delivery::Provider)]
+#[case::transient_of_a_singleton(Lifecycle::Transient, Lifecycle::Singleton, Delivery::Value)]
+#[case::transient_of_a_transient(Lifecycle::Transient, Lifecycle::Transient, Delivery::Value)]
+fn a_dependent_receives_a_value_unless_a_singleton_lists_a_transient(
+    #[case] dependent: Lifecycle,
+    #[case] prerequisite: Lifecycle,
+    #[case] delivery: Delivery,
+) {
+    assert_eq!(deliveries_to(dependent, prerequisite), [delivery]);
 }
 
 #[test]

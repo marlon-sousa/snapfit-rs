@@ -18,17 +18,34 @@ mod tests;
 
 use compared::compared;
 
+/// The context's outer reference, if it has one: how it borrows, the
+/// lifetime it names, and the type it refers to, which is the context
+/// itself when it is owned.
+struct OuterReference<'a> {
+    borrowing: Borrowing,
+    lifetime: Option<StrayLifetime>,
+    inner: &'a syn::Type,
+}
+
 /// The context `context = <ty>` declares, with every fact a policy checks.
 pub(super) fn context_of(ty: &syn::Type) -> Result<Context<syn::Type>, DomainError> {
     let shown = TypeName::new(compact_type_tokens(quote!(#ty)))?;
     let outer = unwrapped(ty);
-    let (borrowing, outer_lifetime, inner) = match outer {
-        syn::Type::Reference(reference) => (
-            borrowing(reference),
-            reference.lifetime.as_ref().and_then(named),
-            reference.elem.as_ref(),
-        ),
-        _ => (Borrowing::Owned, None, outer),
+    let OuterReference {
+        borrowing,
+        lifetime: outer_lifetime,
+        inner,
+    } = match outer {
+        syn::Type::Reference(reference) => OuterReference {
+            borrowing: borrowing(reference),
+            lifetime: reference.lifetime.as_ref().and_then(named),
+            inner: reference.elem.as_ref(),
+        },
+        _ => OuterReference {
+            borrowing: Borrowing::Owned,
+            lifetime: None,
+            inner: outer,
+        },
     };
     let mut inner_strays = StrayLifetimes(Vec::new());
     inner_strays.visit_type(inner);

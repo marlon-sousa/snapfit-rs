@@ -1,5 +1,7 @@
 //! Adapter: reads `implementation = <type>`, or `implementations = [<type>, ...]`, on a field.
 
+use itertools::Itertools;
+
 use super::super::darling_models::{
     ImplementationKey, ImplementationMeta, ImplementationValue, TypeEntry,
 };
@@ -35,16 +37,15 @@ pub(super) fn read_implementation(
     let (written, problems): (Vec<_>, Vec<_>) = implementations
         .into_iter()
         .map(written_implementation)
-        .partition(Result::is_ok);
+        .partition_result();
     let errors = problems
         .into_iter()
-        .filter_map(Result::err)
         .flatten()
         .chain(repeated.into_iter().flatten())
         .map(|problem| attribute_error(name, problem))
         .collect();
     DomainErrors::check(errors)?;
-    Ok(written.into_iter().find_map(Result::ok))
+    Ok(written.into_iter().next())
 }
 
 fn is_one(meta: &&ImplementationMeta) -> bool {
@@ -75,13 +76,10 @@ fn written_implementation(
 
 /// Every type of the list, or the problem of each entry that is none.
 fn listed_types(entries: Vec<TypeEntry>) -> Result<Vec<syn::Type>, Vec<ArgumentProblem>> {
-    let (types, problems): (Vec<_>, Vec<_>) = entries
-        .into_iter()
-        .map(listed_type)
-        .partition(Result::is_ok);
-    let problems: Vec<_> = problems.into_iter().filter_map(Result::err).collect();
+    let (types, problems): (Vec<_>, Vec<_>) =
+        entries.into_iter().map(listed_type).partition_result();
     match problems.is_empty() {
-        true => Ok(types.into_iter().filter_map(Result::ok).collect()),
+        true => Ok(types),
         false => Err(problems),
     }
 }

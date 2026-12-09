@@ -1,0 +1,60 @@
+---
+source: snapfit-macros/src/adapters/outbound/dispatch_impls/tests.rs
+expression: pretty(tokens)
+---
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<__SnapfitFirst, __SnapfitRest> Database
+for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
+where
+    __SnapfitFirst: Database,
+    __SnapfitRest: Database,
+{
+    #[inline]
+    async fn ping(&self) -> bool {
+        match self {
+            ::snapfit::__private::Either::First(__snapfit_inner) => {
+                <__SnapfitFirst as Database>::ping(__snapfit_inner).await
+            }
+            ::snapfit::__private::Either::Rest(__snapfit_inner) => {
+                <__SnapfitRest as Database>::ping(__snapfit_inner).await
+            }
+        }
+    }
+    #[inline]
+    unsafe fn raw(&self) -> u8 {
+        match self {
+            ::snapfit::__private::Either::First(__snapfit_inner) => {
+                unsafe { <__SnapfitFirst as Database>::raw(__snapfit_inner) }
+            }
+            ::snapfit::__private::Either::Rest(__snapfit_inner) => {
+                unsafe { <__SnapfitRest as Database>::raw(__snapfit_inner) }
+            }
+        }
+    }
+}
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+impl<__SnapfitLast> Database for ::snapfit::__private::Only<__SnapfitLast>
+where
+    __SnapfitLast: Database,
+{
+    #[inline]
+    async fn ping(&self) -> bool {
+        match self {
+            ::snapfit::__private::Only(__snapfit_inner) => {
+                <__SnapfitLast as Database>::ping(__snapfit_inner).await
+            }
+        }
+    }
+    #[inline]
+    unsafe fn raw(&self) -> u8 {
+        match self {
+            ::snapfit::__private::Only(__snapfit_inner) => {
+                unsafe { <__SnapfitLast as Database>::raw(__snapfit_inner) }
+            }
+        }
+    }
+}
