@@ -24,6 +24,14 @@ use crate::domain::SelfBound;
     ),
     SelfBound::Sized
 )]
+#[case::raw_sized(
+    parse_quote!(
+        fn f(self)
+        where
+            Self: r#Sized;
+    ),
+    SelfBound::Sized
+)]
 #[case::lifetime_and_sized(
     parse_quote!(
         fn f<'a>(&'a self)

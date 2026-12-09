@@ -10,4 +10,6 @@ pub struct Shop {
     config: Arc<Config>,
     #[singleton(deps = [config], build = r#builder(r#strat = begin))]
     report: Arc<Report>,
+    #[singleton(r#bulid = default)]
+    ledger: Arc<Config>,
 }
