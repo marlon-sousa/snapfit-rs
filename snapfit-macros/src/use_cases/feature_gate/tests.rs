@@ -1,8 +1,11 @@
+use rstest::rstest;
+
 use super::*;
 use crate::domain::{
-    Construction, Constructor, FunctionName, Introspection, Lifecycle, ParentSetting, TypeName,
+    Construction, Constructor, Execution, Fallibility, FunctionName, Introspection, Lifecycle,
+    ParentSetting, TypeName,
 };
-use crate::test_support::{container, dependency, prerequisites};
+use crate::test_support::{builder, container, dependency, prerequisites};
 
 mod construction;
 
@@ -14,35 +17,45 @@ fn planned(feature: &str) -> String {
     format!("{feature} is planned for a future version of snapfit and is not implemented yet")
 }
 
-#[test]
-fn singletons_built_by_a_constructor_are_accepted() {
+#[rstest]
+#[case::singletons_built_by_a_constructor({
     let mut db = dependency("db", &[]);
     db.prerequisites = prerequisites(&["config"]);
     db.construction = Some(Construction::Constructor(Constructor::Named(
         FunctionName::new("connect").unwrap(),
     )));
-    let container = container(vec![dependency("config", &[]), db]);
-
-    assert!(planned_refusals(&container).is_empty());
-}
-
-#[test]
-fn an_async_singleton_and_an_async_transient_are_accepted() {
+    container(vec![dependency("config", &[]), db])
+})]
+#[case::an_async_singleton_and_an_async_transient({
     let mut db = dependency("db", &[]);
     db.execution = Execution::Async;
     let mut request = dependency("request", &[]);
     request.lifecycle = Lifecycle::Transient;
     request.execution = Execution::Async;
-
-    assert!(planned_refusals(&container(vec![db, request])).is_empty());
-}
-
-#[test]
-fn a_transient_is_accepted() {
+    container(vec![db, request])
+})]
+#[case::a_transient({
     let mut cart = dependency("cart", &[]);
     cart.lifecycle = Lifecycle::Transient;
-
-    assert!(planned_refusals(&container(vec![cart])).is_empty());
+    container(vec![cart])
+})]
+#[case::a_builder({
+    let mut exporter = dependency("exporter", &[]);
+    exporter.construction = Some(builder());
+    container(vec![exporter])
+})]
+#[case::a_fallible_transient_and_a_fallible_singleton({
+    let mut request = dependency("request", &[]);
+    request.lifecycle = Lifecycle::Transient;
+    request.fallibility = Fallibility::Fallible;
+    let mut config = dependency("config", &[]);
+    config.fallibility = Fallibility::Fallible;
+    container(vec![config, request])
+})]
+fn a_declaration_that_uses_no_planned_feature_is_accepted(
+    #[case] declared: ContainerDeclaration<(), ()>,
+) {
+    assert!(planned_refusals(&declared).is_empty());
 }
 
 #[test]

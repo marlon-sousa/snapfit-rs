@@ -80,6 +80,23 @@ fn mode_is_refused_as_removed_whatever_its_value(#[case] args: TokenStream) {
 }
 
 #[test]
+fn mode_written_twice_is_refused_as_repeated_and_each_copy_as_removed() {
+    let removed = "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons says async = true; remove mode";
+
+    assert_eq!(
+        compile_errors(&container_attribute(
+            quote!(mode = "async", mode = "sync"),
+            app_container()
+        )),
+        [
+            "the setting 'mode' is written more than once; keep one",
+            removed,
+            removed,
+        ]
+    );
+}
+
+#[test]
 fn every_problem_is_reported_once_and_the_struct_is_kept() {
     let input = quote! {
         pub struct Broken {

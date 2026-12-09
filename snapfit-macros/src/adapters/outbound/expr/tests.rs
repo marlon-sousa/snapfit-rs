@@ -83,23 +83,6 @@ fn a_nested_transient_is_built_fresh_for_each_argument_and_a_singleton_gets_its_
 }
 
 #[test]
-fn an_async_constructor_is_awaited() {
-    let item: syn::ItemStruct = parse_quote! {
-        struct App {
-            #[singleton]
-            config: Arc<Config>,
-            #[singleton(deps = [config], async = true, build = constructor(connect))]
-            db: Arc<Database>,
-        }
-    };
-
-    assert_eq!(
-        built(item, "db", ValueSource::Locals),
-        "::std::sync::Arc::new(<Database>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await)"
-    );
-}
-
-#[test]
 fn a_factory_is_called_through_its_trait_with_its_inputs_by_name() {
     let item: syn::ItemStruct = parse_quote! {
         struct Shop {

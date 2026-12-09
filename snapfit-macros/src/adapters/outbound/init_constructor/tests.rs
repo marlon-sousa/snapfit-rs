@@ -47,6 +47,8 @@ fn a_container_with_a_fallible_field_gets_a_documented_try_new_and_the_fallible_
     insta::assert_snapshot!(pretty(emit_init_impl(&plan)));
 }
 
+/// An async container that can fail gets a documented async `try_new()` and
+/// the `AsyncFallibleContainer` impl only.
 #[test]
 fn an_async_container_wraps_a_fallible_field_after_awaiting_it() {
     let plan = plan_for(parse_quote! {
