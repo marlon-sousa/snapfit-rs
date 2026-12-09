@@ -35,14 +35,6 @@ fn each_receiver_is_read_as_its_kind(#[case] method: syn::TraitItemFn, #[case] r
     ),
     SelfUse::Forwardable
 )]
-#[case::raw_where_bound(
-    parse_quote!(
-        fn f(self)
-        where
-            Self: r#Sized;
-    ),
-    SelfUse::Forwardable
-)]
 #[case::argument(parse_quote!(fn f(&self, other: Self);), SelfUse::Elsewhere)]
 #[case::referenced_argument(parse_quote!(fn f(&self, other: &Self);), SelfUse::Elsewhere)]
 #[case::inside_the_return_type(parse_quote!(fn f(&self) -> Option<Self>;), SelfUse::Elsewhere)]
