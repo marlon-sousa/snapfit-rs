@@ -19,3 +19,5 @@ bon = { workspace = true }
 mockall = { workspace = true }
 compile-outcomes = { workspace = true }
 expect-test = { workspace = true }
+pulldown-cmark = { workspace = true }
+rstest = { workspace = true }
