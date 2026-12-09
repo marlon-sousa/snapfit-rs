@@ -105,21 +105,26 @@ async fn then_locked_tickets_fail(world: &mut ContainerWorld) {
     }
 }
 
-#[when("the dock, whose fields are async by default, is opened with new()")]
+#[when("the dock, whose field_defaults say async = true, is opened with new()")]
 fn when_dock_opened(world: &mut ContainerWorld) {
     world.built.async_transients.open_dock();
 }
 
 #[then(
-    "its berth should be awaited, by the default, its note built at once, as it says async = false, and its log awaited, as it receives a fresh berth"
+    "its berth, async by the default, and its log, which says async = false but receives a fresh berth, should be awaited through their getters and providers, and its note, which says async = false, built at once, each berth holding the container's quay"
 )]
 async fn then_dock_follows_its_defaults(world: &mut ContainerWorld) {
     let dock = world.built.async_transients.dock();
     let quay = dock.get_quay();
-    let berth = dock.get_berth().await;
+    let berths = [
+        dock.get_berth().await,
+        dock.get_berth_provider().get().await,
+        dock.get_log().await.berth,
+        dock.get_log_provider().get().await.berth,
+    ];
     let _note: Note = dock.get_note();
     let _from_provider: Note = dock.get_note_provider().get();
-    let log = dock.get_log_provider().get().await;
-    assert!(Arc::ptr_eq(&berth.quay, &quay));
-    assert!(Arc::ptr_eq(&log.berth.quay, &quay));
+    for berth in berths {
+        assert!(Arc::ptr_eq(&berth.quay, &quay));
+    }
 }
