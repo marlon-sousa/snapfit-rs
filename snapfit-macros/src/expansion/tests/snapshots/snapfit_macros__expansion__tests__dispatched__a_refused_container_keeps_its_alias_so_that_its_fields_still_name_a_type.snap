@@ -1,0 +1,13 @@
+---
+source: snapfit-macros/src/expansion/tests/dispatched.rs
+expression: code
+---
+::core::compile_error! {
+    "field 'main' holds the dispatched type Ledgers, whose implementations the container cannot choose between; name the one it builds, such as implementation = MySql, or add build = factory to the field and build it in the build_main method of the container's factories trait"
+}
+pub struct Accounts {
+    main: Arc<Ledgers>,
+}
+///One of the implementations of `Ledger` that the container dispatches statically; `Ledgers::of(value)` wraps one.
+#[allow(private_interfaces)]
+pub type Ledgers = ::snapfit::__private::Either<Fake, ::snapfit::__private::Only<Spare>>;

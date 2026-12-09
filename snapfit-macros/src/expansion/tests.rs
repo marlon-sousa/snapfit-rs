@@ -1,7 +1,7 @@
 use quote::quote;
 
 use super::*;
-use crate::test_support::compact;
+use crate::test_support::{compact, pretty};
 
 mod dispatched;
 mod factories;
@@ -40,38 +40,25 @@ fn app_container() -> TokenStream {
     }
 }
 
+/// A container without a factory gets no factories trait.
 #[test]
 fn the_attribute_writes_the_struct_its_constructor_and_its_getters() {
-    let code = compact(expand_attribute(
-        quote!(),
-        app_container(),
-        FeatureGate::Stable,
-    ));
+    let tokens = expand_attribute(quote!(), app_container(), FeatureGate::Stable);
 
-    assert!(code.contains("pubstructAppContainer"));
-    assert!(code.contains("pubfnnew()->Self"));
-    assert!(code.contains("pubfnget_config(&self)->Arc<Config>"));
-    assert!(code.contains("pubfnget_db(&self)->Arc<Database>"));
-    assert!(
-        compile_errors(&expand_attribute(
-            quote!(),
-            app_container(),
-            FeatureGate::Stable
-        ))
-        .is_empty()
-    );
+    assert!(compile_errors(&tokens).is_empty());
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]
 fn an_async_container_needs_the_unstable_build() {
-    let unstable = compact(expand_attribute(
+    let unstable = pretty(expand_attribute(
         quote!(mode = "async"),
         app_container(),
         FeatureGate::Unstable,
     ));
     let stable = expand_attribute(quote!(mode = "async"), app_container(), FeatureGate::Stable);
 
-    assert!(unstable.contains("pubasyncfninit()"));
+    insta::assert_snapshot!(unstable);
     assert_eq!(
         compile_errors(&stable),
         [
@@ -104,11 +91,7 @@ fn every_problem_is_reported_once_and_the_struct_is_kept() {
             "unknown dependency 'confog' on field 'db'. You must choose between the dependencies the container can wire: [a, b, cart]",
         ]
     );
-    assert!(
-        compact(&tokens).contains(
-            "pubstructBroken{a:Arc<ServiceA>,b:Arc<ServiceB>,db:Arc<Database>,cart:Cart,}"
-        )
-    );
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]

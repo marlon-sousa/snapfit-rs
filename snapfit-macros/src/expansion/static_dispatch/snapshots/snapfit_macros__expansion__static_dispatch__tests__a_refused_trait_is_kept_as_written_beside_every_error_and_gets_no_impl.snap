@@ -1,0 +1,17 @@
+---
+source: snapfit-macros/src/expansion/static_dispatch/tests.rs
+expression: pretty(tokens)
+---
+::core::compile_error! {
+    "#[snapfit::static_dispatch(remote = ...)] is planned for a future version of snapfit and is not implemented yet"
+}
+::core::compile_error! {
+    "associated const 'LIMIT' in trait 'Database' could have a different value in each implementation, so static dispatch cannot forward it; make it a method instead, such as fn limit(&self) -> usize"
+}
+::core::compile_error! {
+    "method 'create' in trait 'Database' has no receiver, so a dispatched value has no implementation to call it on; take self, &self or &mut self, or move the function out of the trait"
+}
+pub trait Database {
+    const LIMIT: usize;
+    fn create() -> Self;
+}
