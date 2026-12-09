@@ -2,6 +2,8 @@
 
 use std::rc::Rc;
 
+use itertools::Itertools;
+
 use crate::domain::{Lifecycle, Link, Step};
 
 /// Each singleton linked, and each one a linked transient holds, in the
@@ -10,7 +12,8 @@ pub(super) fn held_by<F>(links: &[Link<F>]) -> Vec<Rc<Step<F>>> {
     links
         .iter()
         .flat_map(singletons_behind)
-        .fold(Vec::new(), add_once)
+        .unique_by(Rc::as_ptr)
+        .collect()
 }
 
 fn singletons_behind<F>(link: &Link<F>) -> Vec<Rc<Step<F>>> {
@@ -18,11 +21,4 @@ fn singletons_behind<F>(link: &Link<F>) -> Vec<Rc<Step<F>>> {
         Lifecycle::Singleton => vec![Rc::clone(&link.step)],
         Lifecycle::Transient => link.step.held.clone(),
     }
-}
-
-fn add_once<F>(mut held: Vec<Rc<Step<F>>>, step: Rc<Step<F>>) -> Vec<Rc<Step<F>>> {
-    if !held.iter().any(|kept| Rc::ptr_eq(kept, &step)) {
-        held.push(step);
-    }
-    held
 }

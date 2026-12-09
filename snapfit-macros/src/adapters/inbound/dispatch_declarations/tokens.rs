@@ -1,6 +1,7 @@
 //! Adapter: the tokens of a dispatch attribute, cut into the parts the
 //! reader checks one by one. Plays the role of its parent.
 
+use itertools::Itertools;
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use syn::parse::{Parse, ParseStream};
 
@@ -79,8 +80,7 @@ pub(super) fn setting_name(setting: &TokenStream) -> Option<(syn::Ident, TokenSt
 /// What square brackets hold, also when a macro passes the list as one
 /// value; `None` when the value is anything else.
 pub(super) fn bracketed(value: TokenStream) -> Option<TokenStream> {
-    let mut trees = value.into_iter();
-    let (Some(TokenTree::Group(group)), None) = (trees.next(), trees.next()) else {
+    let Ok(TokenTree::Group(group)) = value.into_iter().exactly_one() else {
         return None;
     };
     match group.delimiter() {

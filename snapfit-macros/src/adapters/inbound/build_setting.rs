@@ -1,6 +1,7 @@
 //! Adapter: reads `build = ...` on a field and `leaf_build = ...` on the container.
 
 use derive_new::new;
+use itertools::Itertools;
 use quote::ToTokens;
 
 use super::darling_models::{BuildMeta, BuildWord, FunctionNameMeta};
@@ -179,11 +180,7 @@ fn written_function(function: &FunctionNameMeta) -> String {
 }
 
 fn written_settings(settings: &[syn::Expr]) -> String {
-    settings
-        .iter()
-        .map(written_setting)
-        .collect::<Vec<_>>()
-        .join(", ")
+    settings.iter().map(written_setting).join(", ")
 }
 
 fn written_setting(setting: &syn::Expr) -> String {

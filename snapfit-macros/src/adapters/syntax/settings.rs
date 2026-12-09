@@ -1,6 +1,7 @@
 //! Adapter: the settings of an attribute, as the user wrote them between its
 //! parentheses, which both adapters read. Plays the role of its parent.
 
+use itertools::Itertools;
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use quote::ToTokens;
 use syn::ext::IdentExt;
@@ -105,11 +106,8 @@ pub(crate) fn next_raw_token(input: ParseStream<'_>) -> Option<syn::Result<Token
 
 /// `setting`, or what it holds when it is one invisible group.
 fn ungrouped(setting: TokenStream) -> TokenStream {
-    let mut tokens = setting.clone().into_iter();
-    match (tokens.next(), tokens.next()) {
-        (Some(TokenTree::Group(group)), None) if group.delimiter() == Delimiter::None => {
-            group.stream()
-        }
+    match setting.clone().into_iter().exactly_one() {
+        Ok(TokenTree::Group(group)) if group.delimiter() == Delimiter::None => group.stream(),
         _ => setting,
     }
 }

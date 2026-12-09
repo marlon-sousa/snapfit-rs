@@ -1,5 +1,6 @@
 //! Adapter: what the field's syn type says about building it, as facts for the domain.
 
+use itertools::Itertools;
 use proc_macro2::{TokenStream, TokenTree};
 use quote::quote;
 use syn::ext::IdentExt;
@@ -92,10 +93,8 @@ fn arc_path_inner_type(type_path: &syn::TypePath) -> Option<&syn::Type> {
     let syn::PathArguments::AngleBracketed(args) = &last.arguments else {
         return None;
     };
-    match args.args.first() {
-        Some(syn::GenericArgument::Type(inner)) if is_arc_path && args.args.len() == 1 => {
-            Some(inner)
-        }
+    match args.args.iter().exactly_one() {
+        Ok(syn::GenericArgument::Type(inner)) if is_arc_path => Some(inner),
         _ => None,
     }
 }

@@ -1,5 +1,6 @@
 //! Adapter: reads one field and its snapfit attributes into a dependency declaration.
 
+use itertools::Itertools;
 use syn::ext::IdentExt;
 
 use super::darling_models::DependencyAttrMeta;
@@ -69,21 +70,24 @@ fn lifecycle_attr(
     attrs: &[syn::Attribute],
     name: &DependencyName,
 ) -> Result<Option<LifecycleAttribute>, DomainErrors> {
-    let matched: Vec<_> = attrs.iter().filter_map(lifecycle_attribute).collect();
-    if matched.len() > 1 {
-        Err(AttributeProblem::MultipleLifecycles {
-            dependency: name.clone(),
-        })?;
-    }
+    let matched = attrs
+        .iter()
+        .filter_map(lifecycle_attribute)
+        .at_most_one()
+        .map_err(|_| multiple_lifecycles(name))?;
     matched
-        .into_iter()
-        .next()
         .map(|(lifecycle, attr)| {
             DependencyAttrMeta::from_attribute(attr)
                 .map(|meta| LifecycleAttribute::new(lifecycle, meta))
                 .map_err(|unreadable| unreadable_field_attribute(name, unreadable))
         })
         .transpose()
+}
+
+fn multiple_lifecycles(name: &DependencyName) -> AttributeProblem {
+    AttributeProblem::MultipleLifecycles {
+        dependency: name.clone(),
+    }
 }
 
 /// `#[singleton]` or `#[transient]`, with the lifecycle it declares.
