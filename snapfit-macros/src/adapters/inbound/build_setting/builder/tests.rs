@@ -55,3 +55,17 @@ fn every_setting_that_cannot_be_read_is_refused_in_one_error() {
         "builder(begin = make, finish = \"done\", start = again) on field 'exporter' cannot be read; builder takes start and finish, each with a function's name, such as builder(start = new_builder, finish = done)"
     );
 }
+
+#[test]
+fn a_refused_setting_names_builder_s_keys_plain_and_the_user_s_own_as_written() {
+    let settings: [syn::Expr; 3] = [
+        parse_quote!(r#start = make),
+        parse_quote!(r#strat = make),
+        parse_quote!(r#start = again),
+    ];
+
+    assert_eq!(
+        read(&settings).unwrap_err().to_string(),
+        "builder(r#strat = make, start = again) on field 'exporter' cannot be read; builder takes start and finish, each with a function's name, such as builder(start = new_builder, finish = done)"
+    );
+}

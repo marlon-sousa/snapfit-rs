@@ -130,6 +130,14 @@ Feature: Choosing how a field is built
       | constructor_with_empty_brackets |
       | constructor_with_empty_quotes   |
 
+  @v0_1_0 @regression
+  Scenario: A message names snapfit's raw words without the r# and quotes the user's own as written
+    Given an invalid container fixture "raw_words_in_messages"
+    When the fixture is compiled
+    Then the error at line 7 of the fixture should say "leaf_build = factory cannot build the container's fields that have no deps; write leaf_build = default, or leaf_build = constructor with the function's name in brackets, such as leaf_build = constructor(open)"
+    And the error at line 11 of the fixture should say "builder(r#strat = begin) on field 'report' cannot be read; builder takes start and finish, each with a function's name, such as builder(start = new_builder, finish = done)"
+    And the compiler should report 2 errors
+
   @v0_1_0
   Scenario Outline: A build setting that cannot be followed is refused at its field
     Given an invalid container fixture "<fixture>"
