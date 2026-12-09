@@ -84,6 +84,18 @@ fn a_named_constructor_keeps_the_user_s_own_token() {
     parse_quote!(#[singleton(build = constructor)]),
     "build = constructor on field 'db' needs the function's name, such as build = constructor(connect)"
 )]
+#[case::constructor_with_empty_brackets(
+    parse_quote!(#[singleton(build = constructor())]),
+    "build = constructor on field 'db' needs the function's name, such as build = constructor(connect)"
+)]
+#[case::constructor_with_empty_quotes(
+    parse_quote!(#[singleton(build = constructor(""))]),
+    "build = constructor on field 'db' needs the function's name, such as build = constructor(connect)"
+)]
+#[case::constructor_with_blank_quotes(
+    parse_quote!(#[singleton(build = constructor("   "))]),
+    "build = constructor on field 'db' needs the function's name, such as build = constructor(connect)"
+)]
 fn a_build_value_that_is_no_way_of_building_is_refused_with_what_to_write(
     #[case] attr: syn::Attribute,
     #[case] expected: &str,
@@ -104,8 +116,6 @@ fn a_quoted_function_name_is_refused_with_its_bare_spelling() {
 #[case::call(parse_quote!(#[singleton(build = constructor(connect()))]), "connect ()")]
 #[case::path(parse_quote!(#[singleton(build = constructor(Db::connect))]), "Db :: connect")]
 #[case::two_names(parse_quote!(#[singleton(build = constructor(open, connect))]), "open , connect")]
-#[case::no_name(parse_quote!(#[singleton(build = constructor())]), "")]
-#[case::blank(parse_quote!(#[singleton(build = constructor("   "))]), "   ")]
 fn a_constructor_that_names_no_function_is_refused(
     #[case] attr: syn::Attribute,
     #[case] shown: &str,
@@ -144,6 +154,7 @@ fn leaf_build_takes_default_or_a_constructor(
 #[case::builder(parse_quote!(builder), "builder")]
 #[case::quoted(parse_quote!("default"), "\"default\"")]
 #[case::constructor_path(parse_quote!(constructor(Db::open)), "constructor(Db :: open)")]
+#[case::constructor_without_name(parse_quote!(constructor()), "constructor()")]
 fn leaf_build_refuses_anything_but_default_or_a_constructor(
     #[case] build: syn::Expr,
     #[case] written: &str,
