@@ -10,6 +10,7 @@ use std::task::{Context, Poll};
 
 use snapfit::container;
 
+pub mod beside_singletons;
 pub mod defaulted;
 
 thread_local! {
@@ -190,11 +191,4 @@ pub struct Desk {
     inbox: Arc<Inbox>,
     #[singleton(deps = [inbox])]
     notifier: Arc<Notifier>,
-}
-
-/// A container with nothing async, which says it builds one after another.
-#[container(concurrent_build = false)]
-pub struct Counter {
-    #[singleton(build = default)]
-    settings: Arc<Settings>,
 }

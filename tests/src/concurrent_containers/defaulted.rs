@@ -8,7 +8,7 @@ use snapfit::container;
 use super::{Checkout, Database, Payments, Settings};
 
 /// The settings and the checkout write `async = false`; the database and
-/// the payments write nothing and follow `field_defaults(async = true)`.
+/// the payments write no `async` and follow `field_defaults(async = true)`.
 #[container(concurrent_build = true, field_defaults(async = true))]
 pub struct DefaultedShop {
     #[singleton(async = false, build = default)]

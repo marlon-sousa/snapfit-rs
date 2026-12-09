@@ -5,10 +5,9 @@ use std::thread;
 use futures::executor::block_on;
 use snapfit::BuildError;
 
+use crate::concurrent_containers::beside_singletons::{Counter, Kiosk};
 use crate::concurrent_containers::defaulted::DefaultedShop;
-use crate::concurrent_containers::{
-    ConcurrentShop, Counter, Desk, Office, SequentialShop, take_events,
-};
+use crate::concurrent_containers::{ConcurrentShop, Desk, Office, SequentialShop, take_events};
 
 #[derive(Default)]
 pub struct ConcurrentRuns {
@@ -53,6 +52,15 @@ impl ConcurrentRuns {
     /// Built by the synchronous `new()` a container with nothing async has.
     pub fn build_counter(&mut self) {
         self.counter = Some(Counter::new());
+    }
+
+    /// Builds the kiosk by its synchronous `new()`, then awaits its database's getter.
+    pub fn build_kiosk_and_get_its_database(&mut self) {
+        let ((), events) = build_on_a_thread(async {
+            let kiosk = Kiosk::new();
+            let _database = kiosk.get_database().await;
+        });
+        self.events = events;
     }
 
     pub fn counter(&self) -> &Counter {

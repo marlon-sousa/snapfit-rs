@@ -1,7 +1,9 @@
 use super::*;
+use rstest::rstest;
+
 use crate::domain::{
-    Concurrency, ConcurrencySetting, Construction, DomainError, Execution, FeatureProblem,
-    GraphProblem, Lifecycle, TypeShape,
+    AsyncProblem, Concurrency, ConcurrencySetting, Construction, DomainError, Execution,
+    FeatureProblem, FieldSetting, GraphProblem, Lifecycle, TypeShape,
 };
 use crate::test_support::{container, dependency, transient};
 
@@ -92,27 +94,58 @@ fn a_concurrent_build_with_nothing_async_is_refused_beside_the_graph_errors() {
     );
 }
 
-#[test]
-fn a_concurrent_build_with_an_async_field_is_planned_concurrent() {
+/// `db`, writing `execution`, in a container whose `field_defaults` say
+/// `default`, which says `concurrent_build = true`.
+fn concurrent_container(
+    execution: FieldSetting<Execution>,
+    default: Option<Execution>,
+) -> ContainerDeclaration<(), (), (), ()> {
     let mut db = dependency("db", &[]);
-    db.execution = Execution::Async.into();
+    db.execution = execution;
     let mut declared = container(vec![db]);
+    declared.field_defaults.execution = default;
     declared.concurrency = ConcurrencySetting::new(Concurrency::Concurrent, None);
+    declared
+}
+
+#[rstest]
+#[case::written(FieldSetting::Written(Execution::Async), None)]
+#[case::by_field_defaults(FieldSetting::Unwritten, Some(Execution::Async))]
+#[case::written_beside_a_sync_default(
+    FieldSetting::Written(Execution::Async),
+    Some(Execution::Sync)
+)]
+fn an_async_field_plans_a_concurrent_build_concurrent(
+    #[case] execution: FieldSetting<Execution>,
+    #[case] default: Option<Execution>,
+) {
+    let declared = concurrent_container(execution, default);
 
     let plan = plan_container(&declared).unwrap();
 
     assert_eq!(plan.concurrency, Concurrency::Concurrent);
 }
 
-#[test]
-fn a_concurrent_build_whose_fields_are_async_only_by_field_defaults_is_planned_concurrent() {
-    let mut declared = container(vec![dependency("db", &[])]);
-    declared.field_defaults.execution = Some(Execution::Async);
-    declared.concurrency = ConcurrencySetting::new(Concurrency::Concurrent, None);
+#[rstest]
+#[case::sync_by_field_defaults(FieldSetting::Unwritten, Some(Execution::Sync))]
+#[case::sync_beside_an_async_default(
+    FieldSetting::Written(Execution::Sync),
+    Some(Execution::Async)
+)]
+fn a_concurrent_build_whose_fields_all_end_sync_is_refused(
+    #[case] execution: FieldSetting<Execution>,
+    #[case] default: Option<Execution>,
+) {
+    let declared = concurrent_container(execution, default);
 
-    let plan = plan_container(&declared).unwrap();
+    let errors = plan_container(&declared).unwrap_err();
 
-    assert_eq!(plan.concurrency, Concurrency::Concurrent);
+    assert!(matches!(
+        errors.iter().collect::<Vec<_>>()[..],
+        [DomainError::Async(
+            AsyncProblem::NothingToBuildConcurrently(_)
+        )]
+    ));
 }
 
 #[test]

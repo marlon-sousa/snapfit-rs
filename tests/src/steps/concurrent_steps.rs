@@ -117,3 +117,18 @@ fn then_counter_built_by_new(world: &mut ContainerWorld) {
         &counter.get_settings()
     ));
 }
+
+#[when(
+    "the kiosk, whose only async field is a transient and which says concurrent_build = true, is asked for its database"
+)]
+fn when_kiosk_asked_for_database(world: &mut ContainerWorld) {
+    world.built.concurrent.build_kiosk_and_get_its_database();
+}
+
+#[then("the database should be connected when its getter is awaited")]
+fn then_kiosk_database_connected(world: &mut ContainerWorld) {
+    assert_eq!(
+        world.built.concurrent.events(),
+        ["database started", "database finished"]
+    );
+}

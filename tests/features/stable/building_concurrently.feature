@@ -37,6 +37,11 @@ Feature: Building an async container's singletons concurrently
     Then the payments should start before the database finishes, and the checkout only once both finish
 
   @v0_5_0
+  Scenario: A container whose only async field is a transient accepts concurrent_build = true
+    When the kiosk, whose only async field is a transient and which says concurrent_build = true, is asked for its database
+    Then the database should be connected when its getter is awaited
+
+  @v0_5_0
   Scenario: A singleton starts as soon as the singletons it needs are built, without waiting for the others
     When the desk whose notifier needs only its quick inbox, beside a slow archive, is built
     Then the notifier should start as soon as the inbox finishes, while the archive is still opening
