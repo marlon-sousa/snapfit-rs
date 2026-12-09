@@ -1,9 +1,9 @@
-use rstest::rstest;
+use rstest::{Context, rstest};
 use syn::parse_quote;
 
 use super::*;
 use crate::adapters::outbound::test_support::plan_for;
-use crate::test_support::compact;
+use crate::test_support::pretty;
 
 mod context;
 mod providers;
@@ -36,18 +36,7 @@ fn the_trait_has_one_build_method_per_factory_taking_its_inputs_struct() {
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(code.contains("pub(crate)traitShopFactories{"), "{code}");
-    assert!(code.contains("fnbuild_read_db(inputs:ShopReadDbInputs)->Arc<Database>;"));
-    assert!(code.contains("fnbuild_order_store(inputs:ShopOrderStoreInputs)->Arc<dynOrderStore>;"));
-    assert!(code.contains("pub(crate)structShopReadDbInputs{"));
-    assert!(code.contains("pubconfig:Arc<Config>,}"));
-    assert!(code.contains("pub(crate)structShopOrderStoreInputs{"));
-    assert!(code.contains("pubread_db:Arc<Database>,"));
-    assert!(code.contains("pubwrite_db:Arc<Database>,}"));
-    assert!(!code.contains("build_write_db"));
-    assert!(!code.contains("build_config"));
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
 
 #[test]
@@ -59,10 +48,7 @@ fn a_factory_without_deps_still_takes_an_empty_inputs_struct() {
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(code.contains("fnbuild_clock(inputs:ShopClockInputs)->Clock;"));
-    assert!(code.contains("structShopClockInputs{}"));
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
 
 #[rstest]
@@ -110,10 +96,11 @@ fn the_factories_trait_is_named_after_the_container() {
 })]
 fn a_fallible_factory_returns_a_result_of_its_field_s_type_with_a_boxed_error(
     #[case] item: syn::ItemStruct,
+    #[context] context: Context,
 ) {
-    assert!(compact(emit_factories(&plan_for(item))).contains(
-        "fnbuild_gateway(inputs:ShopGatewayInputs)->::std::result::Result<Arc<dynGateway>,::std::boxed::Box<dyn::std::error::Error+::std::marker::Send+::std::marker::Sync>,>;"
-    ));
+    insta::with_settings!({ snapshot_suffix => context.description.unwrap() }, {
+        insta::assert_snapshot!(pretty(emit_factories(&plan_for(item))));
+    });
 }
 
 #[test]
@@ -130,17 +117,7 @@ fn only_an_input_of_a_dispatched_type_allows_a_more_private_implementation() {
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(code.contains("pubconfig:Arc<Config>,"), "{code}");
-    assert!(
-        !code.contains("#[allow(private_interfaces)]pubconfig"),
-        "{code}"
-    );
-    assert!(
-        code.contains("#[allow(private_interfaces)]pubdb:Arc<Db>,"),
-        "{code}"
-    );
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
 
 #[test]
@@ -157,26 +134,7 @@ fn only_the_build_method_of_a_dispatched_field_allows_a_more_private_implementat
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(
-        code.contains(
-            "#[allow(private_interfaces)]fnbuild_shared(inputs:ShopSharedInputs)->Arc<Db>;"
-        ),
-        "{code}"
-    );
-    assert!(
-        code.contains("#[allow(private_interfaces)]fnbuild_owned(inputs:ShopOwnedInputs)->Db;"),
-        "{code}"
-    );
-    assert!(
-        code.contains("fnbuild_orders(inputs:ShopOrdersInputs)->Arc<Orders>;"),
-        "{code}"
-    );
-    assert!(
-        !code.contains("#[allow(private_interfaces)]fnbuild_orders"),
-        "{code}"
-    );
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
 
 #[test]
@@ -188,9 +146,5 @@ fn the_trait_s_doc_names_a_raw_container_without_r_hash() {
         }
     });
 
-    let code = compact(emit_factories(&plan));
-
-    assert!(code.contains(&compact(quote! {
-        #[doc = "The factories of `Shop`, one for each field marked `build = factory`, which you implement on `Shop`."]
-    })));
+    insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
