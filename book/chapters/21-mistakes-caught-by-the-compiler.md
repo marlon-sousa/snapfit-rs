@@ -36,6 +36,26 @@ name: ch21_self_dependency_cycle
 name: ch21_quoted_constructor
 ```
 
+## A setting that moved
+
+Until `0.5`, the way a container builds its leaves was a setting of its own, `#[container(leaf_build = ...)]`. In `0.5` it lives with the other defaults of a container's fields, as `field_defaults(leaf_build = ...)`, which [Chapter 7](07-wiring-dependencies-and-constructors.md) shows, and the old spelling is gone. A container written the old way is refused at its name, because `#[container]` no longer knows a setting called `leaf_build`. The message lists every setting `#[container]` reads, a few of them still planned, and `field_defaults` among them is where `leaf_build` went.
+
+## A setting without its value
+
+`async` takes a value, `true` or `false`, as `fallible` does, so that a field says what it is either way. Written alone, it is refused, and the message says what to write:
+
+```compile-error
+name: ch21_bare_async
+```
+
+## Nothing to build concurrently
+
+`concurrent_build = true` lets a container's async fields wait together, as [Chapter 19](19-starting-several-things-at-once.md) shows. On a container where nothing waits, it would do nothing, so it is refused rather than quietly ignored:
+
+```compile-error
+name: ch21_nothing_to_build_concurrently
+```
+
 ## Several mistakes at once
 
 `snapfit` doesn't stop at the first problem. Every unknown name and every circle is its own error, at its own field, in the same `cargo build`, so you can fix them all in one go. Here `db` names a field that doesn't exist, and `orders` and `stock` need each other:
@@ -60,7 +80,7 @@ name: ch21_tuple_struct_container
 
 ## Which problem this solves
 
-1. **Run-time failures** ([Chapter 3](03-who-builds-everything.md)): a dependency that doesn't exist, a circle, or a constructor name that can't be read stops `cargo build`, with an error at the field. The program never starts with a broken graph.
+1. **Run-time failures** ([Chapter 3](03-who-builds-everything.md)): a dependency that doesn't exist, a circle, a constructor name that can't be read, or a setting that is misplaced, missing its value or has nothing to do stops `cargo build`, with an error at the field or the setting. The program never starts with a broken graph.
 
 ## Remember
 

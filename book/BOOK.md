@@ -101,7 +101,7 @@ Covers every stable feature of `0.5`, one per chapter, and how to test the servi
 
 ### Part 4: Compile-time guarantees and agents
 
-21. **Mistakes caught by the compiler** (`21-mistakes-caught-by-the-compiler.md`): Every graph and configuration mistake `snapfit` turns into a compile-time error, with the real program and recorded `rustc` diagnostic (`ch21_unknown_dependency`, `ch21_dependency_cycle`, `ch21_self_dependency_cycle`, `ch21_quoted_constructor`, `ch21_several_mistakes`, `ch21_tuple_struct_container`).
+21. **Mistakes caught by the compiler** (`21-mistakes-caught-by-the-compiler.md`): Every graph and configuration mistake `snapfit` turns into a compile-time error, with the real program and recorded `rustc` diagnostic (`ch21_unknown_dependency`, `ch21_dependency_cycle`, `ch21_self_dependency_cycle`, `ch21_quoted_constructor`, `ch21_several_mistakes`, `ch21_tuple_struct_container`), and the settings that moved, lack a value or have nothing to do (`ch21_leaf_build_moved`, `ch21_bare_async`, `ch21_nothing_to_build_concurrently`).
 22. **Working with coding agents** (`22-working-with-coding-agents.md`): Why separating pure domain modules from the central `#[container]` manifest prevents context bloat and wiring drift when working with AI coding agents, complete with a runnable example (`ch22_agent_workflow.rs`) and a copy-ready `AGENTS.md` rule block.
 
 ### Appendices
