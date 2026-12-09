@@ -91,8 +91,8 @@ impl FieldBuilder<'_> {
         let syntax = field_syntax(self.named.field, self.named.ident.clone(), written);
         let mut dependency = DependencyDeclaration::new(self.named.name.clone(), syntax);
         dependency.lifecycle = lifecycle;
-        dependency.execution = asynchrony.setting();
-        dependency.fallibility = fallible.setting();
+        dependency.execution = asynchrony.into_setting();
+        dependency.fallibility = fallible.into_setting();
         dependency.implementation = named;
         dependency.context = context;
         dependency.error = error;

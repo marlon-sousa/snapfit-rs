@@ -15,7 +15,7 @@ pub(crate) enum TypedErrorProblem {
     )]
     SaysInfallible { dependency: DependencyName },
     #[error(
-        "field '{dependency}' names an error type but cannot fail, since the container's field_defaults say fallible = false; a field that names its error can fail by its own fallible = true"
+        "field '{dependency}' names an error type but cannot fail, since the container's field_defaults say fallible = false; a field that names its error can fail by saying fallible = true"
     )]
     InfallibleByDefault { dependency: DependencyName },
     #[error(

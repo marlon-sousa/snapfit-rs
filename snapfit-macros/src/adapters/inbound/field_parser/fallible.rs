@@ -18,7 +18,7 @@ pub(super) fn read_fallible(
     let problem = match fallible {
         Some(BooleanMeta::True(word)) => return Ok(WordedSetting::On(Fallibility::Fallible, word)),
         Some(BooleanMeta::False) => return Ok(WordedSetting::Off(Fallibility::Infallible)),
-        None => return Ok(WordedSetting::default()),
+        None => return Ok(WordedSetting::Unwritten),
         Some(BooleanMeta::Bare) => ArgumentProblem::BareFallible,
         Some(BooleanMeta::InParentheses) => ArgumentProblem::FallibleInParentheses,
         Some(BooleanMeta::NotABoolean(written)) => ArgumentProblem::NotAFallibleValue(written),

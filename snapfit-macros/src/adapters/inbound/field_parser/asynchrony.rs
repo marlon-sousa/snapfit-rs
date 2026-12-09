@@ -17,7 +17,7 @@ pub(super) fn read_async(
     let problem = match asynchrony {
         Some(BooleanMeta::True(word)) => return Ok(WordedSetting::On(Execution::Async, word)),
         Some(BooleanMeta::False) => return Ok(WordedSetting::Off(Execution::Sync)),
-        None => return Ok(WordedSetting::default()),
+        None => return Ok(WordedSetting::Unwritten),
         Some(BooleanMeta::Bare) => ArgumentProblem::BareAsync,
         Some(BooleanMeta::InParentheses) => ArgumentProblem::AsyncInParentheses,
         Some(BooleanMeta::NotABoolean(written)) => ArgumentProblem::NotAnAsyncValue(written),

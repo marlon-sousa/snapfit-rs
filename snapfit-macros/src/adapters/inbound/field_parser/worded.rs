@@ -6,7 +6,7 @@ use crate::domain::FieldSetting;
 /// What a field writes of `async` or `fallible`.
 #[derive(Default)]
 pub(super) enum WordedSetting<T> {
-    /// The field leaves the setting out.
+    /// Left out, so the container's field_defaults decide.
     #[default]
     Unwritten,
     /// `<setting> = false`.
@@ -26,7 +26,7 @@ impl<T> WordedSetting<T> {
     }
 
     /// What the field writes, without its word.
-    pub(super) fn setting(self) -> FieldSetting<T> {
+    pub(super) fn into_setting(self) -> FieldSetting<T> {
         match self {
             Self::Unwritten => FieldSetting::Unwritten,
             Self::Off(value) | Self::On(value, _) => FieldSetting::Written(value),

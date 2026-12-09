@@ -50,10 +50,10 @@ fn the_fallback_struct_is_the_item_without_snapfit_attributes() {
 
 #[rstest]
 #[case::inside_the_second_setting(Some(1), 1, Some("async = maybe"))]
-#[case::inside_the_first_setting(Some(0), 0, None)]
+#[case::an_outer_setting_that_is_no_list(Some(0), 0, None)]
 #[case::past_the_last_inner_setting(Some(1), 2, None)]
 #[case::with_no_outer_setting(None, 0, None)]
-fn a_place_inside_field_defaults_is_the_setting_written_there(
+fn a_place_inside_field_defaults_finds_the_setting_written_there_and_nothing_else(
     #[case] outer: Option<usize>,
     #[case] inner: usize,
     #[case] expected: Option<&str>,
