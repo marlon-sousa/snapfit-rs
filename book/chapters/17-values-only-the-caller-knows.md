@@ -150,6 +150,8 @@ Notice what didn't change: the shop is still built with `ShopContainer::new()`. 
 
 The other side of that is worth saying plainly: a quote that can't be made is found when someone asks for one, not when the shop opens. A `new()` that succeeds promises nothing about the next quote. Most of the time that's exactly right, since whether a quote can be made depends on the address the customer brings. But when something must be checked before the shop opens its doors, such as reading the shop's configuration, which every quote needs, the check belongs to a singleton. That can be the configuration itself, read by a constructor that returns a `Result` and marked `fallible = true`, the way [Chapter 15](15-when-building-can-fail.md) marks its database. Or it can be a fallible singleton whose constructor calls a provider's `get` once, with a context it chooses, such as the shop's own address, then drops the value and returns any error. Either one turns `new()` into `try_new()`, so the shop fails before it opens instead of in front of its first customer.
 
+A quote that has to ask a carrier over the network has to wait as well as maybe fail. A getter can do both, as [Chapter 20](20-fresh-values-that-wait.md) shows.
+
 ### Naming the error
 
 `downcast` works, but look at what our `deliver` had to write: a second `match`, and a branch for "something else went wrong" that we hope never runs. Worse, if someone later adds another field that can fail to the delivery's chain, that branch quietly starts catching its errors, and the customer reads "something else went wrong" instead of a sentence about what actually happened. Nothing tells us to write a better one.

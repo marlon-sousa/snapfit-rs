@@ -82,7 +82,7 @@ Now every call to `get_cart()` builds a new cart, with a number of its own. Thre
 2. **The singletons are still shared.** Both carts hold the same `ShopConfig`, as `Arc::ptr_eq` shows. A transient is made fresh, but what it needs from the singletons is the shop's one copy.
 3. **The container keeps no cart.** A transient field is left out of the container's struct, so `ShopContainer` is as big as its one singleton, `config`, and no bigger.
 
-A transient is built every way a singleton is. Its type's `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `leaf_build`, `implementation` and static dispatch ([Chapter 13](13-static-dispatch.md)) all work on it, and the container calls them again for every value.
+A transient is built every way a singleton is. Its type's `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `field_defaults(leaf_build = ...)`, `implementation` and static dispatch ([Chapter 13](13-static-dispatch.md)) all work on it, and the container calls them again for every value.
 
 ### A transient that needs a transient
 
@@ -164,7 +164,7 @@ The third line is the till printed with `{:?}`. A provider prints only its name,
 A provider doesn't borrow the container. It holds its own clones of the singletons it needs to build a cart, here the configuration. That has two consequences:
 
 1. **It can go anywhere.** A provider is `Clone`, and it lives as long as you keep it, not as long as the container. When the singletons it holds can be sent to another thread, so can the provider.
-2. **It is ready while the container is being built.** The container builds `config` first, then the till with a provider that holds `config`. A singleton that takes a provider is always built after the singletons that provider holds, and a provider that would lead back to the singleton taking it is a cycle, refused while compiling like any other cycle ([Chapter 18](18-mistakes-caught-by-the-compiler.md)).
+2. **It is ready while the container is being built.** The container builds `config` first, then the till with a provider that holds `config`. A singleton that takes a provider is always built after the singletons that provider holds, and a provider that would lead back to the singleton taking it is a cycle, refused while compiling like any other cycle ([Chapter 21](21-mistakes-caught-by-the-compiler.md)).
 
 ### A provider from the container
 
@@ -176,6 +176,8 @@ region: thread
 ```
 
 The last line of the output above is that web order's cart, number 3, built on the other thread from the same provider. Code that only needs carts can be handed the provider, and never sees the rest of the container.
+
+A transient whose value has to wait for something, such as an answer over the network, has a getter and a provider's `get` that are awaited; [Chapter 20](20-fresh-values-that-wait.md) shows how.
 
 ## A till that doesn't know the container
 
@@ -227,7 +229,7 @@ Which form to choose is a question of taste and of how far the service travels. 
 
 1. Every component has a lifecycle: a singleton is built once, and everyone who asks shares that one value when it is an `Arc` or a type that shares its insides, or gets a copy of it otherwise; a transient is built for every use and owned by whoever asked.
 2. A `#[transient]` field is built anew on every `get_<field>()`, from clones of the singletons it needs; it is left out of the container's struct, and its type doesn't need to be `Clone`.
-3. A transient is built every way a singleton is: `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `leaf_build`, `implementation` and static dispatch.
+3. A transient is built every way a singleton is: `new`, `build = default`, `build = constructor(<fn>)`, a builder, a factory, `field_defaults(leaf_build = ...)`, `implementation` and static dispatch.
 4. A transient that lists another transient receives a fresh value of it, unless it can't supply that transient's context ([Chapter 17](17-values-only-the-caller-knows.md)); a singleton that lists a transient, and a singleton's factory, receive its provider instead.
 5. The provider of `cart` in `ShopContainer` is `ShopContainerCartProvider`; its `get()` builds a new value, and `get_cart_provider()` hands one to code outside the container.
 6. A provider holds clones of the singletons it needs, not a borrow of the container, so it can be cloned, kept and sent to another thread when those singletons can.

@@ -1,4 +1,4 @@
-//! Chapter 15: a fallible field that the container's `leaf_build = default` would build.
+//! Chapter 15: a fallible field that the container's `field_defaults(leaf_build = default)` would build.
 
 use snapfit::container;
 use std::sync::Arc;

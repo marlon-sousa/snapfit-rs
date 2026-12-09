@@ -1,6 +1,6 @@
 # Contents
 
-**The Snapfit Book** for Rust (`0.4`), in reading order. It follows the plan in [BOOK.md](../BOOK.md) and the directive layout in [FORMAT.md](../FORMAT.md). Every program the chapters show is complete: those in [examples](../examples/) run with `cargo run -p snapfit_book --example <name>` from the repository root.
+**The Snapfit Book** for Rust (`0.5`), in reading order. It follows the plan in [BOOK.md](../BOOK.md) and the directive layout in [FORMAT.md](../FORMAT.md). Every program the chapters show is complete: those in [examples](../examples/) run with `cargo run -p snapfit_book --example <name>` from the repository root.
 
 ## Welcome
 
@@ -34,11 +34,14 @@
 15. [When building can fail](15-when-building-can-fail.md)
 16. [A fresh value for every use](16-a-fresh-value-for-every-use.md)
 17. [Values only the caller knows](17-values-only-the-caller-knows.md)
+18. [Waiting while the shop starts](18-waiting-while-the-shop-starts.md)
+19. [Starting several things at once](19-starting-several-things-at-once.md)
+20. [Fresh values that wait](20-fresh-values-that-wait.md)
 
 ## Part 4: Compile-time guarantees and agents
 
-18. [Mistakes caught by the compiler](18-mistakes-caught-by-the-compiler.md)
-19. [Working with coding agents](19-working-with-coding-agents.md)
+21. [Mistakes caught by the compiler](21-mistakes-caught-by-the-compiler.md)
+22. [Working with coding agents](22-working-with-coding-agents.md)
 
 ## Appendices
 
