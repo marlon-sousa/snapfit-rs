@@ -2,11 +2,18 @@
 
 use derive_more::Display;
 
+mod boolean;
+
+pub(crate) use boolean::BooleanProblem;
+
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
 pub(crate) enum ArgumentProblem {
     /// The words of darling or syn, which read the arguments.
     #[display("{_0}")]
     Unreadable(String),
+    /// A setting that takes `true` or `false`, written another way.
+    #[display("{_0}")]
+    Boolean(BooleanProblem),
     #[display("a name in the attribute cannot be blank")]
     BlankName,
     #[display("snapfit's attributes take their settings in parentheses, not after '='")]
@@ -32,36 +39,6 @@ pub(crate) enum ArgumentProblem {
         "the deps entry '{_0}' names no single dependency; parent(...) is planned for a future version of snapfit and is not implemented yet"
     )]
     NotAParentDependency(String),
-    #[display(
-        "fallible needs a value; write fallible = true to have the container return the field's error, or leave fallible out"
-    )]
-    BareFallible,
-    #[display(
-        "fallible takes its value after '=', not in parentheses; write fallible = true, or fallible = false"
-    )]
-    FallibleInParentheses,
-    /// The value as written, such as `"yes"`.
-    #[display("fallible takes true or false, not {_0}; write fallible = true, or fallible = false")]
-    NotAFallibleValue(String),
-    #[display(
-        "async needs a value; write async = true to have the container await what builds the field, or leave async out"
-    )]
-    BareAsync,
-    #[display(
-        "async takes its value after '=', not in parentheses; write async = true, or async = false"
-    )]
-    AsyncInParentheses,
-    /// The value as written, such as `"yes"`.
-    #[display("async takes true or false, not {_0}; write async = true, or async = false")]
-    NotAnAsyncValue(String),
-    #[display(
-        "async in field_defaults needs a value; write async = true to have the container await what builds each field that does not say, or leave async out"
-    )]
-    BareDefaultAsync,
-    #[display(
-        "fallible in field_defaults needs a value; write fallible = true to have the container return the error of each field that does not say, or leave fallible out"
-    )]
-    BareDefaultFallible,
     #[display(
         "the setting 'field_defaults' needs a value, such as field_defaults(leaf_build = default)"
     )]
@@ -93,17 +70,6 @@ pub(crate) enum ArgumentProblem {
     RepeatedSetting(String),
     #[display("the setting 'crate' needs a value, such as crate = snapfit")]
     BareRuntimePath,
-    #[display("the setting 'concurrent_build' needs a value, such as concurrent_build = true")]
-    BareConcurrentBuild,
-    #[display(
-        "concurrent_build takes its value after '=', not in parentheses; write concurrent_build = true, or concurrent_build = false"
-    )]
-    ConcurrentBuildInParentheses,
-    /// The value as written, such as `"true"`.
-    #[display(
-        "concurrent_build takes true or false, not {_0}; write concurrent_build = true, or concurrent_build = false"
-    )]
-    NotAConcurrentBuildValue(String),
     #[display(
         "implementation needs a type; write the type the container builds for the field, such as implementation = StripeGateway"
     )]

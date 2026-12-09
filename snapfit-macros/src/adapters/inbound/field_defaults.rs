@@ -9,8 +9,8 @@ use super::darling_models::{
     read_one_by_one,
 };
 use crate::domain::{
-    ArgumentProblem, DomainError, DomainErrors, Execution, Fallibility, FieldDefaults, Pipeline,
-    SettingPlace, SettingPosition,
+    ArgumentProblem, BooleanProblem, DomainError, DomainErrors, Execution, Fallibility,
+    FieldDefaults, Pipeline, SettingPlace, SettingPosition,
 };
 
 #[cfg(test)]
@@ -140,9 +140,11 @@ fn execution_of(setting: BooleanMeta) -> Result<Execution, DomainError> {
     let problem = match setting {
         BooleanMeta::True(_) => return Ok(Execution::Async),
         BooleanMeta::False => return Ok(Execution::Sync),
-        BooleanMeta::Bare => ArgumentProblem::BareDefaultAsync,
-        BooleanMeta::InParentheses => ArgumentProblem::AsyncInParentheses,
-        BooleanMeta::NotABoolean(written) => ArgumentProblem::NotAnAsyncValue(written),
+        BooleanMeta::Bare => ArgumentProblem::Boolean(BooleanProblem::BareDefaultAsync),
+        BooleanMeta::InParentheses => ArgumentProblem::Boolean(BooleanProblem::AsyncInParentheses),
+        BooleanMeta::NotABoolean(written) => {
+            ArgumentProblem::Boolean(BooleanProblem::NotAnAsyncValue(written))
+        }
     };
     Err(container_problem(problem))
 }
@@ -151,9 +153,13 @@ fn fallibility_of(setting: BooleanMeta) -> Result<Fallibility, DomainError> {
     let problem = match setting {
         BooleanMeta::True(_) => return Ok(Fallibility::Fallible),
         BooleanMeta::False => return Ok(Fallibility::Infallible),
-        BooleanMeta::Bare => ArgumentProblem::BareDefaultFallible,
-        BooleanMeta::InParentheses => ArgumentProblem::FallibleInParentheses,
-        BooleanMeta::NotABoolean(written) => ArgumentProblem::NotAFallibleValue(written),
+        BooleanMeta::Bare => ArgumentProblem::Boolean(BooleanProblem::BareDefaultFallible),
+        BooleanMeta::InParentheses => {
+            ArgumentProblem::Boolean(BooleanProblem::FallibleInParentheses)
+        }
+        BooleanMeta::NotABoolean(written) => {
+            ArgumentProblem::Boolean(BooleanProblem::NotAFallibleValue(written))
+        }
     };
     Err(container_problem(problem))
 }

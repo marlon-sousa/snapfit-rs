@@ -3,7 +3,7 @@
 use super::super::darling_models::BooleanMeta;
 use super::rules::attribute_error;
 use super::worded::WordedSetting;
-use crate::domain::{ArgumentProblem, DependencyName, DomainError, Fallibility};
+use crate::domain::{ArgumentProblem, BooleanProblem, DependencyName, DomainError, Fallibility};
 
 #[cfg(test)]
 mod tests;
@@ -19,9 +19,13 @@ pub(super) fn read_fallible(
         Some(BooleanMeta::True(word)) => return Ok(WordedSetting::On(Fallibility::Fallible, word)),
         Some(BooleanMeta::False) => return Ok(WordedSetting::Off(Fallibility::Infallible)),
         None => return Ok(WordedSetting::Unwritten),
-        Some(BooleanMeta::Bare) => ArgumentProblem::BareFallible,
-        Some(BooleanMeta::InParentheses) => ArgumentProblem::FallibleInParentheses,
-        Some(BooleanMeta::NotABoolean(written)) => ArgumentProblem::NotAFallibleValue(written),
+        Some(BooleanMeta::Bare) => ArgumentProblem::Boolean(BooleanProblem::BareFallible),
+        Some(BooleanMeta::InParentheses) => {
+            ArgumentProblem::Boolean(BooleanProblem::FallibleInParentheses)
+        }
+        Some(BooleanMeta::NotABoolean(written)) => {
+            ArgumentProblem::Boolean(BooleanProblem::NotAFallibleValue(written))
+        }
     };
     Err(attribute_error(name, problem))
 }

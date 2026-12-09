@@ -8,8 +8,8 @@ use super::darling_models::{BooleanMeta, BuildMeta, ContainerAttrMeta, ParentTyp
 use super::field_defaults::{WrittenFieldDefaults, field_defaults};
 use super::runtime_path::{default_runtime_path, runtime_path};
 use crate::domain::{
-    ArgumentProblem, AttributeProblem, Concurrency, DomainError, DomainErrors, Introspection,
-    ParentSetting, Pipeline, TypeName,
+    ArgumentProblem, AttributeProblem, BooleanProblem, Concurrency, DomainError, DomainErrors,
+    Introspection, ParentSetting, Pipeline, TypeName,
 };
 
 /// What the settings of `#[container(...)]` say, each checked when it is
@@ -144,10 +144,12 @@ fn concurrency_of(written: Option<&BooleanMeta>) -> Result<Concurrency, DomainEr
     let problem = match written {
         None | Some(BooleanMeta::False) => return Ok(Concurrency::Sequential),
         Some(BooleanMeta::True(_)) => return Ok(Concurrency::Concurrent),
-        Some(BooleanMeta::Bare) => ArgumentProblem::BareConcurrentBuild,
-        Some(BooleanMeta::InParentheses) => ArgumentProblem::ConcurrentBuildInParentheses,
+        Some(BooleanMeta::Bare) => ArgumentProblem::Boolean(BooleanProblem::BareConcurrentBuild),
+        Some(BooleanMeta::InParentheses) => {
+            ArgumentProblem::Boolean(BooleanProblem::ConcurrentBuildInParentheses)
+        }
         Some(BooleanMeta::NotABoolean(written)) => {
-            ArgumentProblem::NotAConcurrentBuildValue(written.clone())
+            ArgumentProblem::Boolean(BooleanProblem::NotAConcurrentBuildValue(written.clone()))
         }
     };
     Err(container_problem(problem))

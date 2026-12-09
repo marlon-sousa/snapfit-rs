@@ -25,7 +25,7 @@ use thiserror::Error;
 use crate::domain::names::DependencyName;
 
 pub(crate) use accumulated::{DomainErrors, Pipeline};
-pub(crate) use arguments::ArgumentProblem;
+pub(crate) use arguments::{ArgumentProblem, BooleanProblem};
 pub(crate) use asynchrony::AsyncProblem;
 pub(crate) use attribute::AttributeProblem;
 pub(crate) use build::{BuildProblem, DefaultBuild, SettingSource};

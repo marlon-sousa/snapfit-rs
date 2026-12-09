@@ -3,7 +3,7 @@
 use super::super::darling_models::BooleanMeta;
 use super::rules::attribute_error;
 use super::worded::WordedSetting;
-use crate::domain::{ArgumentProblem, DependencyName, DomainError, Execution};
+use crate::domain::{ArgumentProblem, BooleanProblem, DependencyName, DomainError, Execution};
 
 #[cfg(test)]
 mod tests;
@@ -18,9 +18,13 @@ pub(super) fn read_async(
         Some(BooleanMeta::True(word)) => return Ok(WordedSetting::On(Execution::Async, word)),
         Some(BooleanMeta::False) => return Ok(WordedSetting::Off(Execution::Sync)),
         None => return Ok(WordedSetting::Unwritten),
-        Some(BooleanMeta::Bare) => ArgumentProblem::BareAsync,
-        Some(BooleanMeta::InParentheses) => ArgumentProblem::AsyncInParentheses,
-        Some(BooleanMeta::NotABoolean(written)) => ArgumentProblem::NotAnAsyncValue(written),
+        Some(BooleanMeta::Bare) => ArgumentProblem::Boolean(BooleanProblem::BareAsync),
+        Some(BooleanMeta::InParentheses) => {
+            ArgumentProblem::Boolean(BooleanProblem::AsyncInParentheses)
+        }
+        Some(BooleanMeta::NotABoolean(written)) => {
+            ArgumentProblem::Boolean(BooleanProblem::NotAnAsyncValue(written))
+        }
     };
     Err(attribute_error(name, problem))
 }
