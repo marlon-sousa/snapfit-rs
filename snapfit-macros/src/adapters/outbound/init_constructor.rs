@@ -7,10 +7,13 @@ use syn::ext::IdentExt;
 
 use super::expr::{ErrorTarget, Site, ValueSource, construct, local_ident};
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{Execution, Fallibility, Step};
+use crate::domain::{Concurrency, Execution, Fallibility, Step};
 
+mod concurrent;
 #[cfg(test)]
 mod tests;
+
+use concurrent::concurrent_body;
 
 pub(super) fn emit_init_impl(plan: &Plan<'_>) -> TokenStream {
     match (plan.execution, plan.fallibility) {
@@ -83,7 +86,10 @@ fn emit_sync_try_new_impl(plan: &Plan<'_>) -> TokenStream {
 fn emit_async_new_impl(plan: &Plan<'_>) -> TokenStream {
     let container_ident = &plan.syntax.ident;
     let runtime = &plan.syntax.runtime;
-    let body = emit_construction_body(plan);
+    let body = match plan.concurrency {
+        Concurrency::Sequential => emit_construction_body(plan),
+        Concurrency::Concurrent => concurrent_body(plan),
+    };
     let doc = format!(
         "Builds `{}` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.",
         container_ident.unraw()
@@ -109,7 +115,13 @@ fn emit_async_new_impl(plan: &Plan<'_>) -> TokenStream {
 fn emit_async_try_new_impl(plan: &Plan<'_>) -> TokenStream {
     let container_ident = &plan.syntax.ident;
     let runtime = &plan.syntax.runtime;
-    let body = emit_construction_body(plan);
+    let body = match plan.concurrency {
+        Concurrency::Sequential => {
+            let body = emit_construction_body(plan);
+            quote!(::std::result::Result::Ok({ #body }))
+        }
+        Concurrency::Concurrent => concurrent_body(plan),
+    };
     let doc = format!(
         "Builds `{}` with each of its singletons, awaiting those built asynchronously, or returns the `snapfit::BuildError` of the first field that fails.",
         container_ident.unraw()
@@ -119,7 +131,7 @@ fn emit_async_try_new_impl(plan: &Plan<'_>) -> TokenStream {
         impl #container_ident {
             #[doc = #doc]
             pub async fn try_new() -> ::std::result::Result<Self, #runtime::BuildError> {
-                ::std::result::Result::Ok({ #body })
+                #body
             }
         }
 

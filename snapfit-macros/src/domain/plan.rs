@@ -69,6 +69,11 @@ pub(crate) struct Step<F> {
     /// holds. Empty for a singleton, which has no provider.
     #[new(default)]
     pub(crate) held: Vec<Rc<Step<F>>>,
+    /// The singletons building one value reads, directly or through the
+    /// transients it is passed, each once: what a concurrent build of a
+    /// singleton awaits before it starts.
+    #[new(default)]
+    pub(crate) read: Vec<Rc<Step<F>>>,
 }
 
 /// How a transient's getter reports the first failure of its value.
@@ -126,6 +131,9 @@ pub(crate) struct ConstructionPlan<C, F, S = (), T = ()> {
     /// Whether the async values of a build are built concurrently.
     #[new(default)]
     pub(crate) concurrency: Concurrency,
+    /// The singletons another singleton reads, which a concurrent build shares.
+    #[new(default)]
+    pub(crate) shared: Vec<Rc<Step<F>>>,
 }
 
 impl<C, F, S, T> ConstructionPlan<C, F, S, T> {
@@ -139,4 +147,29 @@ impl<C, F, S, T> ConstructionPlan<C, F, S, T> {
 
 fn is_singleton<F>(step: &&Step<F>) -> bool {
     step.lifecycle.is_singleton()
+}
+
+/// Whether a concurrent build shares a singleton's value with the builds
+/// that read it.
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Sharing {
+    /// No other singleton reads it.
+    Alone,
+    Shared,
+}
+
+impl<C, F, S, T> ConstructionPlan<C, F, S, T> {
+    /// Whether a concurrent build shares `singleton`.
+    pub(crate) fn sharing(&self, singleton: &Step<F>) -> Sharing {
+        if self.shared.iter().any(|shared| is_step(shared, singleton)) {
+            Sharing::Shared
+        } else {
+            Sharing::Alone
+        }
+    }
+}
+
+/// Whether `shared` is the very step `step`.
+fn is_step<F>(shared: &Rc<Step<F>>, step: &Step<F>) -> bool {
+    std::ptr::eq(shared.as_ref(), step)
 }

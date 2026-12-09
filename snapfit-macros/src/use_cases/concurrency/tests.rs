@@ -43,21 +43,18 @@ fn a_container_builds_as_its_setting_asks_when_it_can(
     );
 }
 
-#[test]
-fn concurrent_build_with_no_async_field_is_refused_at_the_setting() {
-    let position = SettingPosition::new(1);
-
-    let refusal = container_concurrency(&container(Concurrency::Concurrent, Some(position), None));
-
+#[rstest]
+#[case::at_the_setting_when_its_place_is_known(
+    Some(SettingPosition::new(1)),
+    nothing_to_build().at_setting(SettingPlace::Container(SettingPosition::new(1)))
+)]
+#[case::at_the_container_when_its_place_is_unknown(None, nothing_to_build())]
+fn concurrent_build_with_no_async_field_is_refused(
+    #[case] position: Option<SettingPosition>,
+    #[case] refusal: DomainError,
+) {
     assert_eq!(
-        refusal,
-        Err(nothing_to_build().at_setting(SettingPlace::Container(position)))
+        container_concurrency(&container(Concurrency::Concurrent, position, None)),
+        Err(refusal)
     );
-}
-
-#[test]
-fn concurrent_build_with_no_async_field_is_refused_at_the_container_when_its_place_is_unknown() {
-    let refusal = container_concurrency(&container(Concurrency::Concurrent, None, None));
-
-    assert_eq!(refusal, Err(nothing_to_build()));
 }

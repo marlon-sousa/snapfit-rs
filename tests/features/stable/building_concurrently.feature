@@ -25,3 +25,45 @@ Feature: Building an async container's singletons concurrently
       | concurrent_build_bare           | the setting 'concurrent_build' needs a value, such as concurrent_build = true                                              |
       | concurrent_build_in_parentheses | concurrent_build takes its value after '=', not in parentheses; write concurrent_build = true, or concurrent_build = false |
       | concurrent_build_quoted         | concurrent_build takes true or false, not "true"; write concurrent_build = true, or concurrent_build = false               |
+
+  @v0_5_0
+  Scenario: Singletons that need nothing of each other overlap while each waits
+    When the shop whose database and payments each wait on the network is built concurrently
+    Then the payments should start before the database finishes, and the checkout only once both finish
+
+  @v0_5_0
+  Scenario: A singleton starts as soon as the singletons it needs are built, without waiting for the others
+    When the desk whose notifier needs only its quick inbox, beside a slow archive, is built
+    Then the notifier should start as soon as the inbox finishes, while the archive is still opening
+
+  @v0_5_0
+  Scenario: A container with nothing async accepts concurrent_build = false
+    When the counter, which has nothing async and says concurrent_build = false, is built
+    Then it should be built by its synchronous new, holding its settings
+
+  @v0_5_0
+  Scenario: With concurrent_build = false, singletons are built one after another
+    When the shop whose database and payments each wait on the network is built one after another
+    Then the database should finish before the payments start, and the checkout come last
+
+  @v0_5_0
+  Scenario: The first failure lets the running builds finish and starts no other
+    When the office whose cache fails while its ledger is still opening is built
+    Then try_new should return the cache's failure, naming the field cache of Office
+    And the ledger should finish opening, and the report, which needs it, should never start
+
+  @v0_5_0
+  Scenario: A shared singleton that is not Clone is rustc's own error at its field, never one about how builds are shared
+    Given an invalid container fixture "concurrent_singleton_not_clone"
+    When the fixture is compiled
+    Then compilation should fail with "the trait bound `Config: Clone` is not satisfied"
+    And every error should point at line 12 of the fixture
+    And the compiler output should not mention "Shared"
+    And the compiler output should not mention "maybe_done"
+    And the compiler output should not mention "#[container"
+
+  @v0_5_0
+  Scenario: What a concurrent build generates gives clippy nothing to report
+    Given a container fixture "concurrent_container" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning

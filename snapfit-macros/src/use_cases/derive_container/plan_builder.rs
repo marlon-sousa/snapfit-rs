@@ -2,9 +2,9 @@
 //! a part to. Plays the role of its parent.
 
 use crate::domain::{
-    Concurrency, ConstructionPlan, ContainerDeclaration, DispatchedTypePlan, Execution,
-    Fallibility,
+    Concurrency, ConstructionPlan, ContainerDeclaration, DispatchedTypePlan, Execution, Fallibility,
 };
+use crate::use_cases::concurrency::shared_singletons;
 use crate::use_cases::execution::container_execution;
 use crate::use_cases::fallibility::container_fallibility;
 use crate::use_cases::resolver::ResolvedSteps;
@@ -39,6 +39,7 @@ impl<'a, C, F, S, T> PlanBuilder<'a, C, F, S, T> {
             self.steps
                 .into_plan(self.execution, self.fallibility, self.dispatched_types);
         plan.concurrency = self.concurrency;
+        plan.shared = shared_singletons(&plan.construction_order);
         plan
     }
 }

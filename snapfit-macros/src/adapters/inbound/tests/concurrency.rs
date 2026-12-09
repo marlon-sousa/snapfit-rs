@@ -53,10 +53,7 @@ fn a_concurrent_build_that_is_not_a_boolean_is_refused_at_the_setting(
 ) {
     let errors = parse_attribute(args, &app()).unwrap_err();
 
-    let refusals: Vec<_> = errors
-        .iter()
-        .map(|error| (error.to_string(), error.setting_place()))
-        .collect();
+    let refusals: Vec<_> = errors.iter().map(worded_and_placed).collect();
     assert_eq!(
         refusals,
         [(
@@ -64,4 +61,8 @@ fn a_concurrent_build_that_is_not_a_boolean_is_refused_at_the_setting(
             Some(SettingPlace::Container(SettingPosition::new(0)))
         )]
     );
+}
+
+fn worded_and_placed(error: &DomainError) -> (String, Option<SettingPlace>) {
+    (error.to_string(), error.setting_place())
 }

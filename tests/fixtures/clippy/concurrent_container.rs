@@ -1,0 +1,82 @@
+//! Containers built concurrently, one that cannot fail and one that can,
+//! with a transient a singleton receives as its provider, a singleton
+//! declared before what it needs, a raw identifier for a field's name, and
+//! one with a single singleton, none of whose generated code may be
+//! reported.
+
+use std::sync::Arc;
+use snapfit::container;
+
+#[derive(Default)]
+pub struct Settings;
+
+pub struct Database;
+
+impl Database {
+    pub async fn connect(_settings: Arc<Settings>) -> Self {
+        Self
+    }
+}
+
+pub struct Cache;
+
+impl Cache {
+    pub async fn connect(_settings: Arc<Settings>) -> Result<Self, String> {
+        Ok(Self)
+    }
+}
+
+#[derive(Clone)]
+pub struct Cart {
+    pub settings: Arc<Settings>,
+}
+
+impl Cart {
+    pub fn new(settings: Arc<Settings>) -> Self {
+        Self { settings }
+    }
+}
+
+pub struct Checkout;
+
+impl Checkout {
+    pub fn new(_database: Arc<Database>, _carts: ShopCartProvider) -> Self {
+        Self
+    }
+}
+
+#[container(concurrent_build = true)]
+pub struct Shop {
+    #[singleton(build = default)]
+    settings: Arc<Settings>,
+    #[singleton(deps = [settings], async = true, build = constructor(connect))]
+    database: Arc<Database>,
+    #[transient(deps = [settings])]
+    cart: Cart,
+    #[singleton(deps = [database, cart])]
+    checkout: Arc<Checkout>,
+}
+
+#[container(concurrent_build = true)]
+pub struct Office {
+    #[singleton(deps = [settings], async = true, fallible = true, build = constructor(connect))]
+    r#cache: Arc<Cache>,
+    #[singleton(build = default)]
+    settings: Arc<Settings>,
+    #[singleton(deps = [settings], async = true, build = constructor(connect))]
+    database: Arc<Database>,
+}
+
+pub struct Clock;
+
+impl Clock {
+    pub async fn new() -> Self {
+        Self
+    }
+}
+
+#[container(concurrent_build = true)]
+pub struct Lone {
+    #[singleton(async = true)]
+    clock: Arc<Clock>,
+}

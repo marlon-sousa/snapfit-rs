@@ -3,7 +3,7 @@ use crate::domain::{
     Concurrency, ConcurrencySetting, Construction, DomainError, Execution, FeatureProblem,
     GraphProblem, Lifecycle, TypeShape,
 };
-use crate::test_support::{container, dependency};
+use crate::test_support::{container, dependency, transient};
 
 #[test]
 fn a_valid_container_is_planned_in_dependency_order() {
@@ -102,4 +102,20 @@ fn a_concurrent_build_with_an_async_field_is_planned_concurrent() {
     let plan = plan_container(&declared).unwrap();
 
     assert_eq!(plan.concurrency, Concurrency::Concurrent);
+}
+
+#[test]
+fn a_singleton_another_singleton_reads_directly_or_through_a_transient_is_shared() {
+    let declared = container(vec![
+        dependency("config", &[]),
+        dependency("db", &["config"]),
+        transient("cart", &["db"]),
+        dependency("checkout", &["cart"]),
+        dependency("audit", &[]),
+    ]);
+
+    let plan = plan_container(&declared).unwrap();
+
+    let shared: Vec<_> = plan.shared.iter().map(|step| step.name.as_str()).collect();
+    assert_eq!(shared, ["config", "db"]);
 }

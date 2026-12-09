@@ -1,4 +1,5 @@
-//! Policy: the singletons a transient's provider holds. Plays the role of its parent.
+//! Policy: the singletons building a value reads, which a transient's
+//! provider holds. Plays the role of its parent.
 
 use std::rc::Rc;
 

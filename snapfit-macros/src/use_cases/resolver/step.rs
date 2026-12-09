@@ -19,8 +19,9 @@ pub(super) fn step_of<F, T: PartialEq>(
     prerequisites: Vec<Resolved<F, T>>,
 ) -> Step<F> {
     let links = links_of(&declaration, prerequisites);
+    let read = held_by(&links);
     let held = match declaration.lifecycle {
-        Lifecycle::Transient => held_by(&links),
+        Lifecycle::Transient => read.clone(),
         Lifecycle::Singleton => Vec::new(),
     };
     let DependencyDeclaration {
@@ -41,5 +42,6 @@ pub(super) fn step_of<F, T: PartialEq>(
         step.error_report = error_report(fallibility, error.as_ref(), &step.prerequisites);
     }
     step.held = held;
+    step.read = read;
     step
 }

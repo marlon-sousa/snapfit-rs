@@ -53,6 +53,20 @@ fn then_compiler_output_does_not_mention(world: &mut ContainerWorld, unwanted: S
     );
 }
 
+#[then(expr = "every error should point at line {int} of the fixture")]
+fn then_every_error_points_at_line(world: &mut ContainerWorld, line: usize) {
+    let (fixture, outcome) = world.compiled_fixture();
+    let file_name = format!("{fixture}.rs");
+    assert!(
+        outcome
+            .errors()
+            .iter()
+            .all(|error| points_at(error, &file_name, line)),
+        "Expected every error of fixture '{fixture}' to point at line {line}. The compiler said:\n{}",
+        rendered(outcome)
+    );
+}
+
 #[then(expr = "the error should point at line {int} of the fixture")]
 fn then_error_points_at_line(world: &mut ContainerWorld, line: usize) {
     let (fixture, outcome) = world.compiled_fixture();
