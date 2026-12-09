@@ -71,7 +71,7 @@ Layering goes one way. snapfit-macros' facade calls the handler; the handler cal
 5. **Unit tests live with the code**, in `module/tests.rs`, declared with `#[cfg(test)] mod tests;` at the bottom of `module.rs`, in the module whose code decides what they check. Tests in `tests/` reach the macros only through the `snapfit` crate, as a user does: a running container, or a fixture compiled against `snapfit`.
 6. **A file holds one thing, and its length is a signal.** A file holding two things or more, at any length, keeps one and moves each other to a private submodule. Past 200 lines `cargo xtask ci` fails, and the file splits along its seams. Each file is counted on its own, and a module's tests, in their own `tests.rs`, are counted apart from it.
 7. **Import a symbol, then use it by its bare name**, except a crate's types used once where the crate's name says what they are, such as `syn::Ident` in an adapter.
-8. **Helpers that the tests of several modules share** live in a test-only module, never copied from one test module to another: `test_support.rs` at the crate's root builds names and declarations for every layer's tests and lays generated code out for a snapshot, and `adapters/outbound/test_support.rs` builds plans for the outbound adapter's.
+8. **Helpers that the tests of several modules share** live in a test-only module, never copied from one test module to another: `test_support.rs` at the crate's root builds names and declarations for every layer's tests, lays generated code out for a snapshot or compares it without its layout, and pairs an error's words with the setting it points at; `adapters/outbound/test_support.rs` builds plans for the outbound adapter's.
 
 ## Writing the code
 
