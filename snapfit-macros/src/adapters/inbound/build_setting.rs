@@ -4,8 +4,9 @@
 use derive_new::new;
 use itertools::Itertools;
 use quote::ToTokens;
+use syn::ext::IdentExt;
 
-use super::darling_models::{BuildMeta, BuildWord, FunctionNameMeta};
+use super::darling_models::{BuildMeta, BuildWord, FunctionNameMeta, single_word};
 use crate::adapters::syntax::BuilderSyntax;
 use crate::domain::{
     BuildProblem, BuilderMethods, Construction, Constructor, DependencyName, DomainError,
@@ -169,7 +170,8 @@ fn named_leaf(name: FunctionName, ident: syn::Ident) -> LeafBuild {
 /// The value as the user wrote it, for a message that quotes it.
 fn written(build: &BuildMeta) -> String {
     match build {
-        BuildMeta::Word { written, .. } | BuildMeta::UnknownWord(written) => written.to_string(),
+        BuildMeta::Word { written, .. } => written.unraw().to_string(),
+        BuildMeta::UnknownWord(written) => written.to_string(),
         BuildMeta::Builder { settings, .. } => format!("builder({})", written_settings(settings)),
         BuildMeta::Constructor(function) => format!("constructor({})", written_function(function)),
         BuildMeta::Quoted(text) => format!("\"{text}\""),
@@ -191,6 +193,14 @@ fn written_settings(settings: &[syn::Expr]) -> String {
     settings.iter().map(written_setting).join(", ")
 }
 
+/// A setting of `builder(...)` as written, its key, snapfit's word, without
+/// the `r#` of a raw identifier.
 fn written_setting(setting: &syn::Expr) -> String {
-    setting.to_token_stream().to_string()
+    match setting {
+        syn::Expr::Assign(assign) => match single_word(&assign.left) {
+            Some(key) => format!("{} = {}", key.unraw(), assign.right.to_token_stream()),
+            None => setting.to_token_stream().to_string(),
+        },
+        _ => setting.to_token_stream().to_string(),
+    }
 }

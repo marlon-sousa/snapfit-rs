@@ -173,6 +173,8 @@ fn leaf_build_takes_default_or_a_constructor(
 #[rstest]
 #[case::factory(parse_quote!(factory), "factory")]
 #[case::builder(parse_quote!(builder), "builder")]
+#[case::raw_factory(parse_quote!(r#factory), "factory")]
+#[case::raw_builder_key(parse_quote!(r#builder(r#start = begin)), "builder(start = begin)")]
 #[case::quoted(parse_quote!("default"), "\"default\"")]
 #[case::constructor_path(parse_quote!(constructor(Db::open)), "constructor(Db :: open)")]
 #[case::constructor_without_name(parse_quote!(constructor()), "constructor()")]

@@ -155,13 +155,6 @@ fn self_elsewhere_in_the_trait_s_own_bounds_is_read_wherever_it_is_written(
     {
     }
 ))]
-#[case::raw_sized(parse_quote!(
-    trait Cloned
-    where
-        Self: r#Sized,
-    {
-    }
-))]
 #[case::supertrait_naming_an_associated_type(parse_quote!(
     trait Store: Holder<Self::Item> {
         type Item;

@@ -12,7 +12,8 @@ use syn::punctuated::Punctuated;
 use super::context_meta::ContextMeta;
 use super::error_meta::ErrorMeta;
 use super::implementation_meta::{ImplementationKey, ImplementationMeta};
-use super::unreadable_attribute::{Placed, WrittenSetting, placed_settings, plain_named};
+use super::plain_names::plain_named;
+use super::unreadable_attribute::{Placed, WrittenSetting, placed_settings};
 use crate::adapters::syntax::ident_word;
 
 #[derive(Default)]
