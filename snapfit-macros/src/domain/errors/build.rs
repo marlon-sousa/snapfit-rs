@@ -64,52 +64,21 @@ pub(crate) enum BuildProblem {
     )]
     CannotFail { dependency: DependencyName },
     #[error(
-        "field '{dependency}' is {need}{from}, and {build} cannot build {} field, because Default::default() {}; a field built by Default can say {need} = false, and {} field can be built by {}",
-        .need.with_article(),
-        .need.what_default_cannot_do(),
-        .need.with_article(),
-        .need.ways_out()
+        "field '{dependency}' is async{from}, and {build} cannot build an async field, because Default::default() cannot be awaited; a field built by Default can say async = false, and an async field can be built by a constructor, a factory or a builder that is awaited"
     )]
-    CannotFollowDefault {
+    DefaultCannotAwait {
         dependency: DependencyName,
-        need: BuildNeed,
         from: SettingSource,
         build: DefaultBuild,
     },
-}
-
-/// What a field needs of what builds it that `Default::default()` cannot give.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
-pub(crate) enum BuildNeed {
-    /// `async = true`: what builds it is awaited.
-    #[display("async")]
-    Awaited,
-    /// `fallible = true`: what builds it returns a `Result`.
-    #[display("fallible")]
-    Fallible,
-}
-
-impl BuildNeed {
-    fn with_article(self) -> &'static str {
-        match self {
-            Self::Awaited => "an async",
-            Self::Fallible => "a fallible",
-        }
-    }
-
-    fn what_default_cannot_do(self) -> &'static str {
-        match self {
-            Self::Awaited => "cannot be awaited",
-            Self::Fallible => "cannot fail",
-        }
-    }
-
-    fn ways_out(self) -> &'static str {
-        match self {
-            Self::Awaited => "a constructor, a factory or a builder that is awaited",
-            Self::Fallible => "a constructor, a factory or a builder that returns a Result",
-        }
-    }
+    #[error(
+        "field '{dependency}' is fallible{from}, and {build} cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result"
+    )]
+    DefaultCannotFail {
+        dependency: DependencyName,
+        from: SettingSource,
+        build: DefaultBuild,
+    },
 }
 
 /// Who says that a field is async or fallible.
@@ -146,7 +115,8 @@ impl BuildProblem {
             | Self::DefaultWithDependencies { dependency }
             | Self::Bare { dependency }
             | Self::CannotFail { dependency }
-            | Self::CannotFollowDefault { dependency, .. } => Some(dependency),
+            | Self::DefaultCannotAwait { dependency, .. }
+            | Self::DefaultCannotFail { dependency, .. } => Some(dependency),
             Self::InvalidLeafBuild { .. } | Self::BareLeafBuild => None,
         }
     }
