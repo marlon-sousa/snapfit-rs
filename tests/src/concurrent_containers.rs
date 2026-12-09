@@ -10,6 +10,8 @@ use std::task::{Context, Poll};
 
 use snapfit::container;
 
+pub mod defaulted;
+
 thread_local! {
     static EVENTS: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
 }

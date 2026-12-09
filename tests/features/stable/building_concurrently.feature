@@ -32,6 +32,11 @@ Feature: Building an async container's singletons concurrently
     Then the payments should start before the database finishes, and the checkout only once both finish
 
   @v0_5_0
+  Scenario: Singletons that are async only through field_defaults are built concurrently
+    When the shop whose database and payments are async only through its field_defaults is built concurrently
+    Then the payments should start before the database finishes, and the checkout only once both finish
+
+  @v0_5_0
   Scenario: A singleton starts as soon as the singletons it needs are built, without waiting for the others
     When the desk whose notifier needs only its quick inbox, beside a slow archive, is built
     Then the notifier should start as soon as the inbox finishes, while the archive is still opening

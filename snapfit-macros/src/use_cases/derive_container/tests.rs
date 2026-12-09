@@ -105,6 +105,17 @@ fn a_concurrent_build_with_an_async_field_is_planned_concurrent() {
 }
 
 #[test]
+fn a_concurrent_build_whose_fields_are_async_only_by_field_defaults_is_planned_concurrent() {
+    let mut declared = container(vec![dependency("db", &[])]);
+    declared.field_defaults.execution = Some(Execution::Async);
+    declared.concurrency = ConcurrencySetting::new(Concurrency::Concurrent, None);
+
+    let plan = plan_container(&declared).unwrap();
+
+    assert_eq!(plan.concurrency, Concurrency::Concurrent);
+}
+
+#[test]
 fn a_singleton_another_singleton_reads_directly_or_through_a_transient_is_shared() {
     let declared = container(vec![
         dependency("config", &[]),

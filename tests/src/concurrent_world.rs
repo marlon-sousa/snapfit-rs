@@ -5,6 +5,7 @@ use std::thread;
 use futures::executor::block_on;
 use snapfit::BuildError;
 
+use crate::concurrent_containers::defaulted::DefaultedShop;
 use crate::concurrent_containers::{
     ConcurrentShop, Counter, Desk, Office, SequentialShop, take_events,
 };
@@ -31,6 +32,11 @@ where
 impl ConcurrentRuns {
     pub fn build_concurrent_shop(&mut self) {
         let (_shop, events) = build_on_a_thread(ConcurrentShop::new());
+        self.events = events;
+    }
+
+    pub fn build_defaulted_shop(&mut self) {
+        let (_shop, events) = build_on_a_thread(DefaultedShop::new());
         self.events = events;
     }
 

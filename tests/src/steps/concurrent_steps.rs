@@ -10,6 +10,13 @@ fn when_concurrent_shop_built(world: &mut ContainerWorld) {
     world.built.concurrent.build_concurrent_shop();
 }
 
+#[when(
+    "the shop whose database and payments are async only through its field_defaults is built concurrently"
+)]
+fn when_defaulted_shop_built(world: &mut ContainerWorld) {
+    world.built.concurrent.build_defaulted_shop();
+}
+
 #[when("the shop whose database and payments each wait on the network is built one after another")]
 fn when_sequential_shop_built(world: &mut ContainerWorld) {
     world.built.concurrent.build_sequential_shop();
