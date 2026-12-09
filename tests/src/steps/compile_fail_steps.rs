@@ -58,7 +58,7 @@ fn then_compiler_output_does_not_mention(world: &mut ContainerWorld, unwanted: S
 #[then(expr = "on rustc 1.{int} or newer, the compiler output should not mention {string}")]
 fn then_newer_compiler_output_does_not_mention(
     world: &mut ContainerWorld,
-    minor: u32,
+    minor: u64,
     unwanted: String,
 ) {
     if rustc_minor() >= minor {
@@ -66,20 +66,12 @@ fn then_newer_compiler_output_does_not_mention(
     }
 }
 
-/// The minor version of the rustc that compiles the fixtures, as `rustc -V`
-/// prints it, such as 97 for `rustc 1.97.1 (8bab26f4f 2026-07-14)`.
-fn rustc_minor() -> u32 {
-    let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
-    let output = std::process::Command::new(rustc)
-        .arg("-V")
-        .output()
-        .expect("rustc -V must run to learn which rustc compiles the fixtures");
-    String::from_utf8_lossy(&output.stdout)
-        .split(['.', ' '])
-        .nth(2)
-        .map(str::parse)
-        .and_then(Result::ok)
-        .expect("rustc -V must print a version such as rustc 1.97.1")
+/// The minor version of the rustc that compiles the fixtures, such as 97
+/// for rustc 1.97.1.
+fn rustc_minor() -> u64 {
+    rustc_version::version()
+        .expect("rustc -V must run to learn which rustc compiles the fixtures")
+        .minor
 }
 
 #[then(expr = "the error should point at line {int} of the fixture")]

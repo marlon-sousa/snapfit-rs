@@ -1436,6 +1436,7 @@ dependencies = [
  "compile-outcomes",
  "cucumber",
  "futures",
+ "rustc_version",
  "snapfit",
  "strum",
  "typed-builder 0.22.0",
