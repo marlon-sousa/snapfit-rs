@@ -70,6 +70,10 @@ pub(crate) enum ArgumentProblem {
         "field_defaults takes its settings in parentheses, not after '=', such as field_defaults(async = true)"
     )]
     AssignedFieldDefaults,
+    #[display(
+        "field_defaults() is empty, so it sets no default; a container can leave field_defaults out, or name a default in it, such as field_defaults(async = true)"
+    )]
+    EmptyFieldDefaults,
     /// The string's own text, such as `di`.
     #[display(
         "crate takes the path snapfit is reached through, not a string; write it unquoted: crate = {_0}"

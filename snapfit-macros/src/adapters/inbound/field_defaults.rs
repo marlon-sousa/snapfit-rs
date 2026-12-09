@@ -48,11 +48,15 @@ struct Settings {
 }
 
 /// Every setting, each checked alone, copies written again included; the
-/// first of each name gives its value.
+/// first of each name gives its value. A list with no setting sets no
+/// default.
 fn read_list(list: &syn::MetaList) -> Result<Settings, DomainErrors> {
     let OneByOne { read, refused } =
         read_one_by_one::<FieldDefaultSettingsMeta>(list.tokens.clone())
             .map_err(container_problem)?;
+    if read.is_empty() && refused.is_empty() {
+        Err(container_problem(ArgumentProblem::EmptyFieldDefaults))?;
+    }
     let read = DomainErrors::collect(read.iter().map(checked));
     let refused = DomainErrors::check(refused.into_iter().map(refusal).collect());
     let read = DomainErrors::join(read, refused, |read, ()| read)?;

@@ -30,6 +30,13 @@ Feature: Saying once how a container's fields are built
     And the compiler should report 3 errors
 
   @v0_5_0
+  Scenario: An empty field_defaults sets no default and is refused at field_defaults
+    Given an invalid container fixture "field_defaults_empty"
+    When the fixture is compiled
+    Then the error at line 9 of the fixture should say "field_defaults() is empty, so it sets no default; a container can leave field_defaults out, or name a default in it, such as field_defaults(async = true)"
+    And the compiler should report 1 errors
+
+  @v0_5_0
   Scenario: Each problem of a field_defaults is refused at the setting inside it, together with the others
     Given an invalid container fixture "field_defaults_unreadable"
     When the fixture is compiled
