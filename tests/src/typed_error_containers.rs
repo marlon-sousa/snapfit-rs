@@ -6,15 +6,16 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use snapfit::container;
+use thiserror::Error;
 
 /// Why a session did not open, in words a caller shows as they are.
-#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, PartialEq, Eq, Error)]
 #[error("{sentence}")]
 pub struct OpenFailed {
     pub sentence: &'static str,
 }
 
-#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, PartialEq, Eq, Error)]
 #[error("the archive is full")]
 pub struct ArchiveFull;
 
