@@ -74,10 +74,18 @@ fn region() -> DependencyName {
     DependencyName::new("region").unwrap()
 }
 
-fn cannot_follow(need: BuildNeed, from: SettingSource, build: DefaultBuild) -> DomainError {
-    BuildProblem::CannotFollowDefault {
+fn cannot_await(from: SettingSource, build: DefaultBuild) -> DomainError {
+    BuildProblem::DefaultCannotAwait {
         dependency: region(),
-        need,
+        from,
+        build,
+    }
+    .into()
+}
+
+fn cannot_fail(from: SettingSource, build: DefaultBuild) -> DomainError {
+    BuildProblem::DefaultCannotFail {
+        dependency: region(),
         from,
         build,
     }
@@ -108,21 +116,21 @@ fn violations(
     DefaultBuild::Own,
     FieldSetting::Defaulted(Execution::Async),
     FieldSetting::Unwritten,
-    vec![cannot_follow(BuildNeed::Awaited, SettingSource::FieldDefaults, DefaultBuild::Own)]
+    vec![cannot_await(SettingSource::FieldDefaults, DefaultBuild::Own)]
 )]
 #[case::own_default_made_fallible(
     DefaultBuild::Own,
     FieldSetting::Unwritten,
     FieldSetting::Defaulted(Fallibility::Fallible),
-    vec![cannot_follow(BuildNeed::Fallible, SettingSource::FieldDefaults, DefaultBuild::Own)]
+    vec![cannot_fail(SettingSource::FieldDefaults, DefaultBuild::Own)]
 )]
 #[case::own_default_made_both(
     DefaultBuild::Own,
     FieldSetting::Defaulted(Execution::Async),
     FieldSetting::Defaulted(Fallibility::Fallible),
     vec![
-        cannot_follow(BuildNeed::Awaited, SettingSource::FieldDefaults, DefaultBuild::Own),
-        cannot_follow(BuildNeed::Fallible, SettingSource::FieldDefaults, DefaultBuild::Own),
+        cannot_await(SettingSource::FieldDefaults, DefaultBuild::Own),
+        cannot_fail(SettingSource::FieldDefaults, DefaultBuild::Own),
     ]
 )]
 #[case::own_default_written_async_is_the_declaration_rules_to_refuse(
@@ -135,13 +143,19 @@ fn violations(
     DefaultBuild::Leaf,
     FieldSetting::Defaulted(Execution::Async),
     FieldSetting::Unwritten,
-    vec![cannot_follow(BuildNeed::Awaited, SettingSource::FieldDefaults, DefaultBuild::Leaf)]
+    vec![cannot_await(SettingSource::FieldDefaults, DefaultBuild::Leaf)]
+)]
+#[case::leaf_that_writes_async(
+    DefaultBuild::Leaf,
+    Execution::Async.into(),
+    FieldSetting::Unwritten,
+    vec![cannot_await(SettingSource::Field, DefaultBuild::Leaf)]
 )]
 #[case::leaf_that_writes_fallible(
     DefaultBuild::Leaf,
     FieldSetting::Unwritten,
     Fallibility::Fallible.into(),
-    vec![cannot_follow(BuildNeed::Fallible, SettingSource::Field, DefaultBuild::Leaf)]
+    vec![cannot_fail(SettingSource::Field, DefaultBuild::Leaf)]
 )]
 #[case::leaf_that_writes_async_false_and_fallible_false(
     DefaultBuild::Leaf,

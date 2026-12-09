@@ -51,9 +51,8 @@ fn flaws<T>(context: &Context<T>) -> Vec<ContextFlaw> {
     let exclusive = context
         .borrowing
         .is_exclusive()
-        .then(|| ContextFlaw::Exclusive(suggestion(context)));
-    let lifetimes = (!context.stray_lifetimes.is_empty())
-        .then(|| ContextFlaw::StrayLifetimes(context.stray_lifetimes.clone(), suggestion(context)));
+        .then(|| exclusive_flaw(context));
+    let lifetimes = (!context.stray_lifetimes.is_empty()).then(|| stray_lifetimes_flaw(context));
     let names_self = context
         .self_mention
         .is_present()
@@ -62,6 +61,14 @@ fn flaws<T>(context: &Context<T>) -> Vec<ContextFlaw> {
         .into_iter()
         .flatten()
         .collect()
+}
+
+fn exclusive_flaw<T>(context: &Context<T>) -> ContextFlaw {
+    ContextFlaw::Exclusive(suggestion(context))
+}
+
+fn stray_lifetimes_flaw<T>(context: &Context<T>) -> ContextFlaw {
+    ContextFlaw::StrayLifetimes(context.stray_lifetimes.clone(), suggestion(context))
 }
 
 /// The user's own type as a plain `&`, when what it borrows leaves neither

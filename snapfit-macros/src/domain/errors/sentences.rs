@@ -1,5 +1,7 @@
 //! Error: the sentences several errors build from lists of names.
 
+use itertools::Itertools;
+
 use crate::domain::declaration::StrayLifetime;
 use crate::domain::names::{DependencyName, Name, NameKind};
 
@@ -19,11 +21,7 @@ fn add_link(sentence: String, name: &DependencyName) -> String {
 }
 
 pub(super) fn join_names<K: NameKind>(names: &[Name<K>]) -> String {
-    names
-        .iter()
-        .map(Name::as_str)
-        .collect::<Vec<_>>()
-        .join(", ")
+    names.iter().map(Name::as_str).join(", ")
 }
 
 /// "dependency" for one name and "dependencies" for several, so that a list
@@ -45,9 +43,9 @@ pub(super) fn lifetimes_noun(lifetimes: &[StrayLifetime]) -> &'static str {
 
 /// "'a", "'a and '_", or "'a, '_ and 'b", from lifetimes each listed once.
 pub(super) fn joined(lifetimes: &[StrayLifetime]) -> String {
-    let words: Vec<_> = lifetimes.iter().map(ToString::to_string).collect();
-    match words.split_last() {
-        Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
-        _ => words.concat(),
+    match lifetimes.split_last() {
+        Some((last, [])) => last.to_string(),
+        Some((last, rest)) => format!("{} and {last}", rest.iter().join(", ")),
+        None => String::new(),
     }
 }

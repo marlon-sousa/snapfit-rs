@@ -2,7 +2,7 @@ use quote::quote;
 use rstest::rstest;
 
 use super::*;
-use crate::test_support::compact;
+use crate::test_support::{compact, pretty};
 
 mod dispatched;
 mod factories;
@@ -29,6 +29,8 @@ fn is_compile_error(path: &syn::Path) -> bool {
         .is_some_and(|segment| segment.ident == "compile_error")
 }
 
+const REMOVED_MODE: &str = "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons is async; remove mode";
+
 fn app_container() -> TokenStream {
     quote! {
         pub struct AppContainer {
@@ -41,15 +43,13 @@ fn app_container() -> TokenStream {
     }
 }
 
+/// A container without a factory gets no factories trait.
 #[test]
 fn the_attribute_writes_the_struct_its_constructor_and_its_getters() {
-    let code = compact(container_attribute(quote!(), app_container()));
+    let tokens = container_attribute(quote!(), app_container());
 
-    assert!(code.contains("pubstructAppContainer"));
-    assert!(code.contains("pubfnnew()->Self"));
-    assert!(code.contains("pubfnget_config(&self)->Arc<Config>"));
-    assert!(code.contains("pubfnget_db(&self)->Arc<Database>"));
-    assert!(compile_errors(&container_attribute(quote!(), app_container())).is_empty());
+    assert!(compile_errors(&tokens).is_empty());
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]
@@ -64,9 +64,7 @@ fn a_container_with_an_async_singleton_is_built_by_an_async_new() {
     let tokens = container_attribute(quote!(), input);
 
     assert!(compile_errors(&tokens).is_empty());
-    let code = compact(tokens);
-    assert!(code.contains("pubasyncfnnew()->Self"));
-    assert!(code.contains("impl::snapfit::AsyncContainerforAppContainer"));
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[rstest]
@@ -77,8 +75,21 @@ fn a_container_with_an_async_singleton_is_built_by_an_async_new() {
 fn mode_is_refused_as_removed_whatever_its_value(#[case] args: TokenStream) {
     assert_eq!(
         compile_errors(&container_attribute(args, app_container())),
+        [REMOVED_MODE]
+    );
+}
+
+#[test]
+fn mode_written_twice_is_refused_as_repeated_and_each_copy_as_removed() {
+    assert_eq!(
+        compile_errors(&container_attribute(
+            quote!(mode = "async", mode = "sync"),
+            app_container()
+        )),
         [
-            "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons is async; remove mode"
+            "the setting 'mode' is written more than once; keep one",
+            REMOVED_MODE,
+            REMOVED_MODE,
         ]
     );
 }
@@ -107,11 +118,7 @@ fn every_problem_is_reported_once_and_the_struct_is_kept() {
             "unknown dependency 'confog' on field 'db'. You must choose between the dependencies the container can wire: [a, b, cart]",
         ]
     );
-    assert!(
-        compact(&tokens).contains(
-            "pubstructBroken{a:Arc<ServiceA>,b:Arc<ServiceB>,db:Arc<Database>,cart:Cart,}"
-        )
-    );
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]

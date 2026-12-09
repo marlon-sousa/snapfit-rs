@@ -2,23 +2,14 @@
 //! a provider whose `get` returns the ticket's `Result`, and fields named
 //! like provider getters whose own getters can fail.
 
-use std::error::Error;
-use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use snapfit::{BuildError, container};
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
+#[error("the show is sold out")]
 pub struct SoldOut;
-
-impl fmt::Display for SoldOut {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("the show is sold out")
-    }
-}
-
-impl Error for SoldOut {}
 
 #[derive(Default)]
 pub struct Stock {

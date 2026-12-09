@@ -4,6 +4,7 @@ use std::sync::Arc;
 use cucumber::{then, when};
 
 use crate::fallible_containers::outage::PortTaken;
+use crate::fallible_world::TillForm;
 use crate::world::ContainerWorld;
 
 #[when(
@@ -87,7 +88,9 @@ fn when_macro_tills_opened(world: &mut ContainerWorld) {
     world.built.fallible.open_macro_tills();
 }
 
-#[then(expr = "the till passed {string} should have built its ledger by the ledger's own new")]
-fn then_passed_till_built_its_ledger(world: &mut ContainerWorld, form: String) {
-    assert_eq!(world.built.fallible.passed_ledger_entries(&form), 0);
+#[then(
+    expr = "the till passed \"{till_form}\" should have built its ledger by the ledger's own new"
+)]
+fn then_passed_till_built_its_ledger(world: &mut ContainerWorld, form: TillForm) {
+    assert_eq!(world.built.fallible.passed_ledger_entries(form), 0);
 }

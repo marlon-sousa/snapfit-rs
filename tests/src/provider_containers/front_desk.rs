@@ -5,7 +5,6 @@
 //! a booking that holds the guest.
 
 use std::error::Error;
-use std::fmt;
 
 use snapfit::container;
 
@@ -45,16 +44,9 @@ impl RoomKey {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
+#[error("the guest gave no name")]
 pub struct NoName;
-
-impl fmt::Display for NoName {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("the guest gave no name")
-    }
-}
-
-impl Error for NoName {}
 
 /// A check-in a factory makes for the guest it is given, which fails for
 /// a guest with no name.

@@ -8,22 +8,14 @@ pub mod till;
 /// therefore names its own build.
 pub mod opening {
     use std::error::Error;
-    use std::fmt;
     use std::io;
     use std::sync::Arc;
 
     use snapfit::container;
 
-    #[derive(Debug)]
+    #[derive(Debug, thiserror::Error)]
+    #[error("the shop's configuration is missing")]
     pub struct ConfigError;
-
-    impl fmt::Display for ConfigError {
-        fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-            formatter.write_str("the shop's configuration is missing")
-        }
-    }
-
-    impl Error for ConfigError {}
 
     pub struct ShopConfig {
         pub currency: &'static str,
@@ -121,8 +113,6 @@ pub mod opening {
 /// built and before its order service is.
 pub mod outage {
     use std::cell::RefCell;
-    use std::error::Error;
-    use std::fmt;
     use std::sync::Arc;
 
     use snapfit::container;
@@ -140,16 +130,9 @@ pub mod outage {
         EVENTS.with_borrow_mut(std::mem::take)
     }
 
-    #[derive(Debug, PartialEq, Eq)]
+    #[derive(Debug, PartialEq, Eq, thiserror::Error)]
+    #[error("port {0} is taken")]
     pub struct PortTaken(pub u16);
-
-    impl fmt::Display for PortTaken {
-        fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-            write!(formatter, "port {} is taken", self.0)
-        }
-    }
-
-    impl Error for PortTaken {}
 
     pub struct Config;
 

@@ -3,7 +3,7 @@
 //! refuse each field that cannot follow one.
 
 use crate::domain::{
-    BuildNeed, BuildProblem, Construction, Constructor, ContainerDeclaration, DefaultBuild,
+    BuildProblem, Construction, Constructor, ContainerDeclaration, DefaultBuild,
     DependencyDeclaration, DomainError, Execution, Fallibility, FieldDefaults, FieldSetting,
     SettingSource,
 };
@@ -54,9 +54,9 @@ fn unfollowable<F, T>(
         return Vec::new();
     };
     let awaited = source(dependency.execution, Execution::Async, build)
-        .map(|from| cannot_follow(dependency, BuildNeed::Awaited, from, build));
+        .map(|from| cannot_await(dependency, from, build));
     let fallible = source(dependency.fallibility, Fallibility::Fallible, build)
-        .map(|from| cannot_follow(dependency, BuildNeed::Fallible, from, build));
+        .map(|from| cannot_fail(dependency, from, build));
     awaited.into_iter().chain(fallible).collect()
 }
 
@@ -91,15 +91,26 @@ fn source<V: PartialEq>(
     }
 }
 
-fn cannot_follow<F, T>(
+fn cannot_await<F, T>(
     dependency: &DependencyDeclaration<F, T>,
-    need: BuildNeed,
     from: SettingSource,
     build: DefaultBuild,
 ) -> DomainError {
-    BuildProblem::CannotFollowDefault {
+    BuildProblem::DefaultCannotAwait {
         dependency: dependency.name.clone(),
-        need,
+        from,
+        build,
+    }
+    .into()
+}
+
+fn cannot_fail<F, T>(
+    dependency: &DependencyDeclaration<F, T>,
+    from: SettingSource,
+    build: DefaultBuild,
+) -> DomainError {
+    BuildProblem::DefaultCannotFail {
+        dependency: dependency.name.clone(),
         from,
         build,
     }

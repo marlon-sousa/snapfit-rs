@@ -49,3 +49,12 @@ Feature: Async transients are awaited on every get, without making the container
   Scenario: Under field_defaults(async = true), a transient's getter is async, unless it says async = false and receives no async transient as a fresh value
     When the dock, whose field_defaults say async = true, is opened with new()
     Then its berth, async by the default, and its log, which says async = false but receives a fresh berth, should be awaited through their getters and providers, and its note, which says async = false, built at once, each berth holding the container's quay
+
+  @v0_5_0
+  Scenario: An async transient cannot be built by Default, which is reported at each field beside its other problems
+    Given an invalid container fixture "async_transient_built_by_default"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "async dependency 'session' cannot be built with build = default, because Default::default() cannot be awaited; remove async, or build it with build = constructor and the name of an async function in brackets"
+    And the error at line 13 of the fixture should say "async dependency 'ticket' cannot be built with build = default, because Default::default() cannot be awaited; remove async, or build it with build = constructor and the name of an async function in brackets"
+    And the error at line 13 of the fixture should say "field 'ticket' is built with build = default, which cannot fail; remove fallible = true, or build it another way"
+    And the compiler should report 3 errors

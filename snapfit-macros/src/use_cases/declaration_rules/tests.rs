@@ -22,9 +22,9 @@ fn singletons_break_no_rule() {
 }
 
 #[rstest]
-#[case::sync(Execution::Sync)]
-#[case::async_(Execution::Async)]
-fn a_transient_breaks_no_rule_sync_or_async(#[case] execution: Execution) {
+fn a_transient_breaks_no_rule_sync_or_async(
+    #[values(Execution::Sync, Execution::Async)] execution: Execution,
+) {
     let dependencies = vec![transient("request", execution)];
 
     assert!(rule_violations(&container(dependencies)).is_empty());
@@ -48,9 +48,9 @@ fn default_is_refused_with_deps_and_accepted_without() {
 }
 
 #[rstest]
-#[case::singleton(Lifecycle::Singleton)]
-#[case::transient(Lifecycle::Transient)]
-fn default_on_an_async_dependency_is_refused(#[case] lifecycle: Lifecycle) {
+fn default_on_an_async_dependency_is_refused(
+    #[values(Lifecycle::Singleton, Lifecycle::Transient)] lifecycle: Lifecycle,
+) {
     let mut rates = dependency("rates", &[]);
     rates.lifecycle = lifecycle;
     rates.construction = Some(Construction::Constructor(Constructor::Default));

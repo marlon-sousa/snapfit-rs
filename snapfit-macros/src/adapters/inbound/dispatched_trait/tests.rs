@@ -1,4 +1,5 @@
 use quote::quote;
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
@@ -92,92 +93,75 @@ fn a_macro_call_is_named_by_the_last_segment_of_its_path() {
     );
 }
 
-#[test]
-fn self_in_the_trait_s_own_bounds_is_read_wherever_it_is_written() {
-    let elsewhere: [syn::Item; 8] = [
-        parse_quote!(
-            trait Store<T>
-            where
-                T: Into<Self>,
-            {
-            }
-        ),
-        parse_quote!(
-            trait Store<T: Into<Self>> {}
-        ),
-        parse_quote!(
-            trait Ranked: Ordered<Self> {}
-        ),
-        parse_quote!(
-            trait Twin
-            where
-                Self: PartialEq<Self>,
-            {
-            }
-        ),
-        parse_quote!(
-            trait Pair
-            where
-                Option<Self>: Clone,
-            {
-            }
-        ),
-        parse_quote!(
-            trait Rows
-            where
-                Self::Row: Clone,
-            {
-                type Row;
-            }
-        ),
-        parse_quote!(
-            trait Store
-            where
-                Self: Holder<Self::Item>,
-            {
-                type Item;
-            }
-        ),
-        parse_quote!(
-            trait Store<T = Self> {}
-        ),
-    ];
-    let forwardable: [syn::Item; 3] = [
-        parse_quote!(
-            trait Store<T>: Send + Sync
-            where
-                T: Clone,
-            {
-            }
-        ),
-        parse_quote!(
-            trait Cloned
-            where
-                Self: Clone + 'static,
-            {
-            }
-        ),
-        parse_quote!(
-            trait Store: Holder<Self::Item> {
-                type Item;
-            }
-        ),
-    ];
+#[rstest]
+#[case::bound_of_a_parameter_in_where(parse_quote!(
+    trait Store<T>
+    where
+        T: Into<Self>,
+    {
+    }
+))]
+#[case::bound_of_a_parameter(parse_quote!(trait Store<T: Into<Self>> {}))]
+#[case::supertrait_argument(parse_quote!(trait Ranked: Ordered<Self> {}))]
+#[case::own_bound_argument(parse_quote!(
+    trait Twin
+    where
+        Self: PartialEq<Self>,
+    {
+    }
+))]
+#[case::bounded_type_holding_self(parse_quote!(
+    trait Pair
+    where
+        Option<Self>: Clone,
+    {
+    }
+))]
+#[case::associated_type_bounded(parse_quote!(
+    trait Rows
+    where
+        Self::Row: Clone,
+    {
+        type Row;
+    }
+))]
+#[case::own_bound_naming_an_associated_type(parse_quote!(
+    trait Store
+    where
+        Self: Holder<Self::Item>,
+    {
+        type Item;
+    }
+))]
+#[case::parameter_default(parse_quote!(trait Store<T = Self> {}))]
+fn self_elsewhere_in_the_trait_s_own_bounds_is_read_wherever_it_is_written(
+    #[case] item: syn::Item,
+) {
+    assert!(trait_of(read(quote!(), item)).bounds.is_elsewhere());
+}
 
-    let bounds = |item: &syn::Item| trait_of(read(quote!(), item.clone())).bounds;
-
-    assert!(
-        elsewhere
-            .iter()
-            .map(bounds)
-            .all(|bounds| bounds.is_elsewhere())
-    );
-    assert!(
-        forwardable
-            .iter()
-            .map(bounds)
-            .all(|bounds| bounds.is_forwardable())
-    );
+#[rstest]
+#[case::supertraits_and_a_parameter_bound(parse_quote!(
+    trait Store<T>: Send + Sync
+    where
+        T: Clone,
+    {
+    }
+))]
+#[case::own_bound(parse_quote!(
+    trait Cloned
+    where
+        Self: Clone + 'static,
+    {
+    }
+))]
+#[case::supertrait_naming_an_associated_type(parse_quote!(
+    trait Store: Holder<Self::Item> {
+        type Item;
+    }
+))]
+fn self_only_in_bounds_a_match_can_forward_is_forwardable(#[case] item: syn::Item) {
+    assert!(trait_of(read(quote!(), item)).bounds.is_forwardable());
 }
 
 #[test]

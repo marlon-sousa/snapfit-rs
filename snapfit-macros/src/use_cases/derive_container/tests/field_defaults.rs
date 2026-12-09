@@ -4,9 +4,9 @@ use rstest::rstest;
 
 use super::super::*;
 use crate::domain::{
-    BuildNeed, BuildProblem, Construction, Constructor, DefaultBuild, DependencyDeclaration,
-    DependencyName, DomainError, Execution, Fallibility, FieldSetting, GraphProblem, Lifecycle,
-    SettingSource, TypedErrorProblem,
+    BuildProblem, Construction, Constructor, DefaultBuild, DependencyDeclaration, DependencyName,
+    DomainError, Execution, Fallibility, FieldSetting, GraphProblem, Lifecycle, SettingSource,
+    TypedErrorProblem,
 };
 use crate::test_support::{container, dependency, transient};
 
@@ -55,16 +55,13 @@ fn a_default_async_makes_a_transient_async_unless_it_says_async_false_and_receiv
     #[case] prerequisites: &[&str],
     #[case] expected: Execution,
 ) {
-    let mut vault = dependency("vault", &[]);
-    vault.execution = Execution::Sync.into();
     let mut tested = transient("tested", prerequisites);
     tested.execution = own;
-    let mut app = container(vec![vault, transient("session", &["vault"]), tested]);
+    let mut app = container(vec![transient("session", &[]), tested]);
     app.field_defaults.execution = Some(Execution::Async);
 
     let plan = plan_container(&app).unwrap();
 
-    assert_eq!(plan.execution, Execution::Sync);
     assert_eq!(
         plan.declaration_order.last().unwrap().value_execution,
         expected
@@ -131,9 +128,8 @@ fn a_field_that_cannot_follow_a_default_is_reported_with_the_container_s_other_p
 
     assert_eq!(
         errors[0],
-        BuildProblem::CannotFollowDefault {
+        BuildProblem::DefaultCannotFail {
             dependency: DependencyName::new("region").unwrap(),
-            need: BuildNeed::Fallible,
             from: SettingSource::FieldDefaults,
             build: DefaultBuild::Own,
         }

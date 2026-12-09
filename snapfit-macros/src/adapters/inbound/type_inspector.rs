@@ -1,5 +1,6 @@
 //! Adapter: what the field's syn type says about building it, as facts for the domain.
 
+use itertools::Itertools;
 use proc_macro2::{TokenStream, TokenTree};
 use quote::quote;
 use syn::ext::IdentExt;
@@ -26,13 +27,29 @@ pub(super) fn compact_type_tokens(tokens: TokenStream) -> String {
         .replace("< ", "<")
         .replace(" , ", ", ")
         .replace("& ", "&")
+        .replace("* ", "*")
         .replace("( ", "(")
-        .replace(" )", ")")
-        .replace(" (", "(");
+        .replace(" )", ")");
     while text.contains(" >") {
         text = text.replace(" >", ">");
     }
-    text.trim().to_string()
+    let mut pieces = text.trim().split(" (");
+    let first = pieces.next().unwrap_or_default().to_owned();
+    pieces.fold(first, joined_at_parenthesis)
+}
+
+/// `before` and `after`, joined at a `(` the space before which is kept
+/// only after a comma, an arrow, `=`, a lifetime, `mut` or `const`, so that
+/// `Fn (u8)` reads `Fn(u8)` and `&'a (u8, u16)` keeps its space.
+fn joined_at_parenthesis(before: String, after: &str) -> String {
+    let word = before.rsplit(' ').next().unwrap_or_default();
+    let bare = word.trim_start_matches(['&', '*']);
+    let keeps_space = bare.starts_with('\'')
+        || word.ends_with([',', '='])
+        || word.ends_with("->")
+        || matches!(bare, "mut" | "const");
+    let parenthesis = if keeps_space { " (" } else { "(" };
+    before + parenthesis + after
 }
 
 /// What building a value of `ty` has to know: whether its value, once the
@@ -76,8 +93,8 @@ fn arc_path_inner_type(type_path: &syn::TypePath) -> Option<&syn::Type> {
     let syn::PathArguments::AngleBracketed(args) = &last.arguments else {
         return None;
     };
-    match (is_arc_path, args.args.first(), args.args.len()) {
-        (true, Some(syn::GenericArgument::Type(inner)), 1) => Some(inner),
+    match args.args.iter().exactly_one() {
+        Ok(syn::GenericArgument::Type(inner)) if is_arc_path => Some(inner),
         _ => None,
     }
 }

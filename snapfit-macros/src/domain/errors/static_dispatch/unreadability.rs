@@ -17,4 +17,6 @@ pub(crate) enum Unreadability {
     /// The first token stream after the list, as written.
     #[display("it takes one list after the name, and found {_0} after it")]
     SecondList(String),
+    #[display("its list has an empty entry, a comma with no type before it")]
+    EmptyEntry,
 }

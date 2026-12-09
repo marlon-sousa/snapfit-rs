@@ -1,4 +1,5 @@
-use quote::{format_ident, quote};
+use quote::format_ident;
+use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
@@ -88,39 +89,33 @@ fn a_dispatch_field_is_refused_naming_static_dispatch_for() {
     );
 }
 
-#[test]
-fn a_field_s_value_type_is_read_as_a_name_a_path_or_neither() {
-    let name = |text: &str| TypeName::new(text).unwrap();
-    let cases: [(syn::Type, WrittenType); 7] = [
-        (parse_quote!(Arc<Db>), WrittenType::Name(name("Db"))),
-        (parse_quote!(Arc<r#Db>), WrittenType::Name(name("Db"))),
-        (parse_quote!(Db), WrittenType::Name(name("Db"))),
-        (
-            parse_quote!(::std::sync::Arc<Db>),
-            WrittenType::Name(name("Db")),
-        ),
-        (
-            parse_quote!(Arc<crate::shop::Db>),
-            WrittenType::Path {
-                last: name("Db"),
-                written: "crate::shop::Db".to_owned(),
-            },
-        ),
-        (parse_quote!(Arc<Cache<Db>>), WrittenType::Other),
-        (parse_quote!(Arc<dyn Db>), WrittenType::Other),
-    ];
-    for (ty, expected) in cases {
-        let field: syn::Field = parse_quote! {
-            #[singleton]
-            db: #ty
-        };
-        assert_eq!(
-            parse_field(&field).unwrap().written_type,
-            expected,
-            "{}",
-            quote!(#ty)
-        );
+fn name(text: &str) -> TypeName {
+    TypeName::new(text).unwrap()
+}
+
+#[rstest]
+#[case::arc_of_a_name(parse_quote!(Arc<Db>), WrittenType::Name(name("Db")))]
+#[case::raw_name(parse_quote!(Arc<r#Db>), WrittenType::Name(name("Db")))]
+#[case::bare_name(parse_quote!(Db), WrittenType::Name(name("Db")))]
+#[case::arc_by_path(parse_quote!(::std::sync::Arc<Db>), WrittenType::Name(name("Db")))]
+#[case::path(
+    parse_quote!(Arc<crate::shop::Db>),
+    WrittenType::Path {
+        last: name("Db"),
+        written: "crate::shop::Db".to_owned(),
     }
+)]
+#[case::generic(parse_quote!(Arc<Cache<Db>>), WrittenType::Other)]
+#[case::trait_object(parse_quote!(Arc<dyn Db>), WrittenType::Other)]
+fn a_field_s_value_type_is_read_as_a_name_a_path_or_neither(
+    #[case] ty: syn::Type,
+    #[case] expected: WrittenType,
+) {
+    let field: syn::Field = parse_quote! {
+        #[singleton]
+        db: #ty
+    };
+    assert_eq!(parse_field(&field).unwrap().written_type, expected);
 }
 
 #[test]
@@ -136,27 +131,32 @@ fn an_arc_of_a_trait_object_is_reported_as_one_for_the_domain_to_judge() {
     );
 }
 
-#[test]
-fn attributes_that_cannot_be_read_together_are_refused() {
-    let cases: [(syn::Field, &str); 2] = [
-        (
-            parse_quote!(config: Arc<Config>),
-            "field 'config' has no snapfit attribute; add #[singleton] to have the container build it once, or #[transient] for a fresh value on every get",
-        ),
-        (
-            parse_quote!(#[singleton] #[transient] config: Arc<Config>),
-            "field 'config' cannot declare multiple lifecycle attributes",
-        ),
-    ];
-    for (field, expected) in cases {
-        assert_eq!(message(&field), expected);
-    }
+#[rstest]
+#[case::no_attribute(
+    parse_quote!(config: Arc<Config>),
+    "field 'config' has no snapfit attribute; add #[singleton] to have the container build it once, or #[transient] for a fresh value on every get"
+)]
+#[case::two_lifecycles(
+    parse_quote!(#[singleton] #[transient] config: Arc<Config>),
+    "field 'config' cannot declare multiple lifecycle attributes"
+)]
+fn attributes_that_cannot_be_read_together_are_refused(
+    #[case] field: syn::Field,
+    #[case] expected: &str,
+) {
+    assert_eq!(message(&field), expected);
 }
 
-#[test]
-fn a_conditional_field_is_refused_together_with_its_attribute_errors() {
+#[rstest]
+#[case::cfg(parse_quote!(#[cfg(test)]))]
+#[case::cfg_attr(parse_quote!(#[cfg_attr(test, allow(dead_code))]))]
+#[case::raw_cfg(parse_quote!(#[r#cfg(test)]))]
+#[case::raw_cfg_attr(parse_quote!(#[r#cfg_attr(test, allow(dead_code))]))]
+fn a_conditional_field_is_refused_together_with_its_attribute_errors(
+    #[case] condition: syn::Attribute,
+) {
     let field: syn::Field = parse_quote! {
-        #[cfg(test)]
+        #condition
         #[singleton]
         #[transient]
         config: Arc<Config>

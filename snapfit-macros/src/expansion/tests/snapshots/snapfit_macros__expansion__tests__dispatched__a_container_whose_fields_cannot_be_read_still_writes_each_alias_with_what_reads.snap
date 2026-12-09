@@ -1,0 +1,24 @@
+---
+source: snapfit-macros/src/expansion/tests/dispatched.rs
+expression: pretty(tokens)
+---
+::core::compile_error! {
+    "static_dispatch_for takes the trait and its name and nothing else, not extra; remove extra, and add implementations with implementation on a field or with extend_static_dispatch, such as extend_static_dispatch(Db, [Sqlite])"
+}
+::core::compile_error! {
+    "field 'main': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`"
+}
+::core::compile_error! {
+    "field 'clock' has no snapfit attribute; add #[singleton] to have the container build it once, or #[transient] for a fresh value on every get"
+}
+pub struct Accounts {
+    main: Arc<Ledgers>,
+    backup: Arc<Ledgers>,
+    chosen: Arc<Ledgers>,
+    clock: Arc<Clocks>,
+}
+///One of the implementations of `Ledger` that the container dispatches statically; `Ledgers::of(value)` wraps one.
+#[allow(private_interfaces)]
+pub type Ledgers = ::snapfit::__private::Either<Disk, ::snapfit::__private::Only<Fake>>;
+pub type Clocks = ();
+pub type Stores = ();

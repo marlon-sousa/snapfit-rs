@@ -1,3 +1,5 @@
+use rstest::rstest;
+
 use super::super::resolve;
 use crate::domain::{
     Borrowing, Construction, ContainerDeclaration, ContainerName, ContextPassing, Delivery,
@@ -51,32 +53,31 @@ fn a_transient_builds_a_dependency_with_its_own_context_when_the_types_are_the_s
     assert_eq!(found, [Delivery::WithContext(ContextPassing::Shared)]);
 }
 
-#[test]
-fn a_dependent_that_cannot_supply_the_context_receives_the_provider() {
-    let mut factory = transient("report", &["filter"], REQUEST);
-    factory.construction = Some(Construction::Factory);
-    let mut singleton = transient("report", &["filter"], None);
-    singleton.lifecycle = Lifecycle::Singleton;
-    let cases = [
-        (
-            "a transient with no context",
-            transient("report", &["filter"], None),
-        ),
-        (
-            "a transient with another context",
-            transient("report", &["filter"], Some(("&Other", Borrowing::Shared))),
-        ),
-        (
-            "a transient owning the type the dependency borrows",
-            transient("report", &["filter"], Some(("Request", Borrowing::Owned))),
-        ),
-        ("a factory transient with the same context", factory),
-        ("a singleton", singleton),
-    ];
-    for (case, report) in cases {
-        let found = deliveries(vec![transient("filter", &[], REQUEST), report]);
-        assert_eq!(found, [Delivery::Provider], "{case}");
+#[rstest]
+#[case::a_transient_with_no_context(transient("report", &["filter"], None))]
+#[case::a_transient_with_another_context(
+    transient("report", &["filter"], Some(("&Other", Borrowing::Shared)))
+)]
+#[case::a_transient_owning_the_type_the_dependency_borrows(
+    transient("report", &["filter"], Some(("Request", Borrowing::Owned)))
+)]
+#[case::a_factory_transient_with_the_same_context(
+    {
+        let mut factory = transient("report", &["filter"], REQUEST);
+        factory.construction = Some(Construction::Factory);
+        factory
     }
+)]
+#[case::a_singleton(
+    {
+        let mut singleton = transient("report", &["filter"], None);
+        singleton.lifecycle = Lifecycle::Singleton;
+        singleton
+    }
+)]
+fn a_dependent_that_cannot_supply_the_context_receives_the_provider(#[case] report: Field) {
+    let found = deliveries(vec![transient("filter", &[], REQUEST), report]);
+    assert_eq!(found, [Delivery::Provider]);
 }
 
 #[test]

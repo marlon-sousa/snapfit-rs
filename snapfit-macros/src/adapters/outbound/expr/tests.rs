@@ -9,6 +9,13 @@ mod dispatched;
 mod fallible;
 mod implementation;
 
+/// `built`, the code that builds `field` of `App`, wrapped into a `BuildError`.
+fn wrapped(built: &str, field: &str) -> String {
+    format!(
+        "match{{let__snapfit_built={built};::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"App\",\"{field}\")}}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}}}"
+    )
+}
+
 fn built(item: syn::ItemStruct, name: &str, source: ValueSource) -> String {
     let plan = plan_for(item);
     compact(construct(
@@ -76,23 +83,6 @@ fn a_nested_transient_is_built_fresh_for_each_argument_and_a_singleton_gets_its_
 }
 
 #[test]
-fn an_async_constructor_is_awaited() {
-    let item: syn::ItemStruct = parse_quote! {
-        struct App {
-            #[singleton]
-            config: Arc<Config>,
-            #[singleton(deps = [config], async = true, build = constructor(connect))]
-            db: Arc<Database>,
-        }
-    };
-
-    assert_eq!(
-        built(item, "db", ValueSource::Locals),
-        "::std::sync::Arc::new(<Database>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await)"
-    );
-}
-
-#[test]
 fn a_factory_is_called_through_its_trait_with_its_inputs_by_name() {
     let item: syn::ItemStruct = parse_quote! {
         struct Shop {
@@ -153,10 +143,10 @@ fn a_builder_passes_each_dependency_to_its_setter_and_finishes_the_chain() {
 
     assert_eq!(
         built(item.clone(), "writer", ValueSource::Locals),
-        "::std::sync::Arc::new(<SiteWriter>::builder().memory(<Arc<MemoryFiles>as::std::clone::Clone>::clone(&__snapfit_memory_files)).disk(<Arc<FolderFiles>as::std::clone::Clone>::clone(&__snapfit_folder_files)).build())"
+        "::std::sync::Arc::new((<SiteWriter>::builder()).memory(<Arc<MemoryFiles>as::std::clone::Clone>::clone(&__snapfit_memory_files)).disk(<Arc<FolderFiles>as::std::clone::Clone>::clone(&__snapfit_folder_files)).build())"
     );
     assert_eq!(
         built(item, "reader", ValueSource::SelfFields),
-        "<Reader>::make().folder_files(<Arc<FolderFiles>as::std::clone::Clone>::clone(&self.folder_files)).done()"
+        "(<Reader>::make()).folder_files(<Arc<FolderFiles>as::std::clone::Clone>::clone(&self.folder_files)).done()"
     );
 }

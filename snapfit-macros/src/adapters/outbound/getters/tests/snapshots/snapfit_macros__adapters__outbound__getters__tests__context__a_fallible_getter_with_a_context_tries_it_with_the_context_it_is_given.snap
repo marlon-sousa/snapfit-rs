@@ -1,0 +1,66 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests/context.rs
+expression: pretty(emit_getters_impl(&plan))
+---
+impl App {
+    ///Builds a new `filter` for this call, with the context it is given, or returns the error of the first field that fails to build.
+    pub fn try_get_filter(
+        &self,
+        context: &Request,
+    ) -> ::std::result::Result<Filter, ::snapfit::BuildError> {
+        ::std::result::Result::Ok(
+            match {
+                let __snapfit_built = <App as AppFactories>::build_filter(AppFilterInputs {
+                    context,
+                });
+                ::snapfit::__private::BuildResult::into_build_result(
+                    __snapfit_built,
+                    "App",
+                    "filter",
+                )
+            } {
+                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                ::std::result::Result::Err(__snapfit_error) => {
+                    return ::std::result::Result::Err(
+                        ::std::convert::From::from(__snapfit_error),
+                    );
+                }
+            },
+        )
+    }
+    ///Returns a provider that makes a new `filter` whenever it is asked.
+    pub fn get_filter_provider(&self) -> AppFilterProvider {
+        AppFilterProvider {}
+    }
+    ///Builds a new `report` for this call, with the context it is given, or returns the error of the first field that fails to build.
+    pub fn try_get_report(
+        &self,
+        context: &Request,
+    ) -> ::std::result::Result<Report, ::snapfit::BuildError> {
+        ::std::result::Result::Ok(
+            <Report>::new(
+                match {
+                    let __snapfit_built = <App as AppFactories>::build_filter(AppFilterInputs {
+                        context,
+                    });
+                    ::snapfit::__private::BuildResult::into_build_result(
+                        __snapfit_built,
+                        "App",
+                        "filter",
+                    )
+                } {
+                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                    ::std::result::Result::Err(__snapfit_error) => {
+                        return ::std::result::Result::Err(
+                            ::std::convert::From::from(__snapfit_error),
+                        );
+                    }
+                },
+            ),
+        )
+    }
+    ///Returns a provider that makes a new `report` whenever it is asked.
+    pub fn get_report_provider(&self) -> AppReportProvider {
+        AppReportProvider {}
+    }
+}

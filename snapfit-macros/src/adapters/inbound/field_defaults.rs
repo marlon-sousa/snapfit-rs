@@ -34,6 +34,7 @@ pub(super) fn field_defaults(
         Some(FieldDefaultsMeta::List(list)) => return read_list(list).map(written),
         Some(FieldDefaultsMeta::Bare) => ArgumentProblem::BareFieldDefaults,
         Some(FieldDefaultsMeta::Assigned) => ArgumentProblem::AssignedFieldDefaults,
+        Some(FieldDefaultsMeta::NotInParentheses) => ArgumentProblem::UnparenthesizedFieldDefaults,
     };
     Err(container_problem(problem))?
 }
@@ -48,8 +49,12 @@ struct Settings {
 }
 
 /// Every setting, each checked alone, copies written again included; the
-/// first of each name gives its value.
+/// first of each name gives its value. A list with nothing written in it is
+/// refused.
 fn read_list(list: &syn::MetaList) -> Result<Settings, DomainErrors> {
+    if list.tokens.is_empty() {
+        Err(container_problem(ArgumentProblem::EmptyFieldDefaults))?;
+    }
     let OneByOne { read, refused } =
         read_one_by_one::<FieldDefaultSettingsMeta>(list.tokens.clone())
             .map_err(container_problem)?;

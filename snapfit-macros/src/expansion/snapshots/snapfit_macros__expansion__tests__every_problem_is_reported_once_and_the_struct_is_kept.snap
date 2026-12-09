@@ -1,0 +1,16 @@
+---
+source: snapfit-macros/src/expansion/tests.rs
+expression: pretty(tokens)
+---
+::core::compile_error! {
+    "dependency cycle: a depends on b, which depends on a"
+}
+::core::compile_error! {
+    "unknown dependency 'confog' on field 'db'. You must choose between the dependencies the container can wire: [a, b, cart]"
+}
+pub struct Broken {
+    a: Arc<ServiceA>,
+    b: Arc<ServiceB>,
+    db: Arc<Database>,
+    cart: Cart,
+}

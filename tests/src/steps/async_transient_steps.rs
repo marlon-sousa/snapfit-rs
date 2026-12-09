@@ -10,6 +10,10 @@ use crate::async_transient_containers::{HarbourTicketError, Refused, ServerChoic
 use crate::async_transient_world::SessionRead;
 use crate::world::ContainerWorld;
 
+fn is_refused(failure: &Option<HarbourTicketError>) -> bool {
+    matches!(failure, Some(HarbourTicketError::Ticket(Refused)))
+}
+
 fn assert_fresh_and_sharing(sessions: [SessionRead; 2]) {
     let [first, second] = sessions;
     assert_ne!(first.id, second.id, "two sessions were the same session");
@@ -50,10 +54,10 @@ async fn then_transcripts_are_fresh(world: &mut ContainerWorld) {
 async fn then_terminal_opens_sessions(world: &mut ContainerWorld) {
     let runs = &world.built.async_transients;
     let harbour = runs.harbour();
-    assert!(Arc::ptr_eq(
-        &harbour.get_terminal(),
-        &harbour.get_terminal()
-    ));
+    assert!(
+        Arc::ptr_eq(&harbour.get_terminal(), &harbour.get_terminal()),
+        "the getter handed out two different terminals"
+    );
     let terminal = harbour.get_terminal();
     let first = terminal.open().await;
     let second = terminal.open().await;
@@ -87,7 +91,10 @@ async fn then_tickets_are_issued(world: &mut ContainerWorld) {
         .get()
         .await
         .map(|ticket| ticket.id);
-    assert!(matches!((first, second), (Ok(first), Ok(second)) if first != second));
+    assert!(
+        matches!((&first, &second), (Ok(first), Ok(second)) if first != second),
+        "the getter and the provider did not issue two new tickets: got {first:?} and {second:?}"
+    );
 }
 
 #[then(
@@ -100,9 +107,10 @@ async fn then_locked_tickets_fail(world: &mut ContainerWorld) {
         harbour.try_get_ticket().await.err(),
         harbour.get_ticket_provider().get().await.err(),
     ];
-    for failure in failures {
-        assert!(matches!(failure, Some(HarbourTicketError::Ticket(Refused))));
-    }
+    assert!(
+        failures.iter().all(is_refused),
+        "a ticket did not fail with the Ticket variant holding Refused: got {failures:?}"
+    );
 }
 
 #[when("the dock, whose field_defaults say async = true, is opened with new()")]
@@ -124,7 +132,11 @@ async fn then_dock_follows_its_defaults(world: &mut ContainerWorld) {
     ];
     let _note: Note = dock.get_note();
     let _from_provider: Note = dock.get_note_provider().get();
-    for berth in berths {
-        assert!(Arc::ptr_eq(&berth.quay, &quay));
-    }
+    let held = berths
+        .each_ref()
+        .map(|berth| Arc::ptr_eq(&berth.quay, &quay));
+    assert_eq!(
+        held, [true; 4],
+        "whether the berth from the getter, the provider, the log's getter and the log's provider each held the container's quay"
+    );
 }

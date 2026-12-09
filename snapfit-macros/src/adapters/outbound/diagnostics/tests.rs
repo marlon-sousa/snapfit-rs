@@ -4,6 +4,7 @@ use syn::parse_quote;
 
 use super::*;
 use crate::domain::{DeclarationProblem, SettingPosition};
+use crate::test_support::pretty;
 
 fn item() -> syn::ItemStruct {
     parse_quote! {
@@ -27,25 +28,14 @@ fn every_error_becomes_one_compile_error_in_order() {
     let second = DomainError::Declaration(DeclarationProblem::MultipleContainerAttributes);
     let errors = DomainErrors::check(vec![first, second]).unwrap_err();
 
-    let text = origins.compile_errors(&errors).to_string();
+    let tokens = origins.compile_errors(&errors);
 
-    assert_eq!(text.matches("compile_error").count(), 2);
-    assert!(text.find("tuple structs") < text.find("multiple #[container]"));
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]
 fn the_fallback_struct_is_the_item_without_snapfit_attributes() {
-    let fallback = fallback_struct(&item()).to_string();
-
-    let expected = quote! {
-        #[derive(Debug)]
-        pub struct App {
-            #[doc = r" Settings."]
-            pub config: Config,
-            plain: Plain,
-        }
-    };
-    assert_eq!(fallback, expected.to_string());
+    insta::assert_snapshot!(pretty(fallback_struct(&item())));
 }
 
 #[rstest]

@@ -1,0 +1,18 @@
+---
+source: snapfit-macros/src/adapters/outbound/factories/tests.rs
+expression: pretty(emit_factories(&plan_for(item)))
+---
+///The factories of `Shop`, one for each field marked `build = factory`, which you implement on `Shop`.
+pub trait ShopFactories {
+    ///Builds `gateway` from its inputs.
+    fn build_gateway(
+        inputs: ShopGatewayInputs,
+    ) -> ::std::result::Result<
+        Arc<dyn Gateway>,
+        ::std::boxed::Box<
+            dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync,
+        >,
+    >;
+}
+///The dependencies `gateway` is built from, by name, passed to `ShopFactories::build_gateway`.
+pub struct ShopGatewayInputs {}

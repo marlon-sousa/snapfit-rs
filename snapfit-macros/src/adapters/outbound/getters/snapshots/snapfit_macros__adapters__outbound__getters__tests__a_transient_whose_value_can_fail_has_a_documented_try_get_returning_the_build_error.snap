@@ -1,0 +1,82 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests.rs
+expression: pretty(emit_getters_impl(&plan))
+---
+impl App {
+    ///Returns a clone of `vault`, built once with the container.
+    pub fn get_vault(&self) -> Arc<Vault> {
+        <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault)
+    }
+    ///Builds a new `session` for this call, or returns the error of the first field that fails to build.
+    pub fn try_get_session(
+        &self,
+    ) -> ::std::result::Result<Session, ::snapfit::BuildError> {
+        ::std::result::Result::Ok(
+            match {
+                let __snapfit_built = <Session>::new(
+                    <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+                );
+                ::snapfit::__private::BuildResult::into_build_result(
+                    __snapfit_built,
+                    "App",
+                    "session",
+                )
+            } {
+                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                ::std::result::Result::Err(__snapfit_error) => {
+                    return ::std::result::Result::Err(
+                        ::std::convert::From::from(__snapfit_error),
+                    );
+                }
+            },
+        )
+    }
+    ///Returns a provider that makes a new `session` whenever it is asked.
+    pub fn get_session_provider(&self) -> AppSessionProvider {
+        AppSessionProvider {
+            vault: <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+        }
+    }
+    ///Builds a new `report` for this call, or returns the error of the first field that fails to build.
+    pub fn try_get_report(
+        &self,
+    ) -> ::std::result::Result<Report, ::snapfit::BuildError> {
+        ::std::result::Result::Ok(
+            <Report>::new(
+                match {
+                    let __snapfit_built = <Session>::new(
+                        <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+                    );
+                    ::snapfit::__private::BuildResult::into_build_result(
+                        __snapfit_built,
+                        "App",
+                        "session",
+                    )
+                } {
+                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                    ::std::result::Result::Err(__snapfit_error) => {
+                        return ::std::result::Result::Err(
+                            ::std::convert::From::from(__snapfit_error),
+                        );
+                    }
+                },
+            ),
+        )
+    }
+    ///Returns a provider that makes a new `report` whenever it is asked.
+    pub fn get_report_provider(&self) -> AppReportProvider {
+        AppReportProvider {
+            vault: <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+        }
+    }
+    ///Builds a new `receipt` for this call.
+    pub fn get_receipt(&self) -> Receipt {
+        <Receipt>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault))
+    }
+    ///Returns a provider that makes a new `receipt` whenever it is asked.
+    pub fn get_receipt_provider(&self) -> AppReceiptProvider {
+        AppReceiptProvider {
+            vault: <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+        }
+    }
+}

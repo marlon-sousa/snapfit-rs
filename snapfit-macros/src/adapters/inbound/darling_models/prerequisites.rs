@@ -1,6 +1,7 @@
 //! Adapter: the entries of `deps = [...]` as darling reads them.
 
 use darling::FromMeta;
+use itertools::Itertools;
 use quote::{ToTokens, quote};
 use syn::ext::IdentExt;
 
@@ -130,8 +131,8 @@ fn entry_of_expr(expr: &syn::Expr) -> PrerequisiteEntry {
 
 /// `parent(name)` with exactly one name, which may be a path.
 fn parent_entry(call: &syn::ExprCall) -> PrerequisiteEntry {
-    match (call.args.first().map(ungrouped), call.args.len()) {
-        (Some(syn::Expr::Path(argument)), 1) => Ok(PrerequisiteMeta::Parent(compact_type_tokens(
+    match call.args.iter().exactly_one().map(ungrouped) {
+        Ok(syn::Expr::Path(argument)) => Ok(PrerequisiteMeta::Parent(compact_type_tokens(
             quote!(#argument),
         ))),
         _ => Err(ArgumentProblem::NotAParentDependency(written(call))),

@@ -1,69 +1,56 @@
-use proc_macro2::{Delimiter, Group};
+use proc_macro2::TokenStream;
 use quote::{ToTokens, quote};
+use rstest::rstest;
 
 use super::*;
+use crate::test_support::through_a_macro;
 
 fn written(path: syn::Path) -> String {
     path.to_token_stream().to_string()
 }
 
-#[test]
-fn without_a_crate_setting_the_runtime_is_reached_through_snapfit() {
-    let cases = [quote!(), quote!(mode = "sync"), quote!(crate = "di")];
-    for args in cases {
-        let given = args.to_string();
-        assert_eq!(
-            written(readable_runtime_path(&args)),
-            ":: snapfit",
-            "{given}"
-        );
-    }
+#[rstest]
+#[case::no_settings(quote!())]
+#[case::other_setting(quote!(mode = "sync"))]
+#[case::quoted_crate(quote!(crate = "di"))]
+fn without_a_crate_setting_the_runtime_is_reached_through_snapfit(#[case] args: TokenStream) {
+    assert_eq!(written(readable_runtime_path(&args)), ":: snapfit");
 }
 
-#[test]
-fn the_crate_setting_is_read_whatever_else_is_wrong_with_the_arguments() {
-    let cases = [
-        quote!(crate = di),
-        quote!(crate = di,),
-        quote!(mode = , crate = di),
-        quote!(leaf_build = what ever <, crate = di),
-        quote!(crate = di, crate = other),
-    ];
-    for args in cases {
-        let given = args.to_string();
-        assert_eq!(written(readable_runtime_path(&args)), "di", "{given}");
-    }
+#[rstest]
+#[case::alone(quote!(crate = di))]
+#[case::trailing_comma(quote!(crate = di,))]
+#[case::after_an_empty_setting(quote!(mode = , crate = di))]
+#[case::after_an_unreadable_setting(quote!(leaf_build = what ever <, crate = di))]
+#[case::given_twice(quote!(crate = di, crate = other))]
+fn the_crate_setting_is_read_whatever_else_is_wrong_with_the_arguments(#[case] args: TokenStream) {
+    assert_eq!(written(readable_runtime_path(&args)), "di");
 }
 
-#[test]
-fn the_crate_setting_takes_a_path_from_the_root_or_through_a_macro() {
-    let passed = Group::new(Delimiter::None, quote!(::shop::di));
-    let cases = [
-        (quote!(crate = ::shop::di), ":: shop :: di"),
-        (quote!(crate = crate::di), "crate :: di"),
-        (quote!(crate = #passed), ":: shop :: di"),
-    ];
-    for (args, path) in cases {
-        let given = args.to_string();
-        assert_eq!(written(readable_runtime_path(&args)), path, "{given}");
-    }
+#[rstest]
+#[case::from_the_root(quote!(crate = ::shop::di), ":: shop :: di")]
+#[case::from_the_crate(quote!(crate = crate::di), "crate :: di")]
+#[case::through_a_macro({
+    let passed = through_a_macro(quote!(::shop::di));
+    quote!(crate = #passed)
+}, ":: shop :: di")]
+fn the_crate_setting_takes_a_path_from_the_root_or_through_a_macro(
+    #[case] args: TokenStream,
+    #[case] path: &str,
+) {
+    assert_eq!(written(readable_runtime_path(&args)), path);
 }
 
-#[test]
-fn a_crate_setting_that_is_no_path_gives_none() {
-    let cases = [
-        quote!(crate),
-        quote!(crate =),
-        quote!(crate = "di"),
-        quote!(crate = di::<u32>()),
-        quote!(crate = di::<u32>),
-        quote!(crate = ::shop<u32>::di),
-        quote!(remote = di),
-    ];
-    for setting in cases {
-        let given = setting.to_string();
-        assert!(crate_path(&setting).is_none(), "{given}");
-    }
+#[rstest]
+#[case::bare(quote!(crate))]
+#[case::no_value(quote!(crate =))]
+#[case::quoted(quote!(crate = "di"))]
+#[case::call(quote!(crate = di::<u32>()))]
+#[case::generic_arguments(quote!(crate = di::<u32>))]
+#[case::generic_arguments_inside(quote!(crate = ::shop<u32>::di))]
+#[case::another_setting(quote!(remote = di))]
+fn a_crate_setting_that_is_no_path_gives_none(#[case] setting: TokenStream) {
+    assert!(crate_path(&setting).is_none());
 }
 
 #[test]
