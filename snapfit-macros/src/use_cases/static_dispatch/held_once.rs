@@ -1,6 +1,6 @@
-//! Policy: the implementations a dispatched type holds, each once by how it
-//! is written, a `self::` that starts any of its paths aside, and every
-//! other spelling of one it holds.
+//! Policy: the implementations a dispatched type holds, each once by its
+//! key, a `self::` that starts any of its paths aside, and every other
+//! spelling of one it holds.
 
 use derive_new::new;
 
