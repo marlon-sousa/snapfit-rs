@@ -36,6 +36,12 @@ Feature: Building an async field with a factory or a builder
     And the delivery should be dispatched by its awaited finish, from the container's config
 
   @v0_5_0
+  Scenario: A transient built by an async builder that can fail returns its value or its error on every awaited try_get, while its container stays sync
+    When the depot whose parcel an async builder ships, unless the scale finds it too heavy, ships two parcels
+    Then the first try_get should return the parcel the awaited finish shipped, weighing 5 kg
+    And the second try_get should return a BuildError naming the parcel of Depot, whose source says it is too heavy to ship
+
+  @v0_5_0
   Scenario: A public factories trait with an async method gets no warning that it promises no Send
     Given a container fixture "async_factory_container" for clippy
     When the fixture is linted with clippy

@@ -103,3 +103,29 @@ fn then_call_reaches_north(world: &mut ContainerWorld) {
     assert_eq!(call.server, "north");
     assert_eq!(call.port, 443);
 }
+
+#[when(
+    "the depot whose parcel an async builder ships, unless the scale finds it too heavy, ships two parcels"
+)]
+async fn when_depot_ships_two_parcels(world: &mut ContainerWorld) {
+    world.built.async_builds.ship_two_parcels().await;
+}
+
+#[then("the first try_get should return the parcel the awaited finish shipped, weighing 5 kg")]
+fn then_first_parcel_shipped(world: &mut ContainerWorld) {
+    assert_eq!(world.built.async_builds.shipped().kilograms, 5);
+}
+
+#[then(
+    "the second try_get should return a BuildError naming the parcel of Depot, whose source says it is too heavy to ship"
+)]
+fn then_second_parcel_refused(world: &mut ContainerWorld) {
+    let refusal = world.built.async_builds.refused();
+
+    assert_eq!(refusal.container(), "Depot");
+    assert_eq!(refusal.field(), "parcel");
+    assert_eq!(
+        refusal.source().map(ToString::to_string).as_deref(),
+        Some("the parcel is too heavy to ship")
+    );
+}

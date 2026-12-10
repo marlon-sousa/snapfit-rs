@@ -2,7 +2,7 @@
 
 use snapfit::BuildError;
 
-use crate::async_build_containers::{bakery, canteen, counter, kitchen, switchboard};
+use crate::async_build_containers::{bakery, canteen, counter, depot, kitchen, switchboard};
 use crate::tasks::spawn;
 
 #[derive(Default)]
@@ -12,6 +12,8 @@ pub struct AsyncBuildRuns {
     failure: Option<BuildError>,
     tickets: Vec<u32>,
     call: Option<switchboard::Call>,
+    shipped: Option<Result<depot::Parcel, BuildError>>,
+    refused: Option<Result<depot::Parcel, BuildError>>,
 }
 
 impl AsyncBuildRuns {
@@ -79,5 +81,32 @@ impl AsyncBuildRuns {
         self.call
             .as_ref()
             .expect("a call must be placed before Then assertions")
+    }
+
+    /// Opens the depot, which is sync, and awaits two parcels from it: the
+    /// first is light enough to ship, the second is not.
+    pub async fn ship_two_parcels(&mut self) {
+        let depot = depot::Depot::new();
+        self.shipped = Some(depot.try_get_parcel().await);
+        self.refused = Some(depot.try_get_parcel().await);
+    }
+
+    pub fn shipped(&self) -> &depot::Parcel {
+        match &self.shipped {
+            Some(Ok(parcel)) => parcel,
+            Some(Err(error)) => panic!("the first parcel should have shipped, but: {error}"),
+            None => panic!("the depot must ship its parcels before Then assertions"),
+        }
+    }
+
+    pub fn refused(&self) -> &BuildError {
+        match &self.refused {
+            Some(Err(error)) => error,
+            Some(Ok(parcel)) => panic!(
+                "the second parcel should have been refused, but it shipped weighing {} kg",
+                parcel.kilograms
+            ),
+            None => panic!("the depot must ship its parcels before Then assertions"),
+        }
     }
 }
