@@ -34,8 +34,8 @@ pub(crate) enum TypeSpelling {
     /// Holding a type macro, such as `session_type!()`, which every copy
     /// expands again, in an expansion of its own.
     ThroughMacro,
-    /// Holding an `impl Trait`, which no `let` or closure may name as its
-    /// type.
+    /// Holding an `impl Trait`, or written `_`, which no `let` or closure
+    /// may name as its type.
     Unnameable,
 }
 

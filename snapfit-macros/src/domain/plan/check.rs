@@ -12,8 +12,9 @@ mod tests;
 /// How a value a sync call builds is checked to be the type the call builds.
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum Check {
-    /// Not checked: a factory's value, which its trait types, or a value
-    /// whose field's type already pins it.
+    /// Not checked: a factory's value, which its trait types, a value
+    /// whose field's type already pins it, or one whose type, an
+    /// `impl Trait`, nothing may name.
     #[default]
     Nothing,
     /// By a `let` naming the type, for a field that names its
@@ -28,14 +29,11 @@ pub(crate) enum Check {
 
 impl<F> Step<F> {
     /// How a value of this step, built in code that is `body`, is checked:
-    /// in a closure wherever the code is async, unless a factory builds it.
+    /// as the step says for that code.
     pub(crate) fn check(&self, body: Execution) -> Check {
-        if self.call.is_factory() {
-            Check::Nothing
-        } else if body.is_async() {
-            Check::Closure
-        } else {
-            self.sync_check
+        match body {
+            Execution::Async => self.async_check,
+            Execution::Sync => self.sync_check,
         }
     }
 }

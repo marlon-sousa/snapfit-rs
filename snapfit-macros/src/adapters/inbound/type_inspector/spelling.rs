@@ -8,7 +8,7 @@ use crate::domain::TypeSpelling;
 mod tests;
 
 /// Whether `ty` holds a type macro, which every copy of it expands again,
-/// or an `impl Trait`, which no `let` may name.
+/// or an `impl Trait` or `_`, which no `let` or closure may name.
 pub(in crate::adapters::inbound) fn type_spelling(ty: &syn::Type) -> TypeSpelling {
     if type_macro_in(ty).is_some() {
         TypeSpelling::ThroughMacro

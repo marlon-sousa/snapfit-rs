@@ -104,7 +104,7 @@ fn a_fresh_value_is_joined_only_when_built_concurrently_and_gathered_to_be_joine
 #[case::a_singleton_one_after_another(Binding::Nothing, FreshValues::OneAfterAnother, false)]
 #[case::a_singleton_drained(Binding::Nothing, FreshValues::Drained, true)]
 #[case::a_factory_transient(Binding::Received, FreshValues::OneAfterAnother, true)]
-#[case::a_transient_through_a_macro(
+#[case::a_transient_received_and_awaited(
     Binding::ReceivedAndAwaited,
     FreshValues::OneAfterAnother,
     true

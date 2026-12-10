@@ -81,6 +81,10 @@ pub(crate) struct Step<F> {
     /// checked to be the type its call builds.
     #[new(default)]
     pub(crate) sync_check: Check,
+    /// How a value of this step, built by a sync call in async code, is
+    /// checked to be the type its call builds.
+    #[new(default)]
+    pub(crate) async_check: Check,
     #[new(default)]
     pub(crate) error_report: ErrorReport<F>,
     /// What is passed to the call, in the order `deps` lists it.

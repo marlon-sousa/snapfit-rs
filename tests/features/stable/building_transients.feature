@@ -112,9 +112,11 @@ Feature: Building transient fields afresh on every get
       | dispatched_transient_new_returning_another_type_depended_on              | 14   |
       | arc_dispatched_transient_new_returning_another_type_depended_on          | 15   |
       | async_transient_new_returning_another_type_depended_on                   | 11   |
+      | async_fallible_transient_new_returning_another_type_depended_on          | 16   |
+      | transient_fallible_by_field_defaults_returning_another_type_depended_on  | 18   |
 
   @v0_5_0 @regression
-  Scenario Outline: A fallible transient, or one with a raw name, whose function returns another type is one error at its field's type, however many transients receive it
+  Scenario Outline: A fallible transient, or one with a raw name, whose function returns another type is one error where its call is written, however many transients receive it
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line <line> of the fixture should say "mismatched types"
@@ -122,18 +124,24 @@ Feature: Building transient fields afresh on every get
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                     | line |
-      | fallible_transient_new_returning_another_type               | 13   |
-      | fallible_transient_new_returning_another_type_depended_on   | 17   |
-      | raw_named_transient_new_returning_another_type_depended_on  | 11   |
+      | fixture                                                       | line |
+      | fallible_transient_new_returning_another_type                 | 13   |
+      | fallible_transient_new_returning_another_type_depended_on     | 17   |
+      | raw_named_transient_new_returning_another_type_depended_on    | 11   |
+      | fallible_transient_builder_finishing_another_type_depended_on | 20   |
 
   @v0_5_0
-  Scenario: A transient typed impl Trait and built by a constructor is one error at its type, however many transients receive it
-    Given an invalid container fixture "impl_trait_transient_built_by_a_constructor_depended_on"
+  Scenario Outline: A transient typed impl Trait and built by a constructor is one error at its type, however many transients receive it, in sync or async code
+    Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line 15 of the fixture should say "`impl Trait` is not allowed in paths"
     And every error should point at line 15 of the fixture
     And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                                    |
+      | impl_trait_transient_built_by_a_constructor_depended_on                    |
+      | impl_trait_transient_built_by_a_constructor_received_by_an_async_transient |
 
   @v0_5_0 @regression
   Scenario: Transients passing on an owned and a borrowed context are one error each, however many transients receive them
