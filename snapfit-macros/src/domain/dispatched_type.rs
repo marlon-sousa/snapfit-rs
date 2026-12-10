@@ -8,17 +8,19 @@
 use derive_new::new;
 use strum::EnumIs;
 
-use crate::domain::names::TypeName;
+use crate::domain::names::{TypeKey, TypeName};
 
 /// Where a `static_dispatch_for` or an `extend_static_dispatch` is among the
 /// container's attributes of either kind, in the order they are written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct AttributePosition(pub(crate) usize);
 
-/// One implementation a dispatched type may hold, named by how it is written.
+/// One implementation a dispatched type may hold, named by how it is
+/// written, and compared with the others by its key.
 #[derive(new, Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Variant<T> {
     pub(crate) name: TypeName,
+    pub(crate) key: TypeKey,
     pub(crate) syntax: T,
 }
 

@@ -8,8 +8,8 @@ use crate::domain::{Context, DependencyDeclaration, DependencyName, Prerequisite
 
 /// What visiting one name found.
 #[derive(EnumIs, EnumTryAs)]
-pub(super) enum Outcome<F, T> {
-    Built(Resolved<F, T>),
+pub(super) enum Outcome<F> {
+    Built(Resolved<F>),
     /// No field of the container has this name.
     Unknown,
     /// Declared, but it or something it needs could not be built.
@@ -18,12 +18,12 @@ pub(super) enum Outcome<F, T> {
 
 /// A built step, with the context its field declares, which a dependent's
 /// own context is compared with.
-pub(super) struct Resolved<F, T> {
+pub(super) struct Resolved<F> {
     pub(super) step: Rc<Step<F>>,
-    pub(super) context: Option<Context<T>>,
+    pub(super) context: Option<Context>,
 }
 
-impl<F, T: Clone> Clone for Resolved<F, T> {
+impl<F> Clone for Resolved<F> {
     /// Shares the step rather than cloning it, which `F` need not allow.
     fn clone(&self) -> Self {
         Self {
@@ -51,10 +51,10 @@ pub(super) struct Placed<F> {
     pub(super) step: Rc<Step<F>>,
 }
 
-pub(super) fn is_unknown<F, T>(pair: &(&Prerequisite, &Outcome<F, T>)) -> bool {
+pub(super) fn is_unknown<F>(pair: &(&Prerequisite, &Outcome<F>)) -> bool {
     pair.1.is_unknown()
 }
 
-pub(super) fn name_of_outcome<F, T>(pair: (&Prerequisite, &Outcome<F, T>)) -> DependencyName {
+pub(super) fn name_of_outcome<F>(pair: (&Prerequisite, &Outcome<F>)) -> DependencyName {
     pair.0.field.clone()
 }

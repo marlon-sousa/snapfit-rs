@@ -138,7 +138,7 @@ fn a_transient_listing_an_unknown_name_is_not_refused_for_a_clash_its_chain_cann
 fn fallible_check_in() -> DependencyDeclaration<()> {
     let mut check_in = transient("check_in", &[]);
     check_in.fallibility = Fallibility::Fallible.into();
-    check_in.context = Some(context((), Borrowing::Shared));
+    check_in.context = Some(context("&Request", Borrowing::Shared));
     check_in
 }
 
@@ -158,7 +158,7 @@ fn a_transient_receiving_the_provider_of_one_that_can_fail_keeps_get_and_clashes
 #[test]
 fn a_factory_receiving_the_provider_of_one_that_can_fail_keeps_get_and_clashes() {
     let mut factory = transient("check_in_provider", &["check_in"]);
-    factory.context = Some(context((), Borrowing::Shared));
+    factory.context = Some(context("&Request", Borrowing::Shared));
     factory.construction = Some(Construction::Factory);
     let declaration = container(vec![fallible_check_in(), factory]);
 
@@ -171,7 +171,7 @@ fn a_factory_receiving_the_provider_of_one_that_can_fail_keeps_get_and_clashes()
 #[test]
 fn a_transient_passing_its_context_to_one_that_can_fail_has_try_get_and_no_clash() {
     let mut passing = transient("check_in_provider", &["check_in"]);
-    passing.context = Some(context((), Borrowing::Shared));
+    passing.context = Some(context("&Request", Borrowing::Shared));
     let declaration = container(vec![fallible_check_in(), passing]);
 
     assert!(provider_getter_clashes(&declaration).is_empty());

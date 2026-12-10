@@ -3,7 +3,7 @@
 
 /// Where a `self::` of a type as written falls.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Place {
+enum Place {
     /// The first piece, which no `self::` precedes.
     TextStart,
     /// Where it starts a path, so that it is dropped.
@@ -15,7 +15,7 @@ pub(super) enum Place {
 
 /// The text so far with `piece` added after the `self::` at `place`, and
 /// where the `self::` after `piece` falls.
-pub(super) fn rejoin((mut text, place): (String, Place), piece: &str) -> (String, Place) {
+fn rejoin((mut text, place): (String, Place), piece: &str) -> (String, Place) {
     if place == Place::InsidePath {
         text.push_str("self::");
     }
@@ -27,4 +27,12 @@ pub(super) fn rejoin((mut text, place): (String, Place), piece: &str) -> (String
         Some(_) => Place::PathStart,
     };
     (text, next)
+}
+
+/// `text` without each `self::` that starts a path.
+pub(super) fn without_self_paths(text: &str) -> String {
+    let (kept, _) = text
+        .split("self::")
+        .fold((String::new(), Place::TextStart), rejoin);
+    kept
 }

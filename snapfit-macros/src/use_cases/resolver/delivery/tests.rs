@@ -19,9 +19,7 @@ fn transient(text: &str, needs: &[&str], compared: Option<(&'static str, Borrowi
     field
 }
 
-fn declared_context(
-    (compared, borrowing): (&'static str, Borrowing),
-) -> crate::domain::Context<&'static str> {
+fn declared_context((compared, borrowing): (&'static str, Borrowing)) -> crate::domain::Context {
     context(compared, borrowing)
 }
 

@@ -8,7 +8,7 @@ use crate::test_support::through_a_macro;
 
 mod plain;
 
-fn read(tokens: TokenStream) -> crate::domain::Context<syn::Type> {
+fn read(tokens: TokenStream) -> crate::domain::Context {
     context_of(&syn::parse2(tokens).unwrap()).unwrap()
 }
 
@@ -93,6 +93,8 @@ fn self_anywhere_in_the_context_is_seen(
     let name = through_a_macro(quote!(ReportRequest));
     quote!(&#name)
 })]
+#[case::raw(quote!(&r#ReportRequest))]
+#[case::raw_through_a_macro(through_a_macro(quote!(&'_ r#ReportRequest)))]
 fn two_spellings_read_the_same_way_compare_equal(#[case] written: TokenStream) {
     assert_eq!(
         read(written).compared,

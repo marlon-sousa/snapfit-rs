@@ -61,7 +61,7 @@ struct Resolver<F, T> {
     pending: HashMap<DependencyName, Declared<F, T>>,
     /// The dependencies being built, each needed by the one before it.
     path: Vec<OnPath>,
-    built: HashMap<DependencyName, Resolved<F, T>>,
+    built: HashMap<DependencyName, Resolved<F>>,
     failed: HashSet<DependencyName>,
     construction_order: Vec<Placed<F>>,
     errors: Vec<DomainError>,
@@ -111,7 +111,7 @@ impl<F, T: Clone + PartialEq> Resolver<F, T> {
         );
     }
 
-    fn visit(&mut self, name: &DependencyName) -> Outcome<F, T> {
+    fn visit(&mut self, name: &DependencyName) -> Outcome<F> {
         if let Some(resolved) = self.built.get(name) {
             return Outcome::Built(resolved.clone());
         }
@@ -128,7 +128,7 @@ impl<F, T: Clone + PartialEq> Resolver<F, T> {
             .map_or(Outcome::Unknown, |declared| self.build(declared))
     }
 
-    fn build(&mut self, declared: Declared<F, T>) -> Outcome<F, T> {
+    fn build(&mut self, declared: Declared<F, T>) -> Outcome<F> {
         let Declared {
             position,
             declaration,
@@ -158,7 +158,7 @@ impl<F, T: Clone + PartialEq> Resolver<F, T> {
         }
     }
 
-    fn finish(&mut self, position: usize, resolved: Resolved<F, T>) -> Outcome<F, T> {
+    fn finish(&mut self, position: usize, resolved: Resolved<F>) -> Outcome<F> {
         self.built
             .insert(resolved.step.name.clone(), resolved.clone());
         self.construction_order.push(Placed {

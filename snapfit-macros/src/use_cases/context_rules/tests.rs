@@ -8,12 +8,12 @@ use crate::domain::{
 use crate::test_support::{container, context, dependency, prerequisites};
 
 /// A change to a context that gives it one flaw.
-type Flaw = fn(&mut Context<()>);
+type Flaw = fn(&mut Context);
 
 fn transient_report() -> DependencyDeclaration<(), ()> {
     let mut report = dependency("report", &["config"]);
     report.lifecycle = Lifecycle::Transient;
-    report.context = Some(context((), Borrowing::Shared));
+    report.context = Some(context("&Request", Borrowing::Shared));
     report
 }
 
@@ -27,7 +27,7 @@ fn messages_of(dependencies: Vec<DependencyDeclaration<(), ()>>) -> Vec<String> 
 /// `report`, a transient whose context is borrowed as `borrowing` says.
 fn borrowing_its_context(borrowing: Borrowing) -> DependencyDeclaration<(), ()> {
     let mut report = transient_report();
-    report.context = Some(context((), borrowing));
+    report.context = Some(context("&Request", borrowing));
     report
 }
 
@@ -56,17 +56,17 @@ fn a_context_on_a_singleton_is_refused() {
 
 #[rstest]
 #[case::exclusive(
-    |context: &mut Context<()>| context.borrowing = Borrowing::Exclusive,
+    |context: &mut Context| context.borrowing = Borrowing::Exclusive,
     "field 'report' takes the context '&Request', a &mut reference, which can be neither shared among its dependencies nor cloned for them; borrow it with &, such as context = &ReportRequest, or take it owned"
 )]
 #[case::one_lifetime(
-    |context: &mut Context<()>| {
+    |context: &mut Context| {
         context.stray_lifetimes = vec![StrayLifetime::Named("'a".to_string())]
     },
     "field 'report' takes the context '&Request', which holds a lifetime snapfit cannot declare, 'a; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest"
 )]
 #[case::lifetimes(
-    |context: &mut Context<()>| {
+    |context: &mut Context| {
         context.stray_lifetimes = vec![
             StrayLifetime::Named("'a".to_string()),
             StrayLifetime::Placeholder,
@@ -76,7 +76,7 @@ fn a_context_on_a_singleton_is_refused() {
     "field 'report' takes the context '&Request', which holds lifetimes snapfit cannot declare, 'a, '_ and the lifetime left out of an inner reference; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest"
 )]
 #[case::names_self(
-    |context: &mut Context<()>| context.self_mention = SelfMention::Present,
+    |context: &mut Context| context.self_mention = SelfMention::Present,
     "field 'report' takes the context '&Request', which names Self, the container in its getter but another type in its provider and its factory's inputs; name the type itself"
 )]
 fn each_flaw_of_a_contexts_type_is_refused(#[case] flaw: Flaw, #[case] expected: &str) {

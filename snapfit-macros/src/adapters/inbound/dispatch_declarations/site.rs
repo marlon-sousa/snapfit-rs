@@ -9,6 +9,7 @@ use syn::punctuated::Punctuated;
 
 use super::super::type_inspector::compact_type_tokens;
 use super::super::type_inspector::is_buildable;
+use super::super::type_key::type_key;
 use super::tokens::{Head, bracketed, entry};
 use crate::domain::{
     AttributePosition, DispatchAttributeKind, DomainErrors, StaticDispatchProblem, TypeName,
@@ -80,6 +81,7 @@ impl Site {
         let ty = syn::parse2::<syn::Type>(written.clone())
             .ok()
             .filter(is_buildable);
+        let key = type_key(written.clone());
         let written = compact_type_tokens(written);
         let Some(ty) = ty else {
             return Err(StaticDispatchProblem::NotAType {
@@ -89,7 +91,7 @@ impl Site {
             }
             .into());
         };
-        Ok(Variant::new(TypeName::new(written)?, ty))
+        Ok(Variant::new(TypeName::new(written)?, key, ty))
     }
 
     pub(super) fn unreadable(self, problem: Unreadability) -> DomainErrors {
