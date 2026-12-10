@@ -191,6 +191,16 @@ Feature: Container Dependency Resolution
     And the error should point at line 20 of the fixture
     And the compiler should report 3 errors
 
+  @v0_5_0 @regression
+  Scenario: A singleton that is not Clone is reported with the transients' other problems
+    Given an invalid container fixture "singleton_not_clone_and_transient_without_new"
+    When the fixture is compiled
+    Then compilation should fail with "the trait bound `Config: Clone` is not satisfied"
+    And compilation should fail with "named `new` found for struct `Session`"
+    And the error should point at line 11 of the fixture
+    And the error should point at line 13 of the fixture
+    And the compiler should report 2 errors
+
   @v0_1_0 @regression
   Scenario: Each field whose type has no new, or whose new takes another number of arguments, is rustc's own error at that type
     Given an invalid container fixture "field_without_new"
