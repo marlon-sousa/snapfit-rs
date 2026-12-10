@@ -85,18 +85,19 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         unused,
     } = transient_value(step, site, plan.concurrency);
 
-    // When nothing uses a container in a private module, rustc 1.97 reports
-    // the type of each singleton its providers hold as never constructed.
-    // `Clone` clones each singleton as every other place does, so that a
-    // singleton that is not `Clone` is one error, at its type, where a derive
-    // would add one at its name for each provider that holds it.
     quote! {
         #[doc = #doc]
+        // When nothing uses a container in a private module, rustc 1.97
+        // reports the type of each singleton its providers hold as never
+        // constructed.
         #[allow(dead_code)]
         #vis struct #provider {
             #(#fields,)*
         }
 
+        // Clones each singleton as every other place does, so that a
+        // singleton that is not `Clone` is one error, at its type, where a
+        // derive would add one at its name for each provider that holds it.
         impl ::std::clone::Clone for #provider {
             #[inline]
             fn clone(&self) -> Self {
