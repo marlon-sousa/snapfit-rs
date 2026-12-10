@@ -11,8 +11,11 @@ use crate::domain::declaration::{
 use crate::domain::dispatched_type::{Dispatch, DispatchedTypePlan};
 use crate::domain::names::DependencyName;
 
+mod fresh_values;
 #[cfg(test)]
 mod tests;
+
+pub(crate) use fresh_values::{FreshValues, Gathering};
 
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Wrapping {
@@ -64,6 +67,10 @@ pub(crate) struct Step<F> {
     /// value it receives, at any depth.
     #[new(default)]
     pub(crate) value_fallibility: Fallibility,
+    /// Whether building one value joins fresh values anywhere in its chain
+    /// under `concurrent_build = true`.
+    #[new(default)]
+    pub(crate) value_gathering: Gathering,
     #[new(default)]
     pub(crate) error_report: ErrorReport<F>,
     /// What is passed to the call, in the order `deps` lists it.
@@ -97,6 +104,8 @@ pub(crate) enum ErrorReport<F> {
 pub(crate) struct Link<F> {
     pub(crate) step: Rc<Step<F>>,
     pub(crate) delivery: Delivery,
+    #[new(default)]
+    pub(crate) gathering: Gathering,
 }
 
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]

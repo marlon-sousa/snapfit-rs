@@ -63,6 +63,27 @@ Feature: Building an async container's singletons concurrently
     And the ledger should finish opening, and the report, which needs it, should never start
 
   @v0_5_0
+  Scenario: A transient's getter builds the fresh values it needs concurrently
+    When an offer is asked of the market, which builds fresh values concurrently
+    Then the stock should start before the quote finishes, and the offer only once both finish
+
+  @v0_5_0
+  Scenario: A transient's provider builds the fresh values it needs concurrently
+    When an offer is asked of the market's offer provider, under concurrent_build = true
+    Then the stock should start before the quote finishes, and the offer only once both finish
+
+  @v0_5_0
+  Scenario: With concurrent_build = false, a transient's fresh values are built one after another
+    When an offer is asked of the market, which builds fresh values one after another
+    Then the quote should finish before the stock starts, and the offer come last
+
+  @v0_5_0
+  Scenario: The first failure of a transient's fresh values lets the running ones finish and starts no other
+    When a booking is asked of the agency, whose rate fails while its ledger is still opening
+    Then try_get_booking should return the rate's failure, naming the field rate of Agency
+    And the ledger should finish opening, and neither the summary, which needs it, nor the booking should start
+
+  @v0_5_0
   Scenario: A shared singleton that is not Clone is rustc's own error at its field, never one about how builds are shared
     Given an invalid container fixture "concurrent_singleton_not_clone"
     When the fixture is compiled
@@ -71,6 +92,20 @@ Feature: Building an async container's singletons concurrently
     And the compiler output should not mention "Shared"
     And the compiler output should not mention "maybe_done"
     And the compiler output should not mention "#[container"
+
+  @v0_5_0
+  Scenario Outline: A joined fresh value whose call builds another type is rustc's own error at its field alone
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "mismatched types"
+    And every error should point at line <line> of the fixture
+    And the compiler output should not mention "`?` operator"
+    And the compiler output should not mention "arguments to this function are incorrect"
+
+    Examples:
+      | fixture                                    | line |
+      | concurrent_fresh_value_wrong_type          | 13   |
+      | concurrent_fallible_fresh_value_wrong_type | 12   |
 
   @v0_5_0
   Scenario: What a concurrent build generates gives clippy nothing to report

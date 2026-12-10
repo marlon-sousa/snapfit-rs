@@ -11,6 +11,7 @@ use std::task::{Context, Poll};
 use snapfit::container;
 
 pub mod defaulted;
+pub mod fresh_values;
 pub mod no_async_singleton;
 
 thread_local! {

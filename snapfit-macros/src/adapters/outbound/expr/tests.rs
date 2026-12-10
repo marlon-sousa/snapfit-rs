@@ -2,6 +2,7 @@ use syn::parse_quote;
 
 use super::*;
 use crate::adapters::outbound::test_support::{plan_for, step};
+use crate::domain::FreshValues;
 use crate::test_support::compact;
 
 mod asynchronous;
@@ -24,6 +25,7 @@ fn built(item: syn::ItemStruct, name: &str, source: ValueSource) -> String {
             container: plan.syntax,
             source,
             errors: ErrorTarget::Boxed,
+            fresh: FreshValues::OneAfterAnother,
         },
     ))
 }

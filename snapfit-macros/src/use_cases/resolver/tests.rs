@@ -1,6 +1,6 @@
 use super::*;
 use crate::domain::{
-    Borrowing, ConstructionPlan, DeclarationProblem, Delivery, Execution, Fallibility,
+    Borrowing, ConstructionPlan, DeclarationProblem, Delivery, Execution, Fallibility, Gathering,
     GraphProblem, Lifecycle, Link, Step, TypeShape,
 };
 use crate::test_support::{container, context, dependency_with, name, names};
@@ -8,6 +8,7 @@ use crate::test_support::{container, context, dependency_with, name, names};
 mod deliveries;
 mod error_reports;
 mod errors;
+mod gathering;
 mod properties;
 mod value_execution;
 mod value_fallibility;

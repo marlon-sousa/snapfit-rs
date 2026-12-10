@@ -6,6 +6,7 @@ use futures::executor::block_on;
 use snapfit::BuildError;
 
 use crate::concurrent_containers::defaulted::DefaultedShop;
+use crate::concurrent_containers::fresh_values::{Agency, ConcurrentMarket, SequentialMarket};
 use crate::concurrent_containers::no_async_singleton::{Counter, Kiosk};
 use crate::concurrent_containers::{ConcurrentShop, Desk, Office, SequentialShop, take_events};
 
@@ -69,6 +70,34 @@ impl ConcurrentRuns {
             .expect("the counter must be built before Then assertions")
     }
 
+    pub fn get_concurrent_offer(&mut self) {
+        let ((), events) = build_on_a_thread(async {
+            let _offer = ConcurrentMarket::new().get_offer().await;
+        });
+        self.events = events;
+    }
+
+    pub fn get_concurrent_offer_through_its_provider(&mut self) {
+        let ((), events) = build_on_a_thread(async {
+            let provider = ConcurrentMarket::new().get_offer_provider();
+            let _offer = provider.get().await;
+        });
+        self.events = events;
+    }
+
+    pub fn get_sequential_offer(&mut self) {
+        let ((), events) = build_on_a_thread(async {
+            let _offer = SequentialMarket::new().get_offer().await;
+        });
+        self.events = events;
+    }
+
+    pub fn try_get_booking(&mut self) {
+        let (booking, events) = build_on_a_thread(async { Agency::new().try_get_booking().await });
+        self.failure = booking.err();
+        self.events = events;
+    }
+
     pub fn build_office(&mut self) {
         let (office, events) = build_on_a_thread(Office::try_new());
         self.failure = office.err();
@@ -82,6 +111,6 @@ impl ConcurrentRuns {
     pub fn failure(&self) -> &BuildError {
         self.failure
             .as_ref()
-            .expect("the office must have failed to build before Then assertions")
+            .expect("a build must have failed before Then assertions")
     }
 }

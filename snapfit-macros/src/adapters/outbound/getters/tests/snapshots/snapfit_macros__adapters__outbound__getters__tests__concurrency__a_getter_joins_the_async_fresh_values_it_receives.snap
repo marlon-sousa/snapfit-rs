@@ -1,0 +1,70 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests/concurrency.rs
+expression: pretty(emit_getters_impl(&plan))
+---
+impl Market {
+    ///Returns a clone of `desk`, built once with the container.
+    pub fn get_desk(&self) -> Arc<Desk> {
+        <Arc<Desk> as ::std::clone::Clone>::clone(&self.desk)
+    }
+    ///Builds a new `quote` for this call.
+    pub async fn get_quote(&self) -> Quote {
+        <Quote>::new().await
+    }
+    ///Returns a provider that makes a new `quote` whenever it is asked.
+    pub fn get_quote_provider(&self) -> MarketQuoteProvider {
+        MarketQuoteProvider {}
+    }
+    ///Builds a new `note` for this call.
+    pub fn get_note(&self) -> Note {
+        <Note>::new()
+    }
+    ///Returns a provider that makes a new `note` whenever it is asked.
+    pub fn get_note_provider(&self) -> MarketNoteProvider {
+        MarketNoteProvider {}
+    }
+    ///Builds a new `stock` for this call.
+    pub async fn get_stock(&self) -> Stock {
+        <Stock>::new().await
+    }
+    ///Returns a provider that makes a new `stock` whenever it is asked.
+    pub fn get_stock_provider(&self) -> MarketStockProvider {
+        MarketStockProvider {}
+    }
+    ///Builds a new `offer` for this call.
+    pub async fn get_offer(&self) -> Offer {
+        {
+            let __snapfit_received_0 = <Arc<
+                Desk,
+            > as ::std::clone::Clone>::clone(&self.desk);
+            let __snapfit_received_1 = async move {
+                {
+                    let __snapfit_value: Quote = <Quote>::new().await;
+                    __snapfit_value
+                }
+            };
+            let __snapfit_received_2 = <Note>::new();
+            let __snapfit_received_3 = async move {
+                {
+                    let __snapfit_value: Stock = <Stock>::new().await;
+                    __snapfit_value
+                }
+            };
+            let (__snapfit_received_1, __snapfit_received_3) = ::snapfit::__private::join!(
+                __snapfit_received_1, __snapfit_received_3
+            );
+            <Offer>::new(
+                __snapfit_received_0,
+                __snapfit_received_1,
+                __snapfit_received_2,
+                __snapfit_received_3,
+            )
+        }
+    }
+    ///Returns a provider that makes a new `offer` whenever it is asked.
+    pub fn get_offer_provider(&self) -> MarketOfferProvider {
+        MarketOfferProvider {
+            desk: <Arc<Desk> as ::std::clone::Clone>::clone(&self.desk),
+        }
+    }
+}

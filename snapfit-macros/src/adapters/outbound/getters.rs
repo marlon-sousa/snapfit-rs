@@ -7,12 +7,11 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
-use super::asyncness::asyncness;
-use super::error_enums::error_enum_ident;
-use super::expr::{ErrorTarget, Site, ValueSource, cloned, construct};
+use super::expr::{ErrorTarget, Site, ValueSource, cloned};
 use super::providers::{provider_ident, provider_value};
+use super::transient_value::{TransientValue, transient_value};
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{ErrorReport, Fallibility, Lifecycle, Link, Step};
+use crate::domain::{Concurrency, Fallibility, FreshValues, Lifecycle, Step};
 
 #[cfg(test)]
 mod tests;
@@ -23,11 +22,12 @@ pub(super) fn emit_getters_impl(plan: &Plan<'_>) -> TokenStream {
         container: plan.syntax,
         source: ValueSource::SelfFields,
         errors: ErrorTarget::Boxed,
+        fresh: FreshValues::OneAfterAnother,
     };
     let getters = plan
         .declaration_order
         .iter()
-        .map(|step| emit_getter(step, site));
+        .map(|step| emit_getter(step, site, plan.concurrency));
 
     quote! {
         impl #container_ident {
@@ -43,7 +43,7 @@ struct Getter {
     doc: String,
 }
 
-fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
+fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>, concurrency: Concurrency) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &step.syntax;
     let field = ident.unraw();
     let Getter {
@@ -67,7 +67,7 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
                 doc,
                 parameter,
                 unused,
-            } = transient_value(step, site);
+            } = transient_value(step, site, concurrency);
             let getter = match fallibility {
                 Fallibility::Infallible => format_ident!("get_{field}"),
                 Fallibility::Fallible => format_ident!("try_get_{field}"),
@@ -96,62 +96,6 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     }
 }
 
-/// What a transient's getter and its provider's `get` share: `async` when
-/// building the value is awaited, the context parameter, the value or a
-/// `Result` of it when building it can fail, the body that builds it, and
-/// their doc.
-pub(super) struct TransientValue {
-    pub(super) asyncness: Option<syn::Token![async]>,
-    pub(super) output: TokenStream,
-    pub(super) body: TokenStream,
-    pub(super) doc: String,
-    pub(super) parameter: Option<TokenStream>,
-    pub(super) unused: Option<TokenStream>,
-}
-
-pub(super) fn transient_value(step: &Step<&FieldSyntax>, site: Site<'_>) -> TransientValue {
-    let FieldSyntax { ident, ty, .. } = &step.syntax;
-    let field = ident.unraw();
-    let with_context = match step.syntax.context {
-        Some(_) => ", with the context it is given",
-        None => "",
-    };
-    let parameter = step.syntax.context.as_ref().map(context_parameter);
-    let unused = unused_context(step);
-    let asyncness = asyncness(step.value_execution);
-    match step.value_fallibility {
-        Fallibility::Infallible => TransientValue {
-            asyncness,
-            output: quote!(#ty),
-            body: construct(step, site),
-            doc: format!("Builds a new `{field}` for this call{with_context}."),
-            parameter,
-            unused,
-        },
-        Fallibility::Fallible => {
-            let error_enum = error_enum_ident(&site.container.ident, ident);
-            let (errors, error) = match step.error_report {
-                ErrorReport::Boxed => {
-                    let runtime = &site.container.runtime;
-                    (ErrorTarget::Boxed, quote!(#runtime::BuildError))
-                }
-                ErrorReport::Typed(_) => (ErrorTarget::Typed(&error_enum), quote!(#error_enum)),
-            };
-            let value = construct(step, Site { errors, ..site });
-            TransientValue {
-                asyncness,
-                output: quote!(::std::result::Result<#ty, #error>),
-                body: quote!(::std::result::Result::Ok(#value)),
-                doc: format!(
-                    "Builds a new `{field}` for this call{with_context}, or returns the error of the first field that fails to build."
-                ),
-                parameter,
-                unused,
-            }
-        }
-    }
-}
-
 /// `get_<field>_provider()`, a provider holding clones of the container's singletons.
 fn emit_provider_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let ident = &step.syntax.ident;
@@ -168,22 +112,6 @@ fn emit_provider_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStrea
             #value
         }
     }
-}
-
-/// `, context: <its type>`, after `&self`.
-fn context_parameter(context: &syn::Type) -> TokenStream {
-    quote!(, context: #context)
-}
-
-/// `let _ = context;` for a getter that takes a context nothing it builds
-/// receives, which it drops once the value is built.
-fn unused_context(step: &Step<&FieldSyntax>) -> Option<TokenStream> {
-    let passed = step.call.is_factory() || step.prerequisites.iter().any(passes_context);
-    (step.syntax.context.is_some() && !passed).then(|| quote!(let _ = context;))
-}
-
-fn passes_context(link: &Link<&FieldSyntax>) -> bool {
-    link.delivery.is_with_context()
 }
 
 /// A dispatched type may hold an implementation more private than an item

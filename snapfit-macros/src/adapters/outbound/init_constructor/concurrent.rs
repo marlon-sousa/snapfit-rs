@@ -6,9 +6,10 @@ use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
+use super::super::draining::{draining_ident, stop_check, stop_ident};
 use super::super::expr::{ErrorTarget, Site, ValueSource, cloned, construct, local_ident};
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{Fallibility, Sharing, Step};
+use crate::domain::{Fallibility, FreshValues, Sharing, Step};
 
 #[cfg(test)]
 mod tests;
@@ -89,11 +90,13 @@ fn built(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> TokenStream {
         container: plan.syntax,
         source: ValueSource::Locals,
         errors: ErrorTarget::Boxed,
+        fresh: FreshValues::OneAfterAnother,
     };
     let runtime = &plan.syntax.runtime;
     let ty = &step.syntax.ty;
     let value = construct(step, site);
     let stop = stop_ident();
+    let stop_check = stop_check();
     let kept = match plan.sharing(step) {
         Sharing::Shared => quote!(::std::sync::Arc::new(__snapfit_value)),
         Sharing::Alone => quote!(__snapfit_value),
@@ -104,16 +107,12 @@ fn built(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> TokenStream {
             #kept
         },
         (Fallibility::Fallible, Fallibility::Infallible) => quote! {
-            if let ::std::option::Option::Some(__snapfit_stopped) = #stop.stopped() {
-                return ::std::result::Result::Err(__snapfit_stopped);
-            }
+            #stop_check
             let __snapfit_value: #ty = #value;
             ::std::result::Result::Ok(#kept)
         },
         (Fallibility::Fallible, Fallibility::Fallible) => quote! {
-            if let ::std::option::Option::Some(__snapfit_stopped) = #stop.stopped() {
-                return ::std::result::Result::Err(__snapfit_stopped);
-            }
+            #stop_check
             let __snapfit_building = async {
                 ::std::result::Result::<#ty, #runtime::BuildError>::Ok(#value)
             };
@@ -164,14 +163,4 @@ fn build_ident(step: &Step<&FieldSyntax>) -> syn::Ident {
         step.syntax.ident.unraw(),
         span = Span::mixed_site()
     )
-}
-
-/// The first failure of the build, and whether one was kept.
-fn draining_ident() -> syn::Ident {
-    syn::Ident::new("__snapfit_draining", Span::mixed_site())
-}
-
-/// The reference to the draining state each build moves in.
-fn stop_ident() -> syn::Ident {
-    syn::Ident::new("__snapfit_stop", Span::mixed_site())
 }

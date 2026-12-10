@@ -1,6 +1,7 @@
 //! Policy: the step that builds a declared dependency, which the resolver places.
 
 mod fresh_value;
+mod gathering;
 mod held;
 mod value_execution;
 mod value_fallibility;
@@ -9,6 +10,7 @@ use super::delivery::links_of;
 use super::error_report::error_report;
 use super::walk::Resolved;
 use crate::domain::{Call, DependencyDeclaration, Dispatch, Lifecycle, Step};
+use gathering::{gathered, value_gathering};
 use held::held_by;
 use value_execution::value_execution;
 pub(super) use value_fallibility::is_fallible_fresh_value;
@@ -21,7 +23,7 @@ pub(super) fn step_of<F, T: PartialEq>(
     dispatch: Dispatch,
     prerequisites: Vec<Resolved<F, T>>,
 ) -> Step<F> {
-    let links = links_of(&declaration, prerequisites);
+    let links = gathered(links_of(&declaration, prerequisites));
     let read = held_by(&links);
     let held = match declaration.lifecycle {
         Lifecycle::Transient => read.clone(),
@@ -44,6 +46,7 @@ pub(super) fn step_of<F, T: PartialEq>(
     step.context = context.map(|context| context.borrowing);
     step.value_execution = value_execution(execution, &step.prerequisites);
     step.value_fallibility = value_fallibility(fallibility, &step.prerequisites);
+    step.value_gathering = value_gathering(&step.prerequisites);
     if step.value_fallibility.is_fallible() {
         step.error_report = error_report(fallibility, error.as_ref(), &step.prerequisites);
     }

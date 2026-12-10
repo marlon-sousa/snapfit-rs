@@ -37,5 +37,6 @@ pub(crate) use names::{
     TraitName, TypeName,
 };
 pub(crate) use plan::{
-    Call, ConstructionPlan, ContextPassing, Delivery, ErrorReport, Link, Sharing, Step, Wrapping,
+    Call, ConstructionPlan, ContextPassing, Delivery, ErrorReport, FreshValues, Gathering, Link,
+    Sharing, Step, Wrapping,
 };

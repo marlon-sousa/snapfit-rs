@@ -1,8 +1,10 @@
 //! Containers built concurrently, one that cannot fail and one that can,
 //! with a transient a singleton receives as its provider, a singleton
-//! declared before what it needs, a raw identifier for a field's name, and
-//! one with a single singleton, none of whose generated code may be
-//! reported.
+//! declared before what it needs, a raw identifier for a field's name, one
+//! with a single singleton, and transients whose getters join the async
+//! fresh values they receive, with and without a failure to drain, one
+//! field passed to two builder setters among them, none of whose generated
+//! code may be reported.
 
 use std::sync::Arc;
 use snapfit::container;
@@ -79,4 +81,76 @@ impl Clock {
 pub struct Lone {
     #[singleton(async = true)]
     clock: Arc<Clock>,
+}
+
+pub struct Quote;
+
+impl Quote {
+    pub async fn new() -> Self {
+        Self
+    }
+}
+
+pub struct Rate;
+
+impl Rate {
+    pub async fn new() -> Result<Self, String> {
+        Ok(Self)
+    }
+}
+
+pub struct Offer;
+
+impl Offer {
+    pub fn new(_first: Quote, _second: Quote) -> Self {
+        Self
+    }
+}
+
+pub struct Booking;
+
+impl Booking {
+    pub fn new(_quote: Quote, _rate: Rate, _settings: Arc<Settings>) -> Self {
+        Self
+    }
+}
+
+#[container(concurrent_build = true)]
+pub struct Agency {
+    #[singleton(build = default)]
+    settings: Arc<Settings>,
+    #[transient(async = true)]
+    quote: Quote,
+    #[transient(async = true)]
+    other_quote: Quote,
+    #[transient(async = true, fallible = true)]
+    rate: Rate,
+    #[transient(deps = [quote, other_quote])]
+    offer: Offer,
+    #[transient(deps = [quote, rate, settings])]
+    booking: Booking,
+}
+
+#[derive(bon::Builder)]
+pub struct Pair {
+    pub first: Quote,
+    pub second: Quote,
+}
+
+#[derive(bon::Builder)]
+pub struct RatePair {
+    pub first: Rate,
+    pub second: Rate,
+}
+
+#[container(concurrent_build = true)]
+pub struct Exchange {
+    #[transient(async = true)]
+    quote: Quote,
+    #[transient(async = true, fallible = true)]
+    rate: Rate,
+    #[transient(deps = [first = quote, second = quote], build = builder)]
+    pair: Pair,
+    #[transient(deps = [first = rate, second = rate], build = builder)]
+    rate_pair: RatePair,
 }
