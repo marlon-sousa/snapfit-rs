@@ -1,6 +1,7 @@
 //! Service: the domain's decisions about a declared container or dispatched
 //! trait, and the services that run them.
 
+mod concurrency;
 mod context_rules;
 mod declaration_rules;
 mod derive_container;
@@ -10,6 +11,7 @@ mod error_rules;
 mod execution;
 mod fallibility;
 mod feature_gate;
+mod field_defaults;
 mod forwarding;
 mod leaf;
 mod provider_names;

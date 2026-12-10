@@ -1,0 +1,42 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests/concurrency.rs
+expression: pretty(emit_getters_impl(&plan))
+---
+impl Market {
+    ///Builds a new `quote` for this call.
+    pub async fn get_quote(&self) -> Quote {
+        <Quote>::new().await
+    }
+    ///Returns a provider that makes a new `quote` whenever it is asked.
+    pub fn get_quote_provider(&self) -> MarketQuoteProvider {
+        MarketQuoteProvider {}
+    }
+    ///Builds a new `pair` for this call.
+    pub async fn get_pair(&self) -> Pair {
+        {
+            let __snapfit_received_0 = async move {
+                {
+                    let __snapfit_value: Quote = <Quote>::new().await;
+                    __snapfit_value
+                }
+            };
+            let __snapfit_received_1 = async move {
+                {
+                    let __snapfit_value: Quote = <Quote>::new().await;
+                    __snapfit_value
+                }
+            };
+            let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
+                __snapfit_received_0, __snapfit_received_1
+            );
+            (<Pair>::builder())
+                .first(__snapfit_received_0)
+                .second(__snapfit_received_1)
+                .build()
+        }
+    }
+    ///Returns a provider that makes a new `pair` whenever it is asked.
+    pub fn get_pair_provider(&self) -> MarketPairProvider {
+        MarketPairProvider {}
+    }
+}

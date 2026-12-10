@@ -1,0 +1,9 @@
+The database is connecting to orders.db.internal:5432...
+The database is connected.
+Stripe is signing in as acct_shop...
+Stripe is signed in.
+The mailer is greeting mail.internal:25...
+The mailer is ready.
+The shop is open.
+orders are stored at orders.db.internal:5432, paid through Stripe, as acct_shop and confirmed by mail from mail.internal:25.
+Asking again waits for nothing, and gives the same service: true.

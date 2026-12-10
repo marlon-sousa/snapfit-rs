@@ -6,7 +6,10 @@ use derive_new::new;
 use super::container_settings::ContainerSettings;
 use super::dispatch_declarations::DispatchDeclarations;
 use crate::adapters::syntax::{ContainerSyntax, Declaration, FieldDeclaration, is_user_attribute};
-use crate::domain::{ContainerDeclaration, ContainerName, DomainErrors, TypeParameters};
+use crate::domain::{
+    ConcurrencySetting, ContainerDeclaration, ContainerName, DomainErrors, SettingPosition,
+    TypeParameters,
+};
 
 /// The container's struct, with the parts each step has read.
 #[derive(new)]
@@ -14,6 +17,9 @@ pub(super) struct ContainerBuilder<'a> {
     item: &'a syn::ItemStruct,
     #[new(value = "ContainerSettings::new()")]
     pub(super) settings: ContainerSettings,
+    /// Where `concurrent_build` is written, when it is and can be found.
+    #[new(default)]
+    pub(super) concurrency_position: Option<SettingPosition>,
     #[new(default)]
     pub(super) dispatch: DispatchDeclarations,
     #[new(default)]
@@ -25,18 +31,19 @@ impl ContainerBuilder<'_> {
     pub(super) fn build(self) -> Result<Declaration, DomainErrors> {
         let name = ContainerName::new(self.item.ident.to_string())?;
         let ContainerSettings {
-            mode,
             parent,
             introspection,
-            leaf,
+            field_defaults,
+            concurrency,
             runtime,
         } = self.settings;
-        let mut container = ContainerDeclaration::new(name, syntax(self.item, leaf.ident, runtime));
+        let leaf_ident = field_defaults.leaf_ident;
+        let mut container = ContainerDeclaration::new(name, syntax(self.item, leaf_ident, runtime));
         container.type_parameters = type_parameters(&self.item.generics);
-        container.mode = mode;
         container.parent = parent;
         container.introspection = introspection;
-        container.leaf_constructor = leaf.constructor;
+        container.field_defaults = field_defaults.defaults;
+        container.concurrency = ConcurrencySetting::new(concurrency, self.concurrency_position);
         container.dispatched_types = self.dispatch.declarations;
         container.extensions = self.dispatch.extensions;
         container.dependencies = self.dependencies;

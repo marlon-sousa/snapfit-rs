@@ -39,9 +39,9 @@ What comes after it, such as async containers, test overrides and child containe
 
 ### 0.1.0 scope
 
-`v0.1.0` ships the synchronous singleton container, with fields built by `new`, `Default`, a named constructor, a factory or a builder. Async containers and transient dependencies were implemented early (Stacks 2 to 4) and put behind the `unstable` Cargo feature. Transients stayed there until [#39](https://github.com/marlon-sousa/snapfit-rs/issues/39) settled their API, and are stable from 0.4.0; async containers stay behind the feature until their issues settle theirs. Planned features with no code generation (`dispatch`, `parent`, `introspection`) are compile errors. Items removed from the runtime crate for 0.1.0 are listed in [SPEC §0](SPEC.md#0-what-ships-in-each-version) so that the work on their issues restores them.
+`v0.1.0` ships the synchronous singleton container, with fields built by `new`, `Default`, a named constructor, a factory or a builder. Async containers and transient dependencies were implemented early (Stacks 2 to 4) and put behind the `unstable` Cargo feature. Transients stayed there until [#39](https://github.com/marlon-sousa/snapfit-rs/issues/39) settled their API, and are stable from 0.4.0; async containers stayed there until the 0.5.0 stack shipped the API [#37](https://github.com/marlon-sousa/snapfit-rs/issues/37) settled, and from 0.5.0 the feature enables nothing. Planned features with no code generation (`dispatch`, `parent`, `introspection`) are compile errors. Items removed from the runtime crate for 0.1.0 are listed in [SPEC §0](SPEC.md#0-what-ships-in-each-version) so that the work on their issues restores them.
 
-The QA gate runs the Gherkin suite once on the stable build, whose scenarios prove the gate rejects unstable APIs, and once with the `unstable` feature. Each run compiles the compile-fail fixtures against snapfit with its own features, so both builds share one target folder.
+The QA gate runs the Gherkin suite of `tests/features/stable/` on the default build and again with the `unstable` feature, which from 0.5.0 enables nothing. Each run compiles the compile-fail fixtures against snapfit with its own features, so both builds share one target folder.
 
 ### Commit conventions
 * **Commit Messages:** Follow [Conventional Commits](https://www.conventionalcommits.org/):

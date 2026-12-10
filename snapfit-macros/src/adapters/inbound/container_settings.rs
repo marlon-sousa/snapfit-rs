@@ -3,12 +3,12 @@
 
 use derive_new::new;
 
-use super::build_setting::{self, LeafBuild};
-use super::darling_models::{ContainerAttrMeta, ModeMeta, ParentTypeMeta};
+use super::darling_models::{BooleanMeta, ContainerAttrMeta, ParentTypeMeta};
+use super::field_defaults::{WrittenFieldDefaults, field_defaults};
 use super::runtime_path::{default_runtime_path, runtime_path};
 use crate::domain::{
-    ArgumentProblem, AttributeProblem, DomainError, DomainErrors, Execution, Introspection,
-    ParentSetting, Pipeline, TypeName,
+    ArgumentProblem, AttributeProblem, BooleanProblem, Concurrency, DomainError, DomainErrors,
+    Introspection, ParentSetting, Pipeline, TypeName,
 };
 
 /// What the settings of `#[container(...)]` say, each checked when it is
@@ -17,13 +17,13 @@ use crate::domain::{
 #[derive(new)]
 pub(super) struct ContainerSettings {
     #[new(default)]
-    pub(super) mode: Option<Execution>,
-    #[new(default)]
     pub(super) parent: Option<ParentSetting>,
     #[new(default)]
     pub(super) introspection: Introspection,
     #[new(default)]
-    pub(super) leaf: LeafBuild,
+    pub(super) field_defaults: WrittenFieldDefaults,
+    #[new(default)]
+    pub(super) concurrency: Concurrency,
     #[new(value = "default_runtime_path()")]
     pub(super) runtime: syn::Path,
 }
@@ -35,20 +35,12 @@ pub(super) fn container_settings(
     meta: &ContainerAttrMeta,
 ) -> Result<ContainerSettings, DomainErrors> {
     Pipeline::new()
-        .step(read_mode)
         .step(read_parent)
         .step(read_introspection)
-        .step(read_leaf_build)
+        .step(read_field_defaults)
+        .step(read_concurrency)
         .step(read_runtime)
         .process(meta, ContainerSettings::new())
-}
-
-fn read_mode(
-    meta: &ContainerAttrMeta,
-    settings: &mut ContainerSettings,
-) -> Result<(), DomainErrors> {
-    settings.mode = meta.mode.as_ref().map(execution_of).transpose()?;
-    Ok(())
 }
 
 fn read_parent(
@@ -71,11 +63,19 @@ fn read_introspection(
     Ok(())
 }
 
-fn read_leaf_build(
+fn read_field_defaults(
     meta: &ContainerAttrMeta,
     settings: &mut ContainerSettings,
 ) -> Result<(), DomainErrors> {
-    settings.leaf = build_setting::leaf_build(meta.leaf_build.clone())?;
+    settings.field_defaults = field_defaults(meta.field_defaults.as_ref())?;
+    Ok(())
+}
+
+fn read_concurrency(
+    meta: &ContainerAttrMeta,
+    settings: &mut ContainerSettings,
+) -> Result<(), DomainErrors> {
+    settings.concurrency = concurrency_of(meta.concurrent_build.as_ref())?;
     Ok(())
 }
 
@@ -100,15 +100,18 @@ fn parent_of(parent: &ParentTypeMeta) -> Result<ParentSetting, DomainError> {
     }
 }
 
-/// `mode = "..."`, read by the adapter so that its error names the mode
-/// without darling's location.
-fn execution_of(mode: &ModeMeta) -> Result<Execution, DomainError> {
-    match mode {
-        ModeMeta::Written(mode) => mode.parse().map_err(|_| invalid_mode(mode)),
-        ModeMeta::Bare => Err(container_problem(ArgumentProblem::BareMode)),
-    }
-}
-
-fn invalid_mode(mode: &str) -> DomainError {
-    container_problem(ArgumentProblem::InvalidMode(mode.to_owned()))
+/// `concurrent_build = true` or `false`, or sequential when it is left out.
+fn concurrency_of(written: Option<&BooleanMeta>) -> Result<Concurrency, DomainError> {
+    let problem = match written {
+        None | Some(BooleanMeta::False) => return Ok(Concurrency::Sequential),
+        Some(BooleanMeta::True(_)) => return Ok(Concurrency::Concurrent),
+        Some(BooleanMeta::Bare) => ArgumentProblem::Boolean(BooleanProblem::BareConcurrentBuild),
+        Some(BooleanMeta::InParentheses) => {
+            ArgumentProblem::Boolean(BooleanProblem::ConcurrentBuildInParentheses)
+        }
+        Some(BooleanMeta::NotABoolean(written)) => {
+            ArgumentProblem::Boolean(BooleanProblem::NotAConcurrentBuildValue(written.clone()))
+        }
+    };
+    Err(container_problem(problem))
 }

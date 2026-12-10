@@ -9,6 +9,7 @@ mod context_type;
 mod darling_models;
 mod dispatch_declarations;
 mod dispatched_trait;
+mod field_defaults;
 mod field_parser;
 mod runtime_path;
 mod type_inspector;
@@ -29,6 +30,7 @@ use crate::adapters::syntax::{
 };
 use crate::domain::{
     ArgumentProblem, DeclarationProblem, DomainError, DomainErrors, Pipeline, SettingPlace,
+    SettingPosition,
 };
 use container_builder::ContainerBuilder;
 use container_settings::{container_problem, container_settings};
@@ -70,7 +72,24 @@ fn read_settings(
     let alone = DomainErrors::check(problems_alone(written.args.clone()));
     let meta = DomainErrors::join(meta, alone, |meta, ()| meta)?;
     builder.settings = container_settings(&meta)?;
+    builder.concurrency_position = concurrency_position(written.args.clone());
     Ok(())
+}
+
+/// Where `concurrent_build` is written among the settings, when they can be
+/// counted, for a policy's refusal of it to point at.
+fn concurrency_position(args: TokenStream) -> Option<SettingPosition> {
+    let written = written_settings(args).ok()?;
+    written
+        .iter()
+        .filter_map(read_alone::<ContainerAttrMeta>)
+        .find(writes_concurrency)?
+        .place
+        .position()
+}
+
+fn writes_concurrency(setting: &Placed<ContainerAttrMeta>) -> bool {
+    setting.value.concurrent_build.is_some()
 }
 
 /// The problems of each setting that reads alone, at that setting. Arguments

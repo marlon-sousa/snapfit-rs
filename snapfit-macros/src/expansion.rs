@@ -9,7 +9,7 @@ use crate::adapters::{
     Origins, emit_container, emit_fallback_aliases, fallback_struct, parse_attribute,
     read_readable_parts, readable_runtime_path,
 };
-use crate::domain::{DomainErrors, FeatureGate};
+use crate::domain::DomainErrors;
 use crate::use_cases::{fallback_dispatched_types, plan_container};
 
 mod static_dispatch;
@@ -19,24 +19,14 @@ mod tests;
 
 pub(crate) use static_dispatch::static_dispatch_attribute;
 
-const BUILD_FEATURE_GATE: FeatureGate = if cfg!(feature = "unstable") {
-    FeatureGate::Unstable
-} else {
-    FeatureGate::Stable
-};
-
 pub(crate) fn container_attribute(args: TokenStream, input: TokenStream) -> TokenStream {
-    expand_attribute(args, input, BUILD_FEATURE_GATE)
-}
-
-fn expand_attribute(args: TokenStream, input: TokenStream, gate: FeatureGate) -> TokenStream {
     let item = match syn::parse2::<syn::ItemStruct>(input) {
         Ok(item) => item,
         Err(error) => return error.to_compile_error(),
     };
     let runtime = readable_runtime_path(&args);
     match parse_attribute(args.clone(), &item) {
-        Ok(declaration) => plan_container(&declaration, gate).map_or_else(
+        Ok(declaration) => plan_container(&declaration).map_or_else(
             |errors| refused(&args, &item, &errors, &runtime),
             |plan| emit_container(&plan),
         ),

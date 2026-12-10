@@ -1,9 +1,11 @@
 //! Adapter: writes a construction plan or a dispatched trait's plan, or the
 //! problems found, as Rust tokens through quote.
 
+mod asyncness;
 mod diagnostics;
 mod dispatch_impls;
 mod dispatched_types;
+mod draining;
 mod error_enums;
 mod expr;
 mod factories;
@@ -12,6 +14,7 @@ mod init_constructor;
 mod providers;
 mod spanned;
 mod struct_def;
+mod transient_value;
 
 #[cfg(test)]
 mod test_support;

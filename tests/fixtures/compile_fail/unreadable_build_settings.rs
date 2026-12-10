@@ -4,7 +4,7 @@ use snapfit::container;
 pub struct Config;
 pub struct Cache;
 
-#[container(mode = "threaded", leaf_build = frobnicate, bogus)]
+#[container(concurrent_build = "yes", field_defaults(leaf_build = frobnicate), bogus)]
 pub struct Shop {
     #[singleton]
     config: Arc<Config>,

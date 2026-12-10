@@ -69,18 +69,20 @@ The error is a `snapfit::BuildError`, and `ShopContainer` implements `snapfit::F
 
 `fallible = true` is a promise about what the constructor returns, and the compiler holds us to it.
 
-1. **A fallible field's constructor must return a `Result`.** If `connect` returned a plain `Database`, the build would stop at the field's `fallible = true`, with the message "the field is marked `fallible = true`, so what builds it must return a `Result`, not `Database`".
+1. **A fallible field's constructor must return a `Result`.** If `connect` returned a plain `Database`, the build would stop at the field's `fallible = true`, with the message "the field is fallible, so what builds it must return a `Result`, not `Database`".
 2. **Its error must be an error.** Any error that converts into `Box<dyn Error + Send + Sync>` works: a type that implements `Error`, `Send` and `Sync` and holds no borrowed data, a `String`, or an `anyhow::Error`. Something that isn't an error, such as `()`, is refused.
 3. **A `Result` of the wrong value is refused too.** `Result<Settings, E>` for a field of type `Arc<ShopConfig>` is a type mismatch, at the field.
 4. **`build = default` can't fail.** `Default::default()` returns the value itself, so a field can't say both `build = default` and `fallible = true`.
 
-The last rule has a cousin. In [Chapter 7](07-wiring-dependencies-and-constructors.md), `leaf_build = default` built every field that needs nothing and says nothing about how it is built. A fallible field can't be one of them, because the function `leaf_build` chooses for every leaf can't fail. The one exception is `leaf_build = constructor(new)`, which is what a container does without it. So the container refuses the field, and asks it to say how it is built:
+The last rule has a cousin. In [Chapter 7](07-wiring-dependencies-and-constructors.md), `field_defaults(leaf_build = default)` built every field that needs nothing and says nothing about how it is built. A fallible field can't be one of them, because `Default::default()` can't fail, however the container came to call it. So the container refuses the field, says why, and names the ways out:
 
 ```compile-error
 name: ch15_fallible_leaf_build
 ```
 
-Writing `build = constructor(new)` on `config` fixes it: the field now says, in plain sight, that its own `new` builds it, and that `new` returns a `Result`.
+Writing `build = constructor(new)` on `config` fixes it: the field now says, in plain sight, that its own `new` builds it, and that `new` returns a `Result`. A `leaf_build` that names a constructor, such as `field_defaults(leaf_build = constructor(load))`, builds a fallible leaf without any help, exactly as `build = constructor(load)` on the field would: that constructor returns a `Result`, and the container checks it.
+
+When most fields of a container can fail, writing `fallible = true` on each of them gets repetitive. `field_defaults` can say it once, as [Chapter 18](18-waiting-while-the-shop-starts.md) shows, together with fields that wait while they are built.
 
 ## Which problem this solves
 
@@ -93,4 +95,4 @@ Writing `build = constructor(new)` on `config` fixes it: the field now says, in 
 2. A container with a fallible singleton is built with `try_new()`, which returns the container or the first `snapfit::BuildError`; it has no `new()`.
 3. A `BuildError` names the field and the container, and its `source()` is the field's own error, kept whole.
 4. A fallible factory returns `Result<FieldType, Box<dyn Error + Send + Sync>>`.
-5. `build = default` can't build a fallible field, and neither can a `leaf_build` other than `constructor(new)`; give the field a `build` of its own, such as `build = constructor(new)`.
+5. `build = default` can't build a fallible field, and neither can `field_defaults(leaf_build = default)`; a fallible leaf is built by a `build` of its own, such as `build = constructor(new)`, or by `field_defaults(leaf_build = constructor(<fn>))`.

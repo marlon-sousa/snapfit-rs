@@ -6,27 +6,30 @@ use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 
 use crate::adapters::syntax::{ContainerSyntax, FieldSyntax};
-use crate::domain::{BuilderMethods, Call, Execution, Fallibility, Step, Wrapping};
+use crate::domain::{Call, Execution, Fallibility, FreshValues, Step, Wrapping};
 
 mod argument;
+mod builder;
 mod cloned;
 mod constructor;
 mod factory;
 mod fallible;
+mod fresh;
 #[cfg(test)]
 mod tests;
 
 use argument::argument;
 pub(super) use argument::place;
+use builder::builder_call;
 pub(super) use cloned::cloned;
-use constructor::{constructor_call, function_ident};
+use constructor::constructor_call;
 use factory::factory_call;
 pub(super) use fallible::variant_ident;
 
 /// Where already-built singletons are read from while building a value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ValueSource {
-    /// Local `let` bindings inside `new()` / `init()`.
+    /// Local `let` bindings inside `new()` / `try_new()`.
     Locals,
     /// The fields of the container inside a getter, or of a provider inside its `get`.
     SelfFields,
@@ -48,13 +51,33 @@ pub(super) struct Site<'a> {
     pub(super) container: &'a ContainerSyntax,
     pub(super) source: ValueSource,
     pub(super) errors: ErrorTarget<'a>,
+    /// How the fresh values of a transient's chain are built.
+    pub(super) fresh: FreshValues,
 }
 
 pub(super) fn construct(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
-    let args = step
-        .prerequisites
-        .iter()
-        .map(|link| argument(link, step.syntax, site));
+    if step.gathers(site.fresh) {
+        let received = step
+            .prerequisites
+            .iter()
+            .enumerate()
+            .map(|(position, link)| fresh::received(position, link, site));
+        fresh::joining(step, site, built(step, site, received))
+    } else {
+        let args = step
+            .prerequisites
+            .iter()
+            .map(|link| argument(link, step.syntax, site));
+        built(step, site, args)
+    }
+}
+
+/// The value of `step`, built from `args`.
+fn built(
+    step: &Step<&FieldSyntax>,
+    site: Site<'_>,
+    args: impl Iterator<Item = TokenStream>,
+) -> TokenStream {
     let field = &step.syntax;
     let (call, wrapping) = match &step.call {
         Call::Constructor {
@@ -71,9 +94,9 @@ pub(super) fn construct(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStrea
         Call::Factory => (factory_call(step, site, args), Wrapping::None),
     };
     let value = match (step.execution, step.fallibility) {
-        (Execution::Async, Fallibility::Infallible) => quote!(#call.await?),
+        (Execution::Async, Fallibility::Infallible) => awaited(call, field),
         (Execution::Async, Fallibility::Fallible) => {
-            fallible::value(quote!(#call.await), step, site)
+            fallible::value(awaited(call, field), step, site)
         }
         (Execution::Sync, Fallibility::Fallible) => fallible::value(call, step, site),
         (Execution::Sync, Fallibility::Infallible) => call,
@@ -99,6 +122,14 @@ pub(super) fn construct(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStrea
     }
 }
 
+/// `call.await`, with the `.await` at the field's `async` word, where rustc
+/// reports a call that is no future.
+fn awaited(call: TokenStream, field: &FieldSyntax) -> TokenStream {
+    let span = field.asynchrony.as_ref().unwrap_or(&field.ident).span();
+    let awaiting = quote_spanned!(span=> .await);
+    quote!(#call #awaiting)
+}
+
 /// `<Name>::of(value)`, spanned at the field's `implementation`, so that a
 /// type the list holds under two spellings, which `of` cannot choose
 /// between, is reported at the field rather than at the container.
@@ -122,32 +153,7 @@ fn target(field: &FieldSyntax, wrapping: Wrapping) -> &syn::Type {
     }
 }
 
-/// `<T>::builder().disk(...).memory(...).build()`, each name with the user's
-/// own token: the setter's label or `deps` entry, and the start and finish of
-/// `builder(...)`, or the `builder` word for the ones left out. The chain
-/// itself is spanned at the finish, where a typestate builder reports a
-/// setter left out. The start's call is located at the start, so that
-/// rustc reports a start that takes arguments there, and rustc 1.97
-/// suggests no edit inside the attribute, though rustc 1.85 still may.
-fn builder_call(
-    target: &syn::Type,
-    methods: &BuilderMethods,
-    field: &FieldSyntax,
-    args: impl Iterator<Item = TokenStream>,
-) -> TokenStream {
-    let (start, finish) = match &field.builder {
-        Some(builder) => (builder.start.clone(), builder.finish.clone()),
-        None => (
-            function_ident(&methods.start),
-            function_ident(&methods.finish),
-        ),
-    };
-    let setters = &field.setters;
-    let started = quote_spanned!(located_at(start.span())=> <#target>::#start());
-    quote_spanned!(finish.span()=> (#started)#(.#setters(#args))*.#finish())
-}
-
-/// The private local a singleton is bound to inside `new()` / `init()`. A
+/// The private local a singleton is bound to inside `new()` / `try_new()`. A
 /// prefix keeps it from clashing with anything the user has in scope, such as
 /// a unit struct with the same name as a non-snake-case field.
 pub(super) fn local_ident(field: &syn::Ident) -> syn::Ident {

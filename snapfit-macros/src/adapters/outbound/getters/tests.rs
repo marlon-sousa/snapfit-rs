@@ -4,6 +4,8 @@ use super::*;
 use crate::adapters::outbound::test_support::plan_for;
 use crate::test_support::pretty;
 
+mod asynchrony;
+mod concurrency;
 mod context;
 
 /// The transient also has a documented getter of its provider, and a

@@ -1,0 +1,66 @@
+---
+source: snapfit-macros/src/adapters/outbound/providers/tests/asynchrony.rs
+expression: pretty(emit_providers(&shop_with_an_async_session()))
+---
+///Makes a new `session` of `Shop` on every call of `get`, from the singletons it holds.
+#[derive(::std::clone::Clone)]
+#[allow(dead_code)]
+struct ShopSessionProvider {
+    vault: Arc<Vault>,
+}
+impl ::std::fmt::Debug for ShopSessionProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("ShopSessionProvider").finish_non_exhaustive()
+    }
+}
+impl ShopSessionProvider {
+    ///Builds a new `session` for this call.
+    pub async fn get(&self) -> Session {
+        <Session>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault)).await
+    }
+}
+///Makes a new `report` of `Shop` on every call of `get`, from the singletons it holds.
+#[derive(::std::clone::Clone)]
+#[allow(dead_code)]
+struct ShopReportProvider {
+    vault: Arc<Vault>,
+}
+impl ::std::fmt::Debug for ShopReportProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("ShopReportProvider").finish_non_exhaustive()
+    }
+}
+impl ShopReportProvider {
+    ///Builds a new `report` for this call.
+    pub async fn get(&self) -> Report {
+        <Report>::new(
+            <Session>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault)).await,
+        )
+    }
+}
+///Makes a new `receipt` of `Shop` on every call of `get`, from the singletons it holds.
+#[derive(::std::clone::Clone)]
+#[allow(dead_code)]
+struct ShopReceiptProvider {
+    vault: Arc<Vault>,
+}
+impl ::std::fmt::Debug for ShopReceiptProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("ShopReceiptProvider").finish_non_exhaustive()
+    }
+}
+impl ShopReceiptProvider {
+    ///Builds a new `receipt` for this call.
+    pub fn get(&self) -> Receipt {
+        <Receipt>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault))
+    }
+}

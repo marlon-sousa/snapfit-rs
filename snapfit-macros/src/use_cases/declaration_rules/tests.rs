@@ -1,14 +1,16 @@
+use rstest::rstest;
+
 use super::*;
-use crate::domain::{AsyncProblem, DependencyName, Execution, Lifecycle, SetterName};
+use crate::domain::{DependencyName, Execution, Lifecycle, SetterName};
 use crate::test_support::{builder, container, dependency, labelled};
 
-mod fallible;
+mod built_by_default;
 mod properties;
 
 fn transient(name: &str, execution: Execution) -> DependencyDeclaration<()> {
     let mut dependency = dependency(name, &[]);
     dependency.lifecycle = Lifecycle::Transient;
-    dependency.execution = execution;
+    dependency.execution = execution.into();
     dependency
 }
 
@@ -19,23 +21,13 @@ fn singletons_break_no_rule() {
     assert!(rule_violations(&container(dependencies)).is_empty());
 }
 
-#[test]
-fn a_sync_transient_breaks_no_rule() {
-    let dependencies = vec![transient("request", Execution::Sync)];
+#[rstest]
+fn a_transient_breaks_no_rule_sync_or_async(
+    #[values(Execution::Sync, Execution::Async)] execution: Execution,
+) {
+    let dependencies = vec![transient("request", execution)];
 
     assert!(rule_violations(&container(dependencies)).is_empty());
-}
-
-#[test]
-fn an_async_transient_is_refused() {
-    let errors = rule_violations(&container(vec![transient("request", Execution::Async)]));
-
-    assert_eq!(
-        errors,
-        [DomainError::Async(AsyncProblem::Transient(
-            DependencyName::new("request").unwrap()
-        ))]
-    );
 }
 
 #[test]
@@ -52,20 +44,6 @@ fn default_is_refused_with_deps_and_accepted_without() {
         [DomainError::Build(BuildProblem::DefaultWithDependencies {
             dependency: DependencyName::new("rates").unwrap()
         })]
-    );
-}
-
-#[test]
-fn default_on_an_async_dependency_is_refused() {
-    let mut rates = dependency("rates", &[]);
-    rates.construction = Some(Construction::Constructor(Constructor::Default));
-    rates.execution = Execution::Async;
-
-    assert_eq!(
-        rule_violations(&container(vec![rates])),
-        [DomainError::Async(AsyncProblem::BuiltByDefault(
-            DependencyName::new("rates").unwrap()
-        ))]
     );
 }
 

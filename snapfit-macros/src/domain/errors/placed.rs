@@ -17,6 +17,30 @@ pub(crate) enum SettingPlace {
     Container(SettingPosition),
     /// A setting of the attribute of the field the problem is about.
     Field(SettingPosition),
+    /// A setting inside the container's `field_defaults(...)`, at `inner`
+    /// among its settings; `outer` is the position of that `field_defaults`
+    /// among the container's settings, once it is known.
+    FieldDefaults {
+        outer: Option<SettingPosition>,
+        inner: SettingPosition,
+    },
+}
+
+impl SettingPlace {
+    /// This place, inside the container's setting `outer` when this place is
+    /// inside a `field_defaults` whose own position was not yet known;
+    /// otherwise `outer`.
+    fn within(self, outer: Self) -> Self {
+        match (self, outer) {
+            (Self::FieldDefaults { outer: None, inner }, Self::Container(position)) => {
+                Self::FieldDefaults {
+                    outer: Some(position),
+                    inner,
+                }
+            }
+            _ => outer,
+        }
+    }
 }
 
 /// Another part's problem, about one setting. Only `DomainError::at_setting`
@@ -36,11 +60,13 @@ impl PlacedProblem {
 }
 
 impl DomainError {
-    /// The error, about the setting at `place`.
+    /// The error, about the setting at `place`. An error about a setting
+    /// inside `field_defaults` placed again at a setting of the container is
+    /// about that setting inside the `field_defaults` there.
     pub(crate) fn at_setting(self, place: SettingPlace) -> Self {
-        let problem = match self {
-            Self::Placed(placed) => placed.problem,
-            other => Box::new(other),
+        let (place, problem) = match self {
+            Self::Placed(placed) => (placed.place.within(place), placed.problem),
+            other => (place, Box::new(other)),
         };
         Self::Placed(PlacedProblem { place, problem })
     }

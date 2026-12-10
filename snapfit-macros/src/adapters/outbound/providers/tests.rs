@@ -3,9 +3,11 @@ use syn::parse_quote;
 
 use super::*;
 use crate::adapters::outbound::expr::construct;
-use crate::adapters::outbound::test_support::plan_for;
+use crate::adapters::outbound::test_support::{plan_for, plan_with_settings};
+use crate::domain::FreshValues;
 use crate::test_support::{compact, pretty};
 
+mod asynchrony;
 mod context;
 
 fn shop() -> Plan<'static> {
@@ -40,6 +42,7 @@ fn a_singleton_is_passed_a_provider_built_from_the_locals_of_new() {
         container: plan.syntax,
         source: ValueSource::Locals,
         errors: ErrorTarget::Boxed,
+        fresh: FreshValues::OneAfterAnother,
     };
     let checkout = crate::adapters::outbound::test_support::step(&plan, "checkout");
 
@@ -101,6 +104,28 @@ fn the_provider_of_a_transient_whose_chain_names_every_error_returns_its_getter_
             ticket: Ticket,
         }
     });
+
+    insta::assert_snapshot!(pretty(emit_providers(&plan)));
+}
+
+/// A provider's `get` joins and drains the fresh values of its chain as
+/// the getter does, here with the getter's typed error and an owned context
+/// cloned into the first future.
+#[test]
+fn a_provider_s_get_drains_its_joined_fresh_values_as_its_getter_does() {
+    let plan = plan_with_settings(
+        quote!(concurrent_build = true),
+        parse_quote! {
+            struct Agency {
+                #[transient(async = true, build = factory, context = Choice)]
+                quote: Quote,
+                #[transient(async = true, fallible = true, error = RateDown, build = factory, context = Choice)]
+                rate: Rate,
+                #[transient(deps = [quote, rate], context = Choice)]
+                booking: Booking,
+            }
+        },
+    );
 
     insta::assert_snapshot!(pretty(emit_providers(&plan)));
 }

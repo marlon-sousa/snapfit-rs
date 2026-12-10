@@ -21,3 +21,4 @@ compile-outcomes = { workspace = true }
 expect-test = { workspace = true }
 pulldown-cmark = { workspace = true }
 rstest = { workspace = true }
+tokio = { workspace = true }

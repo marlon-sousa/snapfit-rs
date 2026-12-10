@@ -2,11 +2,18 @@
 
 use derive_more::Display;
 
+mod boolean;
+
+pub(crate) use boolean::BooleanProblem;
+
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
 pub(crate) enum ArgumentProblem {
     /// The words of darling or syn, which read the arguments.
     #[display("{_0}")]
     Unreadable(String),
+    /// A setting that takes `true` or `false`, written another way.
+    #[display("{_0}")]
+    Boolean(BooleanProblem),
     #[display("a name in the attribute cannot be blank")]
     BlankName,
     #[display("snapfit's attributes take their settings in parentheses, not after '='")]
@@ -33,16 +40,21 @@ pub(crate) enum ArgumentProblem {
     )]
     NotAParentDependency(String),
     #[display(
-        "fallible needs a value; write fallible = true to have the container return the field's error, or leave fallible out"
+        "the setting 'field_defaults' needs a value, such as field_defaults(leaf_build = default)"
     )]
-    BareFallible,
+    BareFieldDefaults,
     #[display(
-        "fallible takes its value after '=', not in parentheses; write fallible = true, or fallible = false"
+        "field_defaults takes its settings in parentheses, not after '=', such as field_defaults(async = true)"
     )]
-    FallibleInParentheses,
-    /// The value as written, such as `"yes"`.
-    #[display("fallible takes true or false, not {_0}; write fallible = true, or fallible = false")]
-    NotAFallibleValue(String),
+    AssignedFieldDefaults,
+    #[display(
+        "field_defaults takes its settings in parentheses, not in square brackets or braces, such as field_defaults(async = true)"
+    )]
+    UnparenthesizedFieldDefaults,
+    #[display(
+        "field_defaults() is empty, so it sets no default; a container can leave field_defaults out, or name a default in it, such as field_defaults(async = true)"
+    )]
+    EmptyFieldDefaults,
     /// The string's own text, such as `di`.
     #[display(
         "crate takes the path snapfit is reached through, not a string; write it unquoted: crate = {_0}"
@@ -58,8 +70,6 @@ pub(crate) enum ArgumentProblem {
     RepeatedSetting(String),
     #[display("the setting 'crate' needs a value, such as crate = snapfit")]
     BareRuntimePath,
-    #[display("the setting 'mode' needs a value, such as mode = \"sync\"")]
-    BareMode,
     #[display(
         "implementation needs a type; write the type the container builds for the field, such as implementation = StripeGateway"
     )]
@@ -158,6 +168,4 @@ pub(crate) enum ArgumentProblem {
     NotAnErrorType(String),
     #[display("error is given more than once; give the field one error type")]
     RepeatedError,
-    #[display("invalid container mode '{_0}': write mode = \"sync\", or leave mode out")]
-    InvalidMode(String),
 }

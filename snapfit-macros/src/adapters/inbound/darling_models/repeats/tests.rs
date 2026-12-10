@@ -27,8 +27,8 @@ fn settings_written_once_are_all_kept() {
     let Repeats {
         kept,
         again: repeated,
-    } = without_repeats(&nested(quote!(crate = di, mode = "sync")));
-    assert_eq!(names(&kept), ["crate", "mode"]);
+    } = without_repeats(&nested(quote!(crate = di, parent = Shop)));
+    assert_eq!(names(&kept), ["crate", "parent"]);
     assert!(repeated.is_empty());
 }
 
@@ -39,13 +39,13 @@ fn every_setting_after_the_first_of_its_name_is_taken_out() {
         again: repeated,
     } = without_repeats(&nested(quote!(
         crate = di,
-        mode = "sync",
+        parent = Shop,
         crate,
         crate = 3,
-        mode = "async"
+        parent = App
     )));
-    assert_eq!(names(&kept), ["crate", "mode"]);
-    assert_eq!(names(&repeated), ["crate", "crate", "mode"]);
+    assert_eq!(names(&kept), ["crate", "parent"]);
+    assert_eq!(names(&repeated), ["crate", "crate", "parent"]);
 }
 
 #[test]
@@ -69,18 +69,18 @@ fn a_setting_is_named_as_darling_spells_its_path() {
 #[test]
 fn a_copy_that_reads_is_refused_as_written_again() {
     assert_eq!(
-        copy_problems(quote!(mode = "async")),
-        [ArgumentProblem::RepeatedSetting("mode".to_owned())]
+        copy_problems(quote!(introspection = true)),
+        [ArgumentProblem::RepeatedSetting("introspection".to_owned())]
     );
 }
 
 #[test]
 fn a_copy_whose_value_does_not_read_is_refused_for_its_value_too() {
-    let problems = copy_problems(quote!(mode = 3));
+    let problems = copy_problems(quote!(introspection = 3));
     assert_eq!(problems.len(), 2, "{problems:?}");
     assert_eq!(
         problems[0],
-        ArgumentProblem::RepeatedSetting("mode".to_owned())
+        ArgumentProblem::RepeatedSetting("introspection".to_owned())
     );
     assert!(matches!(problems[1], ArgumentProblem::Unreadable(_)));
 }

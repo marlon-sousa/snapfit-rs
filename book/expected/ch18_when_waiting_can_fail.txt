@@ -1,0 +1,3 @@
+The shop is open: orders are stored at orders.db.internal:5432 and paid through Stripe.
+The shop could not open: snapfit could not build the field `db` of `ShopContainer`.
+Its own error: nothing answered at orders.db.internal:5432.

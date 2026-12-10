@@ -53,6 +53,9 @@ pub(crate) struct FieldSyntax {
     /// The `fallible` word of `fallible = true`, where the field's error is
     /// wrapped, so that a builder that returns a plain value is reported there.
     pub(crate) fallible: Option<syn::Ident>,
+    /// The `async` word of `async = true`, where the build is awaited, so
+    /// that what builds the field and is no future is reported there.
+    pub(crate) asynchrony: Option<syn::Ident>,
     /// The type of `implementation = ...`, which the container builds for a
     /// field typed `Arc<dyn Trait>`.
     pub(crate) implementation: Option<syn::Type>,

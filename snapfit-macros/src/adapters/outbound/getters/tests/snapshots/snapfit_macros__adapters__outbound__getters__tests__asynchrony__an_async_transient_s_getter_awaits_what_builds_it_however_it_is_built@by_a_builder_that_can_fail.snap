@@ -1,0 +1,32 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests/asynchrony.rs
+expression: pretty(emit_getters_impl(&plan_for(item)))
+---
+impl Depot {
+    ///Builds a new `parcel` for this call, or returns the error of the first field that fails to build.
+    pub async fn try_get_parcel(
+        &self,
+    ) -> ::std::result::Result<Parcel, ::snapfit::BuildError> {
+        ::std::result::Result::Ok(
+            match {
+                let __snapfit_built = (<Parcel>::label()).ship().await;
+                ::snapfit::__private::BuildResult::into_build_result(
+                    __snapfit_built,
+                    "Depot",
+                    "parcel",
+                )
+            } {
+                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                ::std::result::Result::Err(__snapfit_error) => {
+                    return ::std::result::Result::Err(
+                        ::std::convert::From::from(__snapfit_error),
+                    );
+                }
+            },
+        )
+    }
+    ///Returns a provider that makes a new `parcel` whenever it is asked.
+    pub fn get_parcel_provider(&self) -> DepotParcelProvider {
+        DepotParcelProvider {}
+    }
+}

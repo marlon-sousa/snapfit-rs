@@ -1,4 +1,4 @@
-//! Chapter 15: a fallible field that the container's `leaf_build` would build.
+//! Chapter 15: a fallible field that the container's `field_defaults(leaf_build = default)` would build.
 
 use snapfit::container;
 use std::sync::Arc;
@@ -14,7 +14,7 @@ impl ShopConfig {
     }
 }
 
-#[container(leaf_build = default)]
+#[container(field_defaults(leaf_build = default))]
 pub struct ShopContainer {
     #[singleton]
     discounts: Arc<DiscountCodes>,

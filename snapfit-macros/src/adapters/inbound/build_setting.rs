@@ -1,4 +1,5 @@
-//! Adapter: reads `build = ...` on a field and `leaf_build = ...` on the container.
+//! Adapter: reads `build = ...` on a field and `leaf_build = ...` in the
+//! container's `field_defaults(...)`.
 
 use derive_new::new;
 use itertools::Itertools;
@@ -141,8 +142,8 @@ pub(super) struct LeafBuild {
     pub(super) ident: Option<syn::Ident>,
 }
 
-/// The container's `leaf_build`: `default`, or `constructor(...)`; leaving it
-/// out means `new`.
+/// `leaf_build` in the container's `field_defaults(...)`: `default`, or
+/// `constructor(...)`; leaving it out means `new`.
 pub(super) fn leaf_build(setting: Option<BuildMeta>) -> Result<LeafBuild, DomainError> {
     match setting {
         None => Ok(LeafBuild::new(Constructor::New, None)),

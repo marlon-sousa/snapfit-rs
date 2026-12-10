@@ -10,10 +10,10 @@ impl<C, F, S: Clone, T: Clone> ContainerDeclaration<C, F, S, T> {
             name: self.name.clone(),
             syntax: &self.syntax,
             type_parameters: self.type_parameters,
-            mode: self.mode,
             parent: self.parent.clone(),
             introspection: self.introspection,
-            leaf_constructor: self.leaf_constructor.clone(),
+            concurrency: self.concurrency,
+            field_defaults: self.field_defaults.clone(),
             dependencies: self
                 .dependencies
                 .iter()

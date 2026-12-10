@@ -1,0 +1,28 @@
+---
+source: snapfit-macros/src/expansion/tests.rs
+expression: pretty(tokens)
+---
+pub struct AppContainer {
+    #[allow(dead_code)]
+    db: Arc<Database>,
+}
+impl AppContainer {
+    ///Builds `AppContainer` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.
+    pub async fn new() -> Self {
+        let __snapfit_db: Arc<Database> = ::std::sync::Arc::new(
+            <Database>::connect().await,
+        );
+        Self { db: __snapfit_db }
+    }
+}
+impl ::snapfit::AsyncContainer for AppContainer {
+    async fn new() -> Self {
+        Self::new().await
+    }
+}
+impl AppContainer {
+    ///Returns a clone of `db`, built once with the container.
+    pub fn get_db(&self) -> Arc<Database> {
+        <Arc<Database> as ::std::clone::Clone>::clone(&self.db)
+    }
+}

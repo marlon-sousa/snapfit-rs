@@ -2,9 +2,10 @@ use rstest::rstest;
 
 use super::*;
 use crate::domain::{
-    Construction, Constructor, FunctionName, Introspection, Lifecycle, ParentSetting, TypeName,
+    Construction, Constructor, Execution, Fallibility, FunctionName, Introspection, Lifecycle,
+    ParentSetting, TypeName,
 };
-use crate::test_support::{container, dependency, prerequisites};
+use crate::test_support::{builder, container, dependency, prerequisites};
 
 mod construction;
 
@@ -12,72 +13,53 @@ fn features(errors: &[DomainError]) -> Vec<String> {
     errors.iter().map(ToString::to_string).collect()
 }
 
-fn unstable(feature: &str) -> String {
-    format!(
-        "{feature} is unstable in this version of snapfit; enable the `unstable` feature of the `snapfit` crate to use it"
-    )
-}
-
 fn planned(feature: &str) -> String {
     format!("{feature} is planned for a future version of snapfit and is not implemented yet")
 }
 
 #[rstest]
-fn stable_singletons_pass_both_gates(
-    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
-) {
+#[case::singletons_built_by_a_constructor({
     let mut db = dependency("db", &[]);
     db.prerequisites = prerequisites(&["config"]);
     db.construction = Some(Construction::Constructor(Constructor::Named(
         FunctionName::new("connect").unwrap(),
     )));
-    let container = container(vec![dependency("config", &[]), db]);
-
-    assert!(gate.refusals(&container).is_empty());
-}
-
-#[test]
-fn a_stable_build_reports_every_unstable_feature_in_declaration_order() {
+    container(vec![dependency("config", &[]), db])
+})]
+#[case::an_async_singleton_and_an_async_transient({
     let mut db = dependency("db", &[]);
-    db.execution = Execution::Async;
-    let mut async_mode = container(vec![db]);
-    async_mode.mode = Some(Execution::Async);
-
-    assert_eq!(
-        features(&FeatureGate::Stable.refusals(&async_mode)),
-        [
-            unstable("#[container(mode = \"async\")]"),
-            unstable("async dependency 'db'"),
-        ]
-    );
-    assert!(FeatureGate::Unstable.refusals(&async_mode).is_empty());
-}
-
-#[rstest]
-fn both_builds_accept_a_transient(
-    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
-) {
-    let mut cart = dependency("cart", &[]);
-    cart.lifecycle = Lifecycle::Transient;
-    let container = container(vec![cart]);
-
-    assert!(gate.refusals(&container).is_empty());
-}
-
-#[test]
-fn a_stable_build_does_not_offer_the_unstable_feature_for_an_async_transient() {
+    db.execution = Execution::Async.into();
     let mut request = dependency("request", &[]);
     request.lifecycle = Lifecycle::Transient;
-    request.execution = Execution::Async;
-    let container = container(vec![request]);
-
-    assert!(FeatureGate::Stable.refusals(&container).is_empty());
+    request.execution = Execution::Async.into();
+    container(vec![db, request])
+})]
+#[case::a_transient({
+    let mut cart = dependency("cart", &[]);
+    cart.lifecycle = Lifecycle::Transient;
+    container(vec![cart])
+})]
+#[case::a_builder({
+    let mut exporter = dependency("exporter", &[]);
+    exporter.construction = Some(builder());
+    container(vec![exporter])
+})]
+#[case::a_fallible_transient_and_a_fallible_singleton({
+    let mut request = dependency("request", &[]);
+    request.lifecycle = Lifecycle::Transient;
+    request.fallibility = Fallibility::Fallible.into();
+    let mut config = dependency("config", &[]);
+    config.fallibility = Fallibility::Fallible.into();
+    container(vec![config, request])
+})]
+fn a_declaration_that_uses_no_planned_feature_is_accepted(
+    #[case] declared: ContainerDeclaration<(), ()>,
+) {
+    assert!(planned_refusals(&declared).is_empty());
 }
 
-#[rstest]
-fn every_build_reports_every_planned_feature(
-    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
-) {
+#[test]
+fn every_planned_feature_is_reported_in_declaration_order() {
     let mut audit = dependency("audit", &[]);
     audit.parent_prerequisites = vec![DependencyName::new("db").unwrap()];
     let mut planned_container = container(vec![audit]);
@@ -85,7 +67,7 @@ fn every_build_reports_every_planned_feature(
     planned_container.introspection = Introspection::On;
 
     assert_eq!(
-        features(&gate.refusals(&planned_container)),
+        features(&planned_refusals(&planned_container)),
         [
             planned("#[container(parent = ...)]"),
             planned("#[container(introspection = true)]"),
@@ -100,7 +82,7 @@ fn a_parent_written_with_no_value_is_refused_as_planned() {
     bare_parent.parent = Some(ParentSetting::Bare);
 
     assert_eq!(
-        features(&FeatureGate::Stable.refusals(&bare_parent)),
+        features(&planned_refusals(&bare_parent)),
         [planned("#[container(parent = ...)]")]
     );
 }
@@ -108,9 +90,9 @@ fn a_parent_written_with_no_value_is_refused_as_planned() {
 #[test]
 fn a_refusal_points_at_the_field_that_uses_the_feature() {
     let mut cart = dependency("cart", &[]);
-    cart.execution = Execution::Async;
+    cart.parent_prerequisites = vec![DependencyName::new("db").unwrap()];
 
-    let refusals = FeatureGate::Stable.refusals(&container(vec![cart]));
+    let refusals = planned_refusals(&container(vec![cart]));
 
     assert_eq!(
         refusals[0].subject(),
@@ -124,7 +106,7 @@ fn a_generic_container_is_planned_and_named() {
     generic.type_parameters = crate::domain::TypeParameters::Declared;
 
     assert_eq!(
-        features(&FeatureGate::Unstable.refusals(&generic)),
+        features(&planned_refusals(&generic)),
         [planned("generic parameters on container 'App'")]
     );
 }

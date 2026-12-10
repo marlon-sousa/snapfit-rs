@@ -1,0 +1,17 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests/asynchrony.rs
+expression: pretty(emit_getters_impl(&plan_for(item)))
+---
+impl Shop {
+    ///Builds a new `reader` for this call.
+    pub async fn get_reader(&self) -> Arc<dyn Reader> {
+        {
+            let __snapfit_implementation = ::std::sync::Arc::new(<Disk>::new().await);
+            __snapfit_implementation
+        }
+    }
+    ///Returns a provider that makes a new `reader` whenever it is asked.
+    pub fn get_reader_provider(&self) -> ShopReaderProvider {
+        ShopReaderProvider {}
+    }
+}

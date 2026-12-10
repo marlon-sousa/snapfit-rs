@@ -1,4 +1,6 @@
-//! Error: why a field's build, or the container's leaf_build, cannot build it.
+//! Error: why a field's build, or the leaf_build of the container's
+//! field_defaults, cannot build it, and why a field cannot follow a default
+//! of `field_defaults`.
 
 use derive_more::Display;
 use thiserror::Error;
@@ -58,25 +60,44 @@ pub(crate) enum BuildProblem {
         "field '{dependency}' is built with build = default, which takes no dependencies; remove its deps, or build it another way"
     )]
     DefaultWithDependencies { dependency: DependencyName },
-    #[error("field '{dependency}' is built with {build}")]
-    CannotFail {
+    #[error(
+        "field '{dependency}' is async{from}, and {build} cannot build an async field, because Default::default() cannot be awaited; a field built by Default can say async = false, and an async field can be built by a constructor, a factory or a builder that is awaited"
+    )]
+    DefaultCannotAwait {
         dependency: DependencyName,
-        build: InfallibleBuild,
+        from: SettingSource,
+        build: DefaultBuild,
+    },
+    #[error(
+        "field '{dependency}' is fallible{from}, and {build} cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result"
+    )]
+    DefaultCannotFail {
+        dependency: DependencyName,
+        from: SettingSource,
+        build: DefaultBuild,
     },
 }
 
-/// What would build a field marked `fallible = true` that cannot fail, with
-/// the way out its error offers.
+/// Who says that a field is async or fallible.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
-pub(crate) enum InfallibleBuild {
-    #[display(
-        "build = default, which cannot fail; remove fallible = true, or build it another way"
-    )]
-    Default,
-    #[display(
-        "the container's leaf_build, since it has no deps and no build of its own, and leaf_build cannot fail; give the field a build of its own, such as build = constructor(new), or remove fallible = true"
-    )]
-    LeafBuild,
+pub(crate) enum SettingSource {
+    /// The field's own setting.
+    #[display("")]
+    Field,
+    /// The container's `field_defaults`, for a field that does not say.
+    #[display(", from the container's field_defaults")]
+    FieldDefaults,
+}
+
+/// What would build a field by `Default::default()`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
+pub(crate) enum DefaultBuild {
+    /// The field's own `build = default`.
+    #[display("build = default")]
+    Own,
+    /// The container's `field_defaults(leaf_build = default)`, for a leaf.
+    #[display("the container's leaf_build = default")]
+    Leaf,
 }
 
 impl BuildProblem {
@@ -90,7 +111,8 @@ impl BuildProblem {
             | Self::NotAFunctionName { dependency, .. }
             | Self::DefaultWithDependencies { dependency }
             | Self::Bare { dependency }
-            | Self::CannotFail { dependency, .. } => Some(dependency),
+            | Self::DefaultCannotAwait { dependency, .. }
+            | Self::DefaultCannotFail { dependency, .. } => Some(dependency),
             Self::InvalidLeafBuild { .. } | Self::BareLeafBuild => None,
         }
     }

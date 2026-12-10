@@ -1,0 +1,5 @@
+error: field 'config' is async, from the container's field_defaults, and build = default cannot build an async field, because Default::default() cannot be awaited; a field built by Default can say async = false, and an async field can be built by a constructor, a factory or a builder that is awaited
+  --> book/compile-errors/ch18_default_cannot_wait.rs:19:5
+   |
+19 |     #[singleton(build = default)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

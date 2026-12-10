@@ -6,6 +6,5 @@ pub mod desks;
 pub mod keeping;
 pub mod local;
 pub mod readers;
-#[cfg(feature = "unstable")]
 pub mod transient_desk;
 pub mod written_by_a_macro;

@@ -8,8 +8,8 @@ impl Config { pub fn new() -> Self { Self } }
     crate = snapfit,
     crate = snapfit,
     crate = snapfit,
-    leaf_build = a < b,
-    mode = c > ::D,
+    concurrent_build = a < b,
+    introspection = c > ::D,
 )]
 pub struct App {
     #[singleton]

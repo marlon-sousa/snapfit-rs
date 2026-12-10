@@ -72,7 +72,7 @@ fn a_field_naming_an_implementation_is_marked_named_and_keeps_its_arc_shape() {
 
     assert!(dependency.implementation.is_named());
     assert_eq!(dependency.shape, TypeShape::ArcTraitObject);
-    assert!(dependency.fallibility.is_fallible());
+    assert!(dependency.is_fallible());
 }
 
 /// The refusal of `written` as no type the container can build.

@@ -10,7 +10,7 @@ fn places(tokens: TokenStream) -> Vec<Place> {
 #[test]
 fn settings_both_splitters_count_alike_are_at_their_positions() {
     assert_eq!(
-        places(quote!(crate = di, mode = "sync", parent)),
+        places(quote!(crate = di, parent = Shop, introspection)),
         [Place::at(0), Place::at(1), Place::at(2)]
     );
 }
@@ -27,7 +27,7 @@ fn settings_the_splitters_count_differently_are_at_the_attribute() {
 
 #[test]
 fn an_unreadable_attribute_keeps_the_words_of_reading_it_whole() {
-    let problem = written_settings(quote!(crate = di mode)).unwrap_err();
+    let problem = written_settings(quote!(crate = di parent)).unwrap_err();
     assert_eq!(
         problem,
         ArgumentProblem::Unreadable("expected `,`".to_owned())

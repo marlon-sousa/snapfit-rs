@@ -1,24 +1,31 @@
 //! Adapter: reads `fallible = ...` on a field.
 
-use super::super::darling_models::FallibleMeta;
+use super::super::darling_models::BooleanMeta;
 use super::rules::attribute_error;
-use crate::domain::{ArgumentProblem, DependencyName, DomainError};
+use super::worded::WordedSetting;
+use crate::domain::{ArgumentProblem, BooleanProblem, DependencyName, DomainError, Fallibility};
 
 #[cfg(test)]
 mod tests;
 
-/// The `fallible` word of `fallible = true`, or none when the field says
-/// `fallible = false` or leaves the setting out.
+/// What the field writes of `fallible`, with the `fallible` word of
+/// `fallible = true`, where the field's error is wrapped, so that a builder
+/// that returns a plain value is reported there.
 pub(super) fn read_fallible(
     name: &DependencyName,
-    fallible: Option<FallibleMeta>,
-) -> Result<Option<syn::Ident>, DomainError> {
+    fallible: Option<BooleanMeta>,
+) -> Result<WordedSetting<Fallibility>, DomainError> {
     let problem = match fallible {
-        Some(FallibleMeta::True(word)) => return Ok(Some(word)),
-        None | Some(FallibleMeta::False) => return Ok(None),
-        Some(FallibleMeta::Bare) => ArgumentProblem::BareFallible,
-        Some(FallibleMeta::InParentheses) => ArgumentProblem::FallibleInParentheses,
-        Some(FallibleMeta::NotABoolean(written)) => ArgumentProblem::NotAFallibleValue(written),
+        Some(BooleanMeta::True(word)) => return Ok(WordedSetting::On(Fallibility::Fallible, word)),
+        Some(BooleanMeta::False) => return Ok(WordedSetting::Off(Fallibility::Infallible)),
+        None => return Ok(WordedSetting::Unwritten),
+        Some(BooleanMeta::Bare) => ArgumentProblem::Boolean(BooleanProblem::BareFallible),
+        Some(BooleanMeta::InParentheses) => {
+            ArgumentProblem::Boolean(BooleanProblem::FallibleInParentheses)
+        }
+        Some(BooleanMeta::NotABoolean(written)) => {
+            ArgumentProblem::Boolean(BooleanProblem::NotAFallibleValue(written))
+        }
     };
     Err(attribute_error(name, problem))
 }

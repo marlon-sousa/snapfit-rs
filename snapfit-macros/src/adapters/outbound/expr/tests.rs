@@ -2,8 +2,10 @@ use syn::parse_quote;
 
 use super::*;
 use crate::adapters::outbound::test_support::{plan_for, step};
+use crate::domain::FreshValues;
 use crate::test_support::compact;
 
+mod asynchronous;
 mod dispatched;
 mod fallible;
 mod implementation;
@@ -23,6 +25,7 @@ fn built(item: syn::ItemStruct, name: &str, source: ValueSource) -> String {
             container: plan.syntax,
             source,
             errors: ErrorTarget::Boxed,
+            fresh: FreshValues::OneAfterAnother,
         },
     ))
 }
@@ -78,23 +81,6 @@ fn a_nested_transient_is_built_fresh_for_each_argument_and_a_singleton_gets_its_
     assert_eq!(
         built(item, "checkout", ValueSource::SelfFields),
         "<Checkout>::new(<Pricing>::new(<Arc<Config>as::std::clone::Clone>::clone(&self.config)))"
-    );
-}
-
-#[test]
-fn an_async_constructor_is_awaited() {
-    let item: syn::ItemStruct = parse_quote! {
-        struct App {
-            #[singleton]
-            config: Arc<Config>,
-            #[singleton(deps = [config], async, build = constructor(connect))]
-            db: Arc<Database>,
-        }
-    };
-
-    assert_eq!(
-        built(item, "db", ValueSource::Locals),
-        "::std::sync::Arc::new(<Database>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await?)"
     );
 }
 

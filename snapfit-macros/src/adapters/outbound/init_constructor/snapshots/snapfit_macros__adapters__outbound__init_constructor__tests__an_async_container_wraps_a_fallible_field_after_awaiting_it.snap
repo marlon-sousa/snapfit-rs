@@ -3,13 +3,8 @@ source: snapfit-macros/src/adapters/outbound/init_constructor/tests.rs
 expression: pretty(emit_init_impl(&plan))
 ---
 impl App {
-    ///Builds `App` with each of its singletons, awaiting those built asynchronously, or returns the first error.
-    pub async fn init() -> ::std::result::Result<
-        Self,
-        ::std::boxed::Box<
-            dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync,
-        >,
-    > {
+    ///Builds `App` with each of its singletons, awaiting those built asynchronously, or returns the `snapfit::BuildError` of the first field that fails.
+    pub async fn try_new() -> ::std::result::Result<Self, ::snapfit::BuildError> {
         ::std::result::Result::Ok({
             let __snapfit_db: Database = match {
                 let __snapfit_built = <Database>::connect().await;
@@ -28,5 +23,10 @@ impl App {
             };
             Self { db: __snapfit_db }
         })
+    }
+}
+impl ::snapfit::AsyncFallibleContainer for App {
+    async fn try_new() -> ::std::result::Result<Self, ::snapfit::BuildError> {
+        Self::try_new().await
     }
 }
