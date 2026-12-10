@@ -9,7 +9,7 @@ use syn::parse::{ParseStream, Parser};
 
 use super::super::darling_models::RuntimeMeta;
 use super::super::runtime_path::{crate_path, default_runtime_path};
-use crate::adapters::syntax::settings;
+use crate::adapters::syntax::{is_word, settings};
 use crate::domain::{DispatchArguments, DispatchSetting, RuntimeValue};
 
 /// Every setting `args` holds, and the path of its first readable
@@ -57,7 +57,7 @@ fn is_remote(setting: &TokenStream) -> bool {
 
 fn remote_setting(input: ParseStream) -> syn::Result<()> {
     let name = input.call(syn::Ident::parse_any)?;
-    if name != "remote" {
+    if !is_word(&name, "remote") {
         return Err(syn::Error::new(name.span(), "not remote"));
     }
     input.parse::<Token![=]>()?;

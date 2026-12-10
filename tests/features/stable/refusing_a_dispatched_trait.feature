@@ -108,6 +108,14 @@ Feature: Refusing a trait that static dispatch cannot follow
       | static_dispatch_remote        | #[snapfit::static_dispatch(remote = ...)] is planned for a future version of snapfit and is not implemented yet |
 
   @v0_3_0 @regression
+  Scenario: remote written as a raw identifier is refused as planned, as the plain word is
+    Given an invalid dispatched trait fixture "static_dispatch_raw_remote"
+    When the fixture is compiled
+    Then compilation should fail with "#[snapfit::static_dispatch(remote = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the error should point at line 1 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_3_0 @regression
   Scenario: A crate given twice, or one that is no path of modules, is refused at the setting
     Given an invalid dispatched trait fixture "static_dispatch_crate_forms"
     When the fixture is compiled

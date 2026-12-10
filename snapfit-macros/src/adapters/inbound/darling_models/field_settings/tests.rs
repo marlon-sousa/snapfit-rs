@@ -76,6 +76,14 @@ impl From<&FieldSettings> for Counts {
     quote!(context = A, context = B, error = E, error = F),
     Counts { contexts: 2, errors: 2, ..Counts::default() }
 )]
+#[case::raw_words(
+    quote!(r#implementation = Postgres, r#context = Request, r#error = DbError, r#deps = [config]),
+    Counts { implementations: 1, contexts: 1, errors: 1, others: 1 }
+)]
+#[case::raw_implementations(
+    quote!(r#implementations = [Postgres, Mock]),
+    Counts { implementations: 1, ..Counts::default() }
+)]
 #[case::capitalised_word(quote!(Context = Request), Counts { others: 1, ..Counts::default() })]
 #[case::longer_word(quote!(contexts = Request), Counts { others: 1, ..Counts::default() })]
 fn each_setting_whose_value_is_a_type_is_taken_out_by_its_word(
@@ -89,6 +97,8 @@ fn each_setting_whose_value_is_a_type_is_taken_out_by_its_word(
 #[rstest]
 #[case::implementation(quote!(implementation = Postgres), ImplementationKey::One)]
 #[case::implementations(quote!(implementations = [Postgres]), ImplementationKey::Several)]
+#[case::raw_implementation(quote!(r#implementation = Postgres), ImplementationKey::One)]
+#[case::raw_implementations(quote!(r#implementations = [Postgres]), ImplementationKey::Several)]
 fn an_implementation_setting_keeps_which_word_it_was_written_with(
     #[case] tokens: proc_macro2::TokenStream,
     #[case] key: ImplementationKey,

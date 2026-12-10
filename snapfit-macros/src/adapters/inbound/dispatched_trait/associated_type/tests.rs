@@ -77,6 +77,19 @@ fn a_plain_associated_type_is_forwardable_in_every_way() {
         Presence::Always,
     )
 )]
+#[case::where_raw_sized_bound(
+    parse_quote!(
+        type Row
+        where
+            Self: r#Sized;
+    ),
+    AssociatedTypeShape::new(
+        TypeParameters::None,
+        SelfUse::Forwardable,
+        SelfBound::Sized,
+        Presence::Always,
+    )
+)]
 #[case::where_lifetime_bound(
     parse_quote!(
         type Row
