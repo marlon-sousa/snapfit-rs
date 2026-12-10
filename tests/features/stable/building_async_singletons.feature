@@ -175,6 +175,18 @@ Feature: Building async singletons
     And the compiler should report 4 errors
 
   @v0_5_0 @regression
+  Scenario: Several fields built by the wrong call in a concurrent build and in a getter async through a dependency are each one error, at their own field, with no .await to add
+    Given an invalid container fixture "async_concurrent_container_with_several_fields_built_by_the_wrong_call"
+    When the fixture is compiled
+    Then the error at line 58 of the fixture should say "mismatched types"
+    And the error at line 59 of the fixture should say "the field is fallible, so what builds it must return a `Result`, not `RemoteVault`"
+    And the error at line 65 of the fixture should say "mismatched types"
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler output should not mention "cannot be known at compilation time"
+    And the compiler output should not mention "not one of the implementations"
+    And the compiler should report 3 errors
+
+  @v0_5_0 @regression
   Scenario: An async container written by a macro reports each field built by the wrong call once, at the field, with no .await to add
     Given an invalid container fixture "async_container_through_a_macro_building_fields_not_async"
     When the fixture is compiled

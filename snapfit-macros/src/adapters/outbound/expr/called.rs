@@ -1,5 +1,5 @@
-//! Adapter: the call that builds a value, from its field's `build`, and the
-//! type it builds. Plays the role of its parent.
+//! Adapter: the call that builds a value, from how its field is built, and
+//! the type it builds. Plays the role of its parent.
 
 use proc_macro2::TokenStream;
 
