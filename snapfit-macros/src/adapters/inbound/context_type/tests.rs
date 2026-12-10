@@ -102,6 +102,14 @@ fn two_spellings_read_the_same_way_compare_equal(#[case] written: TokenStream) {
     );
 }
 
+#[test]
+fn a_raw_keyword_type_passed_whole_by_a_macro_compares_equal_to_it_written_by_hand() {
+    assert_eq!(
+        read(through_a_macro(quote!(&'_ r#type))).compared,
+        read(quote!(&r#type)).compared
+    );
+}
+
 #[rstest]
 #[case::type_argument(|r: TokenStream| quote!(Option<#r>), quote!(Option<Request>))]
 #[case::trait_argument(|r: TokenStream| quote!(&dyn Lookup<#r>), quote!(&dyn Lookup<Request>))]

@@ -162,3 +162,18 @@ fn a_misspelt_setting_is_offered_implementation() {
         "{reported:?}"
     );
 }
+
+#[test]
+fn a_raw_implementation_keeps_its_spelling_and_has_the_key_of_the_plain_one() {
+    let raw = parse_field(&field(quote!(implementation = r#DiskReader))).unwrap();
+    let plain = parse_field(&field(quote!(implementation = DiskReader))).unwrap();
+
+    let [raw] = raw.implementation.variants() else {
+        panic!("one variant");
+    };
+    let [plain] = plain.implementation.variants() else {
+        panic!("one variant");
+    };
+    assert_eq!(raw.name.as_str(), "r#DiskReader");
+    assert_eq!(raw.key, plain.key);
+}

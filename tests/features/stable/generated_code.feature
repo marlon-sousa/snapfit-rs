@@ -30,7 +30,7 @@ Feature: Generated code follows the container as written
     When the fixture is linted with clippy
     Then clippy should report no warning
 
-  @v0_3_0 @regression
+  @v0_4_0 @regression
   Scenario: A type written raw in one place and plain in another is one type, for a dispatched type's implementations and for a context
     Given a container fixture "raw_type_names" for clippy
     When the fixture is linted with clippy

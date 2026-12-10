@@ -36,7 +36,7 @@ use crate::use_cases::static_dispatch::{DispatchedNames, dispatch_of};
 /// Dependencies are visited in declaration order, each after its
 /// prerequisites, so the construction order follows the fields wherever the
 /// graph allows it.
-pub(crate) fn resolve<C: Clone, F: Clone, S: Clone, T: Clone + PartialEq>(
+pub(crate) fn resolve<C: Clone, F: Clone, S: Clone, T: Clone>(
     declaration: &ContainerDeclaration<C, F, S, T>,
 ) -> Result<ResolvedSteps<C, F>, DomainErrors> {
     let ContainerDeclaration {
@@ -71,7 +71,7 @@ struct Resolver<F, T> {
     dispatched: DispatchedNames,
 }
 
-impl<F, T: Clone + PartialEq> Resolver<F, T> {
+impl<F, T: Clone> Resolver<F, T> {
     fn new(
         dependencies: Vec<DependencyDeclaration<F, T>>,
         leaf: Constructor,
