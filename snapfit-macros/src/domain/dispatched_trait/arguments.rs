@@ -36,5 +36,5 @@ pub(crate) enum RuntimeValue {
 
 /// Where a setting is among the attribute's settings, counted from 0, which
 /// the diagnostic about it points at.
-#[derive(new, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(new, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct SettingPosition(pub(crate) usize);

@@ -3,12 +3,12 @@
 
 use derive_new::new;
 
-use super::darling_models::{BooleanMeta, ContainerAttrMeta, ParentTypeMeta};
+use super::darling_models::{BooleanMeta, ContainerAttrMeta, Enclosable, ParentTypeMeta};
 use super::field_defaults::{WrittenFieldDefaults, field_defaults};
 use super::runtime_path::{default_runtime_path, runtime_path};
 use crate::domain::{
     Accepted, ArgumentProblem, AttributeProblem, BooleanProblem, Concurrency, DomainError,
-    DomainErrors, Introspection, ParentSetting, Pipeline, TypeName,
+    DomainErrors, Introspection, ParentSetting, Pipeline, ShapeProblem, TypeName,
 };
 
 /// What the settings of `#[container(...)]` say, each checked when it is
@@ -62,10 +62,20 @@ fn read_introspection(
     meta: &ContainerAttrMeta,
     settings: &mut ContainerSettings,
 ) -> Result<(), DomainErrors> {
-    settings.introspection = if meta.introspection {
-        Introspection::On
-    } else {
-        Introspection::Off
+    settings.introspection = match meta.introspection {
+        None | Some(Enclosable::Value(false)) => Introspection::Off,
+        Some(
+            Enclosable::Value(true)
+            | Enclosable::Enclosed {
+                inside: Some(true), ..
+            },
+        ) => Introspection::On,
+        Some(Enclosable::Enclosed { enclosure, .. }) => {
+            return Err(container_problem(ArgumentProblem::Shape(Box::new(
+                ShapeProblem::IntrospectionEnclosed(enclosure),
+            )))
+            .into());
+        }
     };
     Ok(())
 }
@@ -102,10 +112,13 @@ pub(super) fn container_problem(problem: ArgumentProblem) -> DomainError {
 }
 
 /// The parent container's type, which the feature gate then refuses as planned.
-fn parent_of(parent: &ParentTypeMeta) -> Result<ParentSetting, DomainError> {
+fn parent_of(parent: &Enclosable<ParentTypeMeta>) -> Result<ParentSetting, DomainError> {
     match parent {
-        ParentTypeMeta::Named(name) => TypeName::new(name.clone()).map(ParentSetting::Named),
-        ParentTypeMeta::Bare => Ok(ParentSetting::Bare),
+        Enclosable::Value(ParentTypeMeta::Named(name)) => {
+            TypeName::new(name.clone()).map(ParentSetting::Named)
+        }
+        Enclosable::Value(ParentTypeMeta::Bare) => Ok(ParentSetting::Bare),
+        Enclosable::Enclosed { .. } => Ok(ParentSetting::Enclosed),
     }
 }
 

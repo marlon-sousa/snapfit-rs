@@ -16,10 +16,20 @@ pub(super) fn plain_named(setting: NestedMeta) -> NestedMeta {
         syn::Meta::List(list) => &mut list.path,
         syn::Meta::NameValue(assigned) => &mut assigned.path,
     };
+    unraw_segments(path);
+    NestedMeta::Meta(meta)
+}
+
+/// `path`, each segment without the `r#` of a raw identifier.
+pub(super) fn plain_path(mut path: syn::Path) -> syn::Path {
+    unraw_segments(&mut path);
+    path
+}
+
+fn unraw_segments(path: &mut syn::Path) {
     for segment in &mut path.segments {
         segment.ident = segment.ident.unraw();
     }
-    NestedMeta::Meta(meta)
 }
 
 #[cfg(test)]

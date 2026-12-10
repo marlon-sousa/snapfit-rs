@@ -13,9 +13,10 @@ use syn::{Token, parenthesized};
 /// one that is no `name = value` a `syn::Meta` reads, such as
 /// `remote = other::Store<u32, u64>`, leaves the others readable. A setting
 /// ends where syn reads it to: a name, then `= <value>` read as a type, or,
-/// if it is none, as an expression, or a group in parentheses, so that a
-/// comma among a type's generic arguments stays inside its setting, as it
-/// does for the inbound adapter. A setting syn cannot read so ends at the
+/// if it is none, as an expression, or a group in parentheses, or a group
+/// in any brackets followed by `= <value>`, as in `context[A] = B`, so
+/// that a comma among a type's generic arguments stays inside its setting,
+/// as it does for the inbound adapter. A setting syn cannot read so ends at the
 /// next comma outside a group. A trailing comma ends the last setting; any
 /// other comma leaves one, even empty, after it. A setting a `macro_rules!`
 /// passed as one `$setting:meta` is taken out of its invisible group, so that
@@ -55,9 +56,13 @@ pub(crate) fn reads_to_its_end<T>(
     ends.parse2(left).unwrap_or(false)
 }
 
-/// `name`, `name = <value>` or `name(...)`, with `name` a path.
+/// `name`, `name = <value>`, `name(...)`, or `name(...) = <value>` in any
+/// brackets, with `name` a path.
 fn named_setting(input: ParseStream<'_>) -> syn::Result<TokenStream> {
     let mut tokens = name(input)?;
+    if is_bracketed(input) && input.peek2(Token![=]) {
+        input.parse::<TokenTree>()?.to_tokens(&mut tokens);
+    }
     if input.peek(Token![=]) {
         input.parse::<Token![=]>()?.to_tokens(&mut tokens);
         value(input)?.to_tokens(&mut tokens);
@@ -69,6 +74,38 @@ fn named_setting(input: ParseStream<'_>) -> syn::Result<TokenStream> {
         });
     }
     Ok(tokens)
+}
+
+fn is_bracketed(input: ParseStream<'_>) -> bool {
+    input.peek(syn::token::Paren)
+        || input.peek(syn::token::Bracket)
+        || input.peek(syn::token::Brace)
+}
+
+/// The name a setting starts with, as a path whose segments may be
+/// keywords, such as `crate` or `async`.
+pub(crate) fn setting_path(setting: &TokenStream) -> Option<syn::Path> {
+    let leading = |input: ParseStream<'_>| {
+        let name = name(input)?;
+        input.parse::<TokenStream>()?;
+        Ok(name)
+    };
+    let name = leading.parse2(setting.clone()).ok()?;
+    let segments = name
+        .into_iter()
+        .filter_map(ident_of)
+        .map(syn::PathSegment::from);
+    Some(syn::Path {
+        leading_colon: None,
+        segments: segments.collect(),
+    })
+}
+
+fn ident_of(token: TokenTree) -> Option<syn::Ident> {
+    match token {
+        TokenTree::Ident(ident) => Some(ident),
+        _ => None,
+    }
 }
 
 /// A setting's name, a path whose segments may be keywords, such as `crate`.

@@ -6,10 +6,9 @@ use darling::ast::NestedMeta;
 use derive_new::new;
 use proc_macro2::TokenStream;
 
-use super::plain_names::plain_named;
 use super::repeats::{self, Repeats};
-use crate::adapters::syntax::settings;
-use crate::domain::ArgumentProblem;
+use super::written::{Written, written_settings};
+use crate::domain::{ArgumentProblem, SettingList};
 use darling_refusals::darling_refusals;
 
 mod darling_refusals;
@@ -58,48 +57,46 @@ impl<Settings> UnreadableAttribute<Settings> {
     }
 }
 
-/// The settings between an attribute's parentheses, read as darling reads
-/// them, each at its place, and each named by its plain word.
-pub(in crate::adapters::inbound) fn written_settings(
-    tokens: TokenStream,
-) -> Result<Vec<WrittenSetting>, ArgumentProblem> {
-    let whole = NestedMeta::parse_meta_list(tokens.clone()).map_err(unreadable)?;
-    let plain = whole.into_iter().map(plain_named).collect();
-    Ok(placed_settings(&tokens, plain, syn::parse2::<NestedMeta>))
-}
-
-/// `whole`, the settings the attribute's own reading gives, each at its
-/// position as the outbound adapter counts it, when each piece `settings`
-/// gives reads as one setting with `read_piece` and there are as many;
-/// otherwise each at the attribute, since the two would count them
-/// differently.
-pub(super) fn placed_settings<S>(
-    tokens: &TokenStream,
-    whole: Vec<S>,
-    read_piece: fn(TokenStream) -> syn::Result<S>,
-) -> Vec<Placed<S>> {
-    let pieces = settings(tokens).into_iter().map(read_piece);
-    let counted = pieces.collect::<syn::Result<Vec<S>>>();
-    let place = match counted {
-        Ok(pieces) if pieces.len() == whole.len() => at_position,
-        _ => at_the_attribute,
-    };
-    whole.into_iter().enumerate().map(place).collect()
-}
-
-fn at_position<S>((index, setting): (usize, S)) -> Placed<S> {
-    Placed::new(Place::at(index), setting)
-}
-
-fn at_the_attribute<S>((_, setting): (usize, S)) -> Placed<S> {
-    Placed::new(Place::Attribute, setting)
-}
-
 pub(super) fn read_list<Settings: FromMeta>(
     tokens: TokenStream,
 ) -> Result<ReadAttribute<Settings>, UnreadableAttribute<Settings>> {
-    let written = written_settings(tokens).map_err(UnreadableAttribute::whole)?;
-    read_nested(&written)
+    let Written {
+        settings,
+        refused,
+        shapes,
+    } = written_settings(tokens, SettingList::Container).map_err(UnreadableAttribute::whole)?;
+    let alone = settings.iter().filter_map(read_alone).collect();
+    with_refusals(read_nested(&settings, &shapes), refused, alone)
+}
+
+/// `read`, refused first for each of `refused`, settings syn cannot read
+/// that snapfit names, when there are any, with the settings that read as
+/// `alone` gives them, each read alone at its place; a setting written
+/// again is refused after them.
+pub(super) fn with_refusals<Settings>(
+    read: Result<ReadAttribute<Settings>, UnreadableAttribute<Settings>>,
+    refused: Vec<Placed<ArgumentProblem>>,
+    alone: Vec<Placed<Settings>>,
+) -> Result<ReadAttribute<Settings>, UnreadableAttribute<Settings>> {
+    let mut refused = refused.into_iter();
+    let Some(problem) = refused.next() else {
+        return read;
+    };
+    Err(match read {
+        Ok(read) => UnreadableAttribute {
+            problem,
+            further: refused.chain(read.repeated).collect(),
+            settings: alone,
+        },
+        Err(unreadable) => UnreadableAttribute {
+            problem,
+            further: refused
+                .chain(std::iter::once(unreadable.problem))
+                .chain(unreadable.further)
+                .collect(),
+            settings: alone,
+        },
+    })
 }
 
 /// The settings, each name read once; a setting written again is refused
@@ -108,11 +105,21 @@ pub(super) fn read_list<Settings: FromMeta>(
 /// are left beside it; otherwise they follow darling's problems.
 pub(super) fn read_nested<Settings: FromMeta>(
     written: &[WrittenSetting],
+    shapes: &[Placed<syn::Path>],
 ) -> Result<ReadAttribute<Settings>, UnreadableAttribute<Settings>> {
-    let Repeats { kept, again } = repeats::without_repeats(written);
+    let Repeats {
+        kept,
+        again,
+        named_again,
+    } = repeats::without_repeats(written, shapes);
     let repeated: Vec<_> = again
         .iter()
         .flat_map(repeats::copy_refusals::<Settings>)
+        .chain(
+            named_again
+                .iter()
+                .filter_map(repeats::named_again_refusal::<Settings>),
+        )
         .collect();
     let copies: Vec<_> = again.iter().filter_map(read_alone).collect();
     match Settings::from_list(&metas(&kept)) {

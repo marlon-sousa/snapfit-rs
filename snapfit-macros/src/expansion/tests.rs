@@ -6,6 +6,8 @@ use crate::test_support::{compact, pretty};
 mod dispatched;
 mod factories;
 mod repeats;
+mod shapes;
+mod typed_repeats;
 
 /// The messages of the `compile_error!` calls in `tokens`, in order.
 fn compile_errors(tokens: &TokenStream) -> Vec<String> {
