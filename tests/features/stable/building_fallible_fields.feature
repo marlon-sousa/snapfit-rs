@@ -41,11 +41,11 @@ Feature: Building a container whose fields can fail
     And the compiler should report <errors> errors
 
     Examples:
-      | fixture                     | line | errors | expected_error |
-      | bare_fallible               | 9    | 1      | field 'config': fallible needs a value; write fallible = true to have the container return the field's error, or leave fallible out |
-      | not_a_fallible_value        | 9    | 1      | field 'config': fallible takes true or false, not "yes"; write fallible = true, or fallible = false |
-      | fallible_default            | 9    | 1      | field 'rates' is fallible, and build = default cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result |
-      | fallible_leaf_build         | 14   | 1      | field 'config' is fallible, and the container's leaf_build = default cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result |
+      | fixture              | line | errors | expected_error                                                                                                                                                                                                                                                                                  |
+      | bare_fallible        | 9    | 1      | field 'config': fallible needs a value; write fallible = true to have the container return the field's error, or leave fallible out                                                                                                                                                             |
+      | not_a_fallible_value | 9    | 1      | field 'config': fallible takes true or false, not "yes"; write fallible = true, or fallible = false                                                                                                                                                                                             |
+      | fallible_default     | 9    | 1      | field 'rates' is fallible, and build = default cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result                       |
+      | fallible_leaf_build  | 14   | 1      | field 'config' is fallible, and the container's leaf_build = default cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result |
 
   @v0_2_0 @regression
   Scenario: A bad fallible is reported beside a setting the attribute does not know
@@ -74,11 +74,11 @@ Feature: Building a container whose fields can fail
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                    | line | built                                                 |
-      | fallible_implementation_not_a_result                       | 18   | RemoteVault                                           |
-      | fallible_implementation_transient_not_a_result             | 18   | RemoteVault                                           |
-      | fallible_implementation_of_an_async_container_not_a_result | 26   | RemoteVault                                           |
-      | async_fallible_new_building_an_implementation_not_async    | 18   | impl Future<Output = Result<RemoteVault, String>>     |
+      | fixture                                                    | line | built                                             |
+      | fallible_implementation_not_a_result                       | 18   | RemoteVault                                       |
+      | fallible_implementation_transient_not_a_result             | 18   | RemoteVault                                       |
+      | fallible_implementation_of_an_async_container_not_a_result | 26   | RemoteVault                                       |
+      | async_fallible_new_building_an_implementation_not_async    | 18   | impl Future<Output = Result<RemoteVault, String>> |
 
   @v0_2_0
   Scenario: A container with a fallible field has no new, which could not report its error

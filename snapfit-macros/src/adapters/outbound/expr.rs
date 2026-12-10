@@ -6,10 +6,11 @@ use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 
 use crate::adapters::syntax::{ContainerSyntax, FieldSyntax};
-use crate::domain::{Call, Execution, Fallibility, FreshValues, Step, Wrapping};
+use crate::domain::{Execution, Fallibility, FreshValues, Step, Wrapping};
 
 mod argument;
 mod builder;
+mod called;
 mod checked;
 mod cloned;
 mod constructor;
@@ -21,11 +22,9 @@ mod tests;
 
 use argument::argument;
 pub(super) use argument::place;
-use builder::builder_call;
+use called::{Called, called};
 use checked::checked;
 pub(super) use cloned::cloned;
-use constructor::constructor_call;
-use factory::factory_call;
 pub(super) use fallible::variant_ident;
 
 /// Where already-built singletons are read from while building a value.
@@ -47,7 +46,8 @@ pub(super) enum ErrorTarget<'a> {
 }
 
 /// Where a value is built: the container it belongs to, where its
-/// prerequisites are read from, and where a failure goes.
+/// prerequisites are read from, where a failure goes, and whether the code
+/// around it is async.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Site<'a> {
     pub(super) container: &'a ContainerSyntax,
@@ -55,7 +55,7 @@ pub(super) struct Site<'a> {
     pub(super) errors: ErrorTarget<'a>,
     /// How the fresh values of a transient's chain are built.
     pub(super) fresh: FreshValues,
-    /// Whether the function the value is built in is an `async fn`.
+    /// Whether the code the value is built in is async, an `async fn` or block.
     pub(super) body: Execution,
 }
 
@@ -83,27 +83,13 @@ fn built(
     args: impl Iterator<Item = TokenStream>,
 ) -> TokenStream {
     let field = &step.syntax;
-    let (call, wrapping) = match &step.call {
-        Call::Constructor {
-            constructor,
-            wrapping,
-        } => (
-            constructor_call(target(field, *wrapping), constructor, field, site, args),
-            *wrapping,
-        ),
-        Call::Builder { methods, wrapping } => (
-            builder_call(target(field, *wrapping), methods, field, args),
-            *wrapping,
-        ),
-        Call::Factory => (factory_call(step, site, args), Wrapping::None),
-    };
-    let built_type = match &step.call {
-        Call::Constructor { wrapping, .. } | Call::Builder { wrapping, .. } => {
-            Some(target(field, *wrapping))
-        }
-        Call::Factory => None,
-    };
-    // The call's first token, where rustc reports a value of another type.
+    let Called {
+        call,
+        wrapping,
+        built_type,
+    } = called(step, site, args);
+    // The call's first token, which a stable compiler gives as the call's
+    // span, where rustc reports a value of another type.
     let at = call.span();
     let value = match (step.execution, step.fallibility) {
         (Execution::Async, Fallibility::Infallible) => awaited(call, field),
@@ -155,17 +141,6 @@ fn variant(
 ) -> TokenStream {
     let span = implementation.map_or_else(Span::call_site, Spanned::span);
     quote_spanned!(span=> <#dispatched>::of(#value))
-}
-
-/// The type whose function builds the value: the type `implementation`
-/// names, or `T` when the field holds `Arc<T>`. A variant is built only
-/// from the implementation a field names.
-fn target(field: &FieldSyntax, wrapping: Wrapping) -> &syn::Type {
-    match (&field.implementation, wrapping) {
-        (Some(implementation), _) => implementation,
-        (None, Wrapping::Arc | Wrapping::ArcOfVariant) => &field.arc_inner,
-        (None, Wrapping::None | Wrapping::Variant) => &field.ty,
-    }
 }
 
 /// The private local a singleton is bound to inside `new()` / `try_new()`. A
