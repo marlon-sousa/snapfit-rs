@@ -57,7 +57,7 @@ impl Report {
     }
 }
 
-#[snapfit::r#container(r#leaf_build = r#default)]
+#[snapfit::r#container(r#field_defaults(r#leaf_build = r#default))]
 #[r#static_dispatch_for(Database as Db)]
 #[r#extend_static_dispatch(Db, [Memory])]
 pub struct Shop {
