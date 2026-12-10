@@ -8,8 +8,9 @@ struct ShopSessionProvider {
     vault: Arc<Vault>,
 }
 impl ::std::clone::Clone for ShopSessionProvider {
+    #[inline]
     fn clone(&self) -> Self {
-        Self {
+        ShopSessionProvider {
             vault: <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
         }
     }
@@ -34,8 +35,9 @@ struct ShopReportProvider {
     vault: Arc<Vault>,
 }
 impl ::std::clone::Clone for ShopReportProvider {
+    #[inline]
     fn clone(&self) -> Self {
-        Self {
+        ShopReportProvider {
             vault: <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
         }
     }
@@ -66,8 +68,9 @@ struct ShopReceiptProvider {
     vault: Arc<Vault>,
 }
 impl ::std::clone::Clone for ShopReceiptProvider {
+    #[inline]
     fn clone(&self) -> Self {
-        Self {
+        ShopReceiptProvider {
             vault: <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
         }
     }

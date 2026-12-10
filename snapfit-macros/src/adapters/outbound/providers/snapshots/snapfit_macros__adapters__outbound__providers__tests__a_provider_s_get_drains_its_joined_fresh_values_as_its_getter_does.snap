@@ -6,8 +6,9 @@ expression: pretty(emit_providers(&plan))
 #[allow(dead_code)]
 struct AgencyQuoteProvider {}
 impl ::std::clone::Clone for AgencyQuoteProvider {
+    #[inline]
     fn clone(&self) -> Self {
-        Self {}
+        AgencyQuoteProvider {}
     }
 }
 impl ::std::fmt::Debug for AgencyQuoteProvider {
@@ -28,8 +29,9 @@ impl AgencyQuoteProvider {
 #[allow(dead_code)]
 struct AgencyRateProvider {}
 impl ::std::clone::Clone for AgencyRateProvider {
+    #[inline]
     fn clone(&self) -> Self {
-        Self {}
+        AgencyRateProvider {}
     }
 }
 impl ::std::fmt::Debug for AgencyRateProvider {
@@ -71,8 +73,9 @@ impl AgencyRateProvider {
 #[allow(dead_code)]
 struct AgencyBookingProvider {}
 impl ::std::clone::Clone for AgencyBookingProvider {
+    #[inline]
     fn clone(&self) -> Self {
-        Self {}
+        AgencyBookingProvider {}
     }
 }
 impl ::std::fmt::Debug for AgencyBookingProvider {

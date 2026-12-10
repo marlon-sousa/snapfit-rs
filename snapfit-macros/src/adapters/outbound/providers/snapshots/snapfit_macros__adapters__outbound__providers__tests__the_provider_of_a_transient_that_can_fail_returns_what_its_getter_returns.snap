@@ -8,8 +8,9 @@ struct OfficeTicketProvider {
     stock: Arc<Stock>,
 }
 impl ::std::clone::Clone for OfficeTicketProvider {
+    #[inline]
     fn clone(&self) -> Self {
-        Self {
+        OfficeTicketProvider {
             stock: <Arc<Stock> as ::std::clone::Clone>::clone(&self.stock),
         }
     }
