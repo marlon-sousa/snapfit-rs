@@ -151,16 +151,16 @@ fn container_meta(
     ContainerAttrMeta::from_tokens(args).map_err(unreadable_container_attribute)
 }
 
-/// The attribute's problem, then each setting written again, at it. The
+/// Each of the attribute's problems, then each setting written again, at it. The
 /// problems of the settings that read are `problems_alone`'s.
 fn unreadable_container_attribute(
     unreadable: UnreadableAttribute<ContainerAttrMeta>,
 ) -> DomainErrors {
     let UnreadableAttribute {
-        problem, repeated, ..
+        problem, further, ..
     } = unreadable;
-    let repeated = repeated.into_iter().map(refused);
-    DomainErrors::new(refused(problem), repeated.collect())
+    let further = further.into_iter().map(refused);
+    DomainErrors::new(refused(problem), further.collect())
 }
 
 fn refused(refusal: Placed<ArgumentProblem>) -> DomainError {
