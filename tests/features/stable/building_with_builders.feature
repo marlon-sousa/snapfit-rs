@@ -65,14 +65,16 @@ Feature: Building a field with its type's builder
     And on rustc 1.97 or newer, the compiler output should not mention "<edit>"
 
     Examples:
-      | fixture                                     | expected_error                                             | edit                |
-      | builder_finish_with_an_argument             | this method takes 1 argument but 0 arguments were supplied | /* u8 */            |
-      | builder_entry_setter_with_two_arguments     | this method takes 2 arguments but 1 argument was supplied  | /* u8 */            |
-      | builder_entry_setter_named_otherwise        | no method named `folder_files` found                       | with a similar name |
-      | builder_without_its_default_finish          | no method named `build` found                              | with a similar name |
-      | builder_without_its_default_start           | named `builder` found for struct `SiteWriter`              | with a similar name |
-      | builder_raw_entry_setter_with_two_arguments | this method takes 2 arguments but 1 argument was supplied  | /* u8 */            |
-      | builder_raw_word_without_its_default_finish | no method named `build` found                              | with a similar name |
+      | fixture                                                 | expected_error                                             | edit                |
+      | builder_finish_with_an_argument                         | this method takes 1 argument but 0 arguments were supplied | /* u8 */            |
+      | builder_entry_setter_with_two_arguments                 | this method takes 2 arguments but 1 argument was supplied  | /* u8 */            |
+      | builder_entry_setter_named_otherwise                    | no method named `folder_files` found                       | with a similar name |
+      | builder_without_its_default_finish                      | no method named `build` found                              | with a similar name |
+      | builder_without_its_default_start                       | named `builder` found for struct `SiteWriter`              | with a similar name |
+      | builder_raw_entry_setter_with_two_arguments             | this method takes 2 arguments but 1 argument was supplied  | /* u8 */            |
+      | builder_raw_word_without_its_default_finish             | no method named `build` found                              | with a similar name |
+      | builder_named_start_and_default_finish_with_an_argument | this method takes 1 argument but 0 arguments were supplied | /* u8 */            |
+      | builder_named_finish_without_its_default_start          | named `builder` found for struct `SiteWriter`              | with a similar name |
 
   @v0_1_0
   Scenario Outline: A misspelt start or finish is the compiler's error at its name, with rustc's help naming the method meant
