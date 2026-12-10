@@ -1,6 +1,5 @@
 //! A library whose container sits in a private module and whose transient's
-//! provider nobody asks for a value, so that rustc 1.85 would report each
-//! singleton the provider holds as never read.
+//! provider nobody asks for a value, which no lint may report.
 
 mod wiring {
     use std::sync::Arc;

@@ -171,10 +171,25 @@ Feature: Container Dependency Resolution
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                    | type     | line |
-      | singleton_not_clone        | Config   | 9    |
-      | dispatched_value_not_clone | Postgres | 22   |
-      | singleton_not_clone_received_by_transients | Config | 14 |
+      | fixture                                                       | type     | line |
+      | singleton_not_clone                                           | Config   | 9    |
+      | dispatched_value_not_clone                                    | Postgres | 22   |
+      | singleton_not_clone_received_by_transients                    | Config   | 14   |
+      | singleton_not_clone_written_by_a_macro_received_by_transients | Config   | 23   |
+      | dispatched_value_not_clone_received_by_transients             | Postgres | 21   |
+      | concurrent_singleton_not_clone_received_by_transients         | Config   | 16   |
+
+  @v0_5_0 @regression
+  Scenario: Each singleton whose type is not Clone is one error at its type, however many transients receive it
+    Given an invalid container fixture "singletons_not_clone_received_by_transients"
+    When the fixture is compiled
+    Then compilation should fail with "the trait bound `Config: Clone` is not satisfied"
+    And compilation should fail with "the trait bound `Prices: Clone` is not satisfied"
+    And compilation should fail with "the trait bound `Lone: Clone` is not satisfied"
+    And the error should point at line 16 of the fixture
+    And the error should point at line 18 of the fixture
+    And the error should point at line 20 of the fixture
+    And the compiler should report 3 errors
 
   @v0_1_0 @regression
   Scenario: Each field whose type has no new, or whose new takes another number of arguments, is rustc's own error at that type

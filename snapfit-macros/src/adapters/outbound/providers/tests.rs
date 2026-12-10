@@ -29,7 +29,8 @@ fn shop() -> Plan<'static> {
 
 /// Each provider has the container's visibility, holds clones of the
 /// singletons of its chain, builds the chain afresh from them in its `get`,
-/// and its `Debug` shows its name alone.
+/// its `Clone` clones each singleton it holds at the singleton's type, and
+/// its `Debug` shows its name alone.
 #[test]
 fn every_transient_has_a_provider_and_no_singleton_does() {
     insta::assert_snapshot!(pretty(emit_providers(&shop())));
