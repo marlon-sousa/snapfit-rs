@@ -43,7 +43,10 @@ impl Market {
                     __snapfit_value
                 }
             };
-            let __snapfit_received_2 = <Note>::new();
+            let __snapfit_received_2 = {
+                let __snapfit_unchecked = <Note>::new();
+                (|| -> Note { __snapfit_unchecked })()
+            };
             let __snapfit_received_3 = async move {
                 {
                     let __snapfit_value: Stock = <Stock>::new().await;
@@ -53,12 +56,15 @@ impl Market {
             let (__snapfit_received_1, __snapfit_received_3) = ::snapfit::__private::join!(
                 __snapfit_received_1, __snapfit_received_3
             );
-            <Offer>::new(
-                __snapfit_received_0,
-                __snapfit_received_1,
-                __snapfit_received_2,
-                __snapfit_received_3,
-            )
+            {
+                let __snapfit_unchecked = <Offer>::new(
+                    __snapfit_received_0,
+                    __snapfit_received_1,
+                    __snapfit_received_2,
+                    __snapfit_received_3,
+                );
+                (|| -> Offer { __snapfit_unchecked })()
+            }
         }
     }
     ///Returns a provider that makes a new `offer` whenever it is asked.

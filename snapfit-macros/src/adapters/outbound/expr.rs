@@ -10,6 +10,7 @@ use crate::domain::{Call, Execution, Fallibility, FreshValues, Step, Wrapping};
 
 mod argument;
 mod builder;
+mod checked;
 mod cloned;
 mod constructor;
 mod factory;
@@ -21,6 +22,7 @@ mod tests;
 use argument::argument;
 pub(super) use argument::place;
 use builder::builder_call;
+use checked::checked;
 pub(super) use cloned::cloned;
 use constructor::constructor_call;
 use factory::factory_call;
@@ -53,6 +55,8 @@ pub(super) struct Site<'a> {
     pub(super) errors: ErrorTarget<'a>,
     /// How the fresh values of a transient's chain are built.
     pub(super) fresh: FreshValues,
+    /// Whether the function the value is built in is an `async fn`.
+    pub(super) body: Execution,
 }
 
 pub(super) fn construct(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
@@ -93,13 +97,24 @@ fn built(
         ),
         Call::Factory => (factory_call(step, site, args), Wrapping::None),
     };
+    let built_type = match &step.call {
+        Call::Constructor { wrapping, .. } | Call::Builder { wrapping, .. } => {
+            Some(target(field, *wrapping))
+        }
+        Call::Factory => None,
+    };
+    // The call's first token, where rustc reports a value of another type.
+    let at = call.span();
     let value = match (step.execution, step.fallibility) {
         (Execution::Async, Fallibility::Infallible) => awaited(call, field),
         (Execution::Async, Fallibility::Fallible) => {
             fallible::value(awaited(call, field), step, site)
         }
-        (Execution::Sync, Fallibility::Fallible) => fallible::value(call, step, site),
-        (Execution::Sync, Fallibility::Infallible) => call,
+        (Execution::Sync, Fallibility::Fallible) => {
+            let value = fallible::value(call, step, site);
+            checked(value, built_type, field, at, site)
+        }
+        (Execution::Sync, Fallibility::Infallible) => checked(call, built_type, field, at, site),
     };
     match (wrapping, &field.implementation) {
         // Only the coerced local carries the type's span, where an

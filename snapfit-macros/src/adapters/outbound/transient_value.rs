@@ -33,6 +33,7 @@ pub(super) fn transient_value(
 ) -> TransientValue {
     let site = Site {
         fresh: step.fresh_values(concurrency),
+        body: step.value_execution,
         ..site
     };
     let FieldSyntax { ident, ty, .. } = &step.syntax;

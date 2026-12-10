@@ -7,9 +7,10 @@ impl Shop {
     pub async fn new() -> Self {
         let __snapfit_build_config = {
             ::snapfit::__private::FutureExt::shared(async move {
-                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new(
-                    <Config>::new(),
-                );
+                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new({
+                    let __snapfit_unchecked = <Config>::new();
+                    (|| -> Config { __snapfit_unchecked })()
+                });
                 ::std::sync::Arc::new(__snapfit_value)
             })
         };
@@ -55,12 +56,13 @@ impl Shop {
             async move {
                 let __snapfit_db = __snapfit_build_db.await;
                 let __snapfit_cache = __snapfit_build_cache.await;
-                let __snapfit_value: Arc<Service> = ::std::sync::Arc::new(
-                    <Service>::new(
+                let __snapfit_value: Arc<Service> = ::std::sync::Arc::new({
+                    let __snapfit_unchecked = <Service>::new(
                         <Arc<Database> as ::std::clone::Clone>::clone(&__snapfit_db),
                         <Arc<Cache> as ::std::clone::Clone>::clone(&__snapfit_cache),
-                    ),
-                );
+                    );
+                    (|| -> Service { __snapfit_unchecked })()
+                });
                 __snapfit_value
             }
         };

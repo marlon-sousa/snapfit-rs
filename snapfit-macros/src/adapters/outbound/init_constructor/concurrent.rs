@@ -9,7 +9,7 @@ use syn::ext::IdentExt;
 use super::super::draining::{draining_ident, stop_check, stop_ident};
 use super::super::expr::{ErrorTarget, Site, ValueSource, cloned, construct, local_ident};
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{Fallibility, FreshValues, Sharing, Step};
+use crate::domain::{Execution, Fallibility, FreshValues, Sharing, Step};
 
 #[cfg(test)]
 mod tests;
@@ -91,6 +91,7 @@ fn built(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> TokenStream {
         source: ValueSource::Locals,
         errors: ErrorTarget::Boxed,
         fresh: FreshValues::OneAfterAnother,
+        body: Execution::Async,
     };
     let runtime = &plan.syntax.runtime;
     let ty = &step.syntax.ty;

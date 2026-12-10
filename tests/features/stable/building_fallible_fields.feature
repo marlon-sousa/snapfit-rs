@@ -64,6 +64,22 @@ Feature: Building a container whose fields can fail
     And the error should point at line 14 of the fixture
     And the compiler should report 1 errors
 
+  @v0_5_0 @regression
+  Scenario Outline: A fallible trait-object field whose implementation returns no Result is one error, at its fallible setting
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "the field is fallible, so what builds it must return a `Result`, not `<built>`"
+    And every error should point at line <line> of the fixture
+    And the compiler output should not mention "cannot be known at compilation time"
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                    | line | built                                                 |
+      | fallible_implementation_not_a_result                       | 18   | RemoteVault                                           |
+      | fallible_implementation_transient_not_a_result             | 18   | RemoteVault                                           |
+      | fallible_implementation_of_an_async_container_not_a_result | 26   | RemoteVault                                           |
+      | async_fallible_new_building_an_implementation_not_async    | 18   | impl Future<Output = Result<RemoteVault, String>>     |
+
   @v0_2_0
   Scenario: A container with a fallible field has no new, which could not report its error
     Given an invalid container fixture "fallible_container_new"

@@ -12,7 +12,7 @@ use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
 use super::getters::private_interfaces;
 use super::transient_value::{TransientValue, transient_value};
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
-use crate::domain::{FreshValues, Step};
+use crate::domain::{Execution, FreshValues, Step};
 
 #[cfg(test)]
 mod tests;
@@ -23,6 +23,7 @@ pub(super) fn emit_providers(plan: &Plan<'_>) -> TokenStream {
         source: ValueSource::SelfFields,
         errors: ErrorTarget::Boxed,
         fresh: FreshValues::OneAfterAnother,
+        body: Execution::Sync,
     };
     let providers = plan
         .declaration_order
