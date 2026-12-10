@@ -43,6 +43,16 @@ fn then_compilation_fails_with(world: &mut ContainerWorld, expected_error: Strin
     );
 }
 
+#[then(expr = "the compiler output should mention {string}")]
+fn then_compiler_output_mentions(world: &mut ContainerWorld, wanted: String) {
+    let (fixture, outcome) = world.compiled_fixture();
+    let said = rendered(outcome);
+    assert!(
+        said.contains(&wanted),
+        "Expected the compiler to mention '{wanted}' for fixture '{fixture}'. The compiler said:\n{said}"
+    );
+}
+
 #[then(expr = "the compiler output should not mention {string}")]
 fn then_compiler_output_does_not_mention(world: &mut ContainerWorld, unwanted: String) {
     let (fixture, outcome) = world.compiled_fixture();
