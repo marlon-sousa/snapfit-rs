@@ -196,6 +196,19 @@ Feature: Building async singletons
     And the compiler output should not mention "cannot be known at compilation time"
     And the compiler should report 2 errors
 
+  @v0_5_0 @regression
+  Scenario: A concurrent build written by a macro reports each implementation built by an async fn once, at its token in the macro's call, with no .await to add
+    Given an invalid container fixture "async_concurrent_container_through_a_macro_building_implementations_not_async"
+    When the fixture is compiled
+    Then the error at line 53 of the fixture should say "mismatched types"
+    And every error should point at line 53 of the fixture
+    And the compiler output should mention "expected `AsyncVault`, found future"
+    And the compiler output should mention "expected `SmtpMailer`, found future"
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler output should not mention "not one of the implementations"
+    And the compiler output should not mention "cannot be known at compilation time"
+    And the compiler should report 2 errors
+
   @v0_1_0
   Scenario: An async field cannot be built by Default
     Given an invalid container fixture "async_default"
