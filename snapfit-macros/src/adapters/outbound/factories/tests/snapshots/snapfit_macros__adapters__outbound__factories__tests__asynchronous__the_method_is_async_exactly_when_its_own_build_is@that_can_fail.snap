@@ -1,0 +1,18 @@
+---
+source: snapfit-macros/src/adapters/outbound/factories/tests/asynchronous.rs
+expression: pretty(emit_factories(&plan_for(item)))
+---
+///The factories of `Canteen`, one for each field marked `build = factory`, which you implement on `Canteen`.
+pub trait CanteenFactories {
+    ///Builds `stove` from its inputs.
+    async fn build_stove(
+        inputs: CanteenStoveInputs,
+    ) -> ::std::result::Result<
+        Arc<Stove>,
+        ::std::boxed::Box<
+            dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync,
+        >,
+    >;
+}
+///The dependencies `stove` is built from, by name, passed to `CanteenFactories::build_stove`.
+pub struct CanteenStoveInputs {}

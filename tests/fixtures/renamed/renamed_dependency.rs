@@ -2,7 +2,8 @@
 //! trait and its supertrait, a container with a fallible field, a factory,
 //! fields of the dispatched type and a transient one, transients that take a
 //! context and can fail, one naming its error and one not, and a singleton
-//! holding a transient's provider, all written with `crate = di`.
+//! holding a transient's provider, all written with `crate = di`, and a
+//! container built concurrently whose singletons can fail.
 
 use std::sync::Arc;
 
@@ -138,4 +139,28 @@ pub fn report() -> Result<(u32, String), di::BuildError> {
     let balance =
         shop.get_ledger().balance() + shop.get_chosen().balance() + shop.get_spare().balance();
     Ok((balance + di::renamed::balance(), shop.get_name().name()))
+}
+
+pub struct Mailbox;
+
+impl Mailbox {
+    pub async fn open() -> Result<Self, String> {
+        Ok(Self)
+    }
+}
+
+pub struct Outbox;
+
+impl Outbox {
+    pub fn new(_mailbox: Arc<Mailbox>) -> Self {
+        Self
+    }
+}
+
+#[di::container(crate = di, concurrent_build = true)]
+pub struct Post {
+    #[singleton(async = true, fallible = true, build = constructor(open))]
+    mailbox: Arc<Mailbox>,
+    #[singleton(deps = [mailbox])]
+    outbox: Arc<Outbox>,
 }

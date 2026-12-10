@@ -10,6 +10,7 @@ use crate::domain::{
     Pipeline, StaticDispatchProblem,
 };
 
+mod asynchrony;
 mod context;
 mod deps;
 mod error;
@@ -20,6 +21,7 @@ mod rules;
 mod settings;
 #[cfg(test)]
 mod tests;
+mod worded;
 mod written;
 
 use field_builder::{FieldBuilder, LifecycleAttribute, NamedField};

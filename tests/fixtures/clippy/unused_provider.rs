@@ -19,7 +19,7 @@ mod wiring {
         }
     }
 
-    #[container(leaf_build = default)]
+    #[container(field_defaults(leaf_build = default))]
     pub struct Shop {
         #[singleton]
         config: Arc<Config>,

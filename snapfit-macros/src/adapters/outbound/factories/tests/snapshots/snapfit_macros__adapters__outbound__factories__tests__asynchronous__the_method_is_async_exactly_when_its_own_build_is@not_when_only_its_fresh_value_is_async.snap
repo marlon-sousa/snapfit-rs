@@ -1,0 +1,14 @@
+---
+source: snapfit-macros/src/adapters/outbound/factories/tests/asynchronous.rs
+expression: pretty(emit_factories(&plan_for(item)))
+---
+///The factories of `Counter`, one for each field marked `build = factory`, which you implement on `Counter`.
+pub trait CounterFactories {
+    ///Builds `receipt` from its inputs.
+    fn build_receipt(inputs: CounterReceiptInputs) -> Receipt;
+}
+///The dependencies `receipt` is built from, by name, passed to `CounterFactories::build_receipt`.
+pub struct CounterReceiptInputs {
+    ///The container's `ticket`.
+    pub ticket: Ticket,
+}

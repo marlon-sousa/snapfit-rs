@@ -52,7 +52,7 @@ fn raw_identifiers_clash_by_the_getters_they_give() {
 #[test]
 fn a_fallible_transient_s_try_get_clashes_with_no_provider_getter() {
     let mut fallible = transient("cart_provider", &[]);
-    fallible.fallibility = Fallibility::Fallible;
+    fallible.fallibility = Fallibility::Fallible.into();
     let declaration = container(vec![transient("cart", &[]), fallible]);
 
     assert!(provider_getter_clashes(&declaration).is_empty());
@@ -61,7 +61,7 @@ fn a_fallible_transient_s_try_get_clashes_with_no_provider_getter() {
 #[test]
 fn a_fallible_singleton_keeps_get_and_clashes() {
     let mut fallible = dependency("cart_provider", &[]);
-    fallible.fallibility = Fallibility::Fallible;
+    fallible.fallibility = Fallibility::Fallible.into();
     let declaration = container(vec![transient("cart", &[]), fallible]);
 
     assert_eq!(
@@ -83,7 +83,7 @@ fn a_singleton_s_name_gives_no_provider_getter() {
 #[test]
 fn a_transient_that_fails_through_its_chain_has_try_get_and_clashes_with_no_provider_getter() {
     let mut session = transient("session", &[]);
-    session.fallibility = Fallibility::Fallible;
+    session.fallibility = Fallibility::Fallible.into();
     let declaration = container(vec![
         transient("cart", &[]),
         session,
@@ -97,7 +97,7 @@ fn a_transient_that_fails_through_its_chain_has_try_get_and_clashes_with_no_prov
 #[test]
 fn a_transient_listing_a_fallible_singleton_keeps_get_and_clashes() {
     let mut vault = dependency("vault", &[]);
-    vault.fallibility = Fallibility::Fallible;
+    vault.fallibility = Fallibility::Fallible.into();
     let declaration = container(vec![
         transient("cart", &[]),
         vault,
@@ -137,7 +137,7 @@ fn a_transient_listing_an_unknown_name_is_not_refused_for_a_clash_its_chain_cann
 /// `check_in`, a transient taking a context, whose build can fail.
 fn fallible_check_in() -> DependencyDeclaration<()> {
     let mut check_in = transient("check_in", &[]);
-    check_in.fallibility = Fallibility::Fallible;
+    check_in.fallibility = Fallibility::Fallible.into();
     check_in.context = Some(context((), Borrowing::Shared));
     check_in
 }

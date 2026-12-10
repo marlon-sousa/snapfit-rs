@@ -45,7 +45,7 @@ fn each_setting_that_reads_alone_is_kept_when_another_does_not_read() {
     );
     assert_eq!(
         kept[2].fallible,
-        Some(FallibleMeta::NotABoolean("maybe".to_string()))
+        Some(BooleanMeta::NotABoolean("maybe".to_string()))
     );
     assert_eq!(
         kept[3].deps.0,
@@ -63,7 +63,7 @@ fn a_setting_that_does_not_read_alone_is_left_to_darlings_problem() {
         [placed(
             Place::at(1),
             DependencyAttrMeta {
-                fallible: Some(FallibleMeta::InParentheses),
+                fallible: Some(BooleanMeta::InParentheses),
                 ..DependencyAttrMeta::default()
             }
         )]
@@ -72,9 +72,12 @@ fn a_setting_that_does_not_read_alone_is_left_to_darlings_problem() {
 
 #[test]
 fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() {
-    let unreadable =
-        ContainerAttrMeta::from_tokens(quote!(leaf_build = frobnicate, bogus, mode = "turbo"))
-            .unwrap_err();
+    let unreadable = ContainerAttrMeta::from_tokens(quote!(
+        concurrent_build = maybe,
+        bogus,
+        parent = AppContainer
+    ))
+    .unwrap_err();
 
     assert!(matches!(
         unreadable.problem.value,
@@ -86,14 +89,14 @@ fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() 
             placed(
                 Place::at(0),
                 ContainerAttrMeta {
-                    leaf_build: Some(BuildMeta::UnknownWord(format_ident!("frobnicate"))),
+                    concurrent_build: Some(BooleanMeta::NotABoolean("maybe".to_string())),
                     ..ContainerAttrMeta::default()
                 }
             ),
             placed(
                 Place::at(2),
                 ContainerAttrMeta {
-                    mode: Some(ModeMeta::Written("turbo".to_string())),
+                    parent: Some(ParentTypeMeta::Named("AppContainer".to_string())),
                     ..ContainerAttrMeta::default()
                 }
             ),
@@ -104,14 +107,14 @@ fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() 
 #[test]
 fn a_setting_written_again_is_refused_after_the_rest_reads() {
     let unreadable =
-        ContainerAttrMeta::from_tokens(quote!(mode = "sync", mode = "async", crate = di, crate))
+        ContainerAttrMeta::from_tokens(quote!(parent = Shop, parent = App, crate = di, crate))
             .unwrap_err();
 
     assert_eq!(
         unreadable.problem,
         placed(
             Place::at(1),
-            ArgumentProblem::RepeatedSetting("mode".to_string())
+            ArgumentProblem::RepeatedSetting("parent".to_string())
         )
     );
     assert_eq!(
@@ -124,8 +127,8 @@ fn a_setting_written_again_is_refused_after_the_rest_reads() {
     let places: Vec<Place> = unreadable.settings.iter().map(|kept| kept.place).collect();
     assert_eq!(places, [Place::Attribute, Place::at(1), Place::at(3)]);
     assert_eq!(
-        unreadable.settings[1].value.mode,
-        Some(ModeMeta::Written("async".to_string()))
+        unreadable.settings[1].value.parent,
+        Some(ParentTypeMeta::Named("App".to_string()))
     );
     assert_eq!(
         unreadable.settings[2].value.runtime,
@@ -136,7 +139,8 @@ fn a_setting_written_again_is_refused_after_the_rest_reads() {
 #[test]
 fn a_setting_written_again_is_refused_beside_darlings_problem() {
     let unreadable =
-        ContainerAttrMeta::from_tokens(quote!(bogus, mode = "sync", mode = 3)).unwrap_err();
+        ContainerAttrMeta::from_tokens(quote!(bogus, introspection = true, introspection = 3))
+            .unwrap_err();
 
     assert!(matches!(
         unreadable.problem.value,
@@ -147,7 +151,7 @@ fn a_setting_written_again_is_refused_beside_darlings_problem() {
         unreadable.repeated[0],
         placed(
             Place::at(2),
-            ArgumentProblem::RepeatedSetting("mode".to_string())
+            ArgumentProblem::RepeatedSetting("introspection".to_string())
         )
     );
     assert_eq!(unreadable.repeated[1].place, Place::at(2));
@@ -160,7 +164,7 @@ fn a_setting_written_again_is_refused_beside_darlings_problem() {
         [placed(
             Place::at(1),
             ContainerAttrMeta {
-                mode: Some(ModeMeta::Written("sync".to_string())),
+                introspection: true,
                 ..ContainerAttrMeta::default()
             }
         )]

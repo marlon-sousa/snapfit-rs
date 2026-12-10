@@ -1,0 +1,3 @@
+One after another, all three trips were under way before the first one ended: false.
+Several at once, all three trips were under way before the first one ended: true.
+Starting several at once was quicker: true.

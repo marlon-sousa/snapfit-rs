@@ -1,0 +1,2 @@
+A delivery to Porto costs 680 cents.
+The quote and the insurance were both under way before the first one ended: true.

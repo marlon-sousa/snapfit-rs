@@ -14,7 +14,7 @@ impl SiteWriter {
     }
 }
 
-#[container(leaf_build = default)]
+#[container(field_defaults(leaf_build = default))]
 pub struct Site {
     #[singleton]
     folder_files: Arc<FolderFiles>,

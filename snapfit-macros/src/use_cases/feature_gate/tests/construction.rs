@@ -1,93 +1,36 @@
-//! How the gates treat the ways a value is built: factories, builders and
-//! fallible construction.
+//! How the planned refusals treat the ways a value is built: factories,
+//! builders and fallible construction.
 
 use rstest::rstest;
 
 use super::super::*;
-use super::{features, planned, unstable};
+use super::{features, planned};
 use crate::domain::{Construction, Execution, Fallibility, Lifecycle};
 use crate::test_support::{builder, container, dependency};
 
-#[test]
-fn an_async_factory_is_planned_on_every_build() {
+#[rstest]
+#[case::a_factory(Construction::Factory)]
+#[case::a_builder(builder())]
+fn an_async_field_built_by_a_factory_or_a_builder_is_accepted(#[case] construction: Construction) {
     let mut db = dependency("db", &[]);
-    db.execution = Execution::Async;
-    db.construction = Some(Construction::Factory);
-    let async_factory = container(vec![db]);
+    db.execution = Execution::Async.into();
+    db.construction = Some(construction);
 
-    assert_eq!(
-        features(&FeatureGate::Unstable.refusals(&async_factory)),
-        [planned("build = factory on async dependency 'db'")]
-    );
-    assert_eq!(
-        features(&FeatureGate::Stable.refusals(&async_factory)),
-        [
-            planned("build = factory on async dependency 'db'"),
-            unstable("async dependency 'db'"),
-        ]
-    );
-}
-
-#[rstest]
-fn a_builder_passes_both_gates(
-    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
-) {
-    let mut exporter = dependency("exporter", &[]);
-    exporter.construction = Some(builder());
-    let container = container(vec![exporter]);
-
-    assert!(gate.refusals(&container).is_empty());
+    assert!(planned_refusals(&container(vec![db])).is_empty());
 }
 
 #[test]
-fn an_async_builder_is_planned_on_every_build() {
-    let mut exporter = dependency("exporter", &[]);
-    exporter.construction = Some(builder());
-    exporter.execution = Execution::Async;
-    let async_builder = container(vec![exporter]);
-
-    assert_eq!(
-        features(&FeatureGate::Unstable.refusals(&async_builder)),
-        [planned("build = builder on async dependency 'exporter'")]
-    );
-    assert_eq!(
-        features(&FeatureGate::Stable.refusals(&async_builder)),
-        [
-            planned("build = builder on async dependency 'exporter'"),
-            unstable("async dependency 'exporter'"),
-        ]
-    );
-}
-
-#[rstest]
-fn a_fallible_transient_and_a_fallible_singleton_are_accepted_by_every_build(
-    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
-) {
-    let mut request = dependency("request", &[]);
-    request.lifecycle = Lifecycle::Transient;
-    request.fallibility = Fallibility::Fallible;
+fn an_error_type_on_a_singleton_is_planned_and_on_a_transient_accepted() {
     let mut config = dependency("config", &[]);
-    config.fallibility = Fallibility::Fallible;
-    let declared = container(vec![config, request]);
-
-    assert!(gate.refusals(&declared).is_empty());
-}
-
-#[rstest]
-fn an_error_type_on_a_singleton_is_planned_on_every_build_and_on_a_transient_accepted(
-    #[values(FeatureGate::Stable, FeatureGate::Unstable)] gate: FeatureGate,
-) {
-    let mut config = dependency("config", &[]);
-    config.fallibility = Fallibility::Fallible;
+    config.fallibility = Fallibility::Fallible.into();
     config.error = Some(());
     let mut request = dependency("request", &[]);
     request.lifecycle = Lifecycle::Transient;
-    request.fallibility = Fallibility::Fallible;
+    request.fallibility = Fallibility::Fallible.into();
     request.error = Some(());
-    let declared = container(vec![config, request]);
 
     assert_eq!(
-        features(&gate.refusals(&declared)),
+        features(&planned_refusals(&container(vec![config, request]))),
         [planned("error = <Type> on singleton dependency 'config'")]
     );
 }

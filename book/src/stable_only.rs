@@ -10,8 +10,6 @@ const UNSTABLE_OR_PLANNED: &[&str] = &[
     "builder =",
     "builder().with_",
     "Builders",
-    "async",
-    ".await",
     "init()",
     "mode =",
     "#[dispatch",

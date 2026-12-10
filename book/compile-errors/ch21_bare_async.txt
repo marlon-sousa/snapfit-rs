@@ -1,0 +1,5 @@
+error: field 'config': async needs a value; write async = true to have the container await what builds the field, or leave async out
+  --> book/compile-errors/ch21_bare_async.rs:14:5
+   |
+14 |     #[singleton(async, build = constructor(load))]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

@@ -80,7 +80,7 @@ impl Origins {
             .setting_place()
             .and_then(|place| self.setting_at(field, place));
         if let Some(setting) = setting {
-            return syn::Error::new_spanned(setting, error);
+            return syn::Error::new_spanned(&setting, error);
         }
         match field {
             Some(field) => syn::Error::new_spanned(&field.tokens, error),
@@ -88,16 +88,18 @@ impl Origins {
         }
     }
 
-    /// The setting at `place`: of the container's attribute, or of the
-    /// attribute of `field`, the field the error is about.
-    fn setting_at<'a>(
-        &'a self,
-        field: Option<&'a FieldOrigin>,
-        place: SettingPlace,
-    ) -> Option<&'a TokenStream> {
+    /// The setting at `place`: of the container's attribute, of the
+    /// attribute of `field`, the field the error is about, or inside the
+    /// container's `field_defaults`.
+    fn setting_at(&self, field: Option<&FieldOrigin>, place: SettingPlace) -> Option<TokenStream> {
         match place {
-            SettingPlace::Container(position) => self.settings.get(position.0),
-            SettingPlace::Field(position) => field?.settings.get(position.0),
+            SettingPlace::Container(position) => self.settings.get(position.0).cloned(),
+            SettingPlace::Field(position) => field?.settings.get(position.0).cloned(),
+            SettingPlace::FieldDefaults { outer, inner } => {
+                let list =
+                    syn::parse2::<syn::MetaList>(self.settings.get(outer?.0)?.clone()).ok()?;
+                settings(&list.tokens).into_iter().nth(inner.0)
+            }
         }
     }
 }

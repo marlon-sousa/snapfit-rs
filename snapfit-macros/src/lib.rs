@@ -17,11 +17,17 @@ use proc_macro::TokenStream;
 /// name, such as `#[singleton(deps = [config])]`. The macro checks the whole
 /// graph at compile time, makes a synchronous container implement
 /// `snapfit::Container`, or `snapfit::FallibleContainer` when a singleton
-/// says `fallible = true`, and gives each field a getter, `get_<field>()`.
+/// is fallible, and gives each field a getter, `get_<field>()`.
+/// A container with an async singleton is built by
+/// `new().await`, or `try_new().await` when it can fail, and implements
+/// `snapfit::AsyncContainer` or `snapfit::AsyncFallibleContainer` instead;
+/// its singletons' getters stay synchronous.
 ///
 /// A field marked `#[transient]`, with the same settings, plus `context` and
-/// `error`, but never `async`, is left out of the struct and built afresh on
-/// every call of its getter. A transient that can fail, itself or through a
+/// `error`, is left out of the struct and built afresh on every call of its
+/// getter. A transient that is awaited, itself with `async = true` or through
+/// a fresh value it receives, has an `async fn` getter, and its provider's
+/// `get` is an `async fn` too. A transient that can fail, itself or through a
 /// fresh value it receives, has `try_get_<field>()` instead, which returns
 /// the first error as a `snapfit::BuildError`, or, when every field of its
 /// chain that can fail names its error with `error = <Type>`, as the

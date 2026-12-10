@@ -1,0 +1,79 @@
+Feature: Building an async field with a factory or a builder
+
+  As a Rust developer whose service is opened over the network through a factory I write or a builder
+  I want the container to await my async factory, or my builder's finish, while it builds
+  So that an async field is built every way a sync one is, with no crate boxing my futures
+
+  @v0_5_0
+  Scenario: An async factory and a sync factory live side by side in one factories trait
+    When the kitchen whose pantry is built by an async factory and its menu by a sync one is opened
+    Then the chef should cook from the pantry the async factory stocked and the menu the sync factory wrote
+
+  @v0_5_0
+  Scenario: A container whose async factory's future can move between threads can be built on another thread
+    When the kitchen is built on another thread
+    Then the chef should cook from the pantry the async factory stocked and the menu the sync factory wrote
+
+  @v0_5_0
+  Scenario: An async factory that can fail makes try_new return its error, naming its field
+    When the canteen whose stove's async factory fails is opened
+    Then try_new should return a BuildError naming the stove of Canteen, whose source says the stove did not light
+
+  @v0_5_0
+  Scenario: A transient built by an async factory is built afresh on every awaited get, while its container stays sync
+    When the counter whose ticket is built by an async factory issues two tickets
+    Then each ticket should be built afresh by the awaited factory, numbered 1 and 2
+
+  @v0_5_0
+  Scenario: An async factory borrows its caller's context across its await, and awaits the provider it receives
+    When the switchboard places a call to the north server, whose async factory awaits a line from its provider
+    Then the call should reach the north server, read from the borrowed context, on the line's port 443
+
+  @v0_5_0
+  Scenario: An async builder's start and setters are called as they are, and its finish alone is awaited
+    When the bakery whose oven bon builds and whose delivery a hand-written builder dispatches is opened
+    Then the oven should be heated by its awaited bon builder with the container's config
+    And the delivery should be dispatched by its awaited finish, from the container's config
+
+  @v0_5_0
+  Scenario: A transient built by an async builder that can fail returns its value or its error on every awaited try_get, while its container stays sync
+    When the depot whose parcel an async builder ships, unless the scale finds it too heavy, ships two parcels
+    Then the first try_get should return the parcel the awaited finish shipped, weighing 5 kg
+    And the second try_get should return a BuildError naming the parcel of Depot, whose source says it is too heavy to ship
+
+  @v0_5_0
+  Scenario: A public factories trait with an async method gets no warning that it promises no Send
+    Given a container fixture "async_factory_container" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
+  @v0_5_0
+  Scenario: A factory of an async field written as a plain fn is the compiler's error at the method
+    Given an invalid container fixture "async_factory_written_sync"
+    When the fixture is compiled
+    Then compilation should fail with "method should be `async` or return a future, but it is synchronous"
+    And the error should point at line 13 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: An async field whose builder's finish is not async is the compiler's error at its async setting
+    Given an invalid container fixture "async_builder_sync_finish"
+    When the fixture is compiled
+    Then compilation should fail with "`Catalog` is not a future"
+    And the error should point at line 34 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario Outline: A builder whose start is async is the compiler's error at the first call made on its future
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "<expected_error>"
+    And the error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                          | line | expected_error             |
+      | async_builder_start_with_setter  | 33   | no method named `config`   |
+      | async_builder_start_with_label   | 33   | no method named `origin`   |
+      | async_builder_start_finish_alone | 24   | no method named `build`    |
+      | async_builder_start_named_finish | 25   | no method named `dispatch` |

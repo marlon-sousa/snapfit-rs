@@ -1,0 +1,11 @@
+---
+source: snapfit-macros/src/adapters/outbound/factories/tests/asynchronous.rs
+expression: pretty(emit_factories(&plan_for(item)))
+---
+///The factories of `Kitchen`, one for each field marked `build = factory`, which you implement on `Kitchen`.
+pub trait KitchenFactories {
+    ///Builds `menu` from its inputs.
+    fn build_menu(inputs: KitchenMenuInputs) -> Arc<Menu>;
+}
+///The dependencies `menu` is built from, by name, passed to `KitchenFactories::build_menu`.
+pub struct KitchenMenuInputs {}

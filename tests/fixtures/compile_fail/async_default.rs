@@ -4,8 +4,8 @@ use snapfit::container;
 #[derive(Default)]
 pub struct Database;
 
-#[container(mode = "async")]
+#[container]
 pub struct Shop {
-    #[singleton(async, build = default)]
+    #[singleton(async = true, build = default)]
     db: Arc<Database>,
 }

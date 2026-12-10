@@ -6,13 +6,14 @@ use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 
 use super::{ErrorTarget, Site};
+use crate::adapters::outbound::draining::stop_ident;
 use crate::adapters::outbound::spanned::spanned_runtime;
 use crate::adapters::syntax::{FieldSyntax, pascal_case};
-use crate::domain::Step;
+use crate::domain::{FreshValues, Step};
 
 /// The value of the `Result` that `built` returns, or the return of its
 /// error, boxed into `snapfit::BuildError` or held by the field's variant of
-/// the getter's error enum.
+/// the getter's error enum, and kept by the getter's `Draining` when it drains.
 // Every check here is spanned at the `fallible` word, with each local bound
 // at the span it is used with, or rustc reports at `#[container]`, or cannot
 // resolve a local when the word and `#[container]` have different hygiene.
@@ -41,6 +42,13 @@ pub(super) fn value(built: TokenStream, step: &Step<&FieldSyntax>, site: Site<'_
                 quote_spanned!(span=> #error_enum::#variant(#error_local)),
             )
         }
+    };
+    let failure = match site.fresh {
+        FreshValues::Drained => {
+            let stop = stop_ident();
+            quote!(#stop.fail(#failure))
+        }
+        FreshValues::OneAfterAnother | FreshValues::Joined => failure,
     };
     let pinned = field
         .error

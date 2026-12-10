@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn a_factory_field_adds_the_factories_trait_and_new_calls_it() {
-    let tokens = expand_attribute(
+    let tokens = container_attribute(
         quote!(),
         quote! {
             pub struct Shop {
@@ -14,7 +14,6 @@ fn a_factory_field_adds_the_factories_trait_and_new_calls_it() {
                 payments: Arc<dyn PaymentGateway>,
             }
         },
-        FeatureGate::Stable,
     );
 
     insta::assert_snapshot!(pretty(tokens));

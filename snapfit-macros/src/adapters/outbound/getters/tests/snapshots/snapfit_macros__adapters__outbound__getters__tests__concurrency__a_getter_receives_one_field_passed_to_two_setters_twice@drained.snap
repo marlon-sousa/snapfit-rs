@@ -1,0 +1,123 @@
+---
+source: snapfit-macros/src/adapters/outbound/getters/tests/concurrency.rs
+expression: pretty(emit_getters_impl(&plan))
+---
+impl Market {
+    ///Builds a new `quote` for this call, or returns the error of the first field that fails to build.
+    pub async fn try_get_quote(
+        &self,
+    ) -> ::std::result::Result<Quote, ::snapfit::BuildError> {
+        ::std::result::Result::Ok(
+            match {
+                let __snapfit_built = <Quote>::new().await;
+                ::snapfit::__private::BuildResult::into_build_result(
+                    __snapfit_built,
+                    "Market",
+                    "quote",
+                )
+            } {
+                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                ::std::result::Result::Err(__snapfit_error) => {
+                    return ::std::result::Result::Err(
+                        ::std::convert::From::from(__snapfit_error),
+                    );
+                }
+            },
+        )
+    }
+    ///Returns a provider that makes a new `quote` whenever it is asked.
+    pub fn get_quote_provider(&self) -> MarketQuoteProvider {
+        MarketQuoteProvider {}
+    }
+    ///Builds a new `pair` for this call, or returns the error of the first field that fails to build.
+    pub async fn try_get_pair(
+        &self,
+    ) -> ::std::result::Result<Pair, ::snapfit::BuildError> {
+        let __snapfit_draining = ::snapfit::__private::Draining::<
+            ::snapfit::BuildError,
+        >::default();
+        let __snapfit_stop = &__snapfit_draining;
+        let __snapfit_assembled = async {
+            ::std::result::Result::Ok({
+                let __snapfit_received_0 = async move {
+                    ::std::result::Result::Ok({
+                        let __snapfit_value: Quote = {
+                            if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                                .stopped()
+                            {
+                                return ::std::result::Result::Err(__snapfit_stopped);
+                            }
+                            match {
+                                let __snapfit_built = <Quote>::new().await;
+                                ::snapfit::__private::BuildResult::into_build_result(
+                                    __snapfit_built,
+                                    "Market",
+                                    "quote",
+                                )
+                            } {
+                                ::std::result::Result::Ok(__snapfit_value) => {
+                                    __snapfit_value
+                                }
+                                ::std::result::Result::Err(__snapfit_error) => {
+                                    return ::std::result::Result::Err(
+                                        __snapfit_stop
+                                            .fail(::std::convert::From::from(__snapfit_error)),
+                                    );
+                                }
+                            }
+                        };
+                        __snapfit_value
+                    })
+                };
+                let __snapfit_received_1 = async move {
+                    ::std::result::Result::Ok({
+                        let __snapfit_value: Quote = {
+                            if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                                .stopped()
+                            {
+                                return ::std::result::Result::Err(__snapfit_stopped);
+                            }
+                            match {
+                                let __snapfit_built = <Quote>::new().await;
+                                ::snapfit::__private::BuildResult::into_build_result(
+                                    __snapfit_built,
+                                    "Market",
+                                    "quote",
+                                )
+                            } {
+                                ::std::result::Result::Ok(__snapfit_value) => {
+                                    __snapfit_value
+                                }
+                                ::std::result::Result::Err(__snapfit_error) => {
+                                    return ::std::result::Result::Err(
+                                        __snapfit_stop
+                                            .fail(::std::convert::From::from(__snapfit_error)),
+                                    );
+                                }
+                            }
+                        };
+                        __snapfit_value
+                    })
+                };
+                let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
+                    __snapfit_received_0, __snapfit_received_1
+                );
+                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                    .stopped()
+                {
+                    return ::std::result::Result::Err(__snapfit_stopped);
+                }
+                (<Pair>::builder())
+                    .first(__snapfit_received_0?)
+                    .second(__snapfit_received_1?)
+                    .build()
+            })
+        }
+            .await;
+        __snapfit_draining.finish(__snapfit_assembled)
+    }
+    ///Returns a provider that makes a new `pair` whenever it is asked.
+    pub fn get_pair_provider(&self) -> MarketPairProvider {
+        MarketPairProvider {}
+    }
+}

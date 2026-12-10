@@ -46,7 +46,6 @@ Feature: Container Dependency Resolution
       | conflicting_lifecycle      | 8    | field 'config' cannot declare multiple lifecycle attributes                                                                        |
       | tuple_struct_container     | 7    | tuple structs are not supported by #[container]; use named fields                                                                  |
       | second_container_attribute | 8    | multiple #[container] attributes are not allowed                                                                                   |
-      | sync_mode_with_async_dep   | 8    | container with mode = "sync" cannot contain async dependencies                                                                     |
 
   @v0_1_0
   Scenario: A container is declared with the attribute, never with a derive
@@ -63,13 +62,14 @@ Feature: Container Dependency Resolution
     And the error should point at line 9 of the fixture
     And the compiler output should not mention "#[dispatch]"
 
-  @v0_1_0 @regression
-  Scenario: An unknown container mode is offered only what the stable build accepts
-    Given an invalid container fixture "invalid_container_mode"
+  @v0_5_0
+  Scenario: An async setting that is not true or false is refused at each field, asking for async = true
+    Given an invalid container fixture "async_not_a_boolean"
     When the fixture is compiled
-    Then compilation should fail with "invalid container mode 'threaded': write mode = "sync", or leave mode out"
-    And the error should point at line 6 of the fixture
-    And the compiler output should not mention "async"
+    Then the error at line 10 of the fixture should say "field 'db': async needs a value; write async = true to have the container await what builds the field, or leave async out"
+    And the error at line 12 of the fixture should say "field 'cache': async takes true or false, not "true"; write async = true, or async = false"
+    And the error at line 14 of the fixture should say "field 'queue': async takes its value after '=', not in parentheses; write async = true, or async = false"
+    And the compiler should report 3 errors
 
   @v0_1_0
   Scenario: Every problem in the dependency graph is reported in one compile, each at its field
@@ -148,18 +148,6 @@ Feature: Container Dependency Resolution
     When the fixture is compiled
     Then compilation should fail with "field 'mailer': 'deps(config)' writes its fields in parentheses; write them in square brackets: deps = [config]"
     And the error should point at line 12 of the fixture
-
-  @v0_1_0
-  Scenario Outline: APIs that are not stable in 0.1.0 require the unstable feature
-    Given an invalid container fixture "<fixture>"
-    When the fixture is compiled
-    Then compilation should fail with "<expected_error> is unstable in this version of snapfit; enable the `unstable` feature of the `snapfit` crate to use it"
-    And the error should point at line <line> of the fixture
-
-    Examples:
-      | fixture                   | line | expected_error                                    |
-      | unstable_async_container  | 7    | #[container(mode = "async")]                      |
-      | unstable_async_dependency | 8    | async dependency 'db'                             |
 
   @v0_1_0
   Scenario Outline: Planned container features are refused until they are implemented

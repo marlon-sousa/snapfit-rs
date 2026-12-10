@@ -7,6 +7,7 @@ use syn::parse_quote;
 use super::super::{ErrorTarget, Site, construct};
 use super::{ValueSource, built, wrapped};
 use crate::adapters::outbound::test_support::{plan_for, step};
+use crate::domain::FreshValues;
 use crate::test_support::compact;
 
 #[rstest]
@@ -86,6 +87,7 @@ fn a_field_naming_its_error_is_checked_to_return_it_then_boxed_or_held_by_its_va
             errors: error_enum
                 .as_ref()
                 .map_or(ErrorTarget::Boxed, ErrorTarget::Typed),
+            fresh: FreshValues::OneAfterAnother,
         },
     ));
 

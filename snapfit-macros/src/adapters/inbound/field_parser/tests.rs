@@ -18,7 +18,7 @@ fn message(field: &syn::Field) -> String {
 #[test]
 fn a_singleton_reads_its_prerequisites_execution_and_constructor() {
     let field: syn::Field = parse_quote! {
-        #[singleton(deps = [config], async, build = constructor(connect))]
+        #[singleton(deps = [config], async = true, build = constructor(connect))]
         db: std::sync::Arc<Database>
     };
 
@@ -28,7 +28,7 @@ fn a_singleton_reads_its_prerequisites_execution_and_constructor() {
     assert_eq!(dependency.prerequisites, prerequisites(&["config"]));
     assert_eq!(dependency.syntax.setters, [format_ident!("config")]);
     assert_eq!(dependency.lifecycle, Lifecycle::Singleton);
-    assert_eq!(dependency.execution, Execution::Async);
+    assert_eq!(dependency.execution, Execution::Async.into());
     assert_eq!(
         dependency.construction,
         Some(Construction::Constructor(Constructor::Named(

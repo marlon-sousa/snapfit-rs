@@ -91,7 +91,7 @@ pub struct TicketDesk {
     receipt: Receipt,
 }
 
-#[container(leaf_build = default)]
+#[container(field_defaults(leaf_build = default))]
 pub struct LeafDesk {
     #[transient]
     leaf: Ticket,

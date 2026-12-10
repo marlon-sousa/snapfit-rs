@@ -159,7 +159,7 @@ The toolchain snapfit is developed with, a recent stable Rust, is pinned in [`ru
 Every change starts from an issue. Before writing code, read:
 
 * [Contributing rules (`AGENTS.md`)](https://github.com/marlon-sousa/snapfit-rs/blob/main/AGENTS.md): the rules every change follows, for people and agents alike, and the checklist every pull request is reviewed against.
-* [Specification (`docs/SPEC.md`)](https://github.com/marlon-sousa/snapfit-rs/blob/main/docs/SPEC.md): what the macros accept, generate and refuse. Its section 0 lists the unstable APIs, behind the `unstable` feature, and the planned ones.
+* [Specification (`docs/SPEC.md`)](https://github.com/marlon-sousa/snapfit-rs/blob/main/docs/SPEC.md): what the macros accept, generate and refuse. Its section 0 says what ships in each version, and lists the planned APIs.
 * [Architecture (`docs/ARCHITECTURE.md`)](https://github.com/marlon-sousa/snapfit-rs/blob/main/docs/ARCHITECTURE.md): how the code is organised and written.
 * [Workflow (`docs/WORKFLOW.md`)](https://github.com/marlon-sousa/snapfit-rs/blob/main/docs/WORKFLOW.md): issues, stacked pull requests, checks and releases.
 <!-- end github-only -->

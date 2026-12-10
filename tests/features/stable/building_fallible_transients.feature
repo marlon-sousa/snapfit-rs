@@ -74,6 +74,6 @@ Feature: Building transients that can fail
 
     Examples:
       | fixture                     | line | errors | expected_error |
-      | fallible_default_transient  | 9    | 1      | field 'session' is built with build = default, which cannot fail; remove fallible = true, or build it another way |
-      | fallible_leaf_build_transient | 14 | 1      | field 'session' is built with the container's leaf_build, since it has no deps and no build of its own, and leaf_build cannot fail; give the field a build of its own, such as build = constructor(new), or remove fallible = true |
+      | fallible_default_transient  | 9    | 1      | field 'session' is fallible, and build = default cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result |
+      | fallible_leaf_build_transient | 14 | 1      | field 'session' is fallible, and the container's leaf_build = default cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result |
       | fallible_transient_get      | 21   | 1      | no method named `get_session` found for reference `&Console` |

@@ -1,0 +1,57 @@
+---
+source: snapfit-macros/src/expansion/tests/dispatched.rs
+expression: "pretty(container_attribute(quote!(crate = di), input))"
+---
+pub struct Accounts {
+    #[allow(dead_code)]
+    main: Arc<Ledgers>,
+}
+///One of the implementations of `Ledger` that the container dispatches statically; `Ledgers::of(value)` wraps one.
+#[allow(private_interfaces)]
+pub type Ledgers = di::__private::Either<
+    Disk,
+    di::__private::Either<Fake, di::__private::Only<Spare>>,
+>;
+const _: () = {
+    #[diagnostic::on_unimplemented(
+        message = "`Ledgers` cannot dispatch the trait `Ledger` that static_dispatch_for names, because the trait, or one of its supertraits, is not marked #[snapfit::static_dispatch], an implementation on its list does not implement it, or the implementations disagree on an associated type",
+        label = "`Ledgers` does not implement `Ledger`",
+        note = "mark `Ledger` with #[snapfit::static_dispatch] where it is defined; an implementation that does not implement it is reported where its field or list names it; and give each associated type of `Ledger` the same type in every implementation on the list"
+    )]
+    #[allow(non_camel_case_types)]
+    trait __SnapfitAccountsLedgersDispatchesLedger {}
+    #[diagnostic::do_not_recommend]
+    impl<
+        __SnapfitDispatched: ?::core::marker::Sized + Ledger,
+    > __SnapfitAccountsLedgersDispatchesLedger for __SnapfitDispatched {}
+    fn __snapfit_dispatches<
+        __SnapfitDispatched: ?::core::marker::Sized
+            + __SnapfitAccountsLedgersDispatchesLedger,
+    >() {}
+    let _ = __snapfit_dispatches::<Ledgers>;
+    fn __snapfit_implements<__SnapfitDispatched: ?::core::marker::Sized + Ledger>() {}
+    let _ = __snapfit_implements::<Disk>;
+    let _ = __snapfit_implements::<Fake>;
+    let _ = __snapfit_implements::<Spare>;
+};
+impl Accounts {
+    ///Builds `Accounts` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.
+    pub async fn new() -> Self {
+        let __snapfit_main: Arc<Ledgers> = ::std::sync::Arc::new(
+            <Ledgers>::of(<Disk>::new().await),
+        );
+        Self { main: __snapfit_main }
+    }
+}
+impl di::AsyncContainer for Accounts {
+    async fn new() -> Self {
+        Self::new().await
+    }
+}
+impl Accounts {
+    ///Returns a clone of `main`, built once with the container.
+    #[allow(private_interfaces)]
+    pub fn get_main(&self) -> Arc<Ledgers> {
+        <Arc<Ledgers> as ::std::clone::Clone>::clone(&self.main)
+    }
+}

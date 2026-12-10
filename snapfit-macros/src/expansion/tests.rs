@@ -43,28 +43,25 @@ fn app_container() -> TokenStream {
 /// A container without a factory gets no factories trait.
 #[test]
 fn the_attribute_writes_the_struct_its_constructor_and_its_getters() {
-    let tokens = expand_attribute(quote!(), app_container(), FeatureGate::Stable);
+    let tokens = container_attribute(quote!(), app_container());
 
     assert!(compile_errors(&tokens).is_empty());
     insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]
-fn an_async_container_needs_the_unstable_build() {
-    let unstable = expand_attribute(
-        quote!(mode = "async"),
-        app_container(),
-        FeatureGate::Unstable,
-    );
-    let stable = expand_attribute(quote!(mode = "async"), app_container(), FeatureGate::Stable);
+fn a_container_with_an_async_singleton_is_built_by_an_async_new() {
+    let input = quote! {
+        pub struct AppContainer {
+            #[singleton(async = true, build = constructor(connect))]
+            db: Arc<Database>,
+        }
+    };
 
-    insta::assert_snapshot!(pretty(unstable));
-    assert_eq!(
-        compile_errors(&stable),
-        [
-            "#[container(mode = \"async\")] is unstable in this version of snapfit; enable the `unstable` feature of the `snapfit` crate to use it"
-        ]
-    );
+    let tokens = container_attribute(quote!(), input);
+
+    assert!(compile_errors(&tokens).is_empty());
+    insta::assert_snapshot!(pretty(tokens));
 }
 
 #[test]
@@ -82,7 +79,7 @@ fn every_problem_is_reported_once_and_the_struct_is_kept() {
         }
     };
 
-    let tokens = expand_attribute(quote!(), input, FeatureGate::Stable);
+    let tokens = container_attribute(quote!(), input);
 
     assert_eq!(
         compile_errors(&tokens),
@@ -104,7 +101,7 @@ fn a_generic_container_is_refused_until_designed() {
     };
 
     assert_eq!(
-        compile_errors(&expand_attribute(quote!(), input, FeatureGate::Unstable)),
+        compile_errors(&container_attribute(quote!(), input)),
         [
             "generic parameters on container 'Repo' is planned for a future version of snapfit and is not implemented yet"
         ]
@@ -113,12 +110,11 @@ fn a_generic_container_is_refused_until_designed() {
 
 #[test]
 fn input_that_is_not_a_struct_gets_syn_s_own_error() {
-    let tokens = expand_attribute(
+    let tokens = container_attribute(
         quote!(),
         quote!(
             fn not_a_struct() {}
         ),
-        FeatureGate::Stable,
     );
 
     assert_eq!(compile_errors(&tokens).len(), 1);
@@ -126,7 +122,7 @@ fn input_that_is_not_a_struct_gets_syn_s_own_error() {
 
 #[test]
 fn a_label_is_refused_on_a_field_not_built_by_a_builder_beside_one_that_is() {
-    let built = expand_attribute(
+    let built = container_attribute(
         quote!(),
         quote! {
             pub struct Site {
@@ -138,7 +134,6 @@ fn a_label_is_refused_on_a_field_not_built_by_a_builder_beside_one_that_is() {
                 reader: Arc<SiteReader>,
             }
         },
-        FeatureGate::Stable,
     );
 
     assert_eq!(

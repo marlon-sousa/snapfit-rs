@@ -1,0 +1,5 @@
+error: concurrent_build = true has nothing to build concurrently, because no field of 'ShopContainer' is async
+  --> book/compile-errors/ch21_nothing_to_build_concurrently.rs:12:13
+   |
+12 | #[container(concurrent_build = true)]
+   |             ^^^^^^^^^^^^^^^^^^^^^^^

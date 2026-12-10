@@ -22,8 +22,8 @@ compile-outcomes = { workspace = true }
 rustc_version = { workspace = true }
 
 [features]
-# Runs the `features/unstable` suite against snapfit's unstable APIs instead of
-# the stable suite, and compiles the fixtures with that feature too.
+# Runs the suite, and compiles the fixtures, with snapfit's `unstable` feature,
+# which enables nothing from 0.5.0, so that asking for it keeps building.
 unstable = ["snapfit/unstable"]
 
 [[test]]

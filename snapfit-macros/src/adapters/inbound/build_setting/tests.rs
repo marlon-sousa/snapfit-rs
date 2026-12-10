@@ -2,7 +2,10 @@ use quote::format_ident;
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::darling_models::{ContainerAttrMeta, DependencyAttrMeta};
+use darling::FromMeta;
+use darling::ast::NestedMeta;
+
+use super::super::darling_models::{DependencyAttrMeta, FieldDefaultSettingsMeta};
 use super::*;
 
 type FieldBuild = Result<WrittenBuild, DomainError>;
@@ -17,8 +20,10 @@ fn message(attr: syn::Attribute) -> String {
     field_build(attr).unwrap_err().to_string()
 }
 
+/// `leaf_build = ...` inside the container's `field_defaults(...)`.
 fn leaf(build: syn::Expr) -> Result<LeafBuild, DomainError> {
-    let meta = ContainerAttrMeta::from_tokens(quote::quote!(leaf_build = #build)).unwrap();
+    let settings = NestedMeta::parse_meta_list(quote::quote!(leaf_build = #build)).unwrap();
+    let meta = FieldDefaultSettingsMeta::from_list(&settings).unwrap();
     leaf_build(meta.leaf_build)
 }
 

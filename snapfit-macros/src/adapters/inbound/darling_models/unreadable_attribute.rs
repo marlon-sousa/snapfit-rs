@@ -28,6 +28,14 @@ impl Place {
         Self::Setting(SettingPosition::new(index))
     }
 
+    /// The setting's position, none for the attribute as a whole.
+    pub(in crate::adapters::inbound) fn position(self) -> Option<SettingPosition> {
+        match self {
+            Self::Attribute => None,
+            Self::Setting(position) => Some(position),
+        }
+    }
+
     /// `error`, about this place: at the setting, when it is one, of the
     /// attribute `of` names.
     pub(in crate::adapters::inbound) fn locate(

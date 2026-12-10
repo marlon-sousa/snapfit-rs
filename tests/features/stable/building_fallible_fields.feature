@@ -44,8 +44,8 @@ Feature: Building a container whose fields can fail
       | fixture                     | line | errors | expected_error |
       | bare_fallible               | 9    | 1      | field 'config': fallible needs a value; write fallible = true to have the container return the field's error, or leave fallible out |
       | not_a_fallible_value        | 9    | 1      | field 'config': fallible takes true or false, not "yes"; write fallible = true, or fallible = false |
-      | fallible_default            | 9    | 1      | field 'rates' is built with build = default, which cannot fail; remove fallible = true, or build it another way |
-      | fallible_leaf_build         | 14   | 1      | field 'config' is built with the container's leaf_build, since it has no deps and no build of its own, and leaf_build cannot fail; give the field a build of its own, such as build = constructor(new), or remove fallible = true |
+      | fallible_default            | 9    | 1      | field 'rates' is fallible, and build = default cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result |
+      | fallible_leaf_build         | 14   | 1      | field 'config' is fallible, and the container's leaf_build = default cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result |
 
   @v0_2_0 @regression
   Scenario: A bad fallible is reported beside a setting the attribute does not know
@@ -60,7 +60,7 @@ Feature: Building a container whose fields can fail
   Scenario: A fallible field whose constructor returns a plain value is a compile error at its fallible setting
     Given an invalid container fixture "fallible_plain_value"
     When the fixture is compiled
-    Then compilation should fail with "the field is marked `fallible = true`, so what builds it must return a `Result`, not `Config`"
+    Then compilation should fail with "the field is fallible, so what builds it must return a `Result`, not `Config`"
     And the error should point at line 14 of the fixture
     And the compiler should report 1 errors
 

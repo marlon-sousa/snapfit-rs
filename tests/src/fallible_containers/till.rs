@@ -18,7 +18,7 @@ impl Ledger {
     }
 }
 
-#[container(leaf_build = constructor(new))]
+#[container(field_defaults(leaf_build = constructor(new)))]
 pub struct Till {
     #[singleton(fallible = true)]
     ledger: Arc<Ledger>,

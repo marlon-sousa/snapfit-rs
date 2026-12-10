@@ -1,0 +1,155 @@
+---
+source: snapfit-macros/src/adapters/outbound/init_constructor/concurrent/tests.rs
+expression: pretty(shop(true))
+---
+impl Shop {
+    ///Builds `Shop` with each of its singletons, awaiting those built asynchronously, or returns the `snapfit::BuildError` of the first field that fails.
+    pub async fn try_new() -> ::std::result::Result<Self, ::snapfit::BuildError> {
+        let __snapfit_draining = ::snapfit::__private::Draining::<
+            ::snapfit::BuildError,
+        >::default();
+        let __snapfit_stop = &__snapfit_draining;
+        let __snapfit_build_config = {
+            ::snapfit::__private::FutureExt::shared(async move {
+                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                    .stopped()
+                {
+                    return ::std::result::Result::Err(__snapfit_stopped);
+                }
+                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new(
+                    <Config>::new(),
+                );
+                ::std::result::Result::Ok(::std::sync::Arc::new(__snapfit_value))
+            })
+        };
+        let __snapfit_build_db = {
+            let __snapfit_build_config = ::std::clone::Clone::clone(
+                &__snapfit_build_config,
+            );
+            ::snapfit::__private::FutureExt::shared(async move {
+                let __snapfit_config = __snapfit_build_config.await?;
+                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                    .stopped()
+                {
+                    return ::std::result::Result::Err(__snapfit_stopped);
+                }
+                let __snapfit_value: Arc<Database> = ::std::sync::Arc::new(
+                    <Database>::connect(
+                            <Arc<
+                                Config,
+                            > as ::std::clone::Clone>::clone(&__snapfit_config),
+                        )
+                        .await,
+                );
+                ::std::result::Result::Ok(::std::sync::Arc::new(__snapfit_value))
+            })
+        };
+        let __snapfit_build_cache = {
+            let __snapfit_build_config = ::std::clone::Clone::clone(
+                &__snapfit_build_config,
+            );
+            ::snapfit::__private::FutureExt::shared(async move {
+                let __snapfit_config = __snapfit_build_config.await?;
+                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                    .stopped()
+                {
+                    return ::std::result::Result::Err(__snapfit_stopped);
+                }
+                let __snapfit_building = async {
+                    ::std::result::Result::<
+                        Arc<Cache>,
+                        ::snapfit::BuildError,
+                    >::Ok(
+                        ::std::sync::Arc::new(
+                            match {
+                                let __snapfit_built = <Cache>::new(
+                                        <Arc<
+                                            Config,
+                                        > as ::std::clone::Clone>::clone(&__snapfit_config),
+                                    )
+                                    .await;
+                                ::snapfit::__private::BuildResult::into_build_result(
+                                    __snapfit_built,
+                                    "Shop",
+                                    "cache",
+                                )
+                            } {
+                                ::std::result::Result::Ok(__snapfit_value) => {
+                                    __snapfit_value
+                                }
+                                ::std::result::Result::Err(__snapfit_error) => {
+                                    return ::std::result::Result::Err(
+                                        ::std::convert::From::from(__snapfit_error),
+                                    );
+                                }
+                            },
+                        ),
+                    )
+                };
+                match __snapfit_building.await {
+                    ::std::result::Result::Ok(__snapfit_value) => {
+                        ::std::result::Result::Ok(::std::sync::Arc::new(__snapfit_value))
+                    }
+                    ::std::result::Result::Err(__snapfit_error) => {
+                        ::std::result::Result::Err(__snapfit_stop.fail(__snapfit_error))
+                    }
+                }
+            })
+        };
+        let __snapfit_build_service = {
+            let __snapfit_build_db = ::std::clone::Clone::clone(&__snapfit_build_db);
+            let __snapfit_build_cache = ::std::clone::Clone::clone(
+                &__snapfit_build_cache,
+            );
+            async move {
+                let __snapfit_db = __snapfit_build_db.await?;
+                let __snapfit_cache = __snapfit_build_cache.await?;
+                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                    .stopped()
+                {
+                    return ::std::result::Result::Err(__snapfit_stopped);
+                }
+                let __snapfit_value: Arc<Service> = ::std::sync::Arc::new(
+                    <Service>::new(
+                        <Arc<Database> as ::std::clone::Clone>::clone(&__snapfit_db),
+                        <Arc<Cache> as ::std::clone::Clone>::clone(&__snapfit_cache),
+                    ),
+                );
+                ::std::result::Result::Ok(__snapfit_value)
+            }
+        };
+        let (__snapfit_config, __snapfit_db, __snapfit_cache, __snapfit_service) = ::snapfit::__private::join!(
+            __snapfit_build_config, __snapfit_build_db, __snapfit_build_cache,
+            __snapfit_build_service
+        );
+        let __snapfit_assembled = async {
+            ::std::result::Result::Ok(Self {
+                config: match ::std::sync::Arc::try_unwrap(__snapfit_config?) {
+                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                    ::std::result::Result::Err(__snapfit_shared) => {
+                        <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_shared)
+                    }
+                },
+                db: match ::std::sync::Arc::try_unwrap(__snapfit_db?) {
+                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                    ::std::result::Result::Err(__snapfit_shared) => {
+                        <Arc<Database> as ::std::clone::Clone>::clone(&__snapfit_shared)
+                    }
+                },
+                cache: match ::std::sync::Arc::try_unwrap(__snapfit_cache?) {
+                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                    ::std::result::Result::Err(__snapfit_shared) => {
+                        <Arc<Cache> as ::std::clone::Clone>::clone(&__snapfit_shared)
+                    }
+                },
+                service: __snapfit_service?,
+            })
+        };
+        __snapfit_draining.finish(__snapfit_assembled.await)
+    }
+}
+impl ::snapfit::AsyncFallibleContainer for Shop {
+    async fn try_new() -> ::std::result::Result<Self, ::snapfit::BuildError> {
+        Self::try_new().await
+    }
+}

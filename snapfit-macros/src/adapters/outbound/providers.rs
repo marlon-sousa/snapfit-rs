@@ -9,9 +9,10 @@ use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
 use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
-use super::getters::{TransientValue, private_interfaces, transient_value};
+use super::getters::private_interfaces;
+use super::transient_value::{TransientValue, transient_value};
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
-use crate::domain::Step;
+use crate::domain::{FreshValues, Step};
 
 #[cfg(test)]
 mod tests;
@@ -21,12 +22,13 @@ pub(super) fn emit_providers(plan: &Plan<'_>) -> TokenStream {
         container: plan.syntax,
         source: ValueSource::SelfFields,
         errors: ErrorTarget::Boxed,
+        fresh: FreshValues::OneAfterAnother,
     };
     let providers = plan
         .declaration_order
         .iter()
         .filter(|step| step.lifecycle.is_transient())
-        .map(|step| emit_provider(step, &plan.syntax.vis, site));
+        .map(|step| emit_provider(step, plan, site));
     quote!(#(#providers)*)
 }
 
@@ -59,7 +61,8 @@ fn held_field(singleton: &Step<&FieldSyntax>) -> TokenStream {
     quote!(#ident: #ty)
 }
 
-fn emit_provider(step: &Step<&FieldSyntax>, vis: &syn::Visibility, site: Site<'_>) -> TokenStream {
+fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> TokenStream {
+    let vis = &plan.syntax.vis;
     let ident = &step.syntax.ident;
     let container = &site.container.ident;
     let provider = provider_ident(container, ident);
@@ -72,12 +75,13 @@ fn emit_provider(step: &Step<&FieldSyntax>, vis: &syn::Visibility, site: Site<'_
     let fields = step.held.iter().map(Rc::as_ref).map(held_field);
     let allow = private_interfaces(step);
     let TransientValue {
+        asyncness,
         output,
         body,
         doc: get_doc,
         parameter,
         unused,
-    } = transient_value(step, site);
+    } = transient_value(step, site, plan.concurrency);
 
     // rustc 1.85 reports each singleton the struct holds as never read, at
     // the container's field, when nothing calls its `get`.
@@ -98,7 +102,7 @@ fn emit_provider(step: &Step<&FieldSyntax>, vis: &syn::Visibility, site: Site<'_
         impl #provider {
             #[doc = #get_doc]
             #allow
-            pub fn get(&self #parameter) -> #output {
+            pub #asyncness fn get(&self #parameter) -> #output {
                 #unused
                 #body
             }

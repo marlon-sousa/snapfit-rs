@@ -44,17 +44,17 @@ Feature: Choosing how a field is built
   Scenario: A bad leaf_build is reported together with the container's other bad settings
     Given an invalid container fixture "several_container_settings"
     When the fixture is compiled
-    Then compilation should fail with "invalid container mode 'threaded': write mode = "sync", or leave mode out"
+    Then compilation should fail with "concurrent_build takes true or false, not "yes"; write concurrent_build = true, or concurrent_build = false"
     And compilation should fail with "leaf_build = factory cannot build the container's fields that have no deps"
     And the compiler should report 2 errors
     And the error should point at line 6 of the fixture
 
   @v0_1_0 @regression
-  Scenario: A bad build, leaf_build or mode is reported beside a setting the attribute does not know
+  Scenario: A bad build, leaf_build or concurrent_build is reported beside a setting the attribute does not know
     Given an invalid container fixture "unreadable_build_settings"
     When the fixture is compiled
-    Then compilation should fail with "Unknown field: `bogus`. Available values: `crate`, `introspection`, `leaf_build`, `mode`, `parent`"
-    And compilation should fail with "invalid container mode 'threaded': write mode = "sync", or leave mode out"
+    Then compilation should fail with "Unknown field: `bogus`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
+    And compilation should fail with "concurrent_build takes true or false, not "yes"; write concurrent_build = true, or concurrent_build = false"
     And compilation should fail with "leaf_build = frobnicate cannot build the container's fields that have no deps"
     And compilation should fail with "field 'cache': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`"
     And compilation should fail with "build = frobnicate on field 'cache' is not a way to build a field"
@@ -67,11 +67,11 @@ Feature: Choosing how a field is built
     Given an invalid container fixture "container_settings_repeated"
     When the fixture is compiled
     Then the error at line 11 of the fixture should say "the setting 'crate' is written more than once; keep one"
-    And the error at line 12 of the fixture should say "the setting 'mode' is written more than once; keep one"
-    And the error at line 12 of the fixture should say "invalid container mode 'threaded': write mode = "sync", or leave mode out"
-    And the error at line 13 of the fixture should say "the setting 'leaf_build' is written more than once; keep one"
+    And the error at line 12 of the fixture should say "the setting 'introspection' is written more than once; keep one"
+    And the error at line 12 of the fixture should say "Unknown value: `on` at introspection"
+    And the error at line 13 of the fixture should say "the setting 'field_defaults' is written more than once; keep one"
     And the error at line 14 of the fixture should say "the setting 'crate' is written more than once; keep one"
-    And the error at line 15 of the fixture should say "the setting 'mode' is written more than once; keep one"
+    And the error at line 15 of the fixture should say "the setting 'introspection' is written more than once; keep one"
     And the compiler output should not mention "Duplicate field"
     And the compiler should report 7 errors
 
@@ -80,8 +80,8 @@ Feature: Choosing how a field is built
     Given an invalid container fixture "container_settings_counted_apart"
     When the fixture is compiled
     Then the error at line 14 of the fixture should say "the setting 'crate' is written more than once; keep one"
-    And the error at line 14 of the fixture should say "leaf_build = a < b cannot build the container's fields that have no deps"
-    And the error at line 14 of the fixture should say "Unexpected type `binary` at mode"
+    And the error at line 14 of the fixture should say "concurrent_build takes true or false, not a < b"
+    And the error at line 14 of the fixture should say "Unexpected type `binary` at introspection"
     And the error at line 17 of the fixture should say "field 'cache': the setting 'fallible' is written more than once; keep one"
     And the error at line 17 of the fixture should say "build = a < b on field 'cache' is not a way to build a field"
     And the error at line 17 of the fixture should say "field 'cache': 'deps = c>::D' is not a list of fields"
@@ -92,8 +92,8 @@ Feature: Choosing how a field is built
     Given an invalid container fixture "container_settings_without_value"
     When the fixture is compiled
     Then the error at line 8 of the fixture should say "the setting 'crate' needs a value, such as crate = snapfit"
-    And the error at line 9 of the fixture should say "the setting 'mode' needs a value, such as mode = "sync""
-    And the error at line 10 of the fixture should say "the setting 'leaf_build' needs a value, such as leaf_build = default"
+    And the error at line 9 of the fixture should say "the setting 'concurrent_build' needs a value, such as concurrent_build = true"
+    And the error at line 10 of the fixture should say "the setting 'field_defaults' needs a value, such as field_defaults(leaf_build = default)"
     And the compiler output should not mention "Unexpected meta-item"
     And the compiler should report 3 errors
 

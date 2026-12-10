@@ -4,7 +4,7 @@
 //! domain carries unread so that the emitter gets them back with each decision.
 
 use derive_new::new;
-use strum::{EnumIs, EnumString};
+use strum::EnumIs;
 
 use crate::domain::dispatched_type::{DispatchExtension, DispatchedTypeDeclaration, WrittenType};
 use crate::domain::names::{ContainerName, DependencyName, FunctionName, SetterName};
@@ -12,14 +12,18 @@ use crate::domain::names::{ContainerName, DependencyName, FunctionName, SetterNa
 mod borrowed;
 mod container_settings;
 mod context;
+mod field_defaults;
 mod field_type;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use container_settings::{Introspection, ParentSetting, TypeParameters};
+pub(crate) use container_settings::{
+    Concurrency, ConcurrencySetting, Introspection, ParentSetting, TypeParameters,
+};
 pub(crate) use context::{
     BorrowedLifetimes, Borrowing, Context, PlainReference, SelfMention, StrayLifetime,
 };
+pub(crate) use field_defaults::{FieldDefaults, FieldSetting};
 pub(crate) use field_type::{Implementation, TypeShape};
 
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -31,12 +35,11 @@ pub(crate) enum Lifecycle {
     Transient,
 }
 
-#[derive(EnumIs, EnumString, Debug, Clone, Copy, PartialEq, Eq, Default)]
-#[strum(serialize_all = "snake_case")]
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum Execution {
     #[default]
     Sync,
-    /// Awaited; for a dependency, its error is returned from the container's `init`.
+    /// Awaited where it is built.
     Async,
 }
 
@@ -95,17 +98,6 @@ pub(crate) enum Constructor {
     Named(FunctionName),
 }
 
-impl Constructor {
-    /// The type's own `new`, whether left out or written `constructor(new)`.
-    pub(crate) fn is_new(&self) -> bool {
-        match self {
-            Self::New => true,
-            Self::Named(name) => name.as_str() == "new",
-            Self::Default => false,
-        }
-    }
-}
-
 /// Whether the field's name in PascalCase can name a variant of an error enum.
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum VariantNaming {
@@ -121,10 +113,12 @@ pub(crate) struct DependencyDeclaration<F, T = ()> {
     pub(crate) syntax: F,
     #[new(default)]
     pub(crate) lifecycle: Lifecycle,
+    /// `async = ...`, as written or as the container's `field_defaults` give it.
     #[new(default)]
-    pub(crate) execution: Execution,
+    pub(crate) execution: FieldSetting<Execution>,
+    /// `fallible = ...`, as written or as the container's `field_defaults` give it.
     #[new(default)]
-    pub(crate) fallibility: Fallibility,
+    pub(crate) fallibility: FieldSetting<Fallibility>,
     /// `build = ...`, absent when the field writes none.
     #[new(default)]
     pub(crate) construction: Option<Construction>,
@@ -158,6 +152,16 @@ impl<F, T> DependencyDeclaration<F, T> {
             .as_ref()
             .is_some_and(Construction::is_factory)
     }
+
+    /// Whether what builds the field is awaited.
+    pub(crate) fn is_async(&self) -> bool {
+        self.execution.value().is_async()
+    }
+
+    /// Whether what builds the field returns a `Result`.
+    pub(crate) fn is_fallible(&self) -> bool {
+        self.fallibility.value().is_fallible()
+    }
 }
 
 #[derive(new, Debug, Clone, PartialEq, Eq)]
@@ -166,16 +170,15 @@ pub(crate) struct ContainerDeclaration<C, F, S = (), T = ()> {
     pub(crate) syntax: C,
     #[new(default)]
     pub(crate) type_parameters: TypeParameters,
-    /// `mode = "..."`, absent when the container's dependencies decide.
-    #[new(default)]
-    pub(crate) mode: Option<Execution>,
     #[new(default)]
     pub(crate) parent: Option<ParentSetting>,
     #[new(default)]
     pub(crate) introspection: Introspection,
-    /// `leaf_build = ...`: how a field with no `deps` and no `build` of its own is built.
     #[new(default)]
-    pub(crate) leaf_constructor: Constructor,
+    pub(crate) concurrency: ConcurrencySetting,
+    /// `field_defaults(...)`: how the fields are built when they do not say.
+    #[new(default)]
+    pub(crate) field_defaults: FieldDefaults,
     /// In the order the fields are declared.
     #[new(default)]
     pub(crate) dependencies: Vec<DependencyDeclaration<F, T>>,

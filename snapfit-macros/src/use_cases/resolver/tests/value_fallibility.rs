@@ -7,7 +7,7 @@ use super::*;
 fn value_fallibility_of_user(user: Lifecycle, needed: Lifecycle, leaf: Lifecycle) -> Fallibility {
     let mut leaf_dependency = dependency("leaf", &[]);
     leaf_dependency.lifecycle = leaf;
-    leaf_dependency.fallibility = Fallibility::Fallible;
+    leaf_dependency.fallibility = Fallibility::Fallible.into();
     let mut needed_dependency = dependency("needed", &["leaf"]);
     needed_dependency.lifecycle = needed;
     let mut user_dependency = dependency("user", &["needed"]);
@@ -67,7 +67,7 @@ fn a_fallible_field_s_own_value_can_fail_whatever_its_lifecycle(
 ) {
     let mut own = dependency("own", &[]);
     own.lifecycle = lifecycle;
-    own.fallibility = Fallibility::Fallible;
+    own.fallibility = Fallibility::Fallible.into();
 
     let plan = plan(container(vec![own]), Execution::Sync);
 
@@ -86,7 +86,7 @@ fn a_value_can_fail_through_a_fresh_transient_it_passes_its_context_to() {
         declared
     };
     let mut leaf = with_context("leaf", &[]);
-    leaf.fallibility = Fallibility::Fallible;
+    leaf.fallibility = Fallibility::Fallible.into();
     let user = with_context("user", &["leaf"]);
 
     let plan = plan(container(vec![leaf, user]), Execution::Sync);

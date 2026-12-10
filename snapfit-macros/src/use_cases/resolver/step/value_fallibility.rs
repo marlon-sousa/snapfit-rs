@@ -1,6 +1,7 @@
 //! Policy: whether building one of a step's values can fail. Plays the role of its parent.
 
-use crate::domain::{Delivery, Fallibility, Link};
+use super::fresh_value::is_fresh_value;
+use crate::domain::{Fallibility, Link};
 
 /// A value can fail when its own build can, or when a fresh value of a
 /// transient it receives can.
@@ -12,12 +13,6 @@ pub(super) fn value_fallibility<F>(own: Fallibility, links: &[Link<F>]) -> Falli
     }
 }
 
-/// A transient passed a context is built afresh for the dependent, like one
-/// it receives as a value.
 pub(in crate::use_cases::resolver) fn is_fallible_fresh_value<F>(link: &Link<F>) -> bool {
-    let fresh = match link.delivery {
-        Delivery::Value | Delivery::WithContext(_) => link.step.lifecycle.is_transient(),
-        Delivery::Provider => false,
-    };
-    fresh && link.step.value_fallibility.is_fallible()
+    is_fresh_value(link) && link.step.value_fallibility.is_fallible()
 }

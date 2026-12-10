@@ -15,7 +15,7 @@ use super::*;
 #[case::fn_type_argument(quote!(remote = other::Store<u32, fn(u8) -> u8>, crate = di), 2)]
 #[case::associated_type_binding(quote!(remote = S<T, Output = u8>, crate = di), 2)]
 #[case::repeated_setting(quote!(error = Either<u8, fn(u8)>, deps = [a], deps = [a]), 3)]
-#[case::unreadable_setting(quote!(leaf_build = what ever <, crate = di, mode(x)), 3)]
+#[case::unreadable_setting(quote!(leaf_build = what ever <, crate = di, parent(x)), 3)]
 #[case::less_than(quote!(crate = a < b, remote = x), 2)]
 #[case::less_than_then_a_word(quote!(crate = a < b, other), 2)]
 #[case::comparison(quote!(fallible = 1 < 2, build = constructor(f)), 2)]
