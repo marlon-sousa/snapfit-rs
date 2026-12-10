@@ -21,4 +21,5 @@ compile-outcomes = { workspace = true }
 expect-test = { workspace = true }
 pulldown-cmark = { workspace = true }
 rstest = { workspace = true }
+rustc_version = { workspace = true }
 tokio = { workspace = true }

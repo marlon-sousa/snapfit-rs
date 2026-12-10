@@ -20,9 +20,33 @@ static OUTCOMES: LazyLock<Outcomes> = LazyLock::new(|| {
 
 #[test]
 fn compile_error_fixtures_fail_and_match_recorded_diagnostics() {
+    let rustc = Rustc::compiling_the_fixtures();
     for rs_file in sorted_files(&compile_errors_dir(), "rs") {
         let name = file_stem(&rs_file);
-        expect_file![recorded_path(&name)].assert_eq(&recorded_form(&rs_file, &name));
+        let form = recorded_form(&rs_file, &name);
+        expect_file![recorded_path(&name, rustc)].assert_eq(&form);
+    }
+}
+
+/// Which rustc compiles the fixtures, against the crates' `rust-version`.
+#[derive(Clone, Copy)]
+enum Rustc {
+    Minimum,
+    Newer,
+}
+
+impl Rustc {
+    fn compiling_the_fixtures() -> Self {
+        let minimum = rustc_version::Version::parse(env!("CARGO_PKG_RUST_VERSION"))
+            .expect("the workspace's rust-version is a full release, such as 1.85.0");
+        let rustc = rustc_version::version().expect(
+            "rustc -vV must run and print its release to learn which rustc compiles the fixtures",
+        );
+        if (rustc.major, rustc.minor) == (minimum.major, minimum.minor) {
+            Self::Minimum
+        } else {
+            Self::Newer
+        }
     }
 }
 
@@ -34,8 +58,13 @@ fn compile_errors_dir() -> PathBuf {
     book_dir().join("compile-errors")
 }
 
-fn recorded_path(name: &str) -> PathBuf {
-    compile_errors_dir().join(format!("{name}.txt"))
+/// `<name>.txt` records the pinned toolchain's words; `<name>.minimum.txt`, where it exists, the minimum rustc's.
+fn recorded_path(name: &str, rustc: Rustc) -> PathBuf {
+    let minimum = compile_errors_dir().join(format!("{name}.minimum.txt"));
+    match rustc {
+        Rustc::Minimum if minimum.exists() => minimum,
+        Rustc::Minimum | Rustc::Newer => compile_errors_dir().join(format!("{name}.txt")),
+    }
 }
 
 /// The fixture's errors as the book records them: rendered as a terminal shows them, with the fixture's path written alike on every platform.

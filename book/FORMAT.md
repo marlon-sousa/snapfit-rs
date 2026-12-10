@@ -56,6 +56,6 @@ Inside `book/`:
 1. `chapters/`: the Markdown files of the book, ordered by `chapters/README.md`.
 2. `examples/<name>.rs`: complete runnable Rust programs, compiled and executed by `cargo xtask book-check`.
 3. `expected/<name>.txt`: the exact standard output each example prints, compared byte-for-byte on every check.
-4. `compile-errors/<name>.rs` and `compile-errors/<name>.txt`: programs that must fail compilation, paired with their recorded compiler error output. Paths inside recorded compiler output are normalized to `book/compile-errors/<name>.rs` so diagnostics are identical across machines and operating systems.
+4. `compile-errors/<name>.rs` and `compile-errors/<name>.txt`: programs that must fail compilation, paired with their recorded compiler error output. Paths inside recorded compiler output are normalized to `book/compile-errors/<name>.rs` so diagnostics are identical across machines and operating systems. The recording is the pinned toolchain's. Where rustc at the minimum Rust version words a fixture's errors otherwise, `compile-errors/<name>.minimum.txt` records its words, compared only on that version; the page shows `<name>.txt`.
 
 Every example prints deterministic output on every run: timestamps, random values, or raw memory addresses are never printed directly.
