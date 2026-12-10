@@ -54,19 +54,29 @@ Feature: Saying once how a container's fields are built
     And the compiler should report 8 errors
 
   @v0_5_0
-  Scenario: leaf_build written on the container itself, its spelling until 0.4.0, is a setting the container does not know
-    Given an invalid container fixture "leaf_build_on_the_container"
+  Scenario Outline: A setting the container no longer knows, leaf_build as written until 0.4.0 or the once unstable mode, is refused once, however it is written
+    Given an invalid container fixture "<fixture>"
     When the fixture is compiled
-    Then compilation should fail with "Unknown field: `leaf_build`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
-    And the error should point at line 13 of the fixture
+    Then compilation should fail with "Unknown field: `<setting>`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
+    And the error should point at line <line> of the fixture
     And the compiler should report 1 errors
 
+    Examples:
+      | fixture                                                | setting    | line |
+      | leaf_build_on_the_container                            | leaf_build | 13   |
+      | mode_on_the_container                                  | mode       | 7    |
+      | mode_written_twice_on_the_container                    | mode       | 7    |
+      | leaf_build_on_the_container_beside_field_defaults      | leaf_build | 8    |
+      | leaf_build_on_the_container_as_tokens_through_a_macro  | leaf_build | 10   |
+      | leaf_build_on_the_container_as_an_expr_through_a_macro | leaf_build | 10   |
+
   @v0_5_0
-  Scenario: mode written on the container, once unstable, is a setting the container does not know
-    Given an invalid container fixture "mode_on_the_container"
+  Scenario: Both settings the container no longer knows, written together, are refused in one error that names each
+    Given an invalid container fixture "mode_and_leaf_build_on_the_container"
     When the fixture is compiled
-    Then compilation should fail with "Unknown field: `mode`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
-    And the error should point at line 7 of the fixture
+    Then compilation should fail with "Multiple errors: (Unknown field: `mode`."
+    And compilation should fail with "Unknown field: `leaf_build`."
+    And the error should point at line 8 of the fixture
     And the compiler should report 1 errors
 
   @v0_5_0
