@@ -12,11 +12,11 @@ use crate::domain::BuilderMethods;
 /// attribute: a setter's label and the start and finish of `builder(...)` are
 /// the user's own tokens, and a `deps` entry without a label, and the
 /// `builder` word for a start or finish left out, lend their place to a name
-/// of the macro's own. The chain
-/// itself is spanned at the finish, where a typestate builder reports a
-/// setter left out. The start's call is located at the start, so that
-/// rustc reports a start that takes arguments there, and rustc 1.97
-/// suggests no edit inside the attribute, though rustc 1.85 still may.
+/// of the macro's own. The chain itself is spanned at the finish, where a
+/// typestate builder reports a setter left out. The start's call is located
+/// at the start, so that rustc reports a start that takes arguments there,
+/// and rustc 1.97 suggests no edit inside the attribute, though rustc 1.85
+/// still may.
 pub(super) fn builder_call(
     target: &syn::Type,
     methods: &BuilderMethods,

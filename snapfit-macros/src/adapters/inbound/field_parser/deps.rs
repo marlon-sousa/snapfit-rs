@@ -78,9 +78,7 @@ fn written_setter(entry: &PrerequisiteEntry) -> Option<syn::Ident> {
 
 fn setter(entry: &PrerequisiteMeta) -> Option<syn::Ident> {
     match entry {
-        PrerequisiteMeta::Sibling { word, .. } => {
-            word.as_ref().map(|word| borrowed_name(word, word.span()))
-        }
+        PrerequisiteMeta::Sibling { word, .. } => word.as_ref().map(borrowed_name),
         PrerequisiteMeta::Labelled { label, .. } => Some(label.clone()),
         PrerequisiteMeta::Parent(_) => None,
     }

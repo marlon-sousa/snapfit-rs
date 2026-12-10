@@ -51,8 +51,9 @@ pub(crate) struct FieldSyntax {
     pub(crate) constructor: Option<syn::Ident>,
     /// The functions of `build = builder`, when the field says it.
     pub(crate) builder: Option<BuilderSyntax>,
-    /// The setter each sibling entry of `deps` is passed to, in order, as the
-    /// user wrote it: its label, or the entry itself.
+    /// The setter each sibling entry of `deps` is passed to, in order, as
+    /// shown inside the attribute: its label, or a name borrowed from the
+    /// entry's word.
     pub(crate) setters: Vec<syn::Ident>,
     /// The `fallible` word of `fallible = true`, where the field's error is
     /// wrapped, so that a builder that returns a plain value is reported there.

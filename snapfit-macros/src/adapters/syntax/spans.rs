@@ -11,9 +11,9 @@ pub(crate) fn located_at(user: Span) -> Span {
 }
 
 /// A method's name taken from a word the user wrote for something else,
-/// shown at that word with the macro's own span.
-pub(crate) fn borrowed_name(name: &syn::Ident, word: Span) -> syn::Ident {
-    let mut borrowed = name.clone();
-    borrowed.set_span(located_at(word));
+/// shown at that word with the macro's own span, keeping its `r#`.
+pub(crate) fn borrowed_name(word: &syn::Ident) -> syn::Ident {
+    let mut borrowed = word.clone();
+    borrowed.set_span(located_at(word.span()));
     borrowed
 }
