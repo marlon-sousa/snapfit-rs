@@ -140,8 +140,11 @@ fn borrowing(reference: &syn::TypeReference) -> Borrowing {
 /// A lifetime written with a name other than `'static`; on the outer
 /// reference, `'_` is the reference's own.
 fn named(lifetime: &syn::Lifetime) -> Option<StrayLifetime> {
-    (!is_static_ident(&lifetime.ident) && lifetime.ident != "_")
-        .then(|| StrayLifetime::Named(lifetime.to_string()))
+    if is_static_ident(&lifetime.ident) || lifetime.ident == "_" {
+        None
+    } else {
+        Some(StrayLifetime::Named(lifetime.to_string()))
+    }
 }
 
 /// The lifetimes written or left out inside a context's outer reference, or
