@@ -3,10 +3,16 @@ source: snapfit-macros/src/adapters/outbound/providers/tests.rs
 expression: pretty(emit_providers(&plan))
 ---
 ///Makes a new `ticket` of `Office` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct OfficeTicketProvider {
     stock: Arc<Stock>,
+}
+impl ::std::clone::Clone for OfficeTicketProvider {
+    fn clone(&self) -> Self {
+        Self {
+            stock: <Arc<Stock> as ::std::clone::Clone>::clone(&self.stock),
+        }
+    }
 }
 impl ::std::fmt::Debug for OfficeTicketProvider {
     fn fmt(

@@ -3,9 +3,13 @@ source: snapfit-macros/src/adapters/outbound/providers/tests.rs
 expression: pretty(emit_providers(&plan))
 ---
 ///Makes a new `db` of `App` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 pub struct AppDbProvider {}
+impl ::std::clone::Clone for AppDbProvider {
+    fn clone(&self) -> Self {
+        Self {}
+    }
+}
 impl ::std::fmt::Debug for AppDbProvider {
     fn fmt(
         &self,

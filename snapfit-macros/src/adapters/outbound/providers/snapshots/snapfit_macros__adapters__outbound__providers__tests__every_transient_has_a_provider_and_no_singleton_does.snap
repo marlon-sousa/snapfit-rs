@@ -3,11 +3,18 @@ source: snapfit-macros/src/adapters/outbound/providers/tests.rs
 expression: pretty(emit_providers(&shop()))
 ---
 ///Makes a new `basket` of `Shop` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 pub(crate) struct ShopBasketProvider {
     config: Arc<ShopConfig>,
     prices: Prices,
+}
+impl ::std::clone::Clone for ShopBasketProvider {
+    fn clone(&self) -> Self {
+        Self {
+            config: <Arc<ShopConfig> as ::std::clone::Clone>::clone(&self.config),
+            prices: <Prices as ::std::clone::Clone>::clone(&self.prices),
+        }
+    }
 }
 impl ::std::fmt::Debug for ShopBasketProvider {
     fn fmt(
@@ -27,11 +34,18 @@ impl ShopBasketProvider {
     }
 }
 ///Makes a new `cart` of `Shop` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 pub(crate) struct ShopCartProvider {
     config: Arc<ShopConfig>,
     prices: Prices,
+}
+impl ::std::clone::Clone for ShopCartProvider {
+    fn clone(&self) -> Self {
+        Self {
+            config: <Arc<ShopConfig> as ::std::clone::Clone>::clone(&self.config),
+            prices: <Prices as ::std::clone::Clone>::clone(&self.prices),
+        }
+    }
 }
 impl ::std::fmt::Debug for ShopCartProvider {
     fn fmt(

@@ -3,9 +3,13 @@ source: snapfit-macros/src/adapters/outbound/providers/tests/context.rs
 expression: pretty(emit_providers(&desk()))
 ---
 ///Makes a new `greeting` of `Desk` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct DeskGreetingProvider {}
+impl ::std::clone::Clone for DeskGreetingProvider {
+    fn clone(&self) -> Self {
+        Self {}
+    }
+}
 impl ::std::fmt::Debug for DeskGreetingProvider {
     fn fmt(
         &self,
@@ -21,9 +25,13 @@ impl DeskGreetingProvider {
     }
 }
 ///Makes a new `key` of `Desk` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct DeskKeyProvider {}
+impl ::std::clone::Clone for DeskKeyProvider {
+    fn clone(&self) -> Self {
+        Self {}
+    }
+}
 impl ::std::fmt::Debug for DeskKeyProvider {
     fn fmt(
         &self,
@@ -40,9 +48,13 @@ impl DeskKeyProvider {
     }
 }
 ///Makes a new `bellhop` of `Desk` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct DeskBellhopProvider {}
+impl ::std::clone::Clone for DeskBellhopProvider {
+    fn clone(&self) -> Self {
+        Self {}
+    }
+}
 impl ::std::fmt::Debug for DeskBellhopProvider {
     fn fmt(
         &self,
@@ -58,9 +70,13 @@ impl DeskBellhopProvider {
     }
 }
 ///Makes a new `usher` of `Desk` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct DeskUsherProvider {}
+impl ::std::clone::Clone for DeskUsherProvider {
+    fn clone(&self) -> Self {
+        Self {}
+    }
+}
 impl ::std::fmt::Debug for DeskUsherProvider {
     fn fmt(
         &self,
