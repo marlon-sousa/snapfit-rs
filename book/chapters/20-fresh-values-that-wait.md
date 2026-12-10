@@ -115,7 +115,45 @@ Not everyone can await, so it helps to know who can:
 
 A sync factory can store a provider in the value it builds, but it can't await it. `snapfit` offers no blocking `get`, because blocking would need a runtime, and `snapfit` doesn't assume one.
 
-Under `#[container(concurrent_build = true)]`, from [Chapter 19](19-starting-several-things-at-once.md), the fresh async values a transient's getter needs are built concurrently too, and the first failure ends the build as it does there.
+## Several fresh values at once
+
+A delivery now needs two answers from the network: a quote from the carrier, and an insurance price from the insurer. Both are async transients, made fresh for the delivery's address:
+
+```example
+name: ch20_a_quote_and_an_insurance_at_once
+region: values
+```
+
+Neither needs the other, so there's no reason to wait for one before asking for the other. [Chapter 19](19-starting-several-things-at-once.md)'s setting covers this too:
+
+```example
+name: ch20_a_quote_and_an_insurance_at_once
+region: container
+```
+
+With `concurrent_build = true`, the fresh async values that a transient's getter needs, or its provider's `get`, are built concurrently, each as soon as what it needs is ready. Our stand-in for the network keeps count again, as in Chapter 19, so we can see it:
+
+```example
+name: ch20_a_quote_and_an_insurance_at_once
+region: network
+```
+
+Let's ask for a delivery:
+
+```example
+name: ch20_a_quote_and_an_insurance_at_once
+region: run
+```
+
+It prints:
+
+```output
+name: ch20_a_quote_and_an_insurance_at_once
+```
+
+Both trips were under way before the first one ended, so a delivery takes about as long as the slower of the two. Notice that the container has no async singleton at all. `concurrent_build` is accepted because an async transient gives it something to build concurrently, and `ShopContainer::new()` still doesn't wait.
+
+Everything Chapter 19 said about a concurrent build holds for each call of the getter. If one of the values can fail and does, no new build starts, the builds already running finish, and every value built is dropped. The getter's `try_` form then returns that first failure.
 
 ## What the compiler checks
 
@@ -137,3 +175,4 @@ Under `#[container(concurrent_build = true)]`, from [Chapter 19](19-starting-sev
 4. A provider owns what it needs, so it can be moved into a task; its `get` is `Send` when the provider is `Sync` and building the transient is `Send`.
 5. A borrowed context stays borrowed until the getter's future is finished; an owned one moves into it.
 6. `snapfit` has no blocking `get`: whoever needs the value awaits it.
+7. Under `concurrent_build = true`, the fresh async values a getter needs are built concurrently, and the first failure ends the build as it does for singletons.

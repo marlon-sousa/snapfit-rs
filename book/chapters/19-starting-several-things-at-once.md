@@ -118,9 +118,9 @@ That matters when you hand the future of `new()` to a `spawn`, which may move it
 
 ## Remember
 
-1. `#[container(concurrent_build = true)]` starts each singleton as soon as the singletons it needs are built; it is off by default, and the build then goes one after another.
+1. `#[container(concurrent_build = true)]` starts each singleton as soon as the singletons it needs are built, and does the same for the fresh async values of a transient's getter ([Chapter 20](20-fresh-values-that-wait.md)); it is off by default, and the build then goes one after another.
 2. The builds take turns on one task: they are concurrent, not parallel, and need no runtime of their own.
 3. After the first failure, no new build starts, builds already running finish, everything built is dropped, and `try_new()` returns that first failure.
-4. The setting changes only when singletons are built, never what the container holds or what its getters return.
+4. The setting changes only when things are built, never what the container holds or what its getters return.
 5. A concurrent build's future is `Send` only when the singletons it shares are also `Sync`.
 6. `concurrent_build = true` is refused on a container with nothing async.
