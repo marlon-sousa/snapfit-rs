@@ -54,7 +54,7 @@ Feature: Async transients are awaited on every get, without making the container
   Scenario: An async transient cannot be built by Default, which is reported at each field beside its other problems
     Given an invalid container fixture "async_transient_built_by_default"
     When the fixture is compiled
-    Then the error at line 11 of the fixture should say "async dependency 'session' cannot be built with build = default, because Default::default() cannot be awaited; remove async, or build it with build = constructor and the name of an async function in brackets"
-    And the error at line 13 of the fixture should say "async dependency 'ticket' cannot be built with build = default, because Default::default() cannot be awaited; remove async, or build it with build = constructor and the name of an async function in brackets"
-    And the error at line 13 of the fixture should say "field 'ticket' is built with build = default, which cannot fail; remove fallible = true, or build it another way"
+    Then the error at line 11 of the fixture should say "field 'session' is async, and build = default cannot build an async field, because Default::default() cannot be awaited; a field built by Default can say async = false, and an async field can be built by a constructor, a factory or a builder that is awaited"
+    And the error at line 13 of the fixture should say "field 'ticket' is async, and build = default cannot build an async field, because Default::default() cannot be awaited; a field built by Default can say async = false, and an async field can be built by a constructor, a factory or a builder that is awaited"
+    And the error at line 13 of the fixture should say "field 'ticket' is fallible, and build = default cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result"
     And the compiler should report 3 errors

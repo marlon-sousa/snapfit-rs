@@ -30,3 +30,9 @@ pub struct Kiosk {
     #[singleton(async = true)]
     region: Arc<Region>,
 }
+
+#[container(field_defaults(fallible = true))]
+pub struct Stall {
+    #[singleton(async = true, build = default)]
+    region: Arc<Region>,
+}

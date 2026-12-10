@@ -14,7 +14,7 @@ impl DomainError {
             Self::Graph(problem) => Some(problem.subject()),
             Self::Build(problem) => problem.subject(),
             Self::Builder(problem) => Some(problem.subject()),
-            Self::Async(problem) => problem.subject(),
+            Self::Async(_) => None,
             Self::Context(problem) => Some(problem.subject()),
             Self::TypedError(problem) => Some(problem.subject()),
             Self::TraitObject { dependency, .. } => Some(dependency),

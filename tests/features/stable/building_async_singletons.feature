@@ -65,5 +65,5 @@ Feature: Building async singletons
   Scenario: An async field cannot be built by Default
     Given an invalid container fixture "async_default"
     When the fixture is compiled
-    Then compilation should fail with "async dependency 'db' cannot be built with build = default, because Default::default() cannot be awaited; remove async, or build it with build = constructor and the name of an async function in brackets"
+    Then compilation should fail with "field 'db' is async, and build = default cannot build an async field, because Default::default() cannot be awaited; a field built by Default can say async = false, and an async field can be built by a constructor, a factory or a builder that is awaited"
     And the error should point at line 9 of the fixture

@@ -60,10 +60,6 @@ pub(crate) enum BuildProblem {
     )]
     DefaultWithDependencies { dependency: DependencyName },
     #[error(
-        "field '{dependency}' is built with build = default, which cannot fail; remove fallible = true, or build it another way"
-    )]
-    CannotFail { dependency: DependencyName },
-    #[error(
         "field '{dependency}' is async{from}, and {build} cannot build an async field, because Default::default() cannot be awaited; a field built by Default can say async = false, and an async field can be built by a constructor, a factory or a builder that is awaited"
     )]
     DefaultCannotAwait {
@@ -114,7 +110,6 @@ impl BuildProblem {
             | Self::NotAFunctionName { dependency, .. }
             | Self::DefaultWithDependencies { dependency }
             | Self::Bare { dependency }
-            | Self::CannotFail { dependency }
             | Self::DefaultCannotAwait { dependency, .. }
             | Self::DefaultCannotFail { dependency, .. } => Some(dependency),
             Self::InvalidLeafBuild { .. } | Self::BareLeafBuild => None,

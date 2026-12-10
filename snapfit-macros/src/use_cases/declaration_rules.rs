@@ -5,21 +5,18 @@ use std::iter;
 use itertools::Itertools;
 
 use crate::domain::{
-    AsyncProblem, BuildProblem, BuilderProblem, Construction, Constructor, ContainerDeclaration,
-    DependencyDeclaration, DependencyName, DomainError, Execution, Fallibility, FieldSetting,
-    GraphProblem, Prerequisite, SetterName,
+    BuildProblem, BuilderProblem, Construction, Constructor, ContainerDeclaration,
+    DependencyDeclaration, DependencyName, DomainError, GraphProblem, Prerequisite, SetterName,
 };
 
 #[cfg(test)]
 mod tests;
 
 /// Every rule a dependency breaks: `Default::default()` takes no
-/// prerequisites, and a field that writes `async = true` or `fallible =
-/// true` cannot be built by it, since it can be neither awaited nor fail;
-/// only a builder has setters for a label to name, and each setter takes one
-/// dependency; and no field is passed twice to the same setter. A field
-/// that a default of `field_defaults` makes async or fallible is the field
-/// defaults' to refuse.
+/// prerequisites; only a builder has setters for a label to name, and each
+/// setter takes one dependency; and no field is passed twice to the same
+/// setter. A field that `Default::default()` would build though it is async
+/// or fallible is the field defaults' to refuse.
 pub(crate) fn rule_violations<C, F, S, T>(
     container: &ContainerDeclaration<C, F, S, T>,
 ) -> Vec<DomainError> {
@@ -36,15 +33,8 @@ fn violations_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<DomainEr
         dependency.construction == Some(Construction::Constructor(Constructor::Default));
     let default_with_dependencies = (is_default && !dependency.prerequisites.is_empty())
         .then(|| default_with_dependencies(name));
-    let async_default = (is_default
-        && dependency.execution == FieldSetting::Written(Execution::Async))
-    .then(|| async_default(name));
-    let fallible_default = (is_default
-        && dependency.fallibility == FieldSetting::Written(Fallibility::Fallible))
-    .then(|| cannot_fail(name));
-    [default_with_dependencies, async_default, fallible_default]
+    default_with_dependencies
         .into_iter()
-        .flatten()
         .chain(repeated_prerequisites(dependency))
         .chain(setter_violations(dependency))
         .collect()
@@ -52,17 +42,6 @@ fn violations_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<DomainEr
 
 fn default_with_dependencies(dependency: &DependencyName) -> DomainError {
     BuildProblem::DefaultWithDependencies {
-        dependency: dependency.clone(),
-    }
-    .into()
-}
-
-fn async_default(dependency: &DependencyName) -> DomainError {
-    AsyncProblem::BuiltByDefault(dependency.clone()).into()
-}
-
-fn cannot_fail(dependency: &DependencyName) -> DomainError {
-    BuildProblem::CannotFail {
         dependency: dependency.clone(),
     }
     .into()

@@ -1,10 +1,10 @@
 use rstest::rstest;
 
 use super::*;
-use crate::domain::{AsyncProblem, DependencyName, Execution, Lifecycle, SetterName};
+use crate::domain::{DependencyName, Execution, Lifecycle, SetterName};
 use crate::test_support::{builder, container, dependency, labelled};
 
-mod fallible;
+mod built_by_default;
 mod properties;
 
 fn transient(name: &str, execution: Execution) -> DependencyDeclaration<()> {
@@ -44,23 +44,6 @@ fn default_is_refused_with_deps_and_accepted_without() {
         [DomainError::Build(BuildProblem::DefaultWithDependencies {
             dependency: DependencyName::new("rates").unwrap()
         })]
-    );
-}
-
-#[rstest]
-fn default_on_an_async_dependency_is_refused(
-    #[values(Lifecycle::Singleton, Lifecycle::Transient)] lifecycle: Lifecycle,
-) {
-    let mut rates = dependency("rates", &[]);
-    rates.lifecycle = lifecycle;
-    rates.construction = Some(Construction::Constructor(Constructor::Default));
-    rates.execution = Execution::Async.into();
-
-    assert_eq!(
-        rule_violations(&container(vec![rates])),
-        [DomainError::Async(AsyncProblem::BuiltByDefault(
-            DependencyName::new("rates").unwrap()
-        ))]
     );
 }
 

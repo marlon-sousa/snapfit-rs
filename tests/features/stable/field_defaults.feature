@@ -21,14 +21,16 @@ Feature: Saying once how a container's fields are built
     Then its oven should be heated by leaf_build's awaited heat, and its stove built from the oven and the recipe book built at once
 
   @v0_5_0
-  Scenario: A field that Default would build, but that a default makes async or fallible, is refused at the field
+  Scenario: A field that Default would build, but that its own setting or a default makes async or fallible, is refused at the field in one wording
     Given an invalid container fixture "field_default_cannot_be_followed"
     When the fixture is compiled
     Then the error at line 12 of the fixture should say "field 'region' is async, from the container's field_defaults, and build = default cannot build an async field, because Default::default() cannot be awaited; a field built by Default can say async = false, and an async field can be built by a constructor, a factory or a builder that is awaited"
     And the error at line 12 of the fixture should say "field 'region' is fallible, from the container's field_defaults, and build = default cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result"
     And the error at line 21 of the fixture should say "field 'region' is async, from the container's field_defaults, and the container's leaf_build = default cannot build an async field, because Default::default() cannot be awaited; a field built by Default can say async = false, and an async field can be built by a constructor, a factory or a builder that is awaited"
     And the error at line 30 of the fixture should say "field 'region' is async, and the container's leaf_build = default cannot build an async field, because Default::default() cannot be awaited; a field built by Default can say async = false, and an async field can be built by a constructor, a factory or a builder that is awaited"
-    And the compiler should report 4 errors
+    And the error at line 36 of the fixture should say "field 'region' is async, and build = default cannot build an async field, because Default::default() cannot be awaited; a field built by Default can say async = false, and an async field can be built by a constructor, a factory or a builder that is awaited"
+    And the error at line 36 of the fixture should say "field 'region' is fallible, from the container's field_defaults, and build = default cannot build a fallible field, because Default::default() cannot fail; a field built by Default can say fallible = false, and a fallible field can be built by a constructor, a factory or a builder that returns a Result"
+    And the compiler should report 6 errors
 
   @v0_5_0
   Scenario: An empty field_defaults sets no default and is refused at field_defaults
