@@ -3,10 +3,16 @@ source: snapfit-macros/src/adapters/outbound/providers/tests/asynchrony.rs
 expression: pretty(emit_providers(&shop_with_an_async_session()))
 ---
 ///Makes a new `session` of `Shop` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct ShopSessionProvider {
     vault: Arc<Vault>,
+}
+impl ::std::clone::Clone for ShopSessionProvider {
+    fn clone(&self) -> Self {
+        Self {
+            vault: <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+        }
+    }
 }
 impl ::std::fmt::Debug for ShopSessionProvider {
     fn fmt(
@@ -23,10 +29,16 @@ impl ShopSessionProvider {
     }
 }
 ///Makes a new `report` of `Shop` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct ShopReportProvider {
     vault: Arc<Vault>,
+}
+impl ::std::clone::Clone for ShopReportProvider {
+    fn clone(&self) -> Self {
+        Self {
+            vault: <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+        }
+    }
 }
 impl ::std::fmt::Debug for ShopReportProvider {
     fn fmt(
@@ -49,10 +61,16 @@ impl ShopReportProvider {
     }
 }
 ///Makes a new `receipt` of `Shop` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct ShopReceiptProvider {
     vault: Arc<Vault>,
+}
+impl ::std::clone::Clone for ShopReceiptProvider {
+    fn clone(&self) -> Self {
+        Self {
+            vault: <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+        }
+    }
 }
 impl ::std::fmt::Debug for ShopReceiptProvider {
     fn fmt(

@@ -174,6 +174,7 @@ Feature: Container Dependency Resolution
       | fixture                    | type     | line |
       | singleton_not_clone        | Config   | 9    |
       | dispatched_value_not_clone | Postgres | 22   |
+      | singleton_not_clone_received_by_transients | Config | 14 |
 
   @v0_1_0 @regression
   Scenario: Each field whose type has no new, or whose new takes another number of arguments, is rustc's own error at that type

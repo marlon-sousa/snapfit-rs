@@ -3,9 +3,13 @@ source: snapfit-macros/src/adapters/outbound/providers/tests.rs
 expression: pretty(emit_providers(&plan))
 ---
 ///Makes a new `quote` of `Agency` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct AgencyQuoteProvider {}
+impl ::std::clone::Clone for AgencyQuoteProvider {
+    fn clone(&self) -> Self {
+        Self {}
+    }
+}
 impl ::std::fmt::Debug for AgencyQuoteProvider {
     fn fmt(
         &self,
@@ -21,9 +25,13 @@ impl AgencyQuoteProvider {
     }
 }
 ///Makes a new `rate` of `Agency` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct AgencyRateProvider {}
+impl ::std::clone::Clone for AgencyRateProvider {
+    fn clone(&self) -> Self {
+        Self {}
+    }
+}
 impl ::std::fmt::Debug for AgencyRateProvider {
     fn fmt(
         &self,
@@ -60,9 +68,13 @@ impl AgencyRateProvider {
     }
 }
 ///Makes a new `booking` of `Agency` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct AgencyBookingProvider {}
+impl ::std::clone::Clone for AgencyBookingProvider {
+    fn clone(&self) -> Self {
+        Self {}
+    }
+}
 impl ::std::fmt::Debug for AgencyBookingProvider {
     fn fmt(
         &self,
