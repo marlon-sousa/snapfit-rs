@@ -8,7 +8,7 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
-use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
+use super::expr::{ErrorTarget, Site, ValueSource, cloned, located_at, place};
 use super::getters::private_interfaces;
 use super::transient_value::{TransientValue, transient_value};
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
@@ -33,9 +33,16 @@ pub(super) fn emit_providers(plan: &Plan<'_>) -> TokenStream {
     quote!(#(#providers)*)
 }
 
-/// `<Container><Field>Provider`, the field's name in PascalCase.
+/// `<Container><Field>Provider`, the field's name in PascalCase, shown at
+/// the container but with the macro's own span, where rustc's naming lints
+/// do not look, since `Box_` makes `Box_CartProvider`.
 pub(super) fn provider_ident(container: &syn::Ident, field: &syn::Ident) -> syn::Ident {
-    format_ident!("{}{}Provider", container.unraw(), pascal_case(field))
+    format_ident!(
+        "{}{}Provider",
+        container.unraw(),
+        pascal_case(field),
+        span = located_at(container.span())
+    )
 }
 
 /// `ShopCartProvider { config: <clone of config>, ... }`, holding a clone of
@@ -87,10 +94,6 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
 
     quote! {
         #[doc = #doc]
-        // When nothing uses a container in a private module, rustc 1.97
-        // reports the type of each singleton its providers hold as never
-        // constructed.
-        #[allow(dead_code)]
         #vis struct #provider {
             #(#fields,)*
         }

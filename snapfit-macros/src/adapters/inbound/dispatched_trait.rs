@@ -14,7 +14,9 @@ use quote::ToTokens;
 use syn::ext::IdentExt;
 
 use super::type_inspector::names_self;
-use crate::adapters::syntax::{DispatchDeclaration, TraitSyntax, is_static_dispatch_attribute};
+use crate::adapters::syntax::{
+    DispatchDeclaration, TraitSyntax, is_static_dispatch_attribute, kept_allows,
+};
 use crate::domain::{
     Annotated, ConstantName, DispatchAttribute, DomainError, DomainErrors, ItemPosition, MacroName,
     MethodName, PlacedItem, Safety, SelfUse, TraitDeclaration, TraitItemDeclaration, TraitName,
@@ -55,6 +57,7 @@ fn trait_declaration(
         ident: item.ident.clone(),
         generics: item.generics.clone(),
         supertraits: item.supertraits.iter().filter_map(supertrait).collect(),
+        allows: kept_allows(&item.attrs),
         runtime,
     };
     let safety = item.unsafety.map_or(Safety::Safe, |_| Safety::Unsafe);

@@ -6,6 +6,7 @@ use proc_macro2::{Span, TokenStream};
 use quote::quote;
 
 use super::trait_path::TraitPath;
+use crate::adapters::syntax::kept_allows;
 
 /// Which of snapfit's dispatch types an impl is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,7 +99,9 @@ impl Target {
         let ident = &syntax.ident;
         let leading = self.leading();
         let plain = path.plain();
+        let allows = kept_allows(&syntax.attrs);
         quote! {
+            #(#[#allows])*
             type #ident = <#leading as #plain>::#ident;
         }
     }

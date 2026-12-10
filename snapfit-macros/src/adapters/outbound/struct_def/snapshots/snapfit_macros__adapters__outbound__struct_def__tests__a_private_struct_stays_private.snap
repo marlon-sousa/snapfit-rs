@@ -3,6 +3,14 @@ source: snapfit-macros/src/adapters/outbound/struct_def/tests.rs
 expression: pretty(emit_struct_definition(&plan))
 ---
 struct Hidden {
-    #[allow(dead_code)]
     config: Arc<Config>,
 }
+#[doc(hidden)]
+impl ::snapfit::__private::Stored for Hidden {
+    fn stored(&self) {
+        let _ = &self.config;
+    }
+}
+const _: () = {
+    let _ = Hidden::new;
+};

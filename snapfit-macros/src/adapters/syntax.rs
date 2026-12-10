@@ -23,8 +23,10 @@ use crate::domain::{
 };
 
 mod conditional;
+mod lint_levels;
 
 pub(crate) use conditional::{conditional_part, is_cfg_or_cfg_attr, is_conditional};
+pub(crate) use lint_levels::kept_allows;
 
 /// The container struct, apart from its fields.
 #[derive(Debug, Clone)]
@@ -92,6 +94,8 @@ pub(crate) struct TraitSyntax {
     pub(crate) generics: syn::Generics,
     /// The traits its supertraits name, without `?Sized` or lifetimes.
     pub(crate) supertraits: Vec<syn::TraitBound>,
+    /// The allows its impls and checks keep, from `kept_allows`.
+    pub(crate) allows: Vec<syn::Meta>,
     /// The path to snapfit's runtime crate, `crate = <path>` or `::snapfit`.
     pub(crate) runtime: syn::Path,
 }

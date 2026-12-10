@@ -4,7 +4,6 @@ expression: pretty(tokens)
 ---
 #[automatically_derived]
 #[doc(hidden)]
-#[allow(deprecated)]
 impl<'a, T: Clone, const N: usize, __SnapfitFirst, __SnapfitRest> Store<'a, T, N>
 for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
 where
@@ -26,7 +25,6 @@ where
 }
 #[automatically_derived]
 #[doc(hidden)]
-#[allow(deprecated)]
 impl<'a, T: Clone, const N: usize, __SnapfitLast> Store<'a, T, N>
 for ::snapfit::__private::Only<__SnapfitLast>
 where

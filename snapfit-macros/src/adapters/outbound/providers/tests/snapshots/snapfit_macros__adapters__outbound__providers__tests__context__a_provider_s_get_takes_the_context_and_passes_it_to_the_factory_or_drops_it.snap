@@ -3,7 +3,6 @@ source: snapfit-macros/src/adapters/outbound/providers/tests/context.rs
 expression: pretty(emit_providers(&desk()))
 ---
 ///Makes a new `greeting` of `Desk` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct DeskGreetingProvider {}
 impl ::std::clone::Clone for DeskGreetingProvider {
     #[inline]
@@ -26,7 +25,6 @@ impl DeskGreetingProvider {
     }
 }
 ///Makes a new `key` of `Desk` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct DeskKeyProvider {}
 impl ::std::clone::Clone for DeskKeyProvider {
     #[inline]
@@ -50,7 +48,6 @@ impl DeskKeyProvider {
     }
 }
 ///Makes a new `bellhop` of `Desk` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct DeskBellhopProvider {}
 impl ::std::clone::Clone for DeskBellhopProvider {
     #[inline]
@@ -73,7 +70,6 @@ impl DeskBellhopProvider {
     }
 }
 ///Makes a new `usher` of `Desk` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct DeskUsherProvider {}
 impl ::std::clone::Clone for DeskUsherProvider {
     #[inline]

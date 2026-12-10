@@ -4,7 +4,6 @@ expression: pretty(tokens)
 ---
 #[automatically_derived]
 #[doc(hidden)]
-#[allow(deprecated)]
 impl<T, __SnapfitFirst, __SnapfitRest> Store<T>
 for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
 where
@@ -28,7 +27,6 @@ where
 }
 #[automatically_derived]
 #[doc(hidden)]
-#[allow(deprecated)]
 impl<T, __SnapfitLast> Store<T> for ::snapfit::__private::Only<__SnapfitLast>
 where
     T: Copy,
@@ -51,7 +49,6 @@ const _: () = {
         label = "a supertrait of `Store` that its dispatch types do not implement",
         note = "mark `Named` with #[snapfit::static_dispatch] where it is defined; a supertrait of another crate, other than Send, Sync, Sized, Clone and Debug, cannot be dispatched statically, so dispatch `Store` dynamically instead, through Arc<dyn Store>"
     )]
-    #[allow(non_camel_case_types)]
     trait __SnapfitStoreSupertrait0Named<T>
     where
         T: Copy,
@@ -66,7 +63,6 @@ const _: () = {
     where
         T: Copy,
     {}
-    #[allow(dead_code)]
     fn __snapfit_supertrait<T, __SnapfitLast: Store<T>>()
     where
         T: Copy,

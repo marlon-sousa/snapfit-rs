@@ -3,7 +3,6 @@ source: snapfit-macros/src/adapters/outbound/providers/tests.rs
 expression: pretty(emit_providers(&plan))
 ---
 ///Makes a new `ticket` of `Office` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct OfficeTicketProvider {
     stock: Arc<Stock>,
 }
