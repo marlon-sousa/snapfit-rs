@@ -2,6 +2,7 @@ use quote::quote;
 use rstest::rstest;
 
 use super::*;
+use crate::test_support::through_a_macro;
 
 #[rstest]
 #[case::raw_name(quote!(r#Memory), quote!(Memory))]
@@ -18,7 +19,7 @@ fn a_type_spelt_raw_has_the_key_of_its_plain_spelling(
 
 #[test]
 fn a_type_passed_by_a_macro_has_the_key_of_the_type_written_by_hand() {
-    let passed = Group::new(Delimiter::None, quote!(r#Memory));
+    let passed = through_a_macro(quote!(r#Memory));
 
     assert_eq!(
         type_key(quote!(Arc<#passed>)),

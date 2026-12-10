@@ -19,7 +19,7 @@ use plan_builder::PlanBuilder;
 
 /// The plan of `container`, which borrows its syntax, or every problem it
 /// has, once each field follows the container's `field_defaults`.
-pub(crate) fn plan_container<C, F, S: Clone, T: Clone + PartialEq>(
+pub(crate) fn plan_container<C, F, S: Clone, T: Clone>(
     container: &ContainerDeclaration<C, F, S, T>,
 ) -> Result<ConstructionPlan<&C, &F, S, T>, DomainErrors> {
     let followed = follow_field_defaults(container);
@@ -32,7 +32,7 @@ pub(crate) fn plan_container<C, F, S: Clone, T: Clone + PartialEq>(
 }
 
 /// Every planned feature used, and every refusal of the rules a container must keep.
-fn check_rules<C, F, S, T: Clone + PartialEq>(
+fn check_rules<C, F, S, T: Clone>(
     container: &ContainerDeclaration<C, F, S, T>,
     _: &mut PlanBuilder<C, F, S, T>,
 ) -> Result<(), DomainErrors> {
@@ -54,7 +54,7 @@ fn decide_concurrency<C, F, S, T>(
     Ok(())
 }
 
-fn resolve_steps<C: Clone, F: Clone, S: Clone, T: Clone + PartialEq>(
+fn resolve_steps<C: Clone, F: Clone, S: Clone, T: Clone>(
     container: &ContainerDeclaration<C, F, S, T>,
     plan: &mut PlanBuilder<C, F, S, T>,
 ) -> Result<(), DomainErrors> {

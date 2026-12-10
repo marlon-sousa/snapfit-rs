@@ -22,3 +22,6 @@ impl TypeKey {
         without_self_paths(&self.plain)
     }
 }
+
+#[cfg(test)]
+mod tests;
