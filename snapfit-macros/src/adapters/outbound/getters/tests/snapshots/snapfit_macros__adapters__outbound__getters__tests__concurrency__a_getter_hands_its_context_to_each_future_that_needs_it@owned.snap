@@ -46,7 +46,13 @@ impl Market {
             let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
                 __snapfit_received_0, __snapfit_received_1
             );
-            <Offer>::new(__snapfit_received_0, __snapfit_received_1)
+            {
+                let __snapfit_unchecked = <Offer>::new(
+                    __snapfit_received_0,
+                    __snapfit_received_1,
+                );
+                (|| -> Offer { __snapfit_unchecked })()
+            }
         }
     }
     ///Returns a provider that makes a new `offer` whenever it is asked.

@@ -142,7 +142,13 @@ impl AgencyBookingProvider {
                 {
                     return ::std::result::Result::Err(__snapfit_stopped);
                 }
-                <Booking>::new(__snapfit_received_0?, __snapfit_received_1?)
+                {
+                    let __snapfit_unchecked = <Booking>::new(
+                        __snapfit_received_0?,
+                        __snapfit_received_1?,
+                    );
+                    (|| -> Booking { __snapfit_unchecked })()
+                }
             })
         }
             .await;

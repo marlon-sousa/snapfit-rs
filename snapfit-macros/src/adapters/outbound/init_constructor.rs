@@ -150,6 +150,7 @@ fn emit_construction_body(plan: &Plan<'_>) -> TokenStream {
         source: ValueSource::Locals,
         errors: ErrorTarget::Boxed,
         fresh: FreshValues::OneAfterAnother,
+        body: plan.execution,
     };
     let bindings = plan.singletons().map(|step| binding(step, site));
     let field_inits = plan.singletons().map(field_init);

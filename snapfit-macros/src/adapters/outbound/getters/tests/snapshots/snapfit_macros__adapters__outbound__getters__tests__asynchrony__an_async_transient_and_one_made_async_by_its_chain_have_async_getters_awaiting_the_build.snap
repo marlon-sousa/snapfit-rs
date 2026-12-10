@@ -19,9 +19,13 @@ impl Shop {
     }
     ///Builds a new `report` for this call.
     pub async fn get_report(&self) -> Report {
-        <Report>::new(
-            <Session>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault)).await,
-        )
+        {
+            let __snapfit_unchecked = <Report>::new(
+                <Session>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault))
+                    .await,
+            );
+            (|| -> Report { __snapfit_unchecked })()
+        }
     }
     ///Returns a provider that makes a new `report` whenever it is asked.
     pub fn get_report_provider(&self) -> ShopReportProvider {
