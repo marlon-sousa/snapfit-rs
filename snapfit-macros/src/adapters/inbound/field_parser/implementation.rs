@@ -6,7 +6,9 @@ use super::super::darling_models::{
     ImplementationKey, ImplementationMeta, ImplementationValue, TypeEntry,
 };
 use super::rules::attribute_error;
-use crate::domain::{ArgumentProblem, DependencyName, DomainErrors};
+use crate::domain::{
+    ArgumentProblem, DependencyName, DomainErrors, Enclosed, EnclosedType, Enclosure,
+};
 
 #[cfg(test)]
 mod tests;
@@ -62,6 +64,20 @@ fn written_implementation(
         (ImplementationKey::One, ImplementationValue::List(_)) => {
             Err(vec![ArgumentProblem::ListInImplementation])
         }
+        (
+            ImplementationKey::Several,
+            ImplementationValue::One(TypeEntry::Enclosed(EnclosedType {
+                written:
+                    Enclosed {
+                        enclosure: Enclosure::Brackets(brackets),
+                        value,
+                    },
+                ..
+            })),
+        ) => Err(vec![ArgumentProblem::ImplementationsInBrackets {
+            brackets,
+            value,
+        }]),
         (ImplementationKey::Several, ImplementationValue::One(_)) => {
             Err(vec![ArgumentProblem::ImplementationsWithoutList])
         }
@@ -95,11 +111,11 @@ fn listed_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
 }
 
 fn implementation_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
-    match entry {
+    match entry.empty_as_bare() {
         TypeEntry::Type(ty) => Ok(ty),
         TypeEntry::Bare => Err(ArgumentProblem::BareImplementation),
-        TypeEntry::InParentheses(written) => {
-            Err(ArgumentProblem::ImplementationInParentheses(written))
+        TypeEntry::Enclosed(written) => {
+            Err(ArgumentProblem::ImplementationEnclosed(Box::new(written)))
         }
         TypeEntry::Quoted(text) => Err(ArgumentProblem::QuotedImplementation(text)),
         TypeEntry::NotAType(written) => Err(ArgumentProblem::NotAnImplementationType(written)),

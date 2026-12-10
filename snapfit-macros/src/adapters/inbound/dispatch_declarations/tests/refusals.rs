@@ -12,6 +12,30 @@ use super::*;
     parse_quote!(#[static_dispatch_for = "Db"]),
     "static_dispatch_for cannot be read: it takes its settings in parentheses, not after '='"
 )]
+#[case::in_square_brackets(
+    parse_quote!(#[static_dispatch_for[Database as Store]]),
+    "static_dispatch_for cannot be read: it takes its settings in parentheses, not in square brackets; write it as static_dispatch_for(Database as Store)"
+)]
+#[case::in_braces(
+    parse_quote!(#[static_dispatch_for{Database as Store}]),
+    "static_dispatch_for cannot be read: it takes its settings in parentheses, not in braces; write it as static_dispatch_for(Database as Store)"
+)]
+#[case::extension_in_square_brackets(
+    parse_quote!(#[extend_static_dispatch[Db, [A]]]),
+    "extend_static_dispatch cannot be read: it takes its settings in parentheses, not in square brackets; write it as extend_static_dispatch(Db, [A])"
+)]
+#[case::a_trait_through_a_macro(
+    { let tr = crate::test_support::through_a_macro(quote::quote!(Database)); parse_quote!(#[static_dispatch_for[#tr as Db]]) },
+    "static_dispatch_for cannot be read: it takes its settings in parentheses, not in square brackets; write it as static_dispatch_for(Database as Db)"
+)]
+#[case::empty_square_brackets(
+    parse_quote!(#[static_dispatch_for[]]),
+    "static_dispatch_for cannot be read: it takes its settings in parentheses, not in square brackets; write it as static_dispatch_for(Database as Db)"
+)]
+#[case::extension_in_empty_braces(
+    parse_quote!(#[extend_static_dispatch{}]),
+    "extend_static_dispatch cannot be read: it takes its settings in parentheses, not in braces; write it as extend_static_dispatch(Db, [Mock])"
+)]
 #[case::empty(
     parse_quote!(#[static_dispatch_for()]),
     "static_dispatch_for cannot be read: unexpected end of input"
@@ -94,4 +118,20 @@ fn every_problem_of_every_attribute_is_reported_at_its_own_position() {
             DomainError::StaticDispatch(StaticDispatchProblem::NotAType { .. }),
         ]
     ));
+}
+
+#[test]
+fn a_declaration_repeated_in_other_brackets_is_refused_for_each_copy_s_brackets() {
+    let found = problems(vec![
+        parse_quote!(#[static_dispatch_for[Database as Db]]),
+        parse_quote!(#[static_dispatch_for{Database as Db}]),
+    ]);
+
+    assert_eq!(
+        found,
+        [
+            "static_dispatch_for cannot be read: it takes its settings in parentheses, not in square brackets; write it as static_dispatch_for(Database as Db)",
+            "static_dispatch_for cannot be read: it takes its settings in parentheses, not in braces; write it as static_dispatch_for(Database as Db)",
+        ]
+    );
 }

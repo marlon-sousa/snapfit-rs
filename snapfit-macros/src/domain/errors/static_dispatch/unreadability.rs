@@ -2,6 +2,8 @@
 
 use derive_more::Display;
 
+use crate::domain::Brackets;
+
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
 pub(crate) enum Unreadability {
     /// The words of syn, which could not parse the tokens.
@@ -11,6 +13,10 @@ pub(crate) enum Unreadability {
     WithoutParentheses,
     #[display("it takes its settings in parentheses, not after '='")]
     AfterEquals,
+    /// The brackets its settings are written in instead, and the settings
+    /// as written.
+    #[display("it takes its settings in parentheses, not in {brackets}")]
+    InBrackets { brackets: Brackets, value: String },
     /// What follows the name, as written.
     #[display("it found {_0} after the name, where only a closing comma may follow")]
     AfterName(String),

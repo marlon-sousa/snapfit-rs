@@ -3,6 +3,7 @@
 //! `C` and `F` are the syntax of the container and of each field, which the
 //! domain carries unread so that the emitter gets them back with each decision.
 
+use derive_more::Display;
 use derive_new::new;
 use strum::EnumIs;
 
@@ -26,7 +27,9 @@ pub(crate) use context::{
 pub(crate) use field_defaults::{FieldDefaults, FieldSetting};
 pub(crate) use field_type::{Implementation, TypeShape};
 
-#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// A field's lifecycle, shown as the attribute that declares it.
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default, Display)]
+#[display(rename_all = "lowercase")]
 pub(crate) enum Lifecycle {
     /// Built once when the container is, and shared by every reader.
     #[default]

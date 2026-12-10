@@ -7,8 +7,9 @@ use syn::ext::IdentExt;
 
 use super::super::type_inspector::compact_type_tokens;
 use super::expressions::{single_word, ungrouped};
+use crate::adapters::inbound::brackets::enclosure;
 use crate::adapters::syntax::is_word;
-use crate::domain::ArgumentProblem;
+use crate::domain::{ArgumentProblem, Enclosed};
 
 /// Each entry of `deps = [...]` in the order written, or what is wrong with it.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -35,12 +36,12 @@ pub(in crate::adapters::inbound) enum PrerequisiteMeta {
 pub(in crate::adapters::inbound) type PrerequisiteEntry = Result<PrerequisiteMeta, ArgumentProblem>;
 
 impl FromMeta for PrerequisiteList {
-    /// `deps(...)` is refused whatever its parentheses hold, before darling
-    /// would read them as settings and stop at one it cannot read.
+    /// The entries of `deps = [...]`, or the refusal of any other form,
+    /// `deps(...)`, `deps[...]` and `deps{...}` whatever their brackets hold.
     fn from_meta(meta: &syn::Meta) -> darling::Result<Self> {
         Ok(match meta {
             syn::Meta::Path(_) => Self::refusing("deps"),
-            syn::Meta::List(list) => Self::in_parentheses(&list.tokens),
+            syn::Meta::List(list) => Self::enclosed(list),
             syn::Meta::NameValue(pair) => Self::from_value(&pair.value),
         })
     }
@@ -54,10 +55,12 @@ impl PrerequisiteList {
         }
     }
 
-    fn in_parentheses(tokens: &proc_macro2::TokenStream) -> Self {
-        Self(vec![Err(ArgumentProblem::DepsInParentheses(written(
-            tokens,
-        )))])
+    fn enclosed(list: &syn::MetaList) -> Self {
+        let enclosed = Enclosed {
+            enclosure: enclosure(&list.delimiter),
+            value: written(&list.tokens),
+        };
+        Self(vec![Err(ArgumentProblem::DepsEnclosed(enclosed))])
     }
 
     fn refusing(written: &str) -> Self {

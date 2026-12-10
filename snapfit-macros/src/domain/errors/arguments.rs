@@ -2,9 +2,17 @@
 
 use derive_more::Display;
 
+use crate::domain::Lifecycle;
+
 mod boolean;
+mod enclosure;
+mod list_setting;
+mod type_setting;
 
 pub(crate) use boolean::BooleanProblem;
+pub(crate) use enclosure::{Brackets, Enclosed, EnclosedType, Enclosure, SuggestedType};
+use list_setting::ListSetting;
+use type_setting::TypeSetting;
 
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
 pub(crate) enum ArgumentProblem {
@@ -18,15 +26,25 @@ pub(crate) enum ArgumentProblem {
     BlankName,
     #[display("snapfit's attributes take their settings in parentheses, not after '='")]
     Assigned,
+    /// The attribute's lifecycle, the brackets its settings are written in
+    /// instead, and the settings as written.
+    #[display(
+        "snapfit's attributes take their settings in parentheses, not in {brackets}; write {}",
+        in_parentheses(*lifecycle, value)
+    )]
+    InBrackets {
+        lifecycle: Lifecycle,
+        brackets: Brackets,
+        value: String,
+    },
     #[display(
         "'{_0}' is not a list of fields; write the fields in square brackets, such as deps = [config]"
     )]
     DepsNotAList(String),
-    /// The entries of `deps(...)`, as written between its parentheses.
-    #[display(
-        "'deps({_0})' writes its fields in parentheses; write them in square brackets: deps = [{_0}]"
-    )]
-    DepsInParentheses(String),
+    /// The entries of `deps(...)`, `deps[...]` or `deps{...}`, as written
+    /// between its brackets.
+    #[display("{}", ListSetting::Deps.enclosed(_0))]
+    DepsEnclosed(Enclosed),
     #[display(
         "the deps entry '{_0}' is not the name of a field; write another field's name, such as config"
     )]
@@ -48,9 +66,9 @@ pub(crate) enum ArgumentProblem {
     )]
     AssignedFieldDefaults,
     #[display(
-        "field_defaults takes its settings in parentheses, not in square brackets or braces, such as field_defaults(async = true)"
+        "field_defaults takes its settings in parentheses, not in {_0}, such as field_defaults(async = true)"
     )]
-    UnparenthesizedFieldDefaults,
+    FieldDefaultsInBrackets(Brackets),
     #[display(
         "field_defaults() is empty, so it sets no default; a container can leave field_defaults out, or name a default in it, such as field_defaults(async = true)"
     )]
@@ -74,11 +92,10 @@ pub(crate) enum ArgumentProblem {
         "implementation needs a type; write the type the container builds for the field, such as implementation = StripeGateway"
     )]
     BareImplementation,
-    /// The type as written between the parentheses.
-    #[display(
-        "'implementation({_0})' writes its type in parentheses; write it after an equals sign: implementation = {_0}"
-    )]
-    ImplementationInParentheses(String),
+    /// The brackets right after the word, the type between them as
+    /// written, and the type to write after `=` instead.
+    #[display("{}", TypeSetting::Implementation.enclosed(_0))]
+    ImplementationEnclosed(Box<EnclosedType>),
     /// The string's own text, such as `DiskReader`.
     #[display(
         "implementation takes a type, not a string; write it unquoted: implementation = {_0}"
@@ -115,6 +132,10 @@ pub(crate) enum ArgumentProblem {
         "implementations takes its types in square brackets, such as implementations = [Postgres, Sqlite]; to name the one type the container builds, write implementation, without an s, such as implementation = Postgres"
     )]
     ImplementationsWithoutList,
+    /// `implementations[...]` or `implementations{...}`: the brackets, and
+    /// the types between them as written.
+    #[display("{}", ListSetting::Implementations.in_brackets(*brackets, value))]
+    ImplementationsInBrackets { brackets: Brackets, value: String },
     #[display("implementation is given more than once; give the field one type to build")]
     RepeatedImplementation,
     #[display(
@@ -129,11 +150,10 @@ pub(crate) enum ArgumentProblem {
         "context needs a type; write the type the field's getter takes, such as context = &ReportRequest"
     )]
     BareContext,
-    /// The type as written between the parentheses.
-    #[display(
-        "'context({_0})' writes its type in parentheses; write it after an equals sign: context = {_0}"
-    )]
-    ContextInParentheses(String),
+    /// The brackets right after the word, the type between them as
+    /// written, and the type to write after `=` instead.
+    #[display("{}", TypeSetting::Context.enclosed(_0))]
+    ContextEnclosed(Box<EnclosedType>),
     /// The string's own text, such as `&ReportRequest`.
     #[display("context takes a type, not a string; write it unquoted: context = {_0}")]
     QuotedContext(String),
@@ -153,11 +173,10 @@ pub(crate) enum ArgumentProblem {
         "error needs a type; write the type of the error that building the field returns, such as error = OpenFailed"
     )]
     BareError,
-    /// The type as written between the parentheses.
-    #[display(
-        "'error({_0})' writes its type in parentheses; write it after an equals sign: error = {_0}"
-    )]
-    ErrorInParentheses(String),
+    /// The brackets right after the word, the type between them as
+    /// written, and the type to write after `=` instead.
+    #[display("{}", TypeSetting::Error.enclosed(_0))]
+    ErrorEnclosed(Box<EnclosedType>),
     /// The string's own text, such as `OpenFailed`.
     #[display("error takes a type, not a string; write it unquoted: error = {_0}")]
     QuotedError(String),
@@ -168,4 +187,13 @@ pub(crate) enum ArgumentProblem {
     NotAnErrorType(String),
     #[display("error is given more than once; give the field one error type")]
     RepeatedError,
+}
+
+/// A field's attribute with its settings in parentheses, or bare when it
+/// has none.
+fn in_parentheses(lifecycle: Lifecycle, settings: &str) -> String {
+    match settings {
+        "" => format!("#[{lifecycle}]"),
+        _ => format!("#[{lifecycle}({settings})]"),
+    }
 }

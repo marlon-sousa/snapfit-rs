@@ -4,8 +4,8 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::parse_field;
-use crate::domain::{Fallibility, FieldSetting};
-use crate::test_support::through_a_macro;
+use crate::domain::{Fallibility, FieldSetting, SettingPlace, SettingPosition};
+use crate::test_support::{message_and_place, through_a_macro};
 
 /// The field `db` with `settings` in its `#[singleton(...)]`.
 fn field(settings: TokenStream) -> syn::Field {
@@ -62,6 +62,22 @@ fn only_a_fallible_field_keeps_its_fallible_word_for_the_span_of_its_wrapping() 
     quote!(fallible(true)),
     "field 'db': fallible takes its value after '=', not in parentheses; write fallible = true, or fallible = false"
 )]
+#[case::in_square_brackets(
+    quote!(fallible[true]),
+    "field 'db': fallible takes its value after '=', not in square brackets; write fallible = true, or fallible = false"
+)]
+#[case::in_braces(
+    quote!(fallible{true}),
+    "field 'db': fallible takes its value after '=', not in braces; write fallible = true, or fallible = false"
+)]
+#[case::empty_braces(
+    quote!(fallible{}),
+    "field 'db': fallible takes its value after '=', not in braces; write fallible = true, or fallible = false"
+)]
+#[case::in_braces_through_a_macro(
+    through_a_macro(quote!(fallible{true})),
+    "field 'db': fallible takes its value after '=', not in braces; write fallible = true, or fallible = false"
+)]
 fn fallible_without_a_boolean_is_refused_at_the_field_asking_for_one(
     #[case] settings: TokenStream,
     #[case] expected: &str,
@@ -89,5 +105,32 @@ fn a_bare_fallible_is_reported_with_the_field_s_other_problems() {
         errors
             .iter()
             .any(|error| error.contains("fallible needs a value"))
+    );
+}
+
+#[test]
+fn fallible_repeated_in_other_brackets_is_refused_at_the_copy_beside_each_copy_s_brackets() {
+    let refusals: Vec<_> = parse_field(&field(quote!(fallible[true], fallible{true})))
+        .unwrap_err()
+        .iter()
+        .map(message_and_place)
+        .collect();
+
+    let copy = Some(SettingPlace::Field(SettingPosition::new(1)));
+    let in_brackets = |brackets| {
+        format!(
+            "field 'db': fallible takes its value after '=', not in {brackets}; write fallible = true, or fallible = false"
+        )
+    };
+    assert_eq!(
+        refusals,
+        [
+            (
+                "field 'db': the setting 'fallible' is written more than once; keep one".to_owned(),
+                copy
+            ),
+            (in_brackets("square brackets"), None),
+            (in_brackets("braces"), copy),
+        ]
     );
 }

@@ -106,8 +106,8 @@ fn concurrency_of(written: Option<&BooleanMeta>) -> Result<Concurrency, DomainEr
         None | Some(BooleanMeta::False) => return Ok(Concurrency::Sequential),
         Some(BooleanMeta::True(_)) => return Ok(Concurrency::Concurrent),
         Some(BooleanMeta::Bare) => ArgumentProblem::Boolean(BooleanProblem::BareConcurrentBuild),
-        Some(BooleanMeta::InParentheses) => {
-            ArgumentProblem::Boolean(BooleanProblem::ConcurrentBuildInParentheses)
+        Some(BooleanMeta::Enclosed(enclosure)) => {
+            ArgumentProblem::Boolean(BooleanProblem::ConcurrentBuildEnclosed(*enclosure))
         }
         Some(BooleanMeta::NotABoolean(written)) => {
             ArgumentProblem::Boolean(BooleanProblem::NotAConcurrentBuildValue(written.clone()))

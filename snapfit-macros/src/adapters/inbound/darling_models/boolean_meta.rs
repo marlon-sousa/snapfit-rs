@@ -5,6 +5,8 @@ use darling::FromMeta;
 use quote::ToTokens;
 
 use super::expressions::ungrouped;
+use crate::adapters::inbound::brackets::enclosure;
+use crate::domain::Enclosure;
 
 /// `<setting> = true`, with the setting's word for its span, `<setting> =
 /// false`, or the shape it was written in instead, refused when it is read.
@@ -14,8 +16,9 @@ pub(in crate::adapters::inbound) enum BooleanMeta {
     False,
     /// The setting with no value.
     Bare,
-    /// `<setting>(...)`.
-    InParentheses,
+    /// `<setting>(...)`, `<setting>[...]` or `<setting>{...}`, in the
+    /// brackets written.
+    Enclosed(Enclosure),
     /// A value other than `true` or `false`, as written.
     NotABoolean(String),
 }
@@ -26,7 +29,7 @@ impl FromMeta for BooleanMeta {
     fn from_meta(meta: &syn::Meta) -> darling::Result<Self> {
         Ok(match meta {
             syn::Meta::Path(_) => Self::Bare,
-            syn::Meta::List(_) => Self::InParentheses,
+            syn::Meta::List(list) => Self::Enclosed(enclosure(&list.delimiter)),
             syn::Meta::NameValue(pair) => Self::from_value(&pair.path, ungrouped(&pair.value)),
         })
     }

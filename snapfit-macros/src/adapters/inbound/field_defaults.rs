@@ -34,7 +34,9 @@ pub(super) fn field_defaults(
         Some(FieldDefaultsMeta::List(list)) => return read_list(list).map(written),
         Some(FieldDefaultsMeta::Bare) => ArgumentProblem::BareFieldDefaults,
         Some(FieldDefaultsMeta::Assigned) => ArgumentProblem::AssignedFieldDefaults,
-        Some(FieldDefaultsMeta::NotInParentheses) => ArgumentProblem::UnparenthesizedFieldDefaults,
+        Some(FieldDefaultsMeta::InBrackets(brackets)) => {
+            ArgumentProblem::FieldDefaultsInBrackets(*brackets)
+        }
     };
     Err(container_problem(problem))?
 }
@@ -141,7 +143,9 @@ fn execution_of(setting: BooleanMeta) -> Result<Execution, DomainError> {
         BooleanMeta::True(_) => return Ok(Execution::Async),
         BooleanMeta::False => return Ok(Execution::Sync),
         BooleanMeta::Bare => ArgumentProblem::Boolean(BooleanProblem::BareDefaultAsync),
-        BooleanMeta::InParentheses => ArgumentProblem::Boolean(BooleanProblem::AsyncInParentheses),
+        BooleanMeta::Enclosed(enclosure) => {
+            ArgumentProblem::Boolean(BooleanProblem::AsyncEnclosed(enclosure))
+        }
         BooleanMeta::NotABoolean(written) => {
             ArgumentProblem::Boolean(BooleanProblem::NotAnAsyncValue(written))
         }
@@ -154,8 +158,8 @@ fn fallibility_of(setting: BooleanMeta) -> Result<Fallibility, DomainError> {
         BooleanMeta::True(_) => return Ok(Fallibility::Fallible),
         BooleanMeta::False => return Ok(Fallibility::Infallible),
         BooleanMeta::Bare => ArgumentProblem::Boolean(BooleanProblem::BareDefaultFallible),
-        BooleanMeta::InParentheses => {
-            ArgumentProblem::Boolean(BooleanProblem::FallibleInParentheses)
+        BooleanMeta::Enclosed(enclosure) => {
+            ArgumentProblem::Boolean(BooleanProblem::FallibleEnclosed(enclosure))
         }
         BooleanMeta::NotABoolean(written) => {
             ArgumentProblem::Boolean(BooleanProblem::NotAFallibleValue(written))

@@ -20,8 +20,8 @@ pub(super) fn read_fallible(
         Some(BooleanMeta::False) => return Ok(WordedSetting::Off(Fallibility::Infallible)),
         None => return Ok(WordedSetting::Unwritten),
         Some(BooleanMeta::Bare) => ArgumentProblem::Boolean(BooleanProblem::BareFallible),
-        Some(BooleanMeta::InParentheses) => {
-            ArgumentProblem::Boolean(BooleanProblem::FallibleInParentheses)
+        Some(BooleanMeta::Enclosed(enclosure)) => {
+            ArgumentProblem::Boolean(BooleanProblem::FallibleEnclosed(enclosure))
         }
         Some(BooleanMeta::NotABoolean(written)) => {
             ArgumentProblem::Boolean(BooleanProblem::NotAFallibleValue(written))

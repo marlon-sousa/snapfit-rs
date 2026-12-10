@@ -2,6 +2,7 @@
 //! declaration, and the item `#[snapfit::static_dispatch]` is on into a
 //! dispatch attribute.
 
+mod brackets;
 mod build_setting;
 mod container_builder;
 mod container_settings;

@@ -4,6 +4,8 @@
 use darling::FromMeta;
 
 use super::{BooleanMeta, BuildMeta};
+use crate::adapters::inbound::brackets::list_in_parentheses;
+use crate::domain::Brackets;
 
 /// `field_defaults(...)`, with the settings between its parentheses, or the
 /// shape it was written in instead, refused when it is read.
@@ -15,8 +17,8 @@ pub(in crate::adapters::inbound) enum FieldDefaultsMeta {
     Bare,
     /// `field_defaults = <value>`.
     Assigned,
-    /// `field_defaults[...]` or `field_defaults{...}`.
-    NotInParentheses,
+    /// `field_defaults[...]` or `field_defaults{...}`, with the brackets.
+    InBrackets(Brackets),
 }
 
 impl FromMeta for FieldDefaultsMeta {
@@ -25,11 +27,9 @@ impl FromMeta for FieldDefaultsMeta {
     fn from_meta(meta: &syn::Meta) -> darling::Result<Self> {
         Ok(match meta {
             syn::Meta::Path(_) => Self::Bare,
-            syn::Meta::List(list) => match list.delimiter {
-                syn::MacroDelimiter::Paren(_) => Self::List(list.clone()),
-                syn::MacroDelimiter::Brace(_) | syn::MacroDelimiter::Bracket(_) => {
-                    Self::NotInParentheses
-                }
+            syn::Meta::List(list) => match list_in_parentheses(list) {
+                Ok(_) => Self::List(list.clone()),
+                Err(brackets) => Self::InBrackets(brackets),
             },
             syn::Meta::NameValue(_) => Self::Assigned,
         })

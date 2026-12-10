@@ -17,7 +17,7 @@ use crate::test_support::through_a_macro;
 )]
 #[case::in_a_tuple_array(
     quote!(context = (Query, [request_type!(); 2])),
-    "(Query, [request_type!() ; 2])",
+    "(Query, [request_type!(); 2])",
     "request_type!"
 )]
 #[case::first_of_two(

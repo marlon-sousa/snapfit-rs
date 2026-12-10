@@ -10,6 +10,7 @@ mod tokens;
 use proc_macro2::TokenStream;
 use syn::ext::IdentExt;
 
+use super::brackets::list_in_parentheses;
 use super::type_inspector::compact_type_tokens;
 use crate::adapters::syntax::{
     DispatchExtensionSyntax, DispatchSyntax, DispatchedTypeDeclarationSyntax,
@@ -127,7 +128,13 @@ fn split(
 
 fn arguments(site: Site, attr: &syn::Attribute) -> Result<TokenStream, DomainErrors> {
     match &attr.meta {
-        syn::Meta::List(list) => Ok(list.tokens.clone()),
+        syn::Meta::List(list) => match list_in_parentheses(list) {
+            Ok(tokens) => Ok(tokens.clone()),
+            Err(brackets) => Err(site.unreadable(Unreadability::InBrackets {
+                brackets,
+                value: compact_type_tokens(list.tokens.clone()),
+            })),
+        },
         syn::Meta::Path(_) => Err(site.unreadable(Unreadability::WithoutParentheses)),
         syn::Meta::NameValue(_) => Err(site.unreadable(Unreadability::AfterEquals)),
     }

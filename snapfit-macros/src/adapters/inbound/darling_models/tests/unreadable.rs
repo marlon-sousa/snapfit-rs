@@ -4,6 +4,8 @@ use quote::{format_ident, quote};
 use syn::parse_quote;
 
 use super::super::*;
+use crate::domain::Enclosure;
+use crate::domain::Lifecycle;
 
 fn placed<T>(place: Place, value: T) -> Placed<T> {
     Placed::new(place, value)
@@ -18,7 +20,7 @@ fn each_setting_that_reads_alone_is_kept_when_another_does_not_read() {
         fallible = maybe,
         deps = [a::b = config]
     )]);
-    let unreadable = DependencyAttrMeta::from_attribute(&attr).unwrap_err();
+    let unreadable = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap_err();
 
     assert!(matches!(
         unreadable.problem.value,
@@ -56,14 +58,14 @@ fn each_setting_that_reads_alone_is_kept_when_another_does_not_read() {
 #[test]
 fn a_setting_that_does_not_read_alone_is_left_to_darlings_problem() {
     let attr: syn::Attribute = parse_quote!(#[singleton(build(default), fallible(true), bogus)]);
-    let unreadable = DependencyAttrMeta::from_attribute(&attr).unwrap_err();
+    let unreadable = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap_err();
 
     assert_eq!(
         unreadable.settings,
         [placed(
             Place::at(1),
             DependencyAttrMeta {
-                fallible: Some(BooleanMeta::InParentheses),
+                fallible: Some(BooleanMeta::Enclosed(Enclosure::Parentheses)),
                 ..DependencyAttrMeta::default()
             }
         )]

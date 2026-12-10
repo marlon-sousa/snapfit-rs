@@ -75,6 +75,46 @@ fn not_a_type(written: &str) -> String {
     quote!(error(OpenFailed)),
     "field 'session': 'error(OpenFailed)' writes its type in parentheses; write it after an equals sign: error = OpenFailed".to_string()
 )]
+#[case::in_square_brackets(
+    quote!(error[OpenFailed]),
+    "field 'session': 'error[OpenFailed]' writes its type in square brackets; write it after an equals sign: error = OpenFailed".to_string()
+)]
+#[case::in_braces(
+    quote!(error{OpenFailed}),
+    "field 'session': 'error{OpenFailed}' writes its type in braces; write it after an equals sign: error = OpenFailed".to_string()
+)]
+#[case::empty_square_brackets(quote!(error[]), needs_a_type())]
+#[case::two_types_in_square_brackets(
+    quote!(error[OpenFailed, Timeout]),
+    "field 'session': 'error[OpenFailed, Timeout]' names several types in square brackets, and error takes one; write the type of the error that building the field returns, such as error = OpenFailed".to_string()
+)]
+#[case::one_type_before_a_trailing_comma_in_braces(
+    quote!(error{OpenFailed,}),
+    "field 'session': 'error{OpenFailed,}' writes its type in braces; write it after an equals sign: error = OpenFailed".to_string()
+)]
+#[case::one_type_before_a_trailing_comma_in_parentheses(
+    quote!(error(OpenFailed,)),
+    "field 'session': 'error(OpenFailed,)' writes its type in parentheses; write it after an equals sign: error = OpenFailed".to_string()
+)]
+#[case::an_array_in_square_brackets(
+    quote!(error[u8; 4]),
+    "field 'session': 'error[u8; 4]' names several types in square brackets, and error takes one; write the type of the error that building the field returns, such as error = OpenFailed".to_string()
+)]
+#[case::a_type_through_a_macro_before_a_trailing_comma(
+    { let error = through_a_macro(quote!(&'static Config)); quote!(error{#error,}) },
+    "field 'session': 'error{&'static Config,}' writes its type in braces; write it after an equals sign: error = &'static Config".to_string()
+)]
+#[case::no_type_in_braces(
+    quote!(error{OpenFailed,,}),
+    "field 'session': 'error{OpenFailed,,}' writes its type in braces; write its type after an equals sign, such as error = OpenFailed".to_string()
+)]
+#[case::in_braces_through_a_macro(
+    {
+        let grouped = through_a_macro(quote!({OpenFailed}));
+        quote!(error #grouped)
+    },
+    "field 'session': 'error{OpenFailed}' writes its type in braces; write it after an equals sign: error = OpenFailed".to_string()
+)]
 #[case::quoted(
     quote!(error = "OpenFailed"),
     "field 'session': error takes a type, not a string; write it unquoted: error = OpenFailed".to_string()
@@ -140,4 +180,16 @@ fn a_field_s_name_in_pascal_case_names_a_variant_unless_it_is_no_identifier_or_a
 ) {
     let declared: syn::Field = parse_quote!(#[transient] #name: Session);
     assert_eq!(parse_field(&declared).unwrap().variant_naming, naming);
+}
+
+#[test]
+fn error_repeated_in_other_brackets_is_refused_for_each_copy_and_as_written_again() {
+    assert_eq!(
+        messages(quote!(error[OpenFailed], error { OpenFailed })),
+        [
+            "field 'session': 'error[OpenFailed]' writes its type in square brackets; write it after an equals sign: error = OpenFailed",
+            "field 'session': 'error{OpenFailed}' writes its type in braces; write it after an equals sign: error = OpenFailed",
+            "field 'session': error is given more than once; give the field one error type",
+        ]
+    );
 }

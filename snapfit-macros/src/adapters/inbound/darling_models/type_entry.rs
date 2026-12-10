@@ -7,32 +7,49 @@ use syn::parse::ParseStream;
 
 use super::super::type_inspector::compact_type_tokens;
 use super::super::unread_type::to_next_comma;
+use crate::adapters::inbound::brackets::{BracketedValue, value_in_brackets};
 use crate::adapters::syntax::{reads_to_its_end, type_value};
+use crate::domain::{Enclosed, EnclosedType};
+
+mod suggestion;
+
+use suggestion::suggested_type;
 
 /// One type a setting names, or the shape it was written in instead.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::adapters::inbound) enum TypeEntry {
     Type(syn::Type),
-    /// The setting with no type: bare, or with an empty value.
+    /// The setting with no type: bare, with an empty value after `=`, or,
+    /// once read by `empty_as_bare`, with empty brackets.
     Bare,
-    /// The setting's word followed by parentheses, with what they hold.
-    InParentheses(String),
+    /// The setting's word followed by brackets, with what they hold, which
+    /// may be nothing, and the type to write after `=` instead.
+    Enclosed(EnclosedType),
     /// A quoted value, with the string's own text.
     Quoted(String),
     /// A value that is no type the setting takes, as written.
     NotAType(String),
 }
 
+impl TypeEntry {
+    /// The entry, with empty brackets read as no type, for a setting whose
+    /// type they would hold.
+    pub(in crate::adapters::inbound) fn empty_as_bare(self) -> Self {
+        match self {
+            Self::Enclosed(EnclosedType { written, .. }) if written.value.is_empty() => Self::Bare,
+            other => other,
+        }
+    }
+}
+
 /// Whether a setting takes a type, such as one with no `impl Trait` in it.
 pub(super) type Accepts = fn(&syn::Type) -> bool;
 
 /// The value of a setting whose word was just read and which takes one
-/// type: in parentheses, after `=`, or none.
+/// type: in brackets, after `=`, or none.
 pub(super) fn one_type(input: ParseStream<'_>, accepts: Accepts) -> syn::Result<TypeEntry> {
-    if input.peek(syn::token::Paren) {
-        let inner;
-        syn::parenthesized!(inner in input);
-        Ok(in_parentheses(inner.parse()?))
+    if let Some(group) = value_in_brackets(input)? {
+        Ok(enclosed(group, accepts))
     } else if input.parse::<Option<syn::Token![=]>>()?.is_some() {
         entry_value(input, accepts)
     } else {
@@ -40,13 +57,16 @@ pub(super) fn one_type(input: ParseStream<'_>, accepts: Accepts) -> syn::Result<
     }
 }
 
-/// What the parentheses after the setting's word hold.
-pub(super) fn in_parentheses(tokens: TokenStream) -> TypeEntry {
-    if tokens.is_empty() {
-        TypeEntry::Bare
-    } else {
-        TypeEntry::InParentheses(compact_type_tokens(tokens))
-    }
+/// What the brackets right after the setting's word hold, with the
+/// brackets, also when they hold nothing.
+fn enclosed(BracketedValue { enclosure, tokens }: BracketedValue, accepts: Accepts) -> TypeEntry {
+    TypeEntry::Enclosed(EnclosedType {
+        suggested: suggested_type(&tokens, accepts),
+        written: Enclosed {
+            enclosure,
+            value: compact_type_tokens(tokens),
+        },
+    })
 }
 
 /// One type, up to the next comma.

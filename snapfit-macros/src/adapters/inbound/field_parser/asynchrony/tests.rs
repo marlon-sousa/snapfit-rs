@@ -4,8 +4,8 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::parse_field;
-use crate::domain::{Execution, FieldSetting};
-use crate::test_support::through_a_macro;
+use crate::domain::{Execution, FieldSetting, SettingPlace, SettingPosition};
+use crate::test_support::{message_and_place, through_a_macro};
 
 /// The field `db` with `settings` in its `#[singleton(...)]`.
 fn field(settings: TokenStream) -> syn::Field {
@@ -59,6 +59,22 @@ fn async_is_read_as_the_boolean_it_is_given_and_unwritten_when_left_out(
     quote!(async(true)),
     "field 'db': async takes its value after '=', not in parentheses; write async = true, or async = false"
 )]
+#[case::in_square_brackets(
+    quote!(async[true]),
+    "field 'db': async takes its value after '=', not in square brackets; write async = true, or async = false"
+)]
+#[case::in_braces(
+    quote!(async{true}),
+    "field 'db': async takes its value after '=', not in braces; write async = true, or async = false"
+)]
+#[case::empty_square_brackets(
+    quote!(async[]),
+    "field 'db': async takes its value after '=', not in square brackets; write async = true, or async = false"
+)]
+#[case::in_braces_through_a_macro(
+    through_a_macro(quote!(async{true})),
+    "field 'db': async takes its value after '=', not in braces; write async = true, or async = false"
+)]
 fn async_without_a_boolean_is_refused_at_the_field_asking_for_one(
     #[case] settings: TokenStream,
     #[case] expected: &str,
@@ -99,6 +115,33 @@ fn a_bare_async_is_reported_with_the_field_s_other_problems() {
             "build = factroy on field 'db' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(factroy) to call a function of that name",
             "field 'db': fallible needs a value; write fallible = true to have the container return the field's error, or leave fallible out",
             "field 'db': async needs a value; write async = true to have the container await what builds the field, or leave async out",
+        ]
+    );
+}
+
+#[test]
+fn async_written_again_in_other_brackets_is_refused_at_the_copy_beside_each_copy_s_brackets() {
+    let refusals: Vec<_> = parse_field(&field(quote!(async[true], async{true})))
+        .unwrap_err()
+        .iter()
+        .map(message_and_place)
+        .collect();
+
+    let copy = Some(SettingPlace::Field(SettingPosition::new(1)));
+    let in_brackets = |brackets| {
+        format!(
+            "field 'db': async takes its value after '=', not in {brackets}; write async = true, or async = false"
+        )
+    };
+    assert_eq!(
+        refusals,
+        [
+            (
+                "field 'db': the setting 'async' is written more than once; keep one".to_owned(),
+                copy
+            ),
+            (in_brackets("square brackets"), None),
+            (in_brackets("braces"), copy),
         ]
     );
 }

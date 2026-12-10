@@ -7,6 +7,7 @@ use super::super::parse_field;
 use crate::domain::TypeShape;
 use crate::test_support::through_a_macro;
 
+mod brackets;
 mod lists;
 
 /// The field `reader` with `settings` in its `#[singleton(...)]`.
