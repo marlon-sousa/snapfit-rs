@@ -3,7 +3,7 @@ use quote::quote;
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::parse_field;
+use super::super::tests::parsed_field;
 use crate::domain::TypeShape;
 use crate::test_support::through_a_macro;
 
@@ -21,7 +21,7 @@ fn messages(settings: TokenStream) -> Vec<String> {
 
 /// Every problem the field reports, as the user reads it.
 fn messages_of(field: &syn::Field) -> Vec<String> {
-    parse_field(field)
+    parsed_field(field)
         .unwrap_err()
         .into_iter()
         .map(|error| error.to_string())
@@ -29,7 +29,10 @@ fn messages_of(field: &syn::Field) -> Vec<String> {
 }
 
 fn implementation(settings: TokenStream) -> Option<syn::Type> {
-    parse_field(&field(settings)).unwrap().syntax.implementation
+    parsed_field(&field(settings))
+        .unwrap()
+        .syntax
+        .implementation
 }
 
 #[rstest]
@@ -69,7 +72,7 @@ fn implementation_written_through_a_macro_is_read_as_its_type() {
 #[test]
 fn a_field_naming_an_implementation_is_marked_named_and_keeps_its_arc_shape() {
     let dependency =
-        parse_field(&field(quote!(implementation = DiskReader, fallible = true))).unwrap();
+        parsed_field(&field(quote!(implementation = DiskReader, fallible = true))).unwrap();
 
     assert!(dependency.implementation.is_named());
     assert_eq!(dependency.shape, TypeShape::ArcTraitObject);
@@ -166,8 +169,8 @@ fn a_misspelt_setting_is_offered_implementation() {
 
 #[test]
 fn a_raw_implementation_keeps_its_spelling_and_has_the_key_of_the_plain_one() {
-    let raw = parse_field(&field(quote!(implementation = r#DiskReader))).unwrap();
-    let plain = parse_field(&field(quote!(implementation = DiskReader))).unwrap();
+    let raw = parsed_field(&field(quote!(implementation = r#DiskReader))).unwrap();
+    let plain = parsed_field(&field(quote!(implementation = DiskReader))).unwrap();
 
     let [raw] = raw.implementation.variants() else {
         panic!("one variant");

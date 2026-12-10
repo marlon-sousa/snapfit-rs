@@ -5,10 +5,12 @@ use itertools::Itertools;
 
 use super::DomainError;
 
+mod accepted;
 mod pipeline;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use accepted::Accepted;
 pub(crate) use pipeline::Pipeline;
 
 /// Every problem found in one expansion, never empty, so that the user fixes

@@ -1,8 +1,7 @@
+use darling::{FromMeta, ast::NestedMeta};
 use quote::format_ident;
 use rstest::rstest;
 use syn::parse_quote;
-
-use darling::{FromMeta, ast::NestedMeta};
 
 use super::super::darling_models::{DependencyAttrMeta, FieldDefaultSettingsMeta};
 use super::*;
@@ -12,8 +11,8 @@ type FieldBuild = Result<WrittenBuild, DomainError>;
 
 /// `build = ...` of a `#[singleton(...)]` on a field named `db`.
 fn field_build(attr: syn::Attribute) -> FieldBuild {
-    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap();
-    field_construction(&DependencyName::new("db").unwrap(), meta.build)
+    let read = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap();
+    field_construction(&DependencyName::new("db").unwrap(), read.settings.build)
 }
 
 fn message(attr: syn::Attribute) -> String {

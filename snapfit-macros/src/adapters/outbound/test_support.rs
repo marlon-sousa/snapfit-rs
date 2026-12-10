@@ -1,6 +1,6 @@
 //! Test support: plans built by the real parser and service, as the macro builds them.
 
-use crate::adapters::inbound::parse_attribute;
+use crate::adapters::parsed_attribute;
 use crate::adapters::syntax::{FieldSyntax, Plan};
 use crate::domain::Step;
 use crate::use_cases::plan_container;
@@ -16,7 +16,7 @@ pub(super) fn plan_with_settings(
     settings: proc_macro2::TokenStream,
     item: syn::ItemStruct,
 ) -> Plan<'static> {
-    let declaration = parse_attribute(settings, &item).unwrap();
+    let declaration = parsed_attribute(settings, &item).unwrap();
     plan_container(Box::leak(Box::new(declaration))).unwrap()
 }
 

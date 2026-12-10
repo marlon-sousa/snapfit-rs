@@ -1,7 +1,7 @@
 use quote::quote;
 use syn::parse_quote;
 
-use super::*;
+use crate::adapters::parsed_attribute;
 use crate::adapters::syntax::FieldSyntax;
 use crate::domain::{
     AttributePosition, Construction, Constructor, Execution, FunctionName, Introspection,
@@ -33,7 +33,7 @@ fn every_setting_and_field_is_read_into_the_declaration() {
     };
 
     let container =
-        parse_attribute(quote!(parent = RootContainer, introspection = true), &input).unwrap();
+        parsed_attribute(quote!(parent = RootContainer, introspection = true), &input).unwrap();
 
     assert_eq!(container.name.as_str(), "AppContainer");
     assert_eq!(
@@ -97,7 +97,7 @@ fn the_attribute_s_arguments_are_its_settings() {
         }
     };
 
-    let container = parse_attribute(quote!(introspection = true), &input).unwrap();
+    let container = parsed_attribute(quote!(introspection = true), &input).unwrap();
 
     assert_eq!(container.introspection, Introspection::On);
 }
@@ -112,7 +112,7 @@ fn a_field_keeps_its_own_syntax_without_snapfit_attributes() {
         }
     };
 
-    let container = parse_attribute(quote!(), &input).unwrap();
+    let container = parsed_attribute(quote!(), &input).unwrap();
 
     let FieldSyntax {
         ident,
@@ -138,7 +138,7 @@ fn type_parameters_are_reported_for_the_domain_to_judge() {
         }
     };
 
-    let container = parse_attribute(quote!(), &input).unwrap();
+    let container = parsed_attribute(quote!(), &input).unwrap();
 
     assert_eq!(container.type_parameters, TypeParameters::Declared);
 }

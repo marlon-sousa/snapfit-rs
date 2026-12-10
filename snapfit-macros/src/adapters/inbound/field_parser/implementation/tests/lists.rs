@@ -3,7 +3,7 @@ use quote::quote;
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::super::parse_field;
+use super::super::super::tests::parsed_field;
 use super::messages_of;
 use crate::domain::Implementation;
 use crate::test_support::through_a_macro;
@@ -13,7 +13,7 @@ fn field(settings: TokenStream) -> syn::Field {
 }
 
 fn listed(settings: TokenStream) -> Vec<String> {
-    let dependency = parse_field(&field(settings)).unwrap();
+    let dependency = parsed_field(&field(settings)).unwrap();
     assert_eq!(dependency.syntax.implementation, None);
     let Implementation::Listed(variants) = dependency.implementation else {
         panic!("a list");

@@ -5,9 +5,10 @@ use itertools::Itertools;
 use super::super::darling_models::{
     ImplementationKey, ImplementationMeta, ImplementationValue, TypeEntry,
 };
+use super::first_written::first_written;
 use super::rules::attribute_error;
 use crate::domain::{
-    ArgumentProblem, DependencyName, DomainErrors, Enclosed, EnclosedType, Enclosure,
+    Accepted, ArgumentProblem, DependencyName, DomainErrors, Enclosed, EnclosedType, Enclosure,
 };
 
 #[cfg(test)]
@@ -24,45 +25,52 @@ pub(super) enum WrittenImplementation {
 /// return, or none when the field leaves both settings out. Every setting
 /// written in another shape is refused, every entry of a list that is no
 /// type, an empty list, a list given to `implementation`, a single type
-/// given to `implementations`, a second setting of either, and both.
+/// given to `implementations`, a second setting of either, beside the rest,
+/// and both.
 pub(super) fn read_implementation(
     name: &DependencyName,
     implementations: Vec<ImplementationMeta>,
-) -> Result<Option<WrittenImplementation>, DomainErrors> {
-    let ones = implementations.iter().filter(is_one).count();
-    let severals = implementations.len() - ones;
-    let repeated = [
-        (ones > 1).then_some(ArgumentProblem::RepeatedImplementation),
-        (severals > 1).then_some(ArgumentProblem::RepeatedImplementations),
-        (ones > 0 && severals > 0).then_some(ArgumentProblem::BothImplementationKeys),
-    ];
-    let (written, problems): (Vec<_>, Vec<_>) = implementations
-        .into_iter()
-        .map(written_implementation)
-        .partition_result();
-    let errors = problems
-        .into_iter()
-        .flatten()
-        .chain(repeated.into_iter().flatten())
-        .map(|problem| attribute_error(name, problem))
-        .collect();
-    DomainErrors::check(errors)?;
-    Ok(written.into_iter().next())
+) -> Result<Accepted<Option<WrittenImplementation>>, DomainErrors> {
+    let (ones, severals): (Vec<_>, Vec<_>) = implementations.into_iter().partition(is_one);
+    let both = !ones.is_empty() && !severals.is_empty();
+    let read = |meta| written_implementation(name, meta);
+    let one = first_written(
+        ones,
+        read,
+        attribute_error(name, ArgumentProblem::RepeatedImplementation),
+    );
+    let several = first_written(
+        severals,
+        read,
+        attribute_error(name, ArgumentProblem::RepeatedImplementations),
+    );
+    let read = Accepted::join(one, several, Option::or);
+    match both {
+        true => Err(Accepted::blocked_by(
+            read,
+            attribute_error(name, ArgumentProblem::BothImplementationKeys),
+        )),
+        false => read,
+    }
 }
 
-fn is_one(meta: &&ImplementationMeta) -> bool {
+fn is_one(meta: &ImplementationMeta) -> bool {
     meta.key.is_one()
 }
 
+/// What one setting names, or its problems, about the field.
 fn written_implementation(
+    name: &DependencyName,
     meta: ImplementationMeta,
-) -> Result<WrittenImplementation, Vec<ArgumentProblem>> {
-    match (meta.key, meta.value) {
-        (ImplementationKey::One, ImplementationValue::One(entry)) => implementation_type(entry)
-            .map(WrittenImplementation::One)
-            .map_err(|problem| vec![problem]),
+) -> Result<WrittenImplementation, DomainErrors> {
+    let refused = match (meta.key, meta.value) {
+        (ImplementationKey::One, ImplementationValue::One(entry)) => {
+            return Ok(WrittenImplementation::One(
+                implementation_type(entry).map_err(|problem| attribute_error(name, problem))?,
+            ));
+        }
         (ImplementationKey::One, ImplementationValue::List(_)) => {
-            Err(vec![ArgumentProblem::ListInImplementation])
+            ArgumentProblem::ListInImplementation
         }
         (
             ImplementationKey::Several,
@@ -74,30 +82,32 @@ fn written_implementation(
                     },
                 ..
             })),
-        ) => Err(vec![ArgumentProblem::ImplementationsInBrackets {
-            brackets,
-            value,
-        }]),
+        ) => ArgumentProblem::ImplementationsInBrackets { brackets, value },
         (ImplementationKey::Several, ImplementationValue::One(_)) => {
-            Err(vec![ArgumentProblem::ImplementationsWithoutList])
+            ArgumentProblem::ImplementationsWithoutList
         }
         (ImplementationKey::Several, ImplementationValue::List(entries)) if entries.is_empty() => {
-            Err(vec![ArgumentProblem::EmptyImplementationList])
+            ArgumentProblem::EmptyImplementationList
         }
         (ImplementationKey::Several, ImplementationValue::List(entries)) => {
-            listed_types(entries).map(WrittenImplementation::List)
+            return listed_types(name, entries).map(WrittenImplementation::List);
         }
-    }
+    };
+    Err(attribute_error(name, refused))?
 }
 
 /// Every type of the list, or the problem of each entry that is none.
-fn listed_types(entries: Vec<TypeEntry>) -> Result<Vec<syn::Type>, Vec<ArgumentProblem>> {
+fn listed_types(
+    name: &DependencyName,
+    entries: Vec<TypeEntry>,
+) -> Result<Vec<syn::Type>, DomainErrors> {
     let (types, problems): (Vec<_>, Vec<_>) =
         entries.into_iter().map(listed_type).partition_result();
-    match problems.is_empty() {
-        true => Ok(types),
-        false => Err(problems),
-    }
+    let errors = problems
+        .into_iter()
+        .map(|problem| attribute_error(name, problem));
+    DomainErrors::check(errors.collect())?;
+    Ok(types)
 }
 
 /// An entry of `implementations`, whose problem shows the list it belongs in.

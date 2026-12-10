@@ -7,8 +7,8 @@ use super::container_settings::ContainerSettings;
 use super::dispatch_declarations::DispatchDeclarations;
 use crate::adapters::syntax::{ContainerSyntax, Declaration, FieldDeclaration, is_user_attribute};
 use crate::domain::{
-    ConcurrencySetting, ContainerDeclaration, ContainerName, DomainErrors, SettingPosition,
-    TypeParameters,
+    Accepted, ConcurrencySetting, ContainerDeclaration, ContainerName, DomainError, DomainErrors,
+    SettingPosition, TypeParameters,
 };
 
 /// The container's struct, with the parts each step has read.
@@ -24,11 +24,25 @@ pub(super) struct ContainerBuilder<'a> {
     pub(super) dispatch: DispatchDeclarations,
     #[new(default)]
     pub(super) dependencies: Vec<FieldDeclaration>,
+    /// The problems found that leave the container readable, such as a
+    /// setting written again.
+    #[new(default)]
+    pub(super) refused: Vec<DomainError>,
 }
 
 impl ContainerBuilder<'_> {
+    /// The declaration, with the problems that leave it readable, or every
+    /// problem found: the steps' or the declaration's, then those.
+    pub(super) fn finish(
+        mut self,
+        read: Result<(), DomainErrors>,
+    ) -> Result<Accepted<Declaration>, DomainErrors> {
+        let refused = std::mem::take(&mut self.refused);
+        Accepted::of(read.and_then(|()| self.build()), refused)
+    }
+
     /// The declaration, or why the struct's name cannot name a container.
-    pub(super) fn build(self) -> Result<Declaration, DomainErrors> {
+    fn build(self) -> Result<Declaration, DomainErrors> {
         let name = ContainerName::new(self.item.ident.to_string())?;
         let ContainerSettings {
             parent,
@@ -36,6 +50,7 @@ impl ContainerBuilder<'_> {
             field_defaults,
             concurrency,
             runtime,
+            ..
         } = self.settings;
         let leaf_ident = field_defaults.leaf_ident;
         let mut container = ContainerDeclaration::new(name, syntax(self.item, leaf_ident, runtime));

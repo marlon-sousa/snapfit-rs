@@ -2,6 +2,7 @@ use quote::quote;
 use syn::parse_quote;
 
 use super::super::*;
+use crate::adapters::parsed_attribute;
 
 fn messages(errors: DomainErrors) -> Vec<String> {
     errors.into_iter().map(|error| error.to_string()).collect()
@@ -20,7 +21,7 @@ fn every_bad_field_is_reported_at_once() {
         }
     };
 
-    let errors = messages(parse_attribute(quote!(), &input).unwrap_err());
+    let errors = messages(parsed_attribute(quote!(), &input).unwrap_err());
 
     assert_eq!(
         errors,
@@ -37,7 +38,7 @@ fn a_tuple_struct_cannot_be_a_container() {
     let tuple_struct: syn::ItemStruct = parse_quote! { struct Bad(Arc<Config>); };
 
     assert_eq!(
-        messages(parse_attribute(quote!(), &tuple_struct).unwrap_err()),
+        messages(parsed_attribute(quote!(), &tuple_struct).unwrap_err()),
         ["tuple structs are not supported by #[container]; use named fields"]
     );
 }
@@ -50,7 +51,7 @@ fn a_second_container_attribute_is_refused() {
     };
 
     assert_eq!(
-        messages(parse_attribute(quote!(introspection = true), &input).unwrap_err()),
+        messages(parsed_attribute(quote!(introspection = true), &input).unwrap_err()),
         ["multiple #[container] attributes are not allowed"]
     );
 }
@@ -63,7 +64,7 @@ fn a_container_attribute_after_the_macro_is_a_second_declaration() {
     };
 
     assert_eq!(
-        messages(parse_attribute(quote!(), &input).unwrap_err()),
+        messages(parsed_attribute(quote!(), &input).unwrap_err()),
         ["multiple #[container] attributes are not allowed"]
     );
 }
@@ -77,7 +78,7 @@ fn every_bad_container_setting_is_reported_with_the_bad_fields() {
     };
 
     let errors = messages(
-        parse_attribute(
+        parsed_attribute(
             quote!(
                 concurrent_build = "yes",
                 field_defaults(leaf_build = factory),
@@ -105,7 +106,7 @@ fn every_bad_container_setting_is_reported_beside_one_that_does_not_read() {
     };
 
     let errors = messages(
-        parse_attribute(
+        parsed_attribute(
             quote!(field_defaults(leaf_build = frobnicate), bogus, parent = ""),
             &input,
         )

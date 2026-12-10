@@ -1,13 +1,15 @@
 //! Adapter: reads `context = <type>` on a field.
 
-use itertools::Itertools;
 use quote::quote;
 
 use super::super::context_type::context_of;
 use super::super::darling_models::{ContextMeta, TypeEntry};
 use super::super::type_inspector::{compact_with_macros, type_macro_in};
+use super::first_written::first_written;
 use super::rules::attribute_error;
-use crate::domain::{ArgumentProblem, Context, DependencyName, DomainError, DomainErrors};
+use crate::domain::{
+    Accepted, ArgumentProblem, Context, DependencyName, DomainError, DomainErrors,
+};
 
 #[cfg(test)]
 mod tests;
@@ -18,23 +20,19 @@ mod tests;
 pub(super) fn read_context(
     name: &DependencyName,
     contexts: Vec<ContextMeta>,
-) -> Result<Option<(syn::Type, Context)>, DomainErrors> {
-    let repeated =
-        (contexts.len() > 1).then(|| attribute_error(name, ArgumentProblem::RepeatedContext));
-    let (written, problems): (Vec<_>, Vec<_>) =
-        contexts.into_iter().map(context_type).partition_result();
-    let errors = problems
-        .into_iter()
-        .map(|problem| attribute_error(name, problem))
-        .chain(repeated)
-        .collect();
-    DomainErrors::check(errors)?;
-    written
-        .into_iter()
-        .next()
-        .map(declared)
-        .transpose()
-        .map_err(DomainErrors::from)
+) -> Result<Accepted<Option<(syn::Type, Context)>>, DomainErrors> {
+    let read = |meta| written_context(name, meta);
+    let repeated = attribute_error(name, ArgumentProblem::RepeatedContext);
+    first_written(contexts, read, repeated)
+}
+
+/// The context one setting writes, or its problem, about the field.
+fn written_context(
+    name: &DependencyName,
+    meta: ContextMeta,
+) -> Result<(syn::Type, Context), DomainErrors> {
+    let ty = context_type(meta).map_err(|problem| attribute_error(name, problem))?;
+    Ok(declared(ty)?)
 }
 
 fn declared(ty: syn::Type) -> Result<(syn::Type, Context), DomainError> {

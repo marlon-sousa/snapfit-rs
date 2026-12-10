@@ -46,11 +46,11 @@ fn field_defaults_repeated_in_other_brackets_is_refused_at_the_copy_beside_each_
     assert_eq!(
         refusals,
         [
+            (in_brackets("square brackets"), at(0)),
             (
                 "the setting 'field_defaults' is written more than once; keep one".to_owned(),
                 at(1)
             ),
-            (in_brackets("square brackets"), at(0)),
             (in_brackets("braces"), at(1)),
         ]
     );

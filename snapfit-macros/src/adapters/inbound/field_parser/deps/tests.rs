@@ -9,7 +9,9 @@ use crate::domain::{SettingPlace, SettingPosition};
 use crate::test_support::{labelled, message_and_place, through_a_macro};
 
 fn deps(attr: syn::Attribute) -> Deps {
-    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap();
+    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr)
+        .unwrap()
+        .settings;
     read_deps(&DependencyName::new("exporter").unwrap(), meta.deps).unwrap()
 }
 
@@ -37,7 +39,9 @@ fn a_quoted_sibling_is_passed_to_the_setter_of_its_name() {
 
 /// The messages of every problem the field's `deps` has.
 fn errors(attr: syn::Attribute) -> Vec<String> {
-    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap();
+    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr)
+        .unwrap()
+        .settings;
     read_deps(&DependencyName::new("exporter").unwrap(), meta.deps)
         .unwrap_err()
         .iter()
@@ -137,12 +141,12 @@ fn deps_repeated_in_other_brackets_is_refused_at_the_copy_beside_each_copy_s_bra
         refusals,
         [
             (
-                "field 'exporter': the setting 'deps' is written more than once; keep one".to_owned(),
-                copy
-            ),
-            (
                 "field 'exporter': 'deps[config]' leaves out the equals sign before its square brackets; write deps = [config]".to_owned(),
                 None
+            ),
+            (
+                "field 'exporter': the setting 'deps' is written more than once; keep one".to_owned(),
+                copy
             ),
             (
                 "field 'exporter': 'deps{config}' writes its fields in braces; write them in square brackets: deps = [config]".to_owned(),

@@ -3,7 +3,7 @@ use quote::quote;
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::parse_field;
+use super::super::tests::parsed_field;
 use crate::domain::Borrowing;
 use crate::test_support::through_a_macro;
 
@@ -17,7 +17,7 @@ fn field(settings: TokenStream) -> syn::Field {
 
 /// Every problem the field reports, as the user reads it.
 fn messages(settings: TokenStream) -> Vec<String> {
-    parse_field(&field(settings))
+    parsed_field(&field(settings))
         .unwrap_err()
         .into_iter()
         .map(|error| error.to_string())
@@ -30,7 +30,7 @@ fn messages(settings: TokenStream) -> Vec<String> {
 #[case::before_another(quote!(context = &ReportRequest, implementation = Daily))]
 fn context_is_read_as_the_type_written_beside_the_other_settings(#[case] settings: TokenStream) {
     let request: syn::Type = parse_quote!(&ReportRequest);
-    let declaration = parse_field(&field(settings)).unwrap();
+    let declaration = parsed_field(&field(settings)).unwrap();
     assert_eq!(declaration.syntax.context.as_ref(), Some(&request));
     let context = declaration.context.unwrap();
     assert_eq!(context.borrowing, Borrowing::Shared);
@@ -39,7 +39,7 @@ fn context_is_read_as_the_type_written_beside_the_other_settings(#[case] setting
 
 #[test]
 fn a_field_without_context_has_none() {
-    let declaration = parse_field(&field(quote!(deps = [config]))).unwrap();
+    let declaration = parsed_field(&field(quote!(deps = [config]))).unwrap();
     assert_eq!(declaration.syntax.context, None);
     assert_eq!(declaration.context, None);
 }
@@ -47,8 +47,8 @@ fn a_field_without_context_has_none() {
 #[test]
 fn a_context_passed_through_a_macro_is_kept_as_written_and_compared_as_by_hand() {
     let grouped = through_a_macro(quote!(&ReportRequest));
-    let by_macro = parse_field(&field(quote!(context = #grouped))).unwrap();
-    let by_hand = parse_field(&field(quote!(context = &ReportRequest))).unwrap();
+    let by_macro = parsed_field(&field(quote!(context = #grouped))).unwrap();
+    let by_hand = parsed_field(&field(quote!(context = &ReportRequest))).unwrap();
     assert_eq!(
         by_macro.context.map(|context| context.compared),
         by_hand.context.map(|context| context.compared)
@@ -149,7 +149,7 @@ fn a_context_written_in_another_shape_is_refused_at_the_field(
 #[case::placeholder_lifetime(quote!(context = Request<'_>))]
 #[case::exclusive_self(quote!(context = &mut Self))]
 fn every_type_generated_code_can_name_is_read_for_a_policy_to_check(#[case] settings: TokenStream) {
-    let declaration = parse_field(&field(settings)).unwrap();
+    let declaration = parsed_field(&field(settings)).unwrap();
     assert!(declaration.context.is_some());
 }
 

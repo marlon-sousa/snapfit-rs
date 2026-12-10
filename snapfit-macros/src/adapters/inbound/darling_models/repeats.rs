@@ -13,14 +13,14 @@ use super::unreadable_attribute::{Placed, WrittenSetting};
 use crate::domain::ArgumentProblem;
 
 /// An attribute's settings, split by whether their name was written before.
-pub(super) struct Repeats {
+pub(in crate::adapters::inbound) struct Repeats {
     /// The first setting of each name, and every literal, in the order written.
-    pub(super) kept: Vec<WrittenSetting>,
+    pub(in crate::adapters::inbound) kept: Vec<WrittenSetting>,
     /// Every setting that repeats a name before it.
-    pub(super) again: Vec<WrittenSetting>,
+    pub(in crate::adapters::inbound) again: Vec<WrittenSetting>,
 }
 
-pub(super) fn without_repeats(written: &[WrittenSetting]) -> Repeats {
+pub(in crate::adapters::inbound) fn without_repeats(written: &[WrittenSetting]) -> Repeats {
     let mut seen = HashSet::new();
     let (kept, again) = written
         .iter()
