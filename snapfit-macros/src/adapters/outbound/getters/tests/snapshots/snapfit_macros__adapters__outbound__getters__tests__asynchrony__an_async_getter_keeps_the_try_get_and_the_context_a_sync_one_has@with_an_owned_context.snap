@@ -14,7 +14,10 @@ impl Shop {
     }
     ///Builds a new `report` for this call, with the context it is given.
     pub async fn get_report(&self, context: Request) -> Report {
-        <Report>::new(<Session>::new().await)
+        {
+            let __snapfit_unchecked = <Report>::new(<Session>::new().await);
+            (|| -> Report { __snapfit_unchecked })()
+        }
     }
     ///Returns a provider that makes a new `report` whenever it is asked.
     pub fn get_report_provider(&self) -> ShopReportProvider {

@@ -11,7 +11,7 @@ use super::expr::{ErrorTarget, Site, ValueSource, cloned};
 use super::providers::{provider_ident, provider_value};
 use super::transient_value::{TransientValue, transient_value};
 use crate::adapters::syntax::{FieldSyntax, Plan};
-use crate::domain::{Concurrency, Fallibility, FreshValues, Lifecycle, Step};
+use crate::domain::{Concurrency, Execution, Fallibility, FreshValues, Lifecycle, Step};
 
 #[cfg(test)]
 mod tests;
@@ -23,6 +23,7 @@ pub(super) fn emit_getters_impl(plan: &Plan<'_>) -> TokenStream {
         source: ValueSource::SelfFields,
         errors: ErrorTarget::Boxed,
         fresh: FreshValues::OneAfterAnother,
+        body: Execution::Sync,
     };
     let getters = plan
         .declaration_order

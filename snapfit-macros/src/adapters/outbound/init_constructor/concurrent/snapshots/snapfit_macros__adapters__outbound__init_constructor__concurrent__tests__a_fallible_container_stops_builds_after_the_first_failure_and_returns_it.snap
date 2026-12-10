@@ -16,9 +16,10 @@ impl Shop {
                 {
                     return ::std::result::Result::Err(__snapfit_stopped);
                 }
-                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new(
-                    <Config>::new(),
-                );
+                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new({
+                    let __snapfit_unchecked = <Config>::new();
+                    (|| -> Config { __snapfit_unchecked })()
+                });
                 ::std::result::Result::Ok(::std::sync::Arc::new(__snapfit_value))
             })
         };
@@ -109,12 +110,13 @@ impl Shop {
                 {
                     return ::std::result::Result::Err(__snapfit_stopped);
                 }
-                let __snapfit_value: Arc<Service> = ::std::sync::Arc::new(
-                    <Service>::new(
+                let __snapfit_value: Arc<Service> = ::std::sync::Arc::new({
+                    let __snapfit_unchecked = <Service>::new(
                         <Arc<Database> as ::std::clone::Clone>::clone(&__snapfit_db),
                         <Arc<Cache> as ::std::clone::Clone>::clone(&__snapfit_cache),
-                    ),
-                );
+                    );
+                    (|| -> Service { __snapfit_unchecked })()
+                });
                 ::std::result::Result::Ok(__snapfit_value)
             }
         };
