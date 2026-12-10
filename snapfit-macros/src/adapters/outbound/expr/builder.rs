@@ -5,13 +5,14 @@ use proc_macro2::TokenStream;
 use quote::quote_spanned;
 
 use super::constructor::function_ident;
-use super::located_at;
-use crate::adapters::syntax::FieldSyntax;
+use crate::adapters::syntax::{FieldSyntax, located_at};
 use crate::domain::BuilderMethods;
 
-/// `<T>::builder().disk(...).memory(...).build()`, each name with the user's
-/// own token: the setter's label or `deps` entry, and the start and finish of
-/// `builder(...)`, or the `builder` word for the ones left out. The chain
+/// `<T>::builder().disk(...).memory(...).build()`, each name shown inside the
+/// attribute: a setter's label and the start and finish of `builder(...)` are
+/// the user's own tokens, and a `deps` entry without a label, and the
+/// `builder` word for a start or finish left out, lend their place to a name
+/// of the macro's own. The chain
 /// itself is spanned at the finish, where a typestate builder reports a
 /// setter left out. The start's call is located at the start, so that
 /// rustc reports a start that takes arguments there, and rustc 1.97

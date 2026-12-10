@@ -3,6 +3,7 @@
 
 mod attributes;
 mod settings;
+mod spans;
 mod words;
 
 pub(crate) use attributes::{
@@ -10,6 +11,7 @@ pub(crate) use attributes::{
     is_snapfit_attribute, is_static_dispatch_attribute, is_user_attribute,
 };
 pub(crate) use settings::{next_raw_token, reads_to_its_end, settings, type_value};
+pub(crate) use spans::{borrowed_name, located_at};
 pub(crate) use words::{ident_word, is_word};
 
 use derive_new::new;
@@ -70,7 +72,7 @@ pub(crate) struct FieldSyntax {
 }
 
 /// The functions a builder chain starts and finishes with, as the user wrote
-/// them in `builder(start = ..., finish = ...)`, or spelt at the `builder`
+/// them in `builder(start = ..., finish = ...)`, or borrowing the `builder`
 /// word for the ones left out.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct BuilderSyntax {

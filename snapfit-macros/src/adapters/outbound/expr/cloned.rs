@@ -4,8 +4,7 @@ use proc_macro2::TokenStream;
 use quote::quote_spanned;
 use syn::spanned::Spanned;
 
-use super::located_at;
-use crate::adapters::syntax::unwrapped;
+use crate::adapters::syntax::{located_at, unwrapped};
 
 /// `<Config as Clone>::clone(&self.config)`, so that a type that is not
 /// `Clone` is reported at the field that declares it, not at the container.

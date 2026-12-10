@@ -6,6 +6,7 @@ use syn::ext::IdentExt;
 
 use super::super::darling_models::{PrerequisiteEntry, PrerequisiteList, PrerequisiteMeta};
 use super::rules::attribute_error;
+use crate::adapters::syntax::borrowed_name;
 use crate::domain::{
     ArgumentProblem, DependencyName, DomainError, DomainErrors, Prerequisite, SetterName,
 };
@@ -21,8 +22,9 @@ pub(super) struct Deps {
     /// `parent(...)` entries.
     pub(super) parents: Vec<DependencyName>,
     /// The setter each sibling is passed to by a builder, with its span: its
-    /// label, or the sibling's own word. A sibling that is not a word, such
-    /// as `a::b`, names no field, so it is refused before any setter is used.
+    /// label, or a name borrowed from the sibling's word. A sibling that is
+    /// not a word, such as `a::b`, names no field, so it is refused before any
+    /// setter is used.
     pub(super) setters: Vec<syn::Ident>,
 }
 
@@ -76,7 +78,9 @@ fn written_setter(entry: &PrerequisiteEntry) -> Option<syn::Ident> {
 
 fn setter(entry: &PrerequisiteMeta) -> Option<syn::Ident> {
     match entry {
-        PrerequisiteMeta::Sibling { word, .. } => word.clone(),
+        PrerequisiteMeta::Sibling { word, .. } => {
+            word.as_ref().map(|word| borrowed_name(word, word.span()))
+        }
         PrerequisiteMeta::Labelled { label, .. } => Some(label.clone()),
         PrerequisiteMeta::Parent(_) => None,
     }
