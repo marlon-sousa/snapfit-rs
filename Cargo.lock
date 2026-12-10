@@ -1548,6 +1548,7 @@ dependencies = [
  "mockall",
  "pulldown-cmark",
  "rstest",
+ "rustc_version",
  "snapfit",
  "tokio",
 ]
