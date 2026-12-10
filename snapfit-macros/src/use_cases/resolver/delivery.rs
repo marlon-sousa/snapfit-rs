@@ -29,9 +29,9 @@ enum Reach {
 /// builds it, which passes any context it chooses. An owned context is
 /// cloned for every dependency that takes it but the last, which takes the
 /// context itself.
-pub(super) fn links_of<F, T: PartialEq>(
+pub(super) fn links_of<F, T>(
     dependent: &DependencyDeclaration<F, T>,
-    prerequisites: Vec<Resolved<F, T>>,
+    prerequisites: Vec<Resolved<F>>,
 ) -> Vec<Link<F>> {
     let reaches: Vec<_> = prerequisites
         .iter()
@@ -79,23 +79,20 @@ impl Passing {
     }
 }
 
-fn link<F, T>((prerequisite, delivery): (Resolved<F, T>, Delivery)) -> Link<F> {
+fn link<F>((prerequisite, delivery): (Resolved<F>, Delivery)) -> Link<F> {
     Link::new(prerequisite.step, delivery)
 }
 
 /// Whether `needed`, a field `dependent` lists, reaches it as its
 /// provider; read from the declarations, before they are resolved.
-pub(in crate::use_cases) fn receives_provider<F, T: PartialEq>(
+pub(in crate::use_cases) fn receives_provider<F, T>(
     dependent: &DependencyDeclaration<F, T>,
     needed: &DependencyDeclaration<F, T>,
 ) -> bool {
     reach(dependent, needed.lifecycle, needed.context.as_ref()).is_provider()
 }
 
-fn reach_of<F, T: PartialEq>(
-    dependent: &DependencyDeclaration<F, T>,
-    prerequisite: &Resolved<F, T>,
-) -> Reach {
+fn reach_of<F, T>(dependent: &DependencyDeclaration<F, T>, prerequisite: &Resolved<F>) -> Reach {
     reach(
         dependent,
         prerequisite.step.lifecycle,
@@ -105,10 +102,10 @@ fn reach_of<F, T: PartialEq>(
 
 /// How a field whose lifecycle is `needed`, and which takes `context`,
 /// reaches `dependent`.
-fn reach<F, T: PartialEq>(
+fn reach<F, T>(
     dependent: &DependencyDeclaration<F, T>,
     needed: Lifecycle,
-    context: Option<&Context<T>>,
+    context: Option<&Context>,
 ) -> Reach {
     let factory = dependent.is_built_by_factory();
     match (needed, dependent.lifecycle) {
@@ -130,6 +127,6 @@ fn reach<F, T: PartialEq>(
     }
 }
 
-fn borrowing_of<T>(context: &Context<T>) -> Borrowing {
+fn borrowing_of(context: &Context) -> Borrowing {
     context.borrowing
 }

@@ -120,3 +120,35 @@ fn an_extension_reads_a_list_a_macro_passes_as_one_value_and_an_empty_one() {
     assert_eq!(names(&passed.variants), ["Mock"]);
     assert!(empty.variants.is_empty());
 }
+
+#[test]
+fn a_dispatched_type_s_name_written_raw_is_read_plain_as_a_field_s_name_is() {
+    let DispatchDeclarations {
+        declarations,
+        extensions,
+    } = read(vec![
+        parse_quote!(#[static_dispatch_for(Database as r#Db)]),
+        parse_quote!(#[extend_static_dispatch(r#Db, [Mock])]),
+    ])
+    .unwrap();
+
+    assert_eq!(declarations[0].name.as_str(), "Db");
+    assert_eq!(extensions[0].name.as_str(), "Db");
+}
+
+#[test]
+fn an_extension_keeps_a_raw_name_as_written_and_keys_it_as_the_plain_one() {
+    let DispatchDeclarations { extensions, .. } = read(vec![parse_quote!(
+        #[extend_static_dispatch(Db, [r#Memory, Memory])]
+    )])
+    .unwrap();
+
+    let [extension] = extensions.as_slice() else {
+        panic!("one extension");
+    };
+    let [raw, plain] = extension.variants.as_slice() else {
+        panic!("two variants");
+    };
+    assert_eq!(names(&extension.variants), ["r#Memory", "Memory"]);
+    assert_eq!(raw.key, plain.key);
+}

@@ -17,11 +17,11 @@ pub(super) use value_fallibility::is_fallible_fresh_value;
 use value_fallibility::value_fallibility;
 
 /// The step that builds `declaration` by `call`, from the steps of its prerequisites.
-pub(super) fn step_of<F, T: PartialEq>(
+pub(super) fn step_of<F, T>(
     declaration: DependencyDeclaration<F, T>,
     call: Call,
     dispatch: Dispatch,
-    prerequisites: Vec<Resolved<F, T>>,
+    prerequisites: Vec<Resolved<F>>,
 ) -> Step<F> {
     let links = gathered(links_of(&declaration, prerequisites));
     let read = held_by(&links);

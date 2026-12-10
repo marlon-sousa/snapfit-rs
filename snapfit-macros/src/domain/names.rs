@@ -7,8 +7,9 @@ use derive_more::Display;
 use crate::domain::errors::{DeclarationProblem, DomainError};
 
 mod spelling;
+mod type_key;
 
-use spelling::{Place, rejoin};
+pub(crate) use type_key::TypeKey;
 
 #[cfg(test)]
 mod tests;
@@ -112,19 +113,6 @@ impl DependencyName {
             text: self.text.clone(),
             kind: PhantomData,
         }
-    }
-}
-
-impl TypeName {
-    /// The type as written, without the `self::` that starts any of its
-    /// paths: both spellings name one type, except inside a function that
-    /// declares a type of the same name, which the generated code checks.
-    pub(crate) fn without_self_paths(&self) -> String {
-        let (text, _) = self
-            .text
-            .split("self::")
-            .fold((String::new(), Place::TextStart), rejoin);
-        text
     }
 }
 

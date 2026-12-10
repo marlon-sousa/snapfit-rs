@@ -8,14 +8,14 @@ use super::refusals::unknown_prerequisites;
 use super::walk::{Outcome, Resolved, is_unknown, name_of_outcome};
 use crate::domain::{DependencyDeclaration, DependencyName};
 
-impl<F, T: Clone + PartialEq> Resolver<F, T> {
+impl<F, T: Clone> Resolver<F, T> {
     /// The steps of every prerequisite, or `None` when one of them is unknown
     /// or failed; unknown ones are reported here, each named once, with what
     /// could be wired.
     pub(super) fn prerequisites_of(
         &mut self,
         dependency: &DependencyDeclaration<F, T>,
-    ) -> Option<Vec<Resolved<F, T>>> {
+    ) -> Option<Vec<Resolved<F>>> {
         let outcomes: Vec<_> = dependency
             .prerequisites
             .iter()
