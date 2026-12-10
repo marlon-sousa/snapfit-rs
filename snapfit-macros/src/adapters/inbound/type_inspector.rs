@@ -14,7 +14,7 @@ use trait_objects::{Depth, trait_object_depth};
 mod trait_objects;
 mod type_macro;
 
-pub(super) use type_macro::{compact_with_macros, type_macro_in};
+pub(super) use type_macro::{compact_with_macros, type_macro_in, type_spelling};
 
 #[cfg(test)]
 mod tests;

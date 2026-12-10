@@ -11,10 +11,14 @@ use crate::domain::declaration::{
 use crate::domain::dispatched_type::{Dispatch, DispatchedTypePlan};
 use crate::domain::names::DependencyName;
 
+mod binding;
+mod check;
 mod fresh_values;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use binding::Binding;
+pub(crate) use check::Check;
 pub(crate) use fresh_values::{FreshValues, Gathering};
 
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,6 +75,12 @@ pub(crate) struct Step<F> {
     /// under `concurrent_build = true`.
     #[new(default)]
     pub(crate) value_gathering: Gathering,
+    #[new(default)]
+    pub(crate) binding: Binding,
+    /// How a value of this step, built by a sync call in sync code, is
+    /// checked to be the type its call builds.
+    #[new(default)]
+    pub(crate) sync_check: Check,
     #[new(default)]
     pub(crate) error_report: ErrorReport<F>,
     /// What is passed to the call, in the order `deps` lists it.

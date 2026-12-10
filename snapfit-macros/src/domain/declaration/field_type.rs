@@ -25,6 +25,17 @@ pub(crate) enum TypeShape {
     ArcKeepsTraitObject,
 }
 
+/// How a field's type is written, as far as copies of it go.
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum TypeSpelling {
+    /// Written out: every copy names the same type at the same place.
+    #[default]
+    Written,
+    /// Holding a type macro, such as `session_type!()`, which every copy
+    /// expands again, in an expansion of its own.
+    ThroughMacro,
+}
+
 /// Which type the container builds a field's value as.
 #[derive(EnumIs, Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) enum Implementation<T> {

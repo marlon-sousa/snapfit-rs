@@ -98,11 +98,11 @@ impl AgencyBookingProvider {
         let __snapfit_stop = &__snapfit_draining;
         let __snapfit_assembled = async {
             ::std::result::Result::Ok({
-                let __snapfit_received_0 = {
-                    let context = <Choice as ::std::clone::Clone>::clone(&context);
-                    async move {
-                        ::std::result::Result::Ok({
-                            let __snapfit_value: Quote = {
+                let __snapfit_transient: Booking = {
+                    let __snapfit_received_0 = {
+                        let context = <Choice as ::std::clone::Clone>::clone(&context);
+                        async move {
+                            ::std::result::Result::Ok({
                                 if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
                                     .stopped()
                                 {
@@ -112,14 +112,11 @@ impl AgencyBookingProvider {
                                         context,
                                     })
                                     .await
-                            };
-                            __snapfit_value
-                        })
-                    }
-                };
-                let __snapfit_received_1 = async move {
-                    ::std::result::Result::Ok({
-                        let __snapfit_value: Rate = {
+                            })
+                        }
+                    };
+                    let __snapfit_received_1 = async move {
+                        ::std::result::Result::Ok({
                             if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
                                 .stopped()
                             {
@@ -145,25 +142,25 @@ impl AgencyBookingProvider {
                                     );
                                 }
                             }
-                        };
-                        __snapfit_value
-                    })
-                };
-                let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
-                    __snapfit_received_0, __snapfit_received_1
-                );
-                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
-                    .stopped()
-                {
-                    return ::std::result::Result::Err(__snapfit_stopped);
-                }
-                {
-                    let __snapfit_unchecked = <Booking>::new(
-                        __snapfit_received_0?,
-                        __snapfit_received_1?,
+                        })
+                    };
+                    let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
+                        __snapfit_received_0, __snapfit_received_1
                     );
-                    (|| -> Booking { __snapfit_unchecked })()
-                }
+                    if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                        .stopped()
+                    {
+                        return ::std::result::Result::Err(__snapfit_stopped);
+                    }
+                    {
+                        let __snapfit_unchecked = <Booking>::new(
+                            __snapfit_received_0?,
+                            __snapfit_received_1?,
+                        );
+                        (|| -> Booking { __snapfit_unchecked })()
+                    }
+                };
+                __snapfit_transient
             })
         }
             .await;

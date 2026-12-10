@@ -28,10 +28,24 @@ impl ::std::fmt::Debug for ShopBasketProvider {
 impl ShopBasketProvider {
     ///Builds a new `basket` for this call.
     pub fn get(&self) -> Basket {
-        <Basket>::new(
-            <Arc<ShopConfig> as ::std::clone::Clone>::clone(&self.config),
-            <Prices as ::std::clone::Clone>::clone(&self.prices),
-        )
+        {
+            let __snapfit_transient: Basket = {
+                let __snapfit_received_0 = <Arc<
+                    ShopConfig,
+                > as ::std::clone::Clone>::clone(&self.config);
+                let __snapfit_received_1 = <Prices as ::std::clone::Clone>::clone(
+                    &self.prices,
+                );
+                {
+                    let __snapfit_unchecked = <Basket>::new(
+                        __snapfit_received_0,
+                        __snapfit_received_1,
+                    );
+                    (|| -> Basket { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
     }
 }
 ///Makes a new `cart` of `Shop` on every call of `get`, from the singletons it holds.
@@ -60,12 +74,38 @@ impl ::std::fmt::Debug for ShopCartProvider {
 impl ShopCartProvider {
     ///Builds a new `cart` for this call.
     pub fn get(&self) -> Cart {
-        <Cart>::new(
-            <Basket>::new(
-                <Arc<ShopConfig> as ::std::clone::Clone>::clone(&self.config),
-                <Prices as ::std::clone::Clone>::clone(&self.prices),
-            ),
-            <Arc<ShopConfig> as ::std::clone::Clone>::clone(&self.config),
-        )
+        {
+            let __snapfit_transient: Cart = {
+                let __snapfit_received_0 = {
+                    let __snapfit_transient: Basket = {
+                        let __snapfit_received_0 = <Arc<
+                            ShopConfig,
+                        > as ::std::clone::Clone>::clone(&self.config);
+                        let __snapfit_received_1 = <Prices as ::std::clone::Clone>::clone(
+                            &self.prices,
+                        );
+                        {
+                            let __snapfit_unchecked = <Basket>::new(
+                                __snapfit_received_0,
+                                __snapfit_received_1,
+                            );
+                            (|| -> Basket { __snapfit_unchecked })()
+                        }
+                    };
+                    __snapfit_transient
+                };
+                let __snapfit_received_1 = <Arc<
+                    ShopConfig,
+                > as ::std::clone::Clone>::clone(&self.config);
+                {
+                    let __snapfit_unchecked = <Cart>::new(
+                        __snapfit_received_0,
+                        __snapfit_received_1,
+                    );
+                    (|| -> Cart { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
     }
 }

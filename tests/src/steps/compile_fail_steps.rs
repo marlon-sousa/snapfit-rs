@@ -90,6 +90,22 @@ fn then_newer_compiler_output_does_not_mention(
     }
 }
 
+/// Checks the count of errors only on rustc 1.<minor> or newer.
+#[then(expr = "on rustc 1.{int} or newer, the compiler should report {int} errors")]
+fn then_newer_compiler_reports_errors(world: &mut ContainerWorld, minor: u64, count: usize) {
+    if rustc_minor() >= minor {
+        then_compiler_reports_errors(world, count);
+    }
+}
+
+/// Checks the count of errors only on a rustc older than 1.<minor>.
+#[then(expr = "on rustc older than 1.{int}, the compiler should report {int} errors")]
+fn then_older_compiler_reports_errors(world: &mut ContainerWorld, minor: u64, count: usize) {
+    if rustc_minor() < minor {
+        then_compiler_reports_errors(world, count);
+    }
+}
+
 /// The minor version of the rustc that compiles the fixtures, such as 97
 /// for rustc 1.97.1.
 fn rustc_minor() -> u64 {

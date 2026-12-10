@@ -21,13 +21,25 @@ impl App {
     }
     ///Builds a new `search` for this call, with the context it is given.
     pub fn get_search(&self, context: Query) -> Search {
-        <Search>::new(
-            {
-                let context = <Query as ::std::clone::Clone>::clone(&context);
-                <App as AppFactories>::build_first(AppFirstInputs { context })
-            },
-            <App as AppFactories>::build_second(AppSecondInputs { context }),
-        )
+        {
+            let __snapfit_transient: Search = {
+                let __snapfit_received_0 = {
+                    let context = <Query as ::std::clone::Clone>::clone(&context);
+                    <App as AppFactories>::build_first(AppFirstInputs { context })
+                };
+                let __snapfit_received_1 = <App as AppFactories>::build_second(AppSecondInputs {
+                    context,
+                });
+                {
+                    let __snapfit_unchecked = <Search>::new(
+                        __snapfit_received_0,
+                        __snapfit_received_1,
+                    );
+                    (|| -> Search { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
     }
     ///Returns a provider that makes a new `search` whenever it is asked.
     pub fn get_search_provider(&self) -> AppSearchProvider {

@@ -180,9 +180,11 @@ Feature: Building transients with the context their caller passes
     When the fixture is compiled
     Then compilation should fail with "<expected_error>"
     And the error should point at line <line> of the fixture
+    And the compiler should report 1 errors
 
     Examples:
       | fixture                                        | line | expected_error |
       | context_with_a_hidden_lifetime                 | 11   | missing lifetime specifier |
       | value_borrowing_a_borrowed_context             | 14   | lifetime may not live long enough |
+      | value_with_an_undeclared_lifetime              | 15   | use of undeclared lifetime name `'a` |
       | value_with_a_lifetime_beside_an_owned_context  | 14   | missing lifetime specifier |

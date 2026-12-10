@@ -1,5 +1,7 @@
 //! Policy: the step that builds a declared dependency, which the resolver places.
 
+mod binding;
+mod check;
 mod fresh_value;
 mod gathering;
 mod held;
@@ -10,6 +12,8 @@ use super::delivery::links_of;
 use super::error_report::error_report;
 use super::walk::Resolved;
 use crate::domain::{Call, DependencyDeclaration, Dispatch, Lifecycle, Step};
+use binding::binding;
+use check::sync_check;
 use gathering::{gathered, value_gathering};
 use held::held_by;
 use value_execution::value_execution;
@@ -37,11 +41,17 @@ pub(super) fn step_of<F, T>(
         fallibility,
         context,
         error,
+        spelling,
+        implementation,
         ..
     } = declaration;
     let fallibility = fallibility.value();
     let execution = execution.value();
+    let binding = binding(lifecycle, &call, spelling);
+    let sync_check = sync_check(&call, binding, &implementation);
     let mut step = Step::new(name, syntax, lifecycle, execution, fallibility, call, links);
+    step.binding = binding;
+    step.sync_check = sync_check;
     step.dispatch = dispatch;
     step.context = context.map(|context| context.borrowing);
     step.value_execution = value_execution(execution, &step.prerequisites);
