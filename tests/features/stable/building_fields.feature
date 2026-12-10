@@ -49,6 +49,40 @@ Feature: Choosing how a field is built
     And the compiler should report 2 errors
     And the error should point at line 6 of the fixture
 
+  @v0_5_0 @regression
+  Scenario: Several settings a field's attribute does not know are refused one error each
+    Given an invalid container fixture "several_unknown_settings_on_a_field"
+    When the fixture is compiled
+    Then the error at line 14 of the fixture should say "field 'config': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`"
+    And the error at line 14 of the fixture should say "field 'config': Unknown field: `other`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`"
+    And the compiler output should not mention "Multiple errors"
+    And the compiler should report 2 errors
+
+  @v0_5_0 @regression
+  Scenario: Two settings on the container and two on each field that the attributes do not know are refused one error each
+    Given an invalid container fixture "two_unknown_settings_on_the_container_and_on_each_field"
+    When the fixture is compiled
+    Then the error at line 8 of the fixture should say "Unknown field: `mode`."
+    And the error at line 8 of the fixture should say "Unknown field: `leaf_build`."
+    And the error at line 9 of the fixture should say "field 'config': Unknown field: `bogus`."
+    And the error at line 9 of the fixture should say "field 'config': Unknown field: `other`."
+    And the error at line 11 of the fixture should say "field 'db': Unknown field: `bogus`."
+    And the error at line 11 of the fixture should say "field 'db': Unknown field: `other`."
+    And the compiler should report 6 errors
+
+  @v0_5_0
+  Scenario Outline: Settings darling refuses in the same words show once, since they point at the same place
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "<message>"
+    And the compiler should report <count> errors
+
+    Examples:
+      | fixture                                        | line | message                                                 | count |
+      | two_literals_on_the_container                  | 6    | Unexpected meta-item format `literal`                   | 1     |
+      | two_literals_and_an_unknown_setting_on_a_field | 7    | field 'config': Unexpected meta-item format `literal`   | 2     |
+      | two_literals_and_an_unknown_setting_on_a_field | 7    | field 'config': Unknown field: `bogus`.                 | 2     |
+
   @v0_1_0 @regression
   Scenario: A bad build, leaf_build or concurrent_build is reported beside a setting the attribute does not know
     Given an invalid container fixture "unreadable_build_settings"

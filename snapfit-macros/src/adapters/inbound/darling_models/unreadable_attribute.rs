@@ -10,6 +10,9 @@ use super::plain_names::plain_named;
 use super::repeats::{self, Repeats};
 use crate::adapters::syntax::settings;
 use crate::domain::{ArgumentProblem, DomainError, SettingPlace, SettingPosition};
+use darling_refusals::darling_refusals;
+
+mod darling_refusals;
 
 /// A setting as the user wrote it, at its place among the attribute's
 /// settings, or at the attribute's when its place cannot be counted.
@@ -58,14 +61,15 @@ pub(in crate::adapters::inbound) struct Placed<T> {
     pub(in crate::adapters::inbound) value: T,
 }
 
-/// An attribute refused, for darling's problem with its settings or for a
+/// An attribute refused, for darling's problems with its settings or for a
 /// setting written again, with each of its settings that reads on its own,
 /// whose problems the first refusal leaves out.
 #[derive(Debug)]
 pub(in crate::adapters::inbound) struct UnreadableAttribute<Settings> {
     pub(in crate::adapters::inbound) problem: Placed<ArgumentProblem>,
-    /// The refusal of each setting written again after the first, at it.
-    pub(in crate::adapters::inbound) repeated: Vec<Placed<ArgumentProblem>>,
+    /// Every other refusal: each further problem darling finds, then each
+    /// setting written again after the first, at it.
+    pub(in crate::adapters::inbound) further: Vec<Placed<ArgumentProblem>>,
     /// The settings darling read together, or each setting read alone, in
     /// the order written.
     pub(in crate::adapters::inbound) settings: Vec<Placed<Settings>>,
@@ -76,7 +80,7 @@ impl<Settings> UnreadableAttribute<Settings> {
     pub(in crate::adapters::inbound) fn whole(problem: ArgumentProblem) -> Self {
         Self {
             problem: Placed::new(Place::Attribute, problem),
-            repeated: Vec::new(),
+            further: Vec::new(),
             settings: Vec::new(),
         }
     }
@@ -141,21 +145,24 @@ pub(super) fn read_nested<Settings: FromMeta>(
             None => Ok(settings),
             Some(first) => Err(UnreadableAttribute {
                 problem: first,
-                repeated: repeated.collect(),
+                further: repeated.collect(),
                 settings: std::iter::once(Placed::new(Place::Attribute, settings))
                     .chain(read_again)
                     .collect(),
             }),
         },
-        Err(err) => Err(UnreadableAttribute {
-            problem: Placed::new(Place::Attribute, unreadable(err)),
-            repeated: first.into_iter().chain(repeated).collect(),
-            settings: kept
-                .iter()
-                .filter_map(read_alone)
-                .chain(read_again)
-                .collect(),
-        }),
+        Err(err) => {
+            let (problem, further) = darling_refusals(err);
+            Err(UnreadableAttribute {
+                problem,
+                further: further.into_iter().chain(first).chain(repeated).collect(),
+                settings: kept
+                    .iter()
+                    .filter_map(read_alone)
+                    .chain(read_again)
+                    .collect(),
+            })
+        }
     }
 }
 
@@ -168,7 +175,7 @@ fn meta(setting: &WrittenSetting) -> NestedMeta {
 }
 
 /// A setting read as if it were the only one, at its place; one that does
-/// not read even alone is already in darling's problem with the others. This
+/// not read even alone is already among darling's problems with the others. This
 /// holds only while every field of the settings is `#[darling(default)]`.
 pub(in crate::adapters::inbound) fn read_alone<Settings: FromMeta>(
     setting: &WrittenSetting,
