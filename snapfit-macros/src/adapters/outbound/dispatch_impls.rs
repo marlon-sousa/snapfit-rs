@@ -57,7 +57,6 @@ fn emit_impl(plan: &TraitPlan<'_>, target: Target) -> TokenStream {
     quote! {
         #[automatically_derived]
         #[doc(hidden)]
-        #[allow(deprecated)]
         impl #impl_generics #trait_path for #self_type
         where
             #(#predicates,)*

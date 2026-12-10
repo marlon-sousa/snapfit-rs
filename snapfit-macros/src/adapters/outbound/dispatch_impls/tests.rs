@@ -118,3 +118,20 @@ fn a_cfg_on_an_item_is_kept_on_its_forwarding_item() {
 
     insta::assert_snapshot!(pretty(tokens));
 }
+
+/// Only the forwarding method of a method that is deprecated, or that a
+/// `cfg_attr` can make deprecated, allows `deprecated`.
+#[test]
+fn only_the_forwarding_of_a_deprecated_method_allows_deprecated() {
+    let tokens = emitted(parse_quote!(
+        trait Lamp {
+            #[deprecated = "shine instead"]
+            fn glow(&self) -> u32;
+            #[cfg_attr(all(), deprecated = "shine instead")]
+            fn flicker(&self) -> u32;
+            fn shine(&self) -> u32;
+        }
+    ));
+
+    insta::assert_snapshot!(pretty(tokens));
+}

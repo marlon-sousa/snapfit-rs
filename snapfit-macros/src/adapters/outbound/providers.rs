@@ -87,10 +87,6 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
 
     quote! {
         #[doc = #doc]
-        // When nothing uses a container in a private module, rustc 1.97
-        // reports the type of each singleton its providers hold as never
-        // constructed.
-        #[allow(dead_code)]
         #vis struct #provider {
             #(#fields,)*
         }

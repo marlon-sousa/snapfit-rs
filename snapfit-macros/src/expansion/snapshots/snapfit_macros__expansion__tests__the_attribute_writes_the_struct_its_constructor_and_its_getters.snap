@@ -3,10 +3,14 @@ source: snapfit-macros/src/expansion/tests.rs
 expression: pretty(tokens)
 ---
 pub struct AppContainer {
-    #[allow(dead_code)]
     config: Arc<Config>,
-    #[allow(dead_code)]
     db: Arc<Database>,
+}
+impl ::snapfit::__private::Stored for AppContainer {
+    fn stored(&self) {
+        let _ = &self.config;
+        let _ = &self.db;
+    }
 }
 impl AppContainer {
     ///Builds `AppContainer` with each of its singletons, in the order their dependencies need.

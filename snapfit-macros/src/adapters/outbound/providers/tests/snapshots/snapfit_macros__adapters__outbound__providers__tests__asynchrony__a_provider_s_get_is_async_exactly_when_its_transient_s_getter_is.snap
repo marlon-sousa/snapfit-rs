@@ -3,7 +3,6 @@ source: snapfit-macros/src/adapters/outbound/providers/tests/asynchrony.rs
 expression: pretty(emit_providers(&shop_with_an_async_session()))
 ---
 ///Makes a new `session` of `Shop` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct ShopSessionProvider {
     vault: Arc<Vault>,
 }
@@ -30,7 +29,6 @@ impl ShopSessionProvider {
     }
 }
 ///Makes a new `report` of `Shop` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct ShopReportProvider {
     vault: Arc<Vault>,
 }
@@ -63,7 +61,6 @@ impl ShopReportProvider {
     }
 }
 ///Makes a new `receipt` of `Shop` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct ShopReceiptProvider {
     vault: Arc<Vault>,
 }

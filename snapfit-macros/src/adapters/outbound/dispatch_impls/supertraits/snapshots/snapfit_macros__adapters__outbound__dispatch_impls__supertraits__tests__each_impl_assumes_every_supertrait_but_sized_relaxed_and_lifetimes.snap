@@ -4,7 +4,6 @@ expression: pretty(tokens)
 ---
 #[automatically_derived]
 #[doc(hidden)]
-#[allow(deprecated)]
 impl<'a, __SnapfitFirst, __SnapfitRest> Database<'a>
 for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
 where
@@ -27,7 +26,6 @@ where
 }
 #[automatically_derived]
 #[doc(hidden)]
-#[allow(deprecated)]
 impl<'a, __SnapfitLast> Database<'a> for ::snapfit::__private::Only<__SnapfitLast>
 where
     __SnapfitLast: Database<'a>,
@@ -49,7 +47,6 @@ const _: () = {
         label = "a supertrait of `Database` that its dispatch types do not implement",
         note = "mark `Named` with #[snapfit::static_dispatch] where it is defined; a supertrait of another crate, other than Send, Sync, Sized, Clone and Debug, cannot be dispatched statically, so dispatch `Database` dynamically instead, through Arc<dyn Database>"
     )]
-    #[allow(non_camel_case_types)]
     trait __SnapfitDatabaseSupertrait0Named<'a> {
         fn __snapfit_holds() {}
     }
@@ -58,7 +55,6 @@ const _: () = {
         'a,
         __SnapfitHolder: ?::core::marker::Sized + Named,
     > __SnapfitDatabaseSupertrait0Named<'a> for __SnapfitHolder {}
-    #[allow(dead_code)]
     fn __snapfit_supertrait<'a, __SnapfitLast: Database<'a>>() {
         <::snapfit::__private::Only<
             __SnapfitLast,
@@ -71,7 +67,6 @@ const _: () = {
         label = "a supertrait of `Database` that its dispatch types do not implement",
         note = "mark `Send` with #[snapfit::static_dispatch] where it is defined; a supertrait of another crate, other than Send, Sync, Sized, Clone and Debug, cannot be dispatched statically, so dispatch `Database` dynamically instead, through Arc<dyn Database>"
     )]
-    #[allow(non_camel_case_types)]
     trait __SnapfitDatabaseSupertrait1Send<'a> {
         fn __snapfit_holds() {}
     }
@@ -80,7 +75,6 @@ const _: () = {
         'a,
         __SnapfitHolder: ?::core::marker::Sized + Send,
     > __SnapfitDatabaseSupertrait1Send<'a> for __SnapfitHolder {}
-    #[allow(dead_code)]
     fn __snapfit_supertrait<'a, __SnapfitLast: Database<'a>>() {
         <::snapfit::__private::Only<
             __SnapfitLast,

@@ -6,9 +6,14 @@ expression: pretty(emit_struct_definition(&plan))
 #[derive(Clone, Debug)]
 pub(crate) struct Shop {
     #[allow(dead_code)]
-    #[allow(dead_code)]
     pub db: Arc<Database>,
     /// Loaded first.
-    #[allow(dead_code)]
     config: Arc<Config>,
+}
+impl ::snapfit::__private::Stored for Shop {
+    fn stored(&self) {
+        let _ = &self.db;
+        let _ = &self.config;
+        let _ = Self::get_cart_provider;
+    }
 }

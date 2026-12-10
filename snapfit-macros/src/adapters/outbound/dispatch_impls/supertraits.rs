@@ -65,13 +65,11 @@ fn check(syntax: &TraitSyntax, position: usize, bound: &syn::TraitBound) -> Toke
     quote! {
         const _: () = {
             #[diagnostic::on_unimplemented(message = #message, label = #label, note = #note)]
-            #[allow(non_camel_case_types)]
             trait #holds #trait_generics #where_clause {
                 fn __snapfit_holds() {}
             }
             #[diagnostic::do_not_recommend]
             impl #holder_generics #holds #arguments for __SnapfitHolder #where_clause {}
-            #[allow(dead_code)]
             fn __snapfit_supertrait #checked_generics () #where_clause {
                 #call
             }

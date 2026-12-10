@@ -3,7 +3,6 @@ source: snapfit-macros/src/adapters/outbound/providers/tests.rs
 expression: pretty(emit_providers(&shop()))
 ---
 ///Makes a new `basket` of `Shop` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 pub(crate) struct ShopBasketProvider {
     config: Arc<ShopConfig>,
     prices: Prices,
@@ -35,7 +34,6 @@ impl ShopBasketProvider {
     }
 }
 ///Makes a new `cart` of `Shop` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 pub(crate) struct ShopCartProvider {
     config: Arc<ShopConfig>,
     prices: Prices,

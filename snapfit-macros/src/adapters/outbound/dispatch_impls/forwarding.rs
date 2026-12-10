@@ -4,7 +4,7 @@
 
 use std::iter;
 
-use proc_macro2::{Span, TokenStream};
+use proc_macro2::{Span, TokenStream, TokenTree};
 use quote::quote;
 
 use super::target::{Target, Variant};
@@ -49,8 +49,16 @@ pub(super) fn forwarded_method(
         .attrs
         .iter()
         .filter_map(|attr| conditional_part(&attr.meta));
+    // Forwarding a deprecated method calls it, which only the user's own
+    // call should report.
+    let deprecated = method
+        .attrs
+        .iter()
+        .any(deprecates)
+        .then(|| quote!(#[allow(deprecated)]));
     quote! {
         #(#[#cfgs])*
+        #deprecated
         #[inline]
         #signature {
             match self {
@@ -58,6 +66,24 @@ pub(super) fn forwarded_method(
             }
         }
     }
+}
+
+/// Whether the attribute is `deprecated`, or a `cfg_attr` that can write it.
+fn deprecates(attr: &syn::Attribute) -> bool {
+    attr.path().is_ident("deprecated")
+        || (attr.path().is_ident("cfg_attr")
+            && attr
+                .meta
+                .require_list()
+                .is_ok_and(|list| names_deprecated(list.tokens.clone())))
+}
+
+fn names_deprecated(tokens: TokenStream) -> bool {
+    tokens.into_iter().any(|token| match token {
+        TokenTree::Ident(ident) => ident == "deprecated",
+        TokenTree::Group(group) => names_deprecated(group.stream()),
+        TokenTree::Punct(_) | TokenTree::Literal(_) => false,
+    })
 }
 
 /// The input as the impl's signature writes it: an argument bound to a plain

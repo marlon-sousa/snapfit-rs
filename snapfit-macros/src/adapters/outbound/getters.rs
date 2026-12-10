@@ -3,7 +3,7 @@
 //! with what a transient returns, which its provider's `get` shares, and the
 //! getter of each transient's provider.
 
-use proc_macro2::TokenStream;
+use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
@@ -100,7 +100,7 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>, concurrency: Concurren
 /// `get_<field>_provider()`, a provider holding clones of the container's singletons.
 fn emit_provider_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let ident = &step.syntax.ident;
-    let getter = format_ident!("get_{}_provider", ident.unraw());
+    let getter = provider_getter_ident(ident);
     let provider = provider_ident(&site.container.ident, ident);
     let doc = format!(
         "Returns a provider that makes a new `{}` whenever it is asked.",
@@ -113,6 +113,12 @@ fn emit_provider_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStrea
             #value
         }
     }
+}
+
+/// `get_<field>_provider`, at the macro's own span, where rustc's naming
+/// lints do not look.
+pub(super) fn provider_getter_ident(field: &syn::Ident) -> syn::Ident {
+    format_ident!("get_{}_provider", field.unraw(), span = Span::call_site())
 }
 
 /// A dispatched type may hold an implementation more private than an item
