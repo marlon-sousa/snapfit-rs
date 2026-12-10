@@ -21,7 +21,7 @@ pub(super) fn step_of<F, T: PartialEq>(
     declaration: DependencyDeclaration<F, T>,
     call: Call,
     dispatch: Dispatch,
-    prerequisites: Vec<Resolved<F, T>>,
+    prerequisites: Vec<Resolved<F>>,
 ) -> Step<F> {
     let links = gathered(links_of(&declaration, prerequisites));
     let read = held_by(&links);

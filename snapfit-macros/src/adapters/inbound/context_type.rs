@@ -28,7 +28,7 @@ struct OuterReference<'a> {
 }
 
 /// The context `context = <ty>` declares, with every fact a policy checks.
-pub(super) fn context_of(ty: &syn::Type) -> Result<Context<syn::Type>, DomainError> {
+pub(super) fn context_of(ty: &syn::Type) -> Result<Context, DomainError> {
     let shown = TypeName::new(compact_type_tokens(quote!(#ty)))?;
     let outer = unwrapped(ty);
     let OuterReference {

@@ -31,7 +31,7 @@ fn a_dependency_names_the_setter_of_its_own_name() {
 
 #[test]
 fn a_type_without_self_paths_drops_each_self_that_starts_a_path() {
-    let spelled = |text: &str| TypeName::new(text).unwrap().without_self_paths();
+    let spelled = |text: &str| TypeKey::new(text).without_self_paths();
 
     assert_eq!(spelled("self::Mock"), "Mock");
     assert_eq!(spelled("Cache<self::Order>"), "Cache<Order>");

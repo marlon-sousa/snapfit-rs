@@ -130,7 +130,7 @@ pub(crate) struct DependencyDeclaration<F, T = ()> {
     pub(crate) implementation: Implementation<T>,
     /// `context = <Type>`, absent when the field writes none.
     #[new(default)]
-    pub(crate) context: Option<Context<T>>,
+    pub(crate) context: Option<Context>,
     /// `error = <Type>`, absent when the field writes none.
     #[new(default)]
     pub(crate) error: Option<T>,

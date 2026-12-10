@@ -15,7 +15,7 @@ impl<F, T: Clone + PartialEq> Resolver<F, T> {
     pub(super) fn prerequisites_of(
         &mut self,
         dependency: &DependencyDeclaration<F, T>,
-    ) -> Option<Vec<Resolved<F, T>>> {
+    ) -> Option<Vec<Resolved<F>>> {
         let outcomes: Vec<_> = dependency
             .prerequisites
             .iter()

@@ -31,7 +31,7 @@ enum Reach {
 /// context itself.
 pub(super) fn links_of<F, T: PartialEq>(
     dependent: &DependencyDeclaration<F, T>,
-    prerequisites: Vec<Resolved<F, T>>,
+    prerequisites: Vec<Resolved<F>>,
 ) -> Vec<Link<F>> {
     let reaches: Vec<_> = prerequisites
         .iter()
@@ -79,7 +79,7 @@ impl Passing {
     }
 }
 
-fn link<F, T>((prerequisite, delivery): (Resolved<F, T>, Delivery)) -> Link<F> {
+fn link<F>((prerequisite, delivery): (Resolved<F>, Delivery)) -> Link<F> {
     Link::new(prerequisite.step, delivery)
 }
 
@@ -94,7 +94,7 @@ pub(in crate::use_cases) fn receives_provider<F, T: PartialEq>(
 
 fn reach_of<F, T: PartialEq>(
     dependent: &DependencyDeclaration<F, T>,
-    prerequisite: &Resolved<F, T>,
+    prerequisite: &Resolved<F>,
 ) -> Reach {
     reach(
         dependent,
@@ -108,7 +108,7 @@ fn reach_of<F, T: PartialEq>(
 fn reach<F, T: PartialEq>(
     dependent: &DependencyDeclaration<F, T>,
     needed: Lifecycle,
-    context: Option<&Context<T>>,
+    context: Option<&Context>,
 ) -> Reach {
     let factory = dependent.is_built_by_factory();
     match (needed, dependent.lifecycle) {
@@ -130,6 +130,6 @@ fn reach<F, T: PartialEq>(
     }
 }
 
-fn borrowing_of<T>(context: &Context<T>) -> Borrowing {
+fn borrowing_of(context: &Context) -> Borrowing {
     context.borrowing
 }

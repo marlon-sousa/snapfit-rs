@@ -4,7 +4,8 @@
 
 use crate::domain::{
     AttributePosition, ContainerDeclaration, ContainerName, DependencyDeclaration, DependencyName,
-    DispatchExtension, DispatchedTypeDeclaration, Implementation, TypeName, Variant, WrittenType,
+    DispatchExtension, DispatchedTypeDeclaration, Implementation, TypeKey, TypeName, Variant,
+    WrittenType,
 };
 
 pub(crate) type Container = ContainerDeclaration<(), (), &'static str, &'static str>;
@@ -14,7 +15,7 @@ pub(crate) fn type_name(text: &str) -> TypeName {
 }
 
 pub(crate) fn variant(text: &'static str) -> Variant<&'static str> {
-    Variant::new(type_name(text), text)
+    Variant::new(type_name(text), TypeKey::new(text), text)
 }
 
 pub(crate) fn declared(

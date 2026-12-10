@@ -5,7 +5,7 @@ use derive_more::Display;
 use derive_new::new;
 use strum::EnumIs;
 
-use crate::domain::names::TypeName;
+use crate::domain::names::{TypeKey, TypeName};
 
 /// How the getter takes its context, read from the type's outer reference.
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,13 +44,13 @@ pub(crate) enum SelfMention {
     Present,
 }
 
-/// `context = <Type>`: what a policy checks about it, and a copy of its
+/// `context = <Type>`: what a policy checks about it, and the key of its
 /// type to compare with another context's, the same for two spellings
 /// that SPEC.md, §4.C, reads as one.
 #[derive(new, Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Context<T> {
-    /// A copy of the type, which a policy compares and never reads.
-    pub(crate) compared: T,
+pub(crate) struct Context {
+    /// The key of the type, which a policy compares.
+    pub(crate) compared: TypeKey,
     /// The type as written, for the words of an error.
     pub(crate) shown: TypeName,
     pub(crate) borrowing: Borrowing,

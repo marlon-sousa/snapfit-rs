@@ -120,3 +120,20 @@ fn an_extension_reads_a_list_a_macro_passes_as_one_value_and_an_empty_one() {
     assert_eq!(names(&passed.variants), ["Mock"]);
     assert!(empty.variants.is_empty());
 }
+
+#[test]
+fn an_extension_keeps_a_raw_name_as_written_and_keys_it_as_the_plain_one() {
+    let DispatchDeclarations { extensions, .. } = read(vec![parse_quote!(
+        #[extend_static_dispatch(Db, [r#Memory, Memory])]
+    )])
+    .unwrap();
+
+    let [extension] = extensions.as_slice() else {
+        panic!("one extension");
+    };
+    let [raw, plain] = extension.variants.as_slice() else {
+        panic!("two variants");
+    };
+    assert_eq!(names(&extension.variants), ["r#Memory", "Memory"]);
+    assert_eq!(raw.key, plain.key);
+}

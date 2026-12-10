@@ -23,14 +23,14 @@ pub(super) fn held_once<'a, T: Clone + 'a>(
 
 impl<T: Clone> HeldOnce<T> {
     fn with(mut self, variant: &Variant<T>) -> Self {
-        let spelling = variant.name.without_self_paths();
+        let spelling = variant.key.without_self_paths();
         let held = self
             .variants
             .iter()
-            .find(|held| held.name.without_self_paths() == spelling);
+            .find(|held| held.key.without_self_paths() == spelling);
         match held {
             None => self.variants.push(variant.clone()),
-            Some(held) if held.name != variant.name => {
+            Some(held) if held.key != variant.key => {
                 let respelling = Respelling::new(held.syntax.clone(), variant.syntax.clone());
                 self.respelled.push(respelling);
             }

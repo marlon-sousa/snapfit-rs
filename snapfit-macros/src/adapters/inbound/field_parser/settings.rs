@@ -29,7 +29,7 @@ pub(super) struct Settings {
     pub(super) asynchrony: WordedSetting<Execution>,
     pub(super) implementation: Option<WrittenImplementation>,
     /// The context as written, with what a policy checks of it.
-    pub(super) context: Option<(syn::Type, Context<syn::Type>)>,
+    pub(super) context: Option<(syn::Type, Context)>,
     pub(super) error: Option<syn::Type>,
 }
 
