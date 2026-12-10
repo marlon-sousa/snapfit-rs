@@ -39,6 +39,7 @@ Feature: Building a field with its type's builder
     When the fixture is compiled
     Then compilation should fail with "no method named `disc` found"
     And the error should point at line 22 of the fixture
+    And the compiler output should mention "there is a method `disk` with a similar name"
 
   @v0_1_0 @regression
   Scenario Outline: A builder whose start takes an argument is the compiler's error at the start, with no edit suggested inside the attribute
@@ -53,6 +54,70 @@ Feature: Building a field with its type's builder
       | fixture                              | line |
       | builder_start_with_an_argument       | 32   |
       | builder_named_start_with_an_argument | 35   |
+
+  @v0_1_0 @regression
+  Scenario Outline: A method named after a word written for something else is the compiler's error at that word, with no edit suggested inside the attribute
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "<expected_error>"
+    And the error should point at line 32 of the fixture
+    And the compiler should report 1 errors
+    And on rustc 1.97 or newer, the compiler output should not mention "<edit>"
+
+    Examples:
+      | fixture                                     | expected_error                                             | edit                |
+      | builder_finish_with_an_argument             | this method takes 1 argument but 0 arguments were supplied | /* u8 */            |
+      | builder_entry_setter_with_two_arguments     | this method takes 2 arguments but 1 argument was supplied  | /* u8 */            |
+      | builder_entry_setter_named_otherwise        | no method named `folder_files` found                       | with a similar name |
+      | builder_without_its_default_finish          | no method named `build` found                              | with a similar name |
+      | builder_without_its_default_start           | named `builder` found for struct `SiteWriter`              | with a similar name |
+      | builder_raw_entry_setter_with_two_arguments | this method takes 2 arguments but 1 argument was supplied  | /* u8 */            |
+      | builder_raw_word_without_its_default_finish | no method named `build` found                              | with a similar name |
+
+  @v0_1_0
+  Scenario Outline: A misspelt start or finish is the compiler's error at its name, with rustc's help naming the method meant
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "<expected_error>"
+    And the error should point at line 32 of the fixture
+    And the compiler output should mention "<help>"
+
+    Examples:
+      | fixture                 | expected_error                            | help                                                       |
+      | builder_misspelt_finish | no method named `dome` found              | there is a method `done` with a similar name               |
+      | builder_misspelt_start  | named `mak` found for struct `SiteWriter` | there is an associated function `make` with a similar name |
+
+  @v0_1_0
+  Scenario: A label and a finish whose methods take another number of arguments are each the compiler's error at its name
+    Given an invalid container fixture "builder_label_and_finish_with_other_arguments"
+    When the fixture is compiled
+    Then compilation should fail with "this method takes 2 arguments but 1 argument was supplied"
+    And the error at line 32 of the fixture should say "this method takes 1 argument but 0 arguments were supplied"
+    And every error should point at line 32 of the fixture
+    And the compiler should report 2 errors
+
+  @v0_1_0 @regression
+  Scenario Outline: Several borrowed names with another number of arguments are each the compiler's error at its word, with no edit suggested inside the attribute
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "this method takes 1 argument but 0 arguments were supplied"
+    And every error should point at line <line> of the fixture
+    And the compiler should report <errors> errors
+    And on rustc 1.97 or newer, the compiler output should not mention "/* u"
+
+    Examples:
+      | fixture                                         | line | errors |
+      | builder_entries_and_finish_with_other_arguments | 42   | 3      |
+      | builder_through_a_macro_with_other_arguments    | 40   | 2      |
+
+  @v0_1_0
+  Scenario: A deprecated setter or finish named after a deps entry or the builder word is still reported as deprecated there
+    Given an invalid container fixture "builder_deprecated_borrowed_names"
+    When the fixture is compiled
+    Then compilation should fail with "use of deprecated method `SiteWriterBuilder::folder_files`"
+    And the error at line 36 of the fixture should say "use of deprecated method `SiteWriterBuilder::build`"
+    And every error should point at line 36 of the fixture
+    And the compiler should report 2 errors
 
   @v0_1_0
   Scenario: A setter a typestate builder needs and deps leaves out is a compile error
