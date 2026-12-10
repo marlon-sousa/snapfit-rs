@@ -3,7 +3,7 @@ use snapfit::container;
 
 pub struct Config;
 
-#[container(mode = "threaded", field_defaults(leaf_build = factory))]
+#[container(concurrent_build = "yes", field_defaults(leaf_build = factory))]
 pub struct Shop {
     #[singleton]
     config: Arc<Config>,

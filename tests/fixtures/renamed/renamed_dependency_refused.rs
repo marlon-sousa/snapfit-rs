@@ -1,6 +1,6 @@
 //! A container of a crate that depends on snapfit only under the name di,
-//! refused for a mode snapfit does not have, whose dispatched type snapfit
-//! still writes through di.
+//! refused for a concurrent_build that is not true or false, whose
+//! dispatched type snapfit still writes through di.
 
 #[di::static_dispatch(crate = di)]
 pub trait Ledger {
@@ -16,7 +16,7 @@ impl Ledger for Postgres {
     }
 }
 
-#[di::container(mode = "threaded", crate = di)]
+#[di::container(concurrent_build = "yes", crate = di)]
 #[static_dispatch_for(Ledger as Ledgers)]
 pub struct Shop {
     #[singleton(implementation = Postgres, build = default)]

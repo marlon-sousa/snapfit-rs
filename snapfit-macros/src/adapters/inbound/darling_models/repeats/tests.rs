@@ -27,8 +27,8 @@ fn settings_written_once_are_all_kept() {
     let Repeats {
         kept,
         again: repeated,
-    } = without_repeats(&nested(quote!(crate = di, mode = "sync")));
-    assert_eq!(names(&kept), ["crate", "mode"]);
+    } = without_repeats(&nested(quote!(crate = di, parent = Shop)));
+    assert_eq!(names(&kept), ["crate", "parent"]);
     assert!(repeated.is_empty());
 }
 
@@ -39,13 +39,13 @@ fn every_setting_after_the_first_of_its_name_is_taken_out() {
         again: repeated,
     } = without_repeats(&nested(quote!(
         crate = di,
-        mode = "sync",
+        parent = Shop,
         crate,
         crate = 3,
-        mode = "async"
+        parent = App
     )));
-    assert_eq!(names(&kept), ["crate", "mode"]);
-    assert_eq!(names(&repeated), ["crate", "crate", "mode"]);
+    assert_eq!(names(&kept), ["crate", "parent"]);
+    assert_eq!(names(&repeated), ["crate", "crate", "parent"]);
 }
 
 #[test]

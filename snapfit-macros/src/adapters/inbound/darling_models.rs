@@ -43,9 +43,6 @@ use unreadable_attribute::{read_list, read_nested, unreadable};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, FromMeta)]
 pub(super) struct ContainerAttrMeta {
-    /// Removed in 0.5.0: read whatever it holds, so that it is refused as removed.
-    #[darling(default)]
-    pub(super) mode: Option<darling::util::Ignored>,
     #[darling(default)]
     pub(super) parent: Option<ParentTypeMeta>,
     #[darling(default)]

@@ -11,7 +11,7 @@ fn written(path: syn::Path) -> String {
 
 #[rstest]
 #[case::no_settings(quote!())]
-#[case::other_setting(quote!(mode = "sync"))]
+#[case::other_setting(quote!(introspection = false))]
 #[case::quoted_crate(quote!(crate = "di"))]
 fn without_a_crate_setting_the_runtime_is_reached_through_snapfit(#[case] args: TokenStream) {
     assert_eq!(written(readable_runtime_path(&args)), ":: snapfit");
@@ -20,7 +20,7 @@ fn without_a_crate_setting_the_runtime_is_reached_through_snapfit(#[case] args: 
 #[rstest]
 #[case::alone(quote!(crate = di))]
 #[case::trailing_comma(quote!(crate = di,))]
-#[case::after_an_empty_setting(quote!(mode = , crate = di))]
+#[case::after_an_empty_setting(quote!(parent = , crate = di))]
 #[case::after_an_unreadable_setting(quote!(leaf_build = what ever <, crate = di))]
 #[case::given_twice(quote!(crate = di, crate = other))]
 fn the_crate_setting_is_read_whatever_else_is_wrong_with_the_arguments(#[case] args: TokenStream) {

@@ -90,7 +90,7 @@ Layering goes one way. snapfit-macros' facade calls the handler; the handler cal
 
 - **One enum, `DomainError`, composed of parts**, in `domain/errors.rs`, derived with `thiserror`. Each kind of problem is a part: a variant that holds an enum of its own, in a file of its own beside it under `domain/errors/`, with that kind's words and the `subject()` the diagnostic points at. Each part but `TraitObjectProblem` derives `thiserror`'s `Error` for its words, and its variant is `#[error(transparent)]` with `#[from]`, so that a part converts into `DomainError`. `DomainErrors` converts from anything that converts into `DomainError`, so that code builds the problem and returns it with `?`, or writes `.into()` where it returns a value or must leave the function at once, such as in a `let ... else`, without naming its part or `DomainError`. A new kind of problem adds a part, never a flat variant of `DomainError`. The parts are:
   - `DeclarationProblem`: the struct, its names and its fields;
-  - `AttributeProblem`: a container's or a field's attribute that does not read, a lifecycle missing or repeated, or a container setting that was removed or moved, `mode` and `leaf_build`, naming what replaces it;
+  - `AttributeProblem`: a container's or a field's attribute that does not read, a lifecycle missing or repeated, or a container setting that moved, `leaf_build`, naming where it is now written;
   - `GraphProblem`: cycles, and the `deps` that name an unknown dependency or one twice;
   - `BuildProblem`: a field's `build`, the container's `leaf_build`, and a field that `Default::default()` would build though it is async or fallible, by its own setting or by a default of `field_defaults`;
   - `BuilderProblem`: builder settings, labelled `deps` and setters;

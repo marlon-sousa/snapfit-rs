@@ -63,14 +63,6 @@ Feature: Container Dependency Resolution
     And the compiler output should not mention "#[dispatch]"
 
   @v0_5_0
-  Scenario: A container's mode, removed in 0.5.0, is refused saying that its singletons decide
-    Given an invalid container fixture "removed_mode"
-    When the fixture is compiled
-    Then compilation should fail with "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons is async; remove mode"
-    And the error should point at line 6 of the fixture
-    And the compiler should report 1 errors
-
-  @v0_5_0
   Scenario: An async setting that is not true or false is refused at each field, asking for async = true
     Given an invalid container fixture "async_not_a_boolean"
     When the fixture is compiled

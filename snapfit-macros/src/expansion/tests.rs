@@ -1,5 +1,4 @@
 use quote::quote;
-use rstest::rstest;
 
 use super::*;
 use crate::test_support::{compact, pretty};
@@ -28,8 +27,6 @@ fn is_compile_error(path: &syn::Path) -> bool {
         .last()
         .is_some_and(|segment| segment.ident == "compile_error")
 }
-
-const REMOVED_MODE: &str = "the setting 'mode' was removed in snapfit 0.5.0, since a container is async when one of its singletons is async; remove mode";
 
 fn app_container() -> TokenStream {
     quote! {
@@ -65,33 +62,6 @@ fn a_container_with_an_async_singleton_is_built_by_an_async_new() {
 
     assert!(compile_errors(&tokens).is_empty());
     insta::assert_snapshot!(pretty(tokens));
-}
-
-#[rstest]
-#[case::async_(quote!(mode = "async"))]
-#[case::sync(quote!(mode = "sync"))]
-#[case::bare(quote!(mode))]
-#[case::not_a_mode(quote!(mode = 3))]
-fn mode_is_refused_as_removed_whatever_its_value(#[case] args: TokenStream) {
-    assert_eq!(
-        compile_errors(&container_attribute(args, app_container())),
-        [REMOVED_MODE]
-    );
-}
-
-#[test]
-fn mode_written_twice_is_refused_as_repeated_and_each_copy_as_removed() {
-    assert_eq!(
-        compile_errors(&container_attribute(
-            quote!(mode = "async", mode = "sync"),
-            app_container()
-        )),
-        [
-            "the setting 'mode' is written more than once; keep one",
-            REMOVED_MODE,
-            REMOVED_MODE,
-        ]
-    );
 }
 
 #[test]

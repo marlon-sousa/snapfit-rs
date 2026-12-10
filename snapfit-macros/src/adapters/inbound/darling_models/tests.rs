@@ -17,14 +17,9 @@ fn sibling(name: &str) -> PrerequisiteEntry {
 
 #[test]
 fn the_container_attribute_reads_every_setting() {
-    let meta = ContainerAttrMeta::from_tokens(quote!(
-        mode = "async",
-        parent = AppContainer,
-        introspection = true
-    ))
-    .unwrap();
+    let meta = ContainerAttrMeta::from_tokens(quote!(parent = AppContainer, introspection = true))
+        .unwrap();
 
-    assert_eq!(meta.mode, Some(darling::util::Ignored));
     assert_eq!(
         meta.parent,
         Some(ParentTypeMeta::Named("AppContainer".to_string()))

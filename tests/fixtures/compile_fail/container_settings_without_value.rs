@@ -6,7 +6,7 @@ impl Config { pub fn new() -> Self { Self } }
 
 #[container(
     crate,
-    mode,
+    concurrent_build,
     leaf_build,
     field_defaults,
 )]

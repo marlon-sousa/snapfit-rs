@@ -72,9 +72,12 @@ fn a_setting_that_does_not_read_alone_is_left_to_darlings_problem() {
 
 #[test]
 fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() {
-    let unreadable =
-        ContainerAttrMeta::from_tokens(quote!(leaf_build = frobnicate, bogus, mode = "turbo"))
-            .unwrap_err();
+    let unreadable = ContainerAttrMeta::from_tokens(quote!(
+        leaf_build = frobnicate,
+        bogus,
+        parent = AppContainer
+    ))
+    .unwrap_err();
 
     assert!(matches!(
         unreadable.problem.value,
@@ -93,7 +96,7 @@ fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() 
             placed(
                 Place::at(2),
                 ContainerAttrMeta {
-                    mode: Some(darling::util::Ignored),
+                    parent: Some(ParentTypeMeta::Named("AppContainer".to_string())),
                     ..ContainerAttrMeta::default()
                 }
             ),
@@ -104,14 +107,14 @@ fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() 
 #[test]
 fn a_setting_written_again_is_refused_after_the_rest_reads() {
     let unreadable =
-        ContainerAttrMeta::from_tokens(quote!(mode = "sync", mode = "async", crate = di, crate))
+        ContainerAttrMeta::from_tokens(quote!(parent = Shop, parent = App, crate = di, crate))
             .unwrap_err();
 
     assert_eq!(
         unreadable.problem,
         placed(
             Place::at(1),
-            ArgumentProblem::RepeatedSetting("mode".to_string())
+            ArgumentProblem::RepeatedSetting("parent".to_string())
         )
     );
     assert_eq!(
@@ -124,8 +127,8 @@ fn a_setting_written_again_is_refused_after_the_rest_reads() {
     let places: Vec<Place> = unreadable.settings.iter().map(|kept| kept.place).collect();
     assert_eq!(places, [Place::Attribute, Place::at(1), Place::at(3)]);
     assert_eq!(
-        unreadable.settings[1].value.mode,
-        Some(darling::util::Ignored)
+        unreadable.settings[1].value.parent,
+        Some(ParentTypeMeta::Named("App".to_string()))
     );
     assert_eq!(
         unreadable.settings[2].value.runtime,

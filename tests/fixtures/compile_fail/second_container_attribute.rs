@@ -4,7 +4,7 @@ use snapfit::container;
 pub struct Config;
 
 #[container]
-#[container(mode = "sync")]
+#[container(crate = snapfit)]
 pub struct TwiceDeclaredContainer {
     #[singleton]
     config: Arc<Config>,

@@ -36,7 +36,6 @@ pub(super) fn container_settings(
     meta: &ContainerAttrMeta,
 ) -> Result<ContainerSettings, DomainErrors> {
     Pipeline::new()
-        .step(refuse_mode)
         .step(read_parent)
         .step(read_introspection)
         .step(refuse_leaf_build)
@@ -44,14 +43,6 @@ pub(super) fn container_settings(
         .step(read_concurrency)
         .step(read_runtime)
         .process(meta, ContainerSettings::new())
-}
-
-/// `mode`, whatever its value, removed in 0.5.0.
-fn refuse_mode(meta: &ContainerAttrMeta, _: &mut ContainerSettings) -> Result<(), DomainErrors> {
-    match meta.mode {
-        Some(_) => Err(AttributeProblem::RemovedMode)?,
-        None => Ok(()),
-    }
 }
 
 fn read_parent(
