@@ -4,7 +4,7 @@ use snapfit::container;
 pub struct Config;
 pub struct Report;
 
-#[container(leaf_build = r#factory)]
+#[container(field_defaults(leaf_build = r#factory))]
 pub struct Shop {
     #[singleton]
     config: Arc<Config>,
