@@ -17,7 +17,8 @@ pub(crate) enum Binding {
     /// value: what it receives.
     Received,
     /// A transient whose type holds a type macro, which each copy expands
-    /// apart: what it receives, and what it awaits.
+    /// apart, or an `impl Trait`, which no `let` may name: what it receives,
+    /// and what it awaits.
     ReceivedAndAwaited,
     /// Any other transient: what it receives, what it awaits, and its value,
     /// typed with its field's type and checked where it is called.

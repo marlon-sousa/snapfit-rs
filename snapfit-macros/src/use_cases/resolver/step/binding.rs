@@ -15,7 +15,7 @@ pub(super) fn binding(lifecycle: Lifecycle, call: &Call, spelling: TypeSpelling)
         (Lifecycle::Transient, Call::Factory) => Binding::Received,
         (Lifecycle::Transient, Call::Constructor { .. } | Call::Builder { .. }) => match spelling {
             TypeSpelling::Written => Binding::Everything,
-            TypeSpelling::ThroughMacro => Binding::ReceivedAndAwaited,
+            TypeSpelling::ThroughMacro | TypeSpelling::Unnameable => Binding::ReceivedAndAwaited,
         },
     }
 }

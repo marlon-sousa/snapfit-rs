@@ -107,13 +107,33 @@ Feature: Building transient fields afresh on every get
 
     Examples:
       | fixture                                                                  | line |
-      | fallible_transient_new_returning_another_type_depended_on                | 17   |
       | trait_object_transient_implementation_returning_another_type_depended_on | 13   |
       | arc_transient_new_returning_another_type_depended_on                     | 12   |
       | dispatched_transient_new_returning_another_type_depended_on              | 14   |
       | arc_dispatched_transient_new_returning_another_type_depended_on          | 15   |
-      | raw_named_transient_new_returning_another_type_depended_on               | 11   |
       | async_transient_new_returning_another_type_depended_on                   | 11   |
+
+  @v0_5_0 @regression
+  Scenario Outline: A fallible transient, or one with a raw name, whose function returns another type is one error at its field's type, however many transients receive it
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And every error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                     | line |
+      | fallible_transient_new_returning_another_type               | 13   |
+      | fallible_transient_new_returning_another_type_depended_on   | 17   |
+      | raw_named_transient_new_returning_another_type_depended_on  | 11   |
+
+  @v0_5_0
+  Scenario: A transient typed impl Trait and built by a constructor is one error at its type, however many transients receive it
+    Given an invalid container fixture "impl_trait_transient_built_by_a_constructor_depended_on"
+    When the fixture is compiled
+    Then the error at line 15 of the fixture should say "`impl Trait` is not allowed in paths"
+    And every error should point at line 15 of the fixture
+    And the compiler should report 1 errors
 
   @v0_5_0 @regression
   Scenario: Transients passing on an owned and a borrowed context are one error each, however many transients receive them

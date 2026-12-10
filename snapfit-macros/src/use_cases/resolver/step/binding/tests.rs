@@ -67,6 +67,12 @@ fn builder() -> Call {
     TypeSpelling::ThroughMacro,
     Binding::ReceivedAndAwaited
 )]
+#[case::a_transient_of_an_impl_trait(
+    Lifecycle::Transient,
+    constructor(),
+    TypeSpelling::Unnameable,
+    Binding::ReceivedAndAwaited
+)]
 fn every_transient_binds_what_a_place_would_report_again_and_a_singleton_nothing(
     #[case] lifecycle: Lifecycle,
     #[case] call: Call,

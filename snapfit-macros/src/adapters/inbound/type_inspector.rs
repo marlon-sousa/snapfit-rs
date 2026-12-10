@@ -11,10 +11,12 @@ use crate::domain::{TypeName, TypeShape, WrittenType};
 
 use trait_objects::{Depth, trait_object_depth};
 
+mod spelling;
 mod trait_objects;
 mod type_macro;
 
-pub(super) use type_macro::{compact_with_macros, type_macro_in, type_spelling};
+pub(super) use spelling::type_spelling;
+pub(super) use type_macro::{compact_with_macros, type_macro_in};
 
 #[cfg(test)]
 mod tests;

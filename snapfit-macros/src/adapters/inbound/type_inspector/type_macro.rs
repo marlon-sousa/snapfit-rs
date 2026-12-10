@@ -6,7 +6,6 @@ use quote::quote;
 use syn::visit::Visit;
 
 use super::compact_type_tokens;
-use crate::domain::TypeSpelling;
 
 /// The first type macro written anywhere in `ty`, such as `request_type!`,
 /// whose type snapfit cannot see. A group a `macro_rules!` puts around a
@@ -15,11 +14,6 @@ pub(in crate::adapters::inbound) fn type_macro_in(ty: &syn::Type) -> Option<Stri
     let mut found = FirstTypeMacro(None);
     found.visit_type(ty);
     found.0
-}
-
-/// Whether `ty` holds a type macro, which every copy of it expands again.
-pub(in crate::adapters::inbound) fn type_spelling(ty: &syn::Type) -> TypeSpelling {
-    type_macro_in(ty).map_or(TypeSpelling::Written, |_| TypeSpelling::ThroughMacro)
 }
 
 /// A type written with a type macro, compacted with each macro call's `!`
