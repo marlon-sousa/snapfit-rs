@@ -8,16 +8,10 @@ use super::Site;
 use crate::adapters::syntax::FieldSyntax;
 use crate::domain::Execution;
 
-/// `value`, checked to be the type `built_type` names, so that a value of
-/// another type, such as the future an `async fn` returns, is reported
-/// once, at the field, by a local spanned `at` the call, and the type it is
-/// wrapped into, such as a trait object, is never inferred from it. In an
-/// `async fn`, the check is the return of a closure called where it is
-/// written, whose body is no `async fn`, so that rustc 1.97 suggests no
-/// `.await` inside the user's tokens. Elsewhere it is a `let` that names
-/// the type, and only for a field that names its `implementation`: rustc
-/// infers the type of any other from the field's, and reports a value of
-/// another type at the call already.
+/// `value`, checked to be `built_type` by a local spanned `at` the call:
+/// by a closure in async code, whose body is not async, so that rustc
+/// suggests no `.await` inside the user's tokens, and elsewhere by a `let`,
+/// only for a field that names its `implementation`.
 pub(super) fn checked(
     value: TokenStream,
     built_type: Option<&syn::Type>,
