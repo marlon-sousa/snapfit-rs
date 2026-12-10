@@ -95,6 +95,8 @@ Feature: Building a field with its type's builder
     And the error at line 32 of the fixture should say "this method takes 1 argument but 0 arguments were supplied"
     And every error should point at line 32 of the fixture
     And the compiler should report 2 errors
+    And the compiler output should mention "/* u8 */"
+    And the compiler output should mention "/* u16 */"
 
   @v0_1_0 @regression
   Scenario Outline: Several borrowed names with another number of arguments are each the compiler's error at its word, with no edit suggested inside the attribute
@@ -118,6 +120,45 @@ Feature: Building a field with its type's builder
     And the error at line 36 of the fixture should say "use of deprecated method `SiteWriterBuilder::build`"
     And every error should point at line 36 of the fixture
     And the compiler should report 2 errors
+
+  @v0_1_0 @regression
+  Scenario: A field a typed-builder builder still needs is the compiler's error at the builder word, with no edit suggested inside the attribute
+    Given an invalid container fixture "builder_typed_builder_missing_field"
+    When the fixture is compiled
+    Then compilation should fail with "this method takes 1 argument but 0 arguments were supplied"
+    And the error should point at line 18 of the fixture
+    And the compiler should report 1 errors
+    And the compiler output should mention "Missing_required_field_memory_files"
+    And on rustc 1.97 or newer, the compiler output should not mention "/* SiteWriterBuilder_Error"
+
+  @v0_1_0
+  Scenario Outline: A deps entry that names a field of the builder rather than a method is the compiler's error at the entry, with rustc's edit inside the attribute
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "no method named `folder_files` found for struct `SiteWriterBuilder`"
+    And the error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+    And the compiler output should mention "<help>"
+
+    Examples:
+      | fixture                               | line | help                                       |
+      | builder_entry_naming_a_function_field | 34   | surround the field access with parentheses |
+      | builder_entry_naming_a_plain_field    | 30   | remove the arguments                       |
+
+  @v0_1_0
+  Scenario Outline: A setter, finish or start from a trait not in scope keeps rustc's help to import it, at the word it borrows
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "<expected_error>"
+    And the error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+    And the compiler output should mention "<help>"
+
+    Examples:
+      | fixture                                  | line | expected_error                                                      | help                                                                        |
+      | builder_setter_from_a_trait_not_in_scope | 44   | no method named `folder_files` found for struct `SiteWriterBuilder` | trait `Files` which provides `folder_files` is implemented but not in scope |
+      | builder_finish_from_a_trait_not_in_scope | 42   | no method named `build` found for struct `SiteWriterBuilder`        | trait `Finish` which provides `build` is implemented but not in scope       |
+      | builder_start_from_a_trait_not_in_scope  | 40   | named `builder` found for struct `SiteWriter`                       | trait `Start` which provides `builder` is implemented but not in scope      |
 
   @v0_1_0
   Scenario: A setter a typestate builder needs and deps leaves out is a compile error
