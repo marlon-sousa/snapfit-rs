@@ -1,4 +1,5 @@
-//! Adapter: reads `build = ...` on a field and `leaf_build = ...` on the container.
+//! Adapter: reads `build = ...` on a field and `leaf_build = ...` in the
+//! container's `field_defaults(...)`.
 
 use derive_new::new;
 use itertools::Itertools;
@@ -141,8 +142,8 @@ pub(super) struct LeafBuild {
     pub(super) ident: Option<syn::Ident>,
 }
 
-/// The container's `leaf_build`: `default`, or `constructor(...)`; leaving it
-/// out means `new`.
+/// `leaf_build` in the container's `field_defaults(...)`: `default`, or
+/// `constructor(...)`; leaving it out means `new`.
 pub(super) fn leaf_build(setting: Option<BuildMeta>) -> Result<LeafBuild, DomainError> {
     match setting {
         None => Ok(LeafBuild::new(Constructor::New, None)),
@@ -166,7 +167,7 @@ fn named_leaf(name: FunctionName, ident: syn::Ident) -> LeafBuild {
 }
 
 /// The value as the user wrote it, for a message that quotes it.
-pub(super) fn written(build: &BuildMeta) -> String {
+fn written(build: &BuildMeta) -> String {
     match build {
         BuildMeta::Word { written, .. } | BuildMeta::UnknownWord(written) => written.to_string(),
         BuildMeta::Builder { settings, .. } => format!("builder({})", written_settings(settings)),

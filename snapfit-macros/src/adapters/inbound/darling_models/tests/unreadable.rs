@@ -73,7 +73,7 @@ fn a_setting_that_does_not_read_alone_is_left_to_darlings_problem() {
 #[test]
 fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() {
     let unreadable = ContainerAttrMeta::from_tokens(quote!(
-        leaf_build = frobnicate,
+        concurrent_build = maybe,
         bogus,
         parent = AppContainer
     ))
@@ -89,7 +89,7 @@ fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() 
             placed(
                 Place::at(0),
                 ContainerAttrMeta {
-                    leaf_build: Some(BuildMeta::UnknownWord(format_ident!("frobnicate"))),
+                    concurrent_build: Some(BooleanMeta::NotABoolean("maybe".to_string())),
                     ..ContainerAttrMeta::default()
                 }
             ),

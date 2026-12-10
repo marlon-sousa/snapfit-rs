@@ -54,11 +54,19 @@ Feature: Saying once how a container's fields are built
     And the compiler should report 8 errors
 
   @v0_5_0
-  Scenario: leaf_build written on the container itself, its spelling until 0.4.0, is refused in its new spelling
-    Given an invalid container fixture "leaf_build_moved"
+  Scenario: leaf_build written on the container itself, its spelling until 0.4.0, is a setting the container does not know
+    Given an invalid container fixture "leaf_build_on_the_container"
     When the fixture is compiled
-    Then compilation should fail with "the setting 'leaf_build' moved in snapfit 0.5.0 into field_defaults, beside the other defaults of the container's fields, where it is written field_defaults(leaf_build = constructor(open))"
-    And the error should point at line 12 of the fixture
+    Then compilation should fail with "Unknown field: `leaf_build`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
+    And the error should point at line 13 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: mode written on the container, once unstable, is a setting the container does not know
+    Given an invalid container fixture "mode_on_the_container"
+    When the fixture is compiled
+    Then compilation should fail with "Unknown field: `mode`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
+    And the error should point at line 7 of the fixture
     And the compiler should report 1 errors
 
   @v0_5_0

@@ -64,14 +64,14 @@ fn a_field_defaults_that_cannot_be_followed_is_refused_in_words(
 #[test]
 fn every_problem_of_field_defaults_is_reported_together() {
     let errors = messages(quote!(
-        leaf_build = default,
+        concurrent_build = "yes",
         field_defaults(async, fallible = 1, bogus, async = true, leaf_build = factory)
     ));
 
     assert_eq!(
         errors,
         [
-            "the setting 'leaf_build' moved in snapfit 0.5.0 into field_defaults, beside the other defaults of the container's fields, where it is written field_defaults(leaf_build = default)",
+            "concurrent_build takes true or false, not \"yes\"; write concurrent_build = true, or concurrent_build = false",
             "async in field_defaults needs a value; write async = true to have the container await what builds each field that does not say, or leave async out",
             "fallible takes true or false, not 1; write fallible = true, or fallible = false",
             "leaf_build = factory cannot build the container's fields that have no deps; write leaf_build = default, or leaf_build = constructor with the function's name in brackets, such as leaf_build = constructor(open)",
@@ -84,7 +84,7 @@ fn every_problem_of_field_defaults_is_reported_together() {
 #[test]
 fn an_empty_field_defaults_is_reported_with_the_other_problems_and_at_each_copy() {
     let errors = errors_of(quote!(
-        leaf_build = default,
+        concurrent_build = "yes",
         field_defaults(),
         field_defaults()
     ));
@@ -100,7 +100,7 @@ fn an_empty_field_defaults_is_reported_with_the_other_problems_and_at_each_copy(
                 at(2)
             ),
             (
-                "the setting 'leaf_build' moved in snapfit 0.5.0 into field_defaults, beside the other defaults of the container's fields, where it is written field_defaults(leaf_build = default)".to_string(),
+                "concurrent_build takes true or false, not \"yes\"; write concurrent_build = true, or concurrent_build = false".to_string(),
                 at(0)
             ),
             (empty.to_string(), at(1)),

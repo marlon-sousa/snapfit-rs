@@ -1,10 +1,10 @@
-use quote::quote;
 use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
 
 mod bare;
+mod container;
 mod macro_input;
 mod unreadable;
 
@@ -13,30 +13,6 @@ fn sibling(name: &str) -> PrerequisiteEntry {
         name: name.to_string(),
         word: Some(quote::format_ident!("{name}")),
     })
-}
-
-#[test]
-fn the_container_attribute_reads_every_setting() {
-    let meta = ContainerAttrMeta::from_tokens(quote!(parent = AppContainer, introspection = true))
-        .unwrap();
-
-    assert_eq!(
-        meta.parent,
-        Some(ParentTypeMeta::Named("AppContainer".to_string()))
-    );
-    assert!(meta.introspection);
-}
-
-#[test]
-fn the_container_attribute_reads_a_quoted_parent_and_no_settings() {
-    let empty = ContainerAttrMeta::from_tokens(quote!()).unwrap();
-    assert_eq!(empty, ContainerAttrMeta::default());
-
-    let meta = ContainerAttrMeta::from_tokens(quote!(parent = "ParentScope")).unwrap();
-    assert_eq!(
-        meta.parent,
-        Some(ParentTypeMeta::Named("ParentScope".to_string()))
-    );
 }
 
 #[test]

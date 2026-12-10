@@ -47,10 +47,6 @@ pub(super) struct ContainerAttrMeta {
     pub(super) parent: Option<ParentTypeMeta>,
     #[darling(default)]
     pub(super) introspection: bool,
-    /// Moved in 0.5.0 into `field_defaults`: read, so that it is refused
-    /// with its value in the new spelling.
-    #[darling(default)]
-    pub(super) leaf_build: Option<BuildMeta>,
     #[darling(default)]
     pub(super) concurrent_build: Option<BooleanMeta>,
     #[darling(default)]

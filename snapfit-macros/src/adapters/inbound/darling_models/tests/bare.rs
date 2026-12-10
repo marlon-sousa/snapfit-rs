@@ -8,10 +8,13 @@ use super::super::*;
 
 #[test]
 fn every_container_setting_that_takes_a_value_is_read_bare() {
-    let meta = ContainerAttrMeta::from_tokens(quote!(parent, leaf_build, crate)).unwrap();
+    let meta =
+        ContainerAttrMeta::from_tokens(quote!(parent, concurrent_build, field_defaults, crate))
+            .unwrap();
 
     assert_eq!(meta.parent, Some(ParentTypeMeta::Bare));
-    assert_eq!(meta.leaf_build, Some(BuildMeta::Bare));
+    assert_eq!(meta.concurrent_build, Some(BooleanMeta::Bare));
+    assert_eq!(meta.field_defaults, Some(FieldDefaultsMeta::Bare));
     assert_eq!(meta.runtime, Some(RuntimeMeta::Bare));
 }
 

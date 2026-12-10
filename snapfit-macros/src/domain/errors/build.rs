@@ -1,5 +1,6 @@
-//! Error: why a field's build, or the container's leaf_build, cannot build
-//! it, and why a field cannot follow a default of `field_defaults`.
+//! Error: why a field's build, or the leaf_build of the container's
+//! field_defaults, cannot build it, and why a field cannot follow a default
+//! of `field_defaults`.
 
 use derive_more::Display;
 use thiserror::Error;

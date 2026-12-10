@@ -100,24 +100,4 @@ fn the_function_leaf_build_names_is_kept_as_written() {
     );
 }
 
-#[rstest]
-#[case::default(
-    quote!(leaf_build = default),
-    "the setting 'leaf_build' moved in snapfit 0.5.0 into field_defaults, beside the other defaults of the container's fields, where it is written field_defaults(leaf_build = default)"
-)]
-#[case::constructor(
-    quote!(leaf_build = constructor(open)),
-    "the setting 'leaf_build' moved in snapfit 0.5.0 into field_defaults, beside the other defaults of the container's fields, where it is written field_defaults(leaf_build = constructor(open))"
-)]
-#[case::bare(
-    quote!(leaf_build),
-    "the setting 'leaf_build' moved in snapfit 0.5.0 into field_defaults, beside the other defaults of the container's fields, where it is written field_defaults(leaf_build = default)"
-)]
-fn leaf_build_written_on_the_container_is_refused_in_its_new_spelling(
-    #[case] args: TokenStream,
-    #[case] expected: &str,
-) {
-    assert_eq!(messages(args), [expected]);
-}
-
 mod refusals;

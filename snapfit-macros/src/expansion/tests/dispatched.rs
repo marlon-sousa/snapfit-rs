@@ -83,7 +83,7 @@ fn a_container_whose_fields_cannot_be_read_still_writes_each_alias_with_what_rea
     quote!(crate = di),
     accounts(quote!(implementation = Disk, async = true, fallible = true))
 )]
-#[case::beside_a_refused_setting(quote!(leaf_build = default, crate = di), accounts(quote!()))]
+#[case::beside_a_refused_setting(quote!(concurrent_build = "yes", crate = di), accounts(quote!()))]
 fn the_crate_setting_is_the_path_every_item_reaches_snapfit_through(
     #[case] args: TokenStream,
     #[case] input: TokenStream,
