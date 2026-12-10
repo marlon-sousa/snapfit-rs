@@ -61,6 +61,16 @@ Feature: Building async singletons
     And the error at line 24 of the fixture should say "`Clock` is not a future"
     And the compiler should report 2 errors
 
+  @v0_5_0
+  Scenario: An async fn building a field that does not say async = true is rustc's own error at each such field's type
+    Given an invalid container fixture "async_fn_building_a_field_not_async"
+    When the fixture is compiled
+    Then the error at line 23 of the fixture should say "mismatched types"
+    And the error at line 25 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Clock`, found future"
+    And the compiler output should mention "expected `Database`, found future"
+    And the compiler should report 2 errors
+
   @v0_1_0
   Scenario: An async field cannot be built by Default
     Given an invalid container fixture "async_default"
