@@ -161,24 +161,27 @@ Feature: Swapping a field for another implementation of its trait
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                                      | line |
-      | async_implementation_new_returning_another_type                              | 11   |
-      | async_fallible_implementation_returning_another_type                         | 11   |
-      | async_implementation_transient_returning_another_type_depended_on            | 15   |
-      | async_fallible_implementation_transient_returning_another_type_depended_on   | 13   |
-      | async_implementation_builder_finishing_another_type                          | 13   |
-      | async_implementation_builder_with_a_finish_returning_another_type            | 13   |
-      | async_implementation_constructor_returning_another_type                      | 11   |
-      | async_implementation_impl_future_returning_another_type                      | 11   |
-      | async_by_field_defaults_implementation_returning_another_type                | 11   |
-      | async_leaf_build_implementation_returning_another_type                       | 11   |
-      | async_dispatched_implementation_returning_another_type                       | 15   |
-      | async_dispatched_arc_implementation_returning_another_type                   | 14   |
-      | async_dispatched_implementation_transient_returning_another_type_depended_on | 17   |
-      | async_context_implementation_transient_returning_another_type_depended_on    | 14   |
-      | async_concurrent_fallible_implementation_joined_returning_another_type       | 15   |
-      | macro_written_async_implementation_returning_another_type                    | 18   |
-      | macro_written_async_implementation_attribute_returning_another_type          | 15   |
+      | fixture                                                                                 | line |
+      | async_implementation_new_returning_another_type                                         | 11   |
+      | async_fallible_implementation_returning_another_type                                    | 11   |
+      | async_implementation_transient_returning_another_type_depended_on                       | 15   |
+      | async_fallible_implementation_transient_returning_another_type_depended_on              | 13   |
+      | async_implementation_builder_finishing_another_type                                     | 13   |
+      | async_implementation_builder_with_a_finish_returning_another_type                       | 13   |
+      | async_fallible_implementation_builder_with_a_finish_returning_another_type              | 13   |
+      | async_implementation_transient_builder_with_a_finish_returning_another_type_depended_on | 17   |
+      | type_macro_implementation_async_singleton_returning_another_type_depended_on            | 14   |
+      | async_implementation_constructor_returning_another_type                                 | 11   |
+      | async_implementation_impl_future_returning_another_type                                 | 11   |
+      | async_by_field_defaults_implementation_returning_another_type                           | 11   |
+      | async_leaf_build_implementation_returning_another_type                                  | 11   |
+      | async_dispatched_implementation_returning_another_type                                  | 15   |
+      | async_dispatched_arc_implementation_returning_another_type                              | 14   |
+      | async_dispatched_implementation_transient_returning_another_type_depended_on            | 17   |
+      | async_context_implementation_transient_returning_another_type_depended_on               | 14   |
+      | async_concurrent_fallible_implementation_joined_returning_another_type                  | 15   |
+      | macro_written_async_implementation_returning_another_type                               | 18   |
+      | macro_written_async_implementation_attribute_returning_another_type                     | 15   |
 
   @v0_5_0
   Scenario Outline: An async field naming its implementation whose function returns something else is one compile error at its attribute
@@ -258,7 +261,9 @@ Feature: Swapping a field for another implementation of its trait
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                       | line |
-      | implementation_new_returning_another_implementation           | 11   |
-      | transient_implementation_new_returning_another_implementation | 11   |
-      | dispatched_implementation_new_returning_another_variant       | 15   |
+      | fixture                                                               | line |
+      | implementation_new_returning_another_implementation                   | 11   |
+      | transient_implementation_new_returning_another_implementation         | 11   |
+      | dispatched_implementation_new_returning_another_variant               | 15   |
+      | implementation_builder_finishing_another_implementation               | 13   |
+      | implementation_builder_with_a_finish_returning_another_implementation | 13   |

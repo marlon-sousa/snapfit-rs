@@ -32,7 +32,8 @@ pub(super) fn sync_check<T>(
 /// How a value built by `call`, which is `execution`, of a field written as
 /// `spelling` that names `implementation`, is checked in async code: in a
 /// closure, unless a factory's trait types it, or the field names no
-/// implementation and either holds an `impl Trait` or pins what is awaited.
+/// implementation and either holds an `impl Trait` or is awaited, its type
+/// then pinning what the call awaits.
 pub(super) fn async_check<T>(
     call: &Call,
     execution: Execution,
