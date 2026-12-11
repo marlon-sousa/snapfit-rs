@@ -37,7 +37,7 @@ pub(crate) use declaration::DeclarationProblem;
 pub(crate) use dispatched_trait::{DispatchProblem, ItemProblem, SettingProblem};
 pub(crate) use feature::{Feature, FeatureProblem};
 pub(crate) use graph::GraphProblem;
-pub(crate) use placed::{PlacedProblem, SettingPlace};
+pub(crate) use placed::{LifecyclePosition, PlacedProblem, SettingPlace};
 pub(crate) use static_dispatch::{DispatchAttributeKind, StaticDispatchProblem, Unreadability};
 pub(crate) use subject::DispatchSubject;
 pub(crate) use trait_objects::TraitObjectProblem;

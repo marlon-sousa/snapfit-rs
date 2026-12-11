@@ -3,7 +3,7 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
-use crate::domain::{DeclarationProblem, SettingPosition};
+use crate::domain::{DeclarationProblem, LifecyclePosition, SettingPosition};
 use crate::test_support::pretty;
 
 fn item() -> syn::ItemStruct {
@@ -60,4 +60,36 @@ fn a_place_inside_field_defaults_finds_the_setting_written_there_and_nothing_els
         .map(|tokens| tokens.to_string());
 
     assert_eq!(setting.as_deref(), expected);
+}
+
+#[rstest]
+#[case::a_setting_of_the_second(1, Some(1), Some("fallible = maybe"))]
+#[case::the_whole_second(1, None, Some("transient (build = default , fallible = maybe)"))]
+#[case::the_first_past_its_cfg_attr(0, None, Some("singleton"))]
+#[case::past_the_last_attribute(2, None, None)]
+#[case::past_the_last_setting(1, Some(2), None)]
+fn a_place_in_a_lifecycle_attribute_finds_that_attribute_among_the_field_s(
+    #[case] attribute: usize,
+    #[case] setting: Option<usize>,
+    #[case] expected: Option<&str>,
+) {
+    let item: syn::ItemStruct = parse_quote! {
+        pub struct App {
+            #[cfg_attr(test, singleton)]
+            #[singleton]
+            #[transient(build = default, fallible = maybe)]
+            config: Config,
+        }
+    };
+    let origins = Origins::new(&quote!(), &item);
+    let place = SettingPlace::Lifecycle {
+        attribute: LifecyclePosition(attribute),
+        setting: setting.map(SettingPosition::new),
+    };
+
+    let found = origins
+        .setting_at(origins.fields.first(), place)
+        .map(|tokens| tokens.to_string());
+
+    assert_eq!(found.as_deref(), expected);
 }

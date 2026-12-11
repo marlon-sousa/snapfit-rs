@@ -6,7 +6,8 @@ use quote::ToTokens;
 use syn::ext::IdentExt;
 
 use crate::adapters::syntax::{
-    is_dispatch_attribute, is_snapfit_attribute, is_user_attribute, settings,
+    FieldAttribute, attribute_word, is_dispatch_attribute, is_snapfit_attribute, is_user_attribute,
+    settings,
 };
 use crate::domain::{DomainError, DomainErrors, SettingPlace};
 
@@ -18,9 +19,10 @@ mod tests;
 pub(crate) use trait_origins::TraitOrigins;
 
 /// The tokens a diagnostic underlines: a setting of the container's or of a
-/// field's attribute, a field's snapfit attribute, or its name when it has
-/// none, a dispatch attribute of the container, and the container's name for
-/// the rest.
+/// field's attribute, one of a field's several lifecycle attributes or a
+/// setting of it, a field's snapfit attribute, or its name when it has none,
+/// a dispatch attribute of the container, and the container's name for the
+/// rest.
 #[derive(Debug, Clone)]
 pub(crate) struct Origins {
     container: Span,
@@ -40,6 +42,17 @@ struct FieldOrigin {
     name: String,
     tokens: TokenStream,
     /// Each setting of the field's snapfit attribute, in order.
+    settings: Vec<TokenStream>,
+    /// Each `#[singleton]` and `#[transient]` of the field, in order, so
+    /// that a lifecycle attribute's position finds it. The inbound adapter
+    /// counts positions over the same `attribute_word`.
+    lifecycles: Vec<AttributeOrigin>,
+}
+
+/// One attribute of a field, and each of its settings, in order.
+#[derive(Debug, Clone)]
+struct AttributeOrigin {
+    tokens: TokenStream,
     settings: Vec<TokenStream>,
 }
 
@@ -90,11 +103,19 @@ impl Origins {
 
     /// The setting at `place`: of the container's attribute, of the
     /// attribute of `field`, the field the error is about, or inside the
-    /// container's `field_defaults`.
+    /// container's `field_defaults`; or one of `field`'s lifecycle
+    /// attributes, or a setting of it.
     fn setting_at(&self, field: Option<&FieldOrigin>, place: SettingPlace) -> Option<TokenStream> {
         match place {
             SettingPlace::Container(position) => self.settings.get(position.0).cloned(),
             SettingPlace::Field(position) => field?.settings.get(position.0).cloned(),
+            SettingPlace::Lifecycle { attribute, setting } => {
+                let attribute = field?.lifecycles.get(attribute.0)?;
+                match setting {
+                    Some(setting) => attribute.settings.get(setting.0).cloned(),
+                    None => Some(attribute.tokens.clone()),
+                }
+            }
             SettingPlace::FieldDefaults { outer, inner } => {
                 let list =
                     syn::parse2::<syn::MetaList>(self.settings.get(outer?.0)?.clone()).ok()?;
@@ -114,7 +135,21 @@ impl FieldOrigin {
             name: ident.unraw().to_string(),
             tokens,
             settings,
+            lifecycles: field.attrs.iter().filter_map(lifecycle_origin).collect(),
         })
+    }
+}
+
+/// A `#[singleton]` or `#[transient]`, with its settings.
+fn lifecycle_origin(attribute: &syn::Attribute) -> Option<AttributeOrigin> {
+    match attribute_word(attribute)? {
+        FieldAttribute::Singleton | FieldAttribute::Transient => Some(AttributeOrigin {
+            // The attribute's own words, without its `#[...]`, which a macro
+            // may write with the same span for every attribute it adds.
+            tokens: attribute.meta.to_token_stream(),
+            settings: attribute_settings(attribute),
+        }),
+        FieldAttribute::Dispatch => None,
     }
 }
 
