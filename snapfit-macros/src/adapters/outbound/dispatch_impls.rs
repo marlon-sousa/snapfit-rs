@@ -12,7 +12,7 @@ mod tests;
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::adapters::syntax::TraitPlan;
+use crate::adapters::syntax::{TraitPlan, kept_allows};
 use crate::domain::ForwardedItem;
 use forwarding::{Forwarding, forwarded_method};
 use supertraits::emit_supertrait_checks;
@@ -54,10 +54,17 @@ fn emit_impl(plan: &TraitPlan<'_>, target: Target) -> TokenStream {
         .iter()
         .map(|item| forwarded_item(item, target, &path));
     let trait_path = path.plain();
+    // The bounds name each associated type, so the impl keeps their allows too.
+    let allows = plan
+        .syntax
+        .allows
+        .iter()
+        .cloned()
+        .chain(plan.items.iter().flat_map(associated_type_allows));
     quote! {
         #[automatically_derived]
         #[doc(hidden)]
-        #[allow(deprecated)]
+        #(#[#allows])*
         impl #impl_generics #trait_path for #self_type
         where
             #(#predicates,)*
@@ -70,7 +77,7 @@ fn emit_impl(plan: &TraitPlan<'_>, target: Target) -> TokenStream {
 }
 
 /// The forwarding item of `item`; a deprecated item is still forwarded,
-/// which is why the impl allows `deprecated`.
+/// which is why its forwarding item allows `deprecated`.
 fn forwarded_item(
     item: &ForwardedItem<&syn::TraitItemFn, &syn::TraitItemType>,
     target: Target,
@@ -91,6 +98,13 @@ fn forwarded_item(
             forwarded_method(syntax, forwarding, target, path)
         }
         ForwardedItem::AssociatedType(syntax) => target.associated_type(syntax, path),
+    }
+}
+
+fn associated_type_allows<M>(item: &ForwardedItem<M, &syn::TraitItemType>) -> Vec<syn::Meta> {
+    match item {
+        ForwardedItem::AssociatedType(syntax) => kept_allows(&syntax.attrs),
+        ForwardedItem::Method { .. } => Vec::new(),
     }
 }
 

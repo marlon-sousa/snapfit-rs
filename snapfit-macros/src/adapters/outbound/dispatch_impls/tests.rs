@@ -118,3 +118,26 @@ fn a_cfg_on_an_item_is_kept_on_its_forwarding_item() {
 
     insta::assert_snapshot!(pretty(tokens));
 }
+
+/// The impls and the supertrait check keep the trait's lint levels, the
+/// impls those of each associated type too, which their bounds name, and
+/// each forwarding item its item's, a deprecation as `allow(deprecated)`
+/// under its `cfg_attr`'s condition; a method that sets none allows nothing.
+#[test]
+fn the_impls_keep_the_lint_levels_of_the_trait_and_of_each_item() {
+    let tokens = emitted(parse_quote!(
+        #[deprecated = "use Light"]
+        #[allow(deprecated)]
+        trait Lamp: Bulb {
+            #[cfg_attr(test, deprecated = "use Shade")]
+            type Glass;
+            #[deprecated = "shine instead"]
+            fn glow(&self) -> u32;
+            #[cfg_attr(all(), deprecated = "shine instead")]
+            fn flicker(&self) -> u32;
+            fn shine(&self) -> u32;
+        }
+    ));
+
+    insta::assert_snapshot!(pretty(tokens));
+}

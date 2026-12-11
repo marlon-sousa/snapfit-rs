@@ -2,7 +2,7 @@
 //! the `source()` of the error enums it is a variant of, and converting it
 //! into `snapfit::BuildError`.
 
-use proc_macro2::TokenStream;
+use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
@@ -54,14 +54,12 @@ fn error_functions(container: &ContainerSyntax, field: &FieldSyntax) -> Option<T
     };
     Some(quote! {
         #[doc(hidden)]
-        #[allow(dead_code, non_snake_case)]
         fn #source(
             #error: &#ty,
         ) -> &(dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static) {
             #error
         }
         #[doc(hidden)]
-        #[allow(dead_code, non_snake_case)]
         fn #into(#error: #ty) -> #runtime::BuildError {
             #body
         }
@@ -69,9 +67,17 @@ fn error_functions(container: &ContainerSyntax, field: &FieldSyntax) -> Option<T
 }
 
 pub(super) fn error_source_ident(field: &syn::Ident) -> syn::Ident {
-    format_ident!("__snapfit_error_source_{}", field.unraw())
+    format_ident!(
+        "__snapfit_error_source_{}",
+        field.unraw(),
+        span = Span::call_site()
+    )
 }
 
 pub(super) fn error_into_ident(field: &syn::Ident) -> syn::Ident {
-    format_ident!("__snapfit_error_into_{}", field.unraw())
+    format_ident!(
+        "__snapfit_error_into_{}",
+        field.unraw(),
+        span = Span::call_site()
+    )
 }

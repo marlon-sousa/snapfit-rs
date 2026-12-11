@@ -3,9 +3,17 @@ source: snapfit-macros/src/expansion/tests/dispatched.rs
 expression: "pretty(container_attribute(quote!(crate = di), input))"
 ---
 pub struct Accounts {
-    #[allow(dead_code)]
     main: Arc<Ledgers>,
 }
+#[doc(hidden)]
+impl di::__private::Stored for Accounts {
+    fn stored(&self) {
+        let _ = &self.main;
+    }
+}
+const _: () = {
+    let _ = Accounts::new;
+};
 ///One of the implementations of `Ledger` that the container dispatches statically; `Ledgers::of(value)` wraps one.
 #[allow(private_interfaces)]
 pub type Ledgers = di::__private::Either<
@@ -18,7 +26,6 @@ const _: () = {
         label = "`Ledgers` does not implement `Ledger`",
         note = "mark `Ledger` with #[snapfit::static_dispatch] where it is defined; an implementation that does not implement it is reported where its field or list names it; and give each associated type of `Ledger` the same type in every implementation on the list"
     )]
-    #[allow(non_camel_case_types)]
     trait __SnapfitAccountsLedgersDispatchesLedger {}
     #[diagnostic::do_not_recommend]
     impl<

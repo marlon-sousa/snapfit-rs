@@ -4,7 +4,6 @@ expression: pretty(tokens)
 ---
 #[automatically_derived]
 #[doc(hidden)]
-#[allow(deprecated)]
 impl<__SnapfitFirst, __SnapfitRest> Database
 for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
 where
@@ -26,7 +25,6 @@ where
 }
 #[automatically_derived]
 #[doc(hidden)]
-#[allow(deprecated)]
 impl<__SnapfitLast> Database for ::snapfit::__private::Only<__SnapfitLast>
 where
     __SnapfitLast: Database,

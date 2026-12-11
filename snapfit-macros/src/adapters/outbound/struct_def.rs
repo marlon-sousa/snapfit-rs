@@ -3,29 +3,70 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
+use super::getters::{provider_getter_ident, transient_getter_ident};
 use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, Plan};
-use crate::domain::Step;
+use crate::domain::{Fallibility, Step};
 
 #[cfg(test)]
 mod tests;
 
 /// Keeps the attributes, docs, visibility and field order as written. A
-/// transient is built on demand and needs no storage.
+/// transient is built on demand and needs no storage. Then the container's
+/// hidden `Stored` impl, which reads each singleton it stores and names each
+/// transient's getter and each provider's getter, and a `const` naming its
+/// constructor, so that a singleton only a getter nobody calls reads, a
+/// provider nobody asks for, or the types only an unused container builds,
+/// are not reported as dead code, with no `allow(dead_code)`, which a
+/// crate's `forbid(dead_code)` refuses.
 pub(super) fn emit_struct_definition(plan: &Plan<'_>) -> TokenStream {
     let ContainerSyntax {
-        ident, vis, attrs, ..
+        ident,
+        vis,
+        attrs,
+        runtime,
+        ..
     } = &plan.syntax;
-    let fields = plan
+    let singletons: Vec<_> = plan
         .declaration_order
         .iter()
         .filter(|step| step.lifecycle.is_singleton())
-        .map(|step| emit_field(step));
+        .collect();
+    let fields = singletons.iter().map(|step| emit_field(step));
+    let stored = singletons.iter().map(|step| &step.syntax.ident);
+    let transients: Vec<_> = plan
+        .declaration_order
+        .iter()
+        .filter(|step| step.lifecycle.is_transient())
+        .collect();
+    let getters = transients
+        .iter()
+        .map(|step| transient_getter_ident(&step.syntax.ident, step.value_fallibility));
+    let providers = transients
+        .iter()
+        .map(|step| provider_getter_ident(&step.syntax.ident));
+    let constructor = match plan.fallibility {
+        Fallibility::Infallible => quote!(new),
+        Fallibility::Fallible => quote!(try_new),
+    };
 
     quote! {
         #(#attrs)*
         #vis struct #ident {
             #(#fields,)*
         }
+
+        #[doc(hidden)]
+        impl #runtime::__private::Stored for #ident {
+            fn stored(&self) {
+                #(let _ = &self.#stored;)*
+                #(let _ = Self::#getters;)*
+                #(let _ = Self::#providers;)*
+            }
+        }
+
+        const _: () = {
+            let _ = #ident::#constructor;
+        };
     }
 }
 
@@ -37,7 +78,5 @@ fn emit_field(step: &Step<&FieldSyntax>) -> TokenStream {
         attrs,
         ..
     } = &step.syntax;
-    // A singleton may only feed other dependencies and never be read through
-    // its getter; that is normal for a container, not dead code.
-    quote!(#(#attrs)* #[allow(dead_code)] #vis #ident: #ty)
+    quote!(#(#attrs)* #vis #ident: #ty)
 }

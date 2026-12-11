@@ -9,7 +9,7 @@ use quote::quote;
 
 use super::target::{Target, Variant};
 use super::trait_path::TraitPath;
-use crate::adapters::syntax::conditional_part;
+use crate::adapters::syntax::{conditional_part, kept_allows};
 use crate::domain::{Execution, Rebuilding, Safety};
 
 /// How the plan says each arm calls the implementation.
@@ -49,8 +49,10 @@ pub(super) fn forwarded_method(
         .attrs
         .iter()
         .filter_map(|attr| conditional_part(&attr.meta));
+    let allows = kept_allows(&method.attrs);
     quote! {
         #(#[#cfgs])*
+        #(#[#allows])*
         #[inline]
         #signature {
             match self {

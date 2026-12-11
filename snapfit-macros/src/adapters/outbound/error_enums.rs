@@ -8,6 +8,7 @@ use syn::ext::IdentExt;
 
 use self::sources::{error_into_ident, error_source_ident, error_sources};
 use super::expr::variant_ident;
+use crate::adapters::syntax::located_at;
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::{ErrorReport, Step};
 
@@ -27,9 +28,15 @@ pub(super) fn emit_error_enums(plan: &Plan<'_>) -> TokenStream {
     }
 }
 
-/// `<Container><Field>Error`.
+/// `<Container><Field>Error`, shown at the container but with the macro's
+/// own span, where rustc's naming lints do not look.
 pub(super) fn error_enum_ident(container: &syn::Ident, field: &syn::Ident) -> syn::Ident {
-    format_ident!("{}{}Error", container.unraw(), pascal_case(field))
+    format_ident!(
+        "{}{}Error",
+        container.unraw(),
+        pascal_case(field),
+        span = located_at(container.span())
+    )
 }
 
 /// A field of a typed chain, with the error type it names.
