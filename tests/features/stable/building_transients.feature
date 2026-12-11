@@ -174,11 +174,25 @@ Feature: Building transient fields afresh on every get
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                                                            | line |
-      | type_macro_transient_implementation_returning_another_type_received_by_an_async_transient          | 11   |
-      | type_macro_transient_implementation_with_an_async_new_received_by_an_async_transient               | 11   |
-      | fallible_type_macro_transient_implementation_returning_another_type_received_by_an_async_transient | 11   |
-      | type_macro_transient_implementation_builder_finishing_another_type_received_by_an_async_transient  | 13   |
+      | fixture                                                                                                   | line |
+      | type_macro_transient_implementation_returning_another_type_received_by_an_async_transient                 | 11   |
+      | type_macro_transient_implementation_with_an_async_new_received_by_an_async_transient                      | 11   |
+      | fallible_type_macro_transient_implementation_returning_another_type_received_by_an_async_transient        | 11   |
+      | type_macro_transient_implementation_builder_finishing_another_type_received_by_an_async_transient         | 13   |
+      | type_macro_transient_implementation_returning_another_type_joined_with_an_async_transient                 | 11   |
+      | type_macro_transient_implementation_with_a_context_returning_another_type_received_by_an_async_transient  | 11   |
+      | type_macro_transient_implementation_returning_another_type_received_by_a_singleton_and_an_async_transient | 11   |
+      | type_macro_transient_implementation_returning_another_type_through_macro_rules                            | 11   |
+      | type_macro_transient_implementation_returning_another_type_in_an_async_chain                              | 11   |
+      | type_macro_transient_implementation_fallible_by_field_defaults_returning_another_type                     | 10   |
+
+  @v0_5_0
+  Scenario: A transient whose type holds a type macro and that names its implementation is one error, beside a dependent's own mistake
+    Given an invalid container fixture "type_macro_transient_implementation_returning_another_type_with_a_dependent_mistake"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "mismatched types"
+    And the error at line 12 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
 
   @v0_5_0
   Scenario: Two transients whose types hold a type macro and that name their implementations are one error each, when an async transient receives both

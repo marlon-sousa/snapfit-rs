@@ -9,10 +9,11 @@ mod tests;
 /// How a value built by `call`, which every place binds as `binding` says,
 /// of a field that names `implementation`, is checked in sync code: in a
 /// closure, as in async code, so that a sync place and an async one write
-/// the same diagnostic, for a transient whose value is bound everywhere, or
-/// that names its implementation, the type the closure then returns, even
-/// when its own type holds a type macro or an `impl Trait`; by a `let` for a
-/// singleton that names its implementation; not at all otherwise.
+/// the same diagnostic, for a transient no factory builds whose value is
+/// bound everywhere, or that names its implementation, the type the closure
+/// then returns, even when its own type holds a type macro or an
+/// `impl Trait`; by a `let` for a singleton that names its implementation;
+/// not at all otherwise.
 pub(super) fn sync_check<T>(
     call: &Call,
     binding: Binding,
