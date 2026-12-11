@@ -95,7 +95,7 @@ fn a_field_naming_its_error_is_checked_to_return_it_then_boxed_or_held_by_its_va
     assert_eq!(
         code,
         format!(
-            "{taken}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::{failure}}}}}"
+            "{{let__snapfit_transient:Session={{let__snapfit_unchecked={taken}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::{failure}}}}};(||->Session{{__snapfit_unchecked}})()}};__snapfit_transient}}"
         )
     );
 }

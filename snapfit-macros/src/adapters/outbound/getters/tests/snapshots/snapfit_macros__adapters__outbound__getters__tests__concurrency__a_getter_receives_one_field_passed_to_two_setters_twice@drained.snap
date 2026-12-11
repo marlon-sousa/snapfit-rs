@@ -7,9 +7,12 @@ impl Market {
     pub async fn try_get_quote(
         &self,
     ) -> ::std::result::Result<Quote, ::snapfit::BuildError> {
-        ::std::result::Result::Ok(
-            match {
-                let __snapfit_built = <Quote>::new().await;
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Quote = match {
+                let __snapfit_built = {
+                    let __snapfit_awaited = <Quote>::new().await;
+                    __snapfit_awaited
+                };
                 ::snapfit::__private::BuildResult::into_build_result(
                     __snapfit_built,
                     "Market",
@@ -22,8 +25,9 @@ impl Market {
                         ::std::convert::From::from(__snapfit_error),
                     );
                 }
-            },
-        )
+            };
+            __snapfit_transient
+        })
     }
     ///Returns a provider that makes a new `quote` whenever it is asked.
     pub fn get_quote_provider(&self) -> MarketQuoteProvider {
@@ -39,81 +43,90 @@ impl Market {
         let __snapfit_stop = &__snapfit_draining;
         let __snapfit_assembled = async {
             ::std::result::Result::Ok({
-                let __snapfit_received_0 = async move {
-                    ::std::result::Result::Ok({
-                        let __snapfit_value: Quote = {
-                            if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
-                                .stopped()
-                            {
-                                return ::std::result::Result::Err(__snapfit_stopped);
-                            }
-                            match {
-                                let __snapfit_built = <Quote>::new().await;
-                                ::snapfit::__private::BuildResult::into_build_result(
-                                    __snapfit_built,
-                                    "Market",
-                                    "quote",
-                                )
-                            } {
-                                ::std::result::Result::Ok(__snapfit_value) => {
-                                    __snapfit_value
+                let __snapfit_transient: Pair = {
+                    let __snapfit_received_0 = async move {
+                        ::std::result::Result::Ok({
+                            let __snapfit_transient: Quote = {
+                                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                                    .stopped()
+                                {
+                                    return ::std::result::Result::Err(__snapfit_stopped);
                                 }
-                                ::std::result::Result::Err(__snapfit_error) => {
-                                    return ::std::result::Result::Err(
-                                        __snapfit_stop
-                                            .fail(::std::convert::From::from(__snapfit_error)),
-                                    );
+                                match {
+                                    let __snapfit_built = {
+                                        let __snapfit_awaited = <Quote>::new().await;
+                                        __snapfit_awaited
+                                    };
+                                    ::snapfit::__private::BuildResult::into_build_result(
+                                        __snapfit_built,
+                                        "Market",
+                                        "quote",
+                                    )
+                                } {
+                                    ::std::result::Result::Ok(__snapfit_value) => {
+                                        __snapfit_value
+                                    }
+                                    ::std::result::Result::Err(__snapfit_error) => {
+                                        return ::std::result::Result::Err(
+                                            __snapfit_stop
+                                                .fail(::std::convert::From::from(__snapfit_error)),
+                                        );
+                                    }
                                 }
-                            }
-                        };
-                        __snapfit_value
-                    })
+                            };
+                            __snapfit_transient
+                        })
+                    };
+                    let __snapfit_received_1 = async move {
+                        ::std::result::Result::Ok({
+                            let __snapfit_transient: Quote = {
+                                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                                    .stopped()
+                                {
+                                    return ::std::result::Result::Err(__snapfit_stopped);
+                                }
+                                match {
+                                    let __snapfit_built = {
+                                        let __snapfit_awaited = <Quote>::new().await;
+                                        __snapfit_awaited
+                                    };
+                                    ::snapfit::__private::BuildResult::into_build_result(
+                                        __snapfit_built,
+                                        "Market",
+                                        "quote",
+                                    )
+                                } {
+                                    ::std::result::Result::Ok(__snapfit_value) => {
+                                        __snapfit_value
+                                    }
+                                    ::std::result::Result::Err(__snapfit_error) => {
+                                        return ::std::result::Result::Err(
+                                            __snapfit_stop
+                                                .fail(::std::convert::From::from(__snapfit_error)),
+                                        );
+                                    }
+                                }
+                            };
+                            __snapfit_transient
+                        })
+                    };
+                    let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
+                        __snapfit_received_0, __snapfit_received_1
+                    );
+                    if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                        .stopped()
+                    {
+                        return ::std::result::Result::Err(__snapfit_stopped);
+                    }
+                    {
+                        let __snapfit_unchecked = (<Pair>::builder())
+                            .first(__snapfit_received_0?)
+                            .second(__snapfit_received_1?)
+                            .build();
+                        (|| -> Pair { __snapfit_unchecked })()
+                    }
                 };
-                let __snapfit_received_1 = async move {
-                    ::std::result::Result::Ok({
-                        let __snapfit_value: Quote = {
-                            if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
-                                .stopped()
-                            {
-                                return ::std::result::Result::Err(__snapfit_stopped);
-                            }
-                            match {
-                                let __snapfit_built = <Quote>::new().await;
-                                ::snapfit::__private::BuildResult::into_build_result(
-                                    __snapfit_built,
-                                    "Market",
-                                    "quote",
-                                )
-                            } {
-                                ::std::result::Result::Ok(__snapfit_value) => {
-                                    __snapfit_value
-                                }
-                                ::std::result::Result::Err(__snapfit_error) => {
-                                    return ::std::result::Result::Err(
-                                        __snapfit_stop
-                                            .fail(::std::convert::From::from(__snapfit_error)),
-                                    );
-                                }
-                            }
-                        };
-                        __snapfit_value
-                    })
-                };
-                let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
-                    __snapfit_received_0, __snapfit_received_1
-                );
-                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
-                    .stopped()
-                {
-                    return ::std::result::Result::Err(__snapfit_stopped);
-                }
-                {
-                    let __snapfit_unchecked = (<Pair>::builder())
-                        .first(__snapfit_received_0?)
-                        .second(__snapfit_received_1?)
-                        .build();
-                    (|| -> Pair { __snapfit_unchecked })()
-                }
+                __snapfit_transient
             })
         }
             .await;

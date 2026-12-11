@@ -26,23 +26,30 @@ impl ::std::fmt::Debug for OfficeTicketProvider {
 impl OfficeTicketProvider {
     ///Builds a new `ticket` for this call, or returns the error of the first field that fails to build.
     pub fn get(&self) -> ::std::result::Result<Ticket, OfficeTicketError> {
-        ::std::result::Result::Ok(
-            match {
-                let __snapfit_built = <Ticket>::new(
-                    <Arc<Stock> as ::std::clone::Clone>::clone(&self.stock),
-                );
-                let __snapfit_built: ::std::result::Result<_, SoldOut> = ::snapfit::__private::TypedBuildResult::into_result(
-                    __snapfit_built,
-                );
-                __snapfit_built
-            } {
-                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
-                ::std::result::Result::Err(__snapfit_error) => {
-                    return ::std::result::Result::Err(
-                        OfficeTicketError::Ticket(__snapfit_error),
-                    );
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Ticket = {
+                let __snapfit_received_0 = <Arc<
+                    Stock,
+                > as ::std::clone::Clone>::clone(&self.stock);
+                {
+                    let __snapfit_unchecked = match {
+                        let __snapfit_built = <Ticket>::new(__snapfit_received_0);
+                        let __snapfit_built: ::std::result::Result<_, SoldOut> = ::snapfit::__private::TypedBuildResult::into_result(
+                            __snapfit_built,
+                        );
+                        __snapfit_built
+                    } {
+                        ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                        ::std::result::Result::Err(__snapfit_error) => {
+                            return ::std::result::Result::Err(
+                                OfficeTicketError::Ticket(__snapfit_error),
+                            );
+                        }
+                    };
+                    (|| -> Ticket { __snapfit_unchecked })()
                 }
-            },
-        )
+            };
+            __snapfit_transient
+        })
     }
 }

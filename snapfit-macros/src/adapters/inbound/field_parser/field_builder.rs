@@ -6,7 +6,7 @@ use quote::quote;
 
 use super::super::build_setting::WrittenBuild;
 use super::super::darling_models::DependencyAttrMeta;
-use super::super::type_inspector::{compact_type_tokens, type_shape, written_type};
+use super::super::type_inspector::{compact_type_tokens, type_shape, type_spelling, written_type};
 use super::super::type_key::type_key;
 use super::deps::Deps;
 use super::implementation::WrittenImplementation;
@@ -101,6 +101,7 @@ impl FieldBuilder<'_> {
         dependency.construction = construction;
         dependency.shape = type_shape(&self.named.field.ty);
         dependency.written_type = written_type(&self.named.field.ty);
+        dependency.spelling = type_spelling(&self.named.field.ty);
         dependency.prerequisites = siblings;
         dependency.parent_prerequisites = parents;
         Ok(dependency)

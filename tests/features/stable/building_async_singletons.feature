@@ -72,7 +72,7 @@ Feature: Building async singletons
     And on rustc 1.97 or newer, the compiler output should not mention ".await"
     And the compiler should report 2 errors
 
-  # A transient that other transients depend on is reported again for each of them: #287.
+  # A transient that other transients depend on is reported once, however many depend on it: #287.
   @v0_5_0
   Scenario Outline: Every other way an async fn builds a field that does not say async = true is a compiler error about the future it returns
     Given an invalid container fixture "<fixture>"
@@ -102,12 +102,13 @@ Feature: Building async singletons
       | async_new_building_a_transient_with_a_context                 | 12   | mismatched types                                                                                                      | expected `Report`, found future                        | 1     |
       | async_new_building_a_transient_behind_a_provider              | 16   | mismatched types                                                                                                      | expected `Session`, found future                       | 1     |
       | async_new_building_a_transient_of_an_async_container          | 18   | mismatched types                                                                                                      | expected `Session`, found future                       | 1     |
-      | async_new_building_a_transient_depended_on                    | 15   | mismatched types                                                                                                      | expected `Session`, found future                       | 2     |
-      | async_new_building_a_transient_two_transients_depend_on       | 11   | mismatched types                                                                                                      | expected `Session`, found future                       | 3     |
-      | async_new_building_a_transient_a_chain_depends_on             | 11   | mismatched types                                                                                                      | expected `Session`, found future                       | 2     |
-      | async_constructor_building_a_transient_depended_on            | 9    | mismatched types                                                                                                      | expected `Session`, found future                       | 2     |
-      | async_finish_building_a_transient_depended_on                 | 10   | mismatched types                                                                                                      | expected `Receipt`, found future                       | 2     |
-      | async_leaf_build_building_a_transient_depended_on             | 9    | mismatched types                                                                                                      | expected `Archive`, found future                       | 2     |
+      | async_new_building_a_transient_depended_on                    | 15   | mismatched types                                                                                                      | expected `Session`, found future                       | 1     |
+      | async_new_building_a_transient_two_transients_depend_on       | 11   | mismatched types                                                                                                      | expected `Session`, found future                       | 1     |
+      | async_new_building_a_transient_a_chain_depends_on             | 11   | mismatched types                                                                                                      | expected `Session`, found future                       | 1     |
+      | async_new_building_a_transient_a_diamond_depends_on           | 11   | mismatched types                                                                                                      | expected `Session`, found future                       | 1     |
+      | async_constructor_building_a_transient_depended_on            | 9    | mismatched types                                                                                                      | expected `Session`, found future                       | 1     |
+      | async_finish_building_a_transient_depended_on                 | 10   | mismatched types                                                                                                      | expected `Receipt`, found future                       | 1     |
+      | async_leaf_build_building_a_transient_depended_on             | 9    | mismatched types                                                                                                      | expected `Archive`, found future                       | 1     |
       | async_factory_building_a_transient_depended_on                | 13   | method `build_basket` has an incompatible type for trait                                                              | expected `Basket`, found future                        | 1     |
       | async_new_building_an_implementation_transient_depended_on    | 11   | mismatched types                                                                                                      | expected `RemoteVault`, found future                   | 1     |
       | async_fallible_constructor_building_a_transient_depended_on   | 12   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Session, Closed>>`  | this field is fallible                                 | 1     |
@@ -124,6 +125,27 @@ Feature: Building async singletons
       | async_fallible_finish_building_a_field_not_async              | 33   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Catalog, Missing>>` | this field is fallible                                 | 1     |
       | async_fallible_constructor_building_a_transient_not_async     | 24   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Session, Closed>>`  | this field is fallible                                 | 1     |
       | async_fallible_new_building_a_transient_with_a_typed_error    | 17   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Session, Closed>>`  | this field is fallible                                 | 1     |
+
+  @v0_5_0
+  Scenario: Two transients of a chain built by async fns that do not say async = true are one error each, however many transients build them
+    Given an invalid container fixture "async_new_building_two_transients_of_a_chain"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "mismatched types"
+    And the error at line 13 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Session`, found future"
+    And the compiler output should mention "expected `Cart`, found future"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: An async fn building a transient that does not say async = true, built in a sync getter and in an async one, is one error
+    Given an invalid container fixture "async_new_building_a_transient_in_a_sync_and_an_async_getter"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "mismatched types"
+    And every error should point at line 11 of the fixture
+    And the compiler output should mention "expected `Session`, found future"
+    And the compiler output should mention "because of return type"
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler should report 1 errors
 
   @v0_5_0 @regression
   Scenario Outline: An async fn building a field that does not say async = true where the generated code around it is async is the compiler's error at the field, with no .await to add inside the user's type

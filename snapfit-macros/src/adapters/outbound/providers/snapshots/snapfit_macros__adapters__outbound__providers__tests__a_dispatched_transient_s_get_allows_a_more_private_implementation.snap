@@ -23,14 +23,14 @@ impl AppDbProvider {
     ///Builds a new `db` for this call.
     #[allow(private_interfaces)]
     pub fn get(&self) -> Arc<Db> {
-        ::std::sync::Arc::new(
-            <Db>::of({
-                let __snapfit_unchecked = <MySql>::new();
-                {
-                    let __snapfit_checked: MySql = __snapfit_unchecked;
-                    __snapfit_checked
-                }
-            }),
-        )
+        {
+            let __snapfit_transient: Arc<Db> = ::std::sync::Arc::new(
+                <Db>::of({
+                    let __snapfit_unchecked = <MySql>::new();
+                    (|| -> MySql { __snapfit_unchecked })()
+                }),
+            );
+            __snapfit_transient
+        }
     }
 }

@@ -6,7 +6,13 @@ impl Shop {
     ///Builds a new `session` for this call, with the context it is given.
     pub async fn get_session(&self, context: Request) -> Session {
         let _ = context;
-        <Session>::new().await
+        {
+            let __snapfit_transient: Session = {
+                let __snapfit_awaited = <Session>::new().await;
+                __snapfit_awaited
+            };
+            __snapfit_transient
+        }
     }
     ///Returns a provider that makes a new `session` whenever it is asked.
     pub fn get_session_provider(&self) -> ShopSessionProvider {
@@ -15,8 +21,20 @@ impl Shop {
     ///Builds a new `report` for this call, with the context it is given.
     pub async fn get_report(&self, context: Request) -> Report {
         {
-            let __snapfit_unchecked = <Report>::new(<Session>::new().await);
-            (|| -> Report { __snapfit_unchecked })()
+            let __snapfit_transient: Report = {
+                let __snapfit_received_0 = {
+                    let __snapfit_transient: Session = {
+                        let __snapfit_awaited = <Session>::new().await;
+                        __snapfit_awaited
+                    };
+                    __snapfit_transient
+                };
+                {
+                    let __snapfit_unchecked = <Report>::new(__snapfit_received_0);
+                    (|| -> Report { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
         }
     }
     ///Returns a provider that makes a new `report` whenever it is asked.

@@ -3,8 +3,9 @@
 //! declared before what it needs, a raw identifier for a field's name, one
 //! with a single singleton, and transients whose getters join the async
 //! fresh values they receive, with and without a failure to drain, one
-//! field passed to two builder setters among them, none of whose generated
-//! code may be reported.
+//! field passed to two builder setters among them, and an `impl Trait` an
+//! async factory builds among them, none of whose generated code may be
+//! reported.
 
 use std::sync::Arc;
 use snapfit::container;
@@ -153,4 +154,28 @@ pub struct Exchange {
     pair: Pair,
     #[transient(deps = [first = rate, second = rate], build = builder)]
     rate_pair: RatePair,
+}
+
+pub struct Basket;
+
+impl Basket {
+    pub fn new(_ranking: impl std::fmt::Display, _quote: Quote) -> Self {
+        Self
+    }
+}
+
+#[container(concurrent_build = true)]
+pub struct Market {
+    #[transient(build = factory, async = true)]
+    ranking: impl std::fmt::Display,
+    #[transient(async = true)]
+    quote: Quote,
+    #[transient(deps = [ranking, quote])]
+    basket: Basket,
+}
+
+impl MarketFactories for Market {
+    async fn build_ranking(_inputs: MarketRankingInputs) -> impl std::fmt::Display {
+        1_u32
+    }
 }

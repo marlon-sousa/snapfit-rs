@@ -70,7 +70,7 @@ fn a_generic_or_qualified_type_is_constructed_through_a_qualified_path() {
 }
 
 #[test]
-fn a_nested_transient_is_built_fresh_for_each_argument_and_a_singleton_gets_its_provider() {
+fn a_nested_transient_is_received_bound_to_its_type_and_a_singleton_gets_its_provider() {
     let item: syn::ItemStruct = parse_quote! {
         struct App {
             #[singleton]
@@ -90,7 +90,7 @@ fn a_nested_transient_is_built_fresh_for_each_argument_and_a_singleton_gets_its_
     );
     assert_eq!(
         built(item, "checkout", ValueSource::SelfFields),
-        "<Checkout>::new(<Pricing>::new(<Arc<Config>as::std::clone::Clone>::clone(&self.config)))"
+        "{let__snapfit_transient:Checkout={let__snapfit_received_0={let__snapfit_transient:Pricing={let__snapfit_received_0=<Arc<Config>as::std::clone::Clone>::clone(&self.config);{let__snapfit_unchecked=<Pricing>::new(__snapfit_received_0);(||->Pricing{__snapfit_unchecked})()}};__snapfit_transient};{let__snapfit_unchecked=<Checkout>::new(__snapfit_received_0);(||->Checkout{__snapfit_unchecked})()}};__snapfit_transient}"
     );
 }
 
@@ -114,6 +114,40 @@ fn a_factory_is_called_through_its_trait_with_its_inputs_by_name() {
     assert_eq!(
         built(item, "orders", ValueSource::SelfFields),
         "<ShopasShopFactories>::build_orders(ShopOrdersInputs{clock:ShopClockProvider{},read_db:<Arc<Database>as::std::clone::Clone>::clone(&self.read_db)})"
+    );
+}
+
+#[test]
+fn a_transient_built_by_its_factory_is_left_unbound_since_the_trait_types_it() {
+    let item: syn::ItemStruct = parse_quote! {
+        struct App {
+            #[transient(build = factory)]
+            ranking: impl Ranking,
+            #[transient(deps = [ranking])]
+            search: Search,
+        }
+    };
+
+    assert_eq!(
+        built(item, "search", ValueSource::SelfFields),
+        "{let__snapfit_transient:Search={let__snapfit_received_0=<AppasAppFactories>::build_ranking(AppRankingInputs{});{let__snapfit_unchecked=<Search>::new(__snapfit_received_0);(||->Search{__snapfit_unchecked})()}};__snapfit_transient}"
+    );
+}
+
+#[test]
+fn a_transient_whose_type_holds_a_type_macro_is_left_unbound_since_each_copy_expands_it() {
+    let item: syn::ItemStruct = parse_quote! {
+        struct App {
+            #[transient]
+            session: session_type!(),
+            #[transient(deps = [session])]
+            cart: Vec<cart_type!()>,
+        }
+    };
+
+    assert_eq!(
+        built(item, "cart", ValueSource::SelfFields),
+        "{let__snapfit_received_0=<session_type!()>::new();<Vec<cart_type!()>>::new(__snapfit_received_0)}"
     );
 }
 

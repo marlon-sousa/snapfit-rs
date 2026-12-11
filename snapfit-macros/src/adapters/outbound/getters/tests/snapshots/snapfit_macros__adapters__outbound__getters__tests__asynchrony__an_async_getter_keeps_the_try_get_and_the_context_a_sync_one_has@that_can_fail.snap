@@ -7,9 +7,12 @@ impl Shop {
     pub async fn try_get_session(
         &self,
     ) -> ::std::result::Result<Session, ::snapfit::BuildError> {
-        ::std::result::Result::Ok(
-            match {
-                let __snapfit_built = <Session>::new().await;
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Session = match {
+                let __snapfit_built = {
+                    let __snapfit_awaited = <Session>::new().await;
+                    __snapfit_awaited
+                };
                 ::snapfit::__private::BuildResult::into_build_result(
                     __snapfit_built,
                     "Shop",
@@ -22,8 +25,9 @@ impl Shop {
                         ::std::convert::From::from(__snapfit_error),
                     );
                 }
-            },
-        )
+            };
+            __snapfit_transient
+        })
     }
     ///Returns a provider that makes a new `session` whenever it is asked.
     pub fn get_session_provider(&self) -> ShopSessionProvider {

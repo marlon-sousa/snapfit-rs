@@ -5,7 +5,13 @@ expression: pretty(emit_getters_impl(&plan_for(item)))
 impl Shop {
     ///Builds a new `session` for this call.
     pub async fn get_session(&self) -> Session {
-        <Session>::open().await
+        {
+            let __snapfit_transient: Session = {
+                let __snapfit_awaited = <Session>::open().await;
+                __snapfit_awaited
+            };
+            __snapfit_transient
+        }
     }
     ///Returns a provider that makes a new `session` whenever it is asked.
     pub fn get_session_provider(&self) -> ShopSessionProvider {
