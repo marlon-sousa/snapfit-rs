@@ -16,28 +16,66 @@ fn named() -> Implementation<&'static str> {
 }
 
 #[rstest]
-#[case::a_factory(Call::Factory, Binding::Received, named(), Check::Nothing)]
-#[case::a_transient_bound_everywhere(constructor(), Binding::Everything, named(), Check::Closure)]
-#[case::a_singleton_naming_its_implementation(constructor(), Binding::Nothing, named(), Check::Let)]
+#[case::a_factory(
+    Call::Factory,
+    Binding::Received,
+    TypeSpelling::Written,
+    named(),
+    Check::Nothing
+)]
+#[case::a_transient_bound_everywhere(
+    constructor(),
+    Binding::Everything,
+    TypeSpelling::Written,
+    named(),
+    Check::Closure
+)]
+#[case::a_singleton_naming_its_implementation(
+    constructor(),
+    Binding::Nothing,
+    TypeSpelling::Written,
+    named(),
+    Check::Let
+)]
 #[case::a_transient_through_a_macro_naming_its_implementation(
     constructor(),
     Binding::ReceivedAndAwaited,
+    TypeSpelling::ThroughMacro,
     named(),
     Check::Let
+)]
+#[case::an_impl_trait_transient_naming_its_implementation(
+    constructor(),
+    Binding::ReceivedAndAwaited,
+    TypeSpelling::Unnameable,
+    named(),
+    Check::Closure
+)]
+#[case::an_impl_trait_transient_of_its_own_type(
+    constructor(),
+    Binding::ReceivedAndAwaited,
+    TypeSpelling::Unnameable,
+    Implementation::OfField,
+    Check::Nothing
 )]
 #[case::a_singleton_of_its_own_type(
     constructor(),
     Binding::Nothing,
+    TypeSpelling::Written,
     Implementation::OfField,
     Check::Nothing
 )]
-fn a_sync_value_is_checked_in_a_closure_when_bound_everywhere_and_by_a_let_for_an_implementation(
+fn a_sync_value_is_checked_in_a_closure_where_async_code_needs_one_and_by_a_let_for_an_implementation(
     #[case] call: Call,
     #[case] binding: Binding,
+    #[case] spelling: TypeSpelling,
     #[case] implementation: Implementation<&'static str>,
     #[case] expected: Check,
 ) {
-    assert_eq!(sync_check(&call, binding, &implementation), expected);
+    assert_eq!(
+        sync_check(&call, binding, spelling, &implementation),
+        expected
+    );
 }
 
 #[rstest]

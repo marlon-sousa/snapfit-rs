@@ -32,7 +32,8 @@ pub(crate) enum TypeSpelling {
     #[default]
     Written,
     /// Holding a type macro, such as `session_type!()`, which every copy
-    /// expands again, in an expansion of its own.
+    /// expands again, in an expansion of its own, and no `impl Trait` that
+    /// can be seen outside a macro's own tokens.
     ThroughMacro,
     /// Holding an `impl Trait`, or written `_`, which no `let` or closure
     /// may name as its type.

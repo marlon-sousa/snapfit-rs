@@ -150,6 +150,29 @@ Feature: Building transient fields afresh on every get
       | fallible_impl_trait_transient_built_by_a_constructor_received_by_an_async_transient | 21   |
       | impl_trait_and_type_macro_transient_received_by_an_async_transient                  | 19   |
 
+  @v0_5_0
+  Scenario Outline: A transient whose type holds an impl Trait and that names its implementation is one error at its implementation, in sync or async code
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "mismatched types"
+    And every error should point at line 11 of the fixture
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                                                   |
+      | impl_trait_transient_implementation_returning_another_type_received_by_an_async_transient |
+      | impl_trait_transient_implementation_with_an_async_new_received_by_an_async_transient      |
+
+  @v0_5_0
+  Scenario: An async transient that names its implementation, whose async new returns another type, is one error at its implementation, however many transients receive it
+    Given an invalid container fixture "async_transient_implementation_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 12 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Counter`, found `u64`"
+    And every error should point at line 12 of the fixture
+    And the compiler should report 1 errors
+
   @v0_5_0 @regression
   Scenario: Transients passing on an owned and a borrowed context are one error each, however many transients receive them
     Given an invalid container fixture "transient_new_returning_another_type_with_contexts"
@@ -211,6 +234,15 @@ Feature: Building transient fields afresh on every get
       | nested_type_macro_transient_new_returning_another_type_depended_on | 13   | 3     |
       | type_macro_async_transient_new_returning_another_type_depended_on  | 12   | 4     |
       | type_macro_async_transient_new_returning_another_type_joined       | 12   | 4     |
+
+  @v0_5_0
+  Scenario: A transient whose type macro holds an impl Trait, received by an async transient, is two errors, since its tokens hide the impl Trait
+    Given an invalid container fixture "type_macro_holding_an_impl_trait_transient_received_by_an_async_transient"
+    When the fixture is compiled
+    Then the error at line 10 of the fixture should say "`impl Trait` is not allowed in paths"
+    And the error at line 10 of the fixture should say "`impl Trait` is not allowed in closure return types"
+    And every error should point at line 10 of the fixture
+    And the compiler should report 2 errors
 
   @v0_5_0 @regression
   Scenario: A transient typed as a trait object is received as the field's type, not as its implementation
