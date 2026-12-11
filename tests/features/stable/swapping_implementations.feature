@@ -166,10 +166,6 @@ Feature: Swapping a field for another implementation of its trait
       | async_fallible_implementation_returning_another_type                                    | 11   |
       | async_implementation_transient_returning_another_type_depended_on                       | 15   |
       | async_fallible_implementation_transient_returning_another_type_depended_on              | 13   |
-      | async_implementation_builder_finishing_another_type                                     | 13   |
-      | async_implementation_builder_with_a_finish_returning_another_type                       | 13   |
-      | async_fallible_implementation_builder_with_a_finish_returning_another_type              | 13   |
-      | async_implementation_transient_builder_with_a_finish_returning_another_type_depended_on | 17   |
       | type_macro_implementation_async_singleton_returning_another_type_depended_on            | 14   |
       | async_implementation_constructor_returning_another_type                                 | 11   |
       | async_implementation_impl_future_returning_another_type                                 | 11   |
@@ -265,5 +261,33 @@ Feature: Swapping a field for another implementation of its trait
       | implementation_new_returning_another_implementation                   | 11   |
       | transient_implementation_new_returning_another_implementation         | 11   |
       | dispatched_implementation_new_returning_another_variant               | 15   |
-      | implementation_builder_finishing_another_implementation               | 13   |
-      | implementation_builder_with_a_finish_returning_another_implementation | 13   |
+
+  @v0_5_0
+  Scenario Outline: An async field built by a builder whose finish returns another type than its implementation is one compile error at its finish value, or its builder word
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `RemoteVault`, found `LocalVault`"
+    And every error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                                                | line |
+      | async_implementation_builder_finishing_another_type                                    | 17   |
+      | async_implementation_builder_with_a_finish_returning_another_type                      | 18   |
+      | async_fallible_implementation_builder_with_a_finish_returning_another_type             | 19   |
+      | async_implementation_transient_builder_with_a_finish_returning_another_type_depended_on | 22   |
+
+  @v0_5_0 @regression
+  Scenario Outline: A field built by a builder whose finish returns another type than its implementation is one compile error at its finish value, or its builder word
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `RemoteVault`, found `LocalVault`"
+    And every error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                               | line |
+      | implementation_builder_finishing_another_implementation               | 16   |
+      | implementation_builder_with_a_finish_returning_another_implementation | 17   |

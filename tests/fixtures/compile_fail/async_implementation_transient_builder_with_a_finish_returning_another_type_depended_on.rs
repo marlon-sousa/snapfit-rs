@@ -14,7 +14,14 @@ pub struct Till;
 impl Till { pub async fn new(_v: Arc<dyn Vault>) -> Self { Self } }
 #[container]
 pub struct Shop {
-    #[transient(async = true, implementation = RemoteVault, build = builder(start = start, finish = done))]
+    #[transient(
+        async = true,
+        implementation = RemoteVault,
+        build = builder(
+            start = start,
+            finish = done,
+        ),
+    )]
     vault: Arc<dyn Vault>,
     #[transient(deps = [vault])]
     cart: Cart,

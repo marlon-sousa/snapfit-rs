@@ -10,6 +10,11 @@ impl RemoteVault { pub fn builder() -> RemoteVaultBuilder { RemoteVaultBuilder }
 impl RemoteVaultBuilder { pub async fn build(self) -> LocalVault { LocalVault } }
 #[container]
 pub struct Bank {
-    #[singleton(async = true, implementation = RemoteVault, build = builder)]
+    #[singleton(
+        async = true,
+        implementation = RemoteVault,
+        build =
+            builder,
+    )]
     vault: Arc<dyn Vault>,
 }
