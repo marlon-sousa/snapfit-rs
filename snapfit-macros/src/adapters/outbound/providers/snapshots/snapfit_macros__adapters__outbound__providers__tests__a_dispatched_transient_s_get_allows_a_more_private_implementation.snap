@@ -27,7 +27,8 @@ impl AppDbProvider {
             <Db>::of({
                 let __snapfit_unchecked = <MySql>::new();
                 {
-                    let __snapfit_checked: MySql = __snapfit_unchecked;
+                    let __snapfit_checked: MySql;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
                     __snapfit_checked
                 }
             }),

@@ -41,7 +41,8 @@ impl Accounts {
             <Ledgers>::of({
                 let __snapfit_unchecked = <Disk>::new();
                 {
-                    let __snapfit_checked: Disk = __snapfit_unchecked;
+                    let __snapfit_checked: Disk;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
                     __snapfit_checked
                 }
             }),

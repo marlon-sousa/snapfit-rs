@@ -1,7 +1,7 @@
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::{built, let_checked};
+use super::{assignment_checked, built};
 use crate::adapters::outbound::expr::ValueSource;
 
 #[rstest]
@@ -38,7 +38,7 @@ fn an_arc_of_a_trait_object_is_built_by_the_implementation_it_names_checked_then
         built(item, field, ValueSource::Locals),
         format!(
             "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
-            let_checked(call, implementation)
+            assignment_checked(call, implementation)
         )
     );
 }

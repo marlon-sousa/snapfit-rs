@@ -1,7 +1,7 @@
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::{built, let_checked, wrapped};
+use super::{assignment_checked, built, wrapped};
 use crate::adapters::outbound::expr::ValueSource;
 
 #[rstest]
@@ -41,7 +41,7 @@ fn a_dispatched_field_checks_the_implementation_it_names_then_wraps_it_in_its_va
         built(item, field, ValueSource::Locals),
         format!(
             "::std::sync::Arc::new(<Db>::of({}))",
-            let_checked(call, implementation)
+            assignment_checked(call, implementation)
         )
     );
 }
@@ -60,7 +60,7 @@ fn a_fallible_dispatched_field_unwraps_and_checks_the_implementation_before_wrap
         built(item, "db", ValueSource::Locals),
         format!(
             "::std::sync::Arc::new(<Db>::of({}))",
-            let_checked(&wrapped("<MySql>::new()", "db"), "MySql")
+            assignment_checked(&wrapped("<MySql>::new()", "db"), "MySql")
         )
     );
 }

@@ -80,6 +80,60 @@ Feature: Building a container whose fields can fail
       | fallible_implementation_of_an_async_container_not_a_result | 26   | RemoteVault                                       |
       | async_fallible_new_building_an_implementation_not_async    | 18   | impl Future<Output = Result<RemoteVault, String>> |
 
+  @v0_5_0
+  Scenario Outline: A field that names its implementation, built by a call that returns a Result or an Option the field does not take is one error where its type is named, with no edit after the container's attribute
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And every error should point at line <line> of the fixture
+    And the compiler output should not mention "REASON"
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                                                                | line |
+      | infallible_implementation_returning_a_result                                                           | 13   |
+      | infallible_implementation_of_an_async_container_returning_a_result                                     | 17   |
+      | infallible_implementation_returning_an_option                                                          | 13   |
+      | infallible_implementation_of_an_async_container_returning_an_option                                    | 17   |
+      | infallible_implementation_built_by_a_constructor_returning_a_result                                    | 13   |
+      | infallible_implementation_built_by_a_builder_returning_a_result                                        | 15   |
+      | infallible_implementation_transient_of_an_async_getter_returning_a_result                              | 19   |
+      | infallible_dispatched_implementation_returning_a_result                                                | 15   |
+      | infallible_implementation_of_a_concurrent_container_returning_a_result                                 | 17   |
+      | infallible_implementation_through_a_macro_returning_a_result                                           | 21   |
+      | infallible_implementation_of_an_async_container_through_a_macro_returning_a_result                     | 25   |
+      | infallible_implementation_built_by_leaf_build_returning_a_result                                       | 10   |
+      | infallible_implementation_built_by_a_default_finish_returning_a_result                                 | 12   |
+      | infallible_implementation_of_an_async_container_built_by_a_builder_through_a_macro_returning_an_option | 23   |
+      | fallible_implementation_returning_a_result_of_an_option                                                | 10   |
+
+  @v0_5_0
+  Scenario: Each field that names its implementation, built by a call that returns a Result or an Option it does not take, is its own error, with no edit after the container's attribute
+    Given an invalid container fixture "infallible_implementations_returning_results"
+    When the fixture is compiled
+    Then the error at line 23 of the fixture should say "mismatched types"
+    And the error at line 25 of the fixture should say "mismatched types"
+    And the error at line 27 of the fixture should say "mismatched types"
+    And the error at line 29 of the fixture should say "mismatched types"
+    And the compiler output should not mention "REASON"
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler should report 4 errors
+
+  @v0_5_0
+  Scenario Outline: A transient built in a sync getter and in an async one by a call that builds another type is one error, at its type
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line 14 of the fixture should say "mismatched types"
+    And every error should point at line 14 of the fixture
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                          |
+      | transient_not_async_built_in_a_sync_and_an_async_getter          |
+      | transient_returning_a_result_built_in_a_sync_and_an_async_getter |
+
   @v0_2_0
   Scenario: A container with a fallible field has no new, which could not report its error
     Given an invalid container fixture "fallible_container_new"
