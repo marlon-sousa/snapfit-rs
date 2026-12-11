@@ -34,12 +34,17 @@ fn a_dependency_that_needs_itself_is_named_once() {
     &["config"],
     "unknown dependencies 'zeta, alpha' on field 'db'. You must choose between the dependencies the container can wire: [config]"
 )]
+#[case::several_unknown_with_nothing_to_wire(
+    &["zeta", "alpha"],
+    &[],
+    "unknown dependencies 'zeta, alpha' on field 'db'. The container has no other field this one can depend on"
+)]
 #[case::nothing_to_wire_said_in_words(
     &["missing"],
     &[],
     "unknown dependency 'missing' on field 'db'. The container has no other field this one can depend on"
 )]
-fn an_unknown_prerequisite_names_what_the_container_can_wire(
+fn an_unknown_prerequisite_offers_what_the_container_can_wire_or_says_it_has_nothing(
     #[case] missing: &[&str],
     #[case] available: &[&str],
     #[case] expected: &str,

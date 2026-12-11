@@ -48,13 +48,31 @@ Feature: Container Dependency Resolution
       | second_container_attribute | 8    | multiple #[container] attributes are not allowed                                                                                   |
 
   @v0_1_0 @regression
-  Scenario: An unknown dependency in a container with nothing else to wire says so in words, with no empty list
-    Given an invalid container fixture "unknown_dependency_with_nothing_to_wire"
+  Scenario Outline: An unknown dependency in a container with nothing else to wire says so in words, with no empty list
+    Given an invalid container fixture "<fixture>"
     When the fixture is compiled
-    Then compilation should fail with "unknown dependency 'missing' on field 'db'. The container has no other field this one can depend on"
-    And the error should point at line 8 of the fixture
-    And the compiler should report 1 errors
+    Then compilation should fail with "<expected_error>"
+    And every error should point at line <line> of the fixture
+    And the compiler should report <errors> errors
     And the compiler output should not mention "[]"
+
+    Examples:
+      | fixture                                                    | line | errors | expected_error                                                                                            |
+      | unknown_dependency_with_nothing_to_wire                    | 8    | 1      | unknown dependency 'missing' on field 'db'. The container has no other field this one can depend on       |
+      | unknown_dependency_of_a_lone_transient                     | 7    | 1      | unknown dependency 'missing' on field 'handler'. The container has no other field this one can depend on  |
+      | unknown_raw_dependency_with_nothing_to_wire                | 8    | 1      | unknown dependency 'missing' on field 'db'. The container has no other field this one can depend on       |
+      | unknown_dependency_with_nothing_to_wire_through_a_macro    | 10   | 1      | unknown dependency 'missing' on field 'db'. The container has no other field this one can depend on       |
+      | unknown_dependency_beside_itself                           | 8    | 2      | unknown dependency 'missing' on field 'db'. The container has no other field this one can depend on       |
+      | unknown_dependencies_one_listed_twice_with_nothing_to_wire | 8    | 2      | unknown dependencies 'zeta, alpha' on field 'db'. The container has no other field this one can depend on |
+
+  @v0_1_0
+  Scenario: A container whose other field cannot be read is not said to have nothing else to wire
+    Given an invalid container fixture "unknown_dependency_beside_a_field_without_attribute"
+    When the fixture is compiled
+    Then compilation should fail with "field 'config' has no snapfit attribute"
+    And the error should point at line 12 of the fixture
+    And the compiler should report 1 errors
+    And the compiler output should not mention "no other field"
 
   @v0_1_0
   Scenario: A container is declared with the attribute, never with a derive

@@ -24,8 +24,8 @@ pub(super) fn join_names<K: NameKind>(names: &[Name<K>]) -> String {
     names.iter().map(Name::as_str).join(", ")
 }
 
-/// What the container can wire instead of an unknown dependency, said in
-/// words when it has nothing, rather than as an empty list.
+/// What the container can wire instead of an unknown dependency, or that it
+/// has nothing to offer.
 pub(super) fn wirable_sentence(available: &[DependencyName]) -> String {
     match available {
         [] => "The container has no other field this one can depend on".to_owned(),
