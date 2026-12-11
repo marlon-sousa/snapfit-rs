@@ -42,6 +42,89 @@ Feature: Generated code follows the container as written
     When the fixture is linted with clippy
     Then clippy should report no warning
 
+  @v0_5_0 @regression
+  Scenario: A deprecated container or singleton warns nowhere in what snapfit writes
+    Given a container fixture "deprecated_container" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
+  @v0_5_0 @regression
+  Scenario Outline: A deprecated function named in the setting of a deprecated singleton or container still warns
+    Given a container fixture "<fixture>" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report one warning, at line <line>, saying "use of deprecated associated function `Config::read`: use Config::loaded"
+
+    Examples:
+      | fixture                                                | line |
+      | deprecated_function_in_a_setting                       | 18   |
+      | deprecated_function_in_a_deprecated_container_setting  | 20   |
+
+  @v0_5_0 @regression
+  Scenario Outline: The user's own use of a deprecated singleton or container still warns
+    Given a container fixture "<fixture>" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report one warning, at line <line>, saying "<warning>"
+
+    Examples:
+      | fixture                                                 | line | warning                                                |
+      | deprecated_singleton_read_by_the_user                   | 20   | use of deprecated field `Store::config`: use the cart  |
+      | deprecated_container_used_by_the_user                   | 18   | use of deprecated struct `Shop`: use Store             |
+      | deprecated_container_factories_implemented_by_the_user  | 13   | use of deprecated struct `Shop`: use Store             |
+
+  @v0_5_0
+  Scenario Outline: A crate that forbids deprecated and deprecates what snapfit writes from is refused by rustc at its deprecated
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "allow(deprecated) incompatible with previous forbid"
+    And the error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                 | line |
+      | forbidden_deprecated_container          | 12   |
+      | forbidden_deprecated_singleton          | 15   |
+      | forbidden_deprecated_dispatched_method  | 9    |
+
+  @v0_5_0
+  Scenario: A container and a singleton marked deprecated twice are refused by rustc alone
+    Given an invalid container fixture "repeated_deprecated_container"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "multiple `deprecated` attributes"
+    And the error at line 15 of the fixture should say "multiple `deprecated` attributes"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: A deprecated container with a mistake reports the mistake alone
+    Given an invalid container fixture "deprecated_container_with_an_unknown_dependency"
+    When the fixture is compiled
+    Then the error at line 18 of the fixture should say "unknown dependency 'missing' on field 'config'"
+    And the compiler should report 1 errors
+    And the compiler output should not mention "use of deprecated"
+
+  @v0_5_0
+  Scenario Outline: A type named like the hidden alias of a deprecated container is a name rustc reports as defined twice
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <twice> of the fixture should say "the name `__SnapfitShop` is defined multiple times"
+    And the error at line <field> of the fixture should say "no field `config` on type `&__SnapfitShop`"
+    And the error at line <field> of the fixture should say "struct `__SnapfitShop` has no field named `config`"
+    And the compiler output should mention "previous definition of the type `__SnapfitShop` here"
+    And the compiler should report 3 errors
+
+    Examples:
+      | fixture                                                  | twice | field |
+      | deprecated_container_after_a_type_named_like_its_alias   | 14    | 16    |
+      | deprecated_container_before_a_type_named_like_its_alias  | 17    | 14    |
+
+  @v0_5_0
+  Scenario: A crate that forbids deprecated is told at each deprecated of a container and its singletons
+    Given an invalid container fixture "forbidden_deprecated_container_and_singletons"
+    When the fixture is compiled
+    Then the error at line 8 of the fixture should say "allow(deprecated) incompatible with previous forbid"
+    And the error at line 11 of the fixture should say "allow(deprecated) incompatible with previous forbid"
+    And the error at line 14 of the fixture should say "allow(deprecated) incompatible with previous forbid"
+    And the compiler should report 3 errors
+
   @v0_4_0 @regression
   Scenario: A type written raw in one place and plain in another is one type, for a dispatched type's implementations and for a context
     Given a container fixture "raw_type_names" for clippy

@@ -83,7 +83,7 @@ fn a_field_naming_its_error_is_checked_to_return_it_then_boxed_or_held_by_its_va
         step(&plan, "session"),
         Site {
             container: plan.syntax,
-            source: ValueSource::SelfFields,
+            source: ValueSource::ContainerFields,
             errors: error_enum
                 .as_ref()
                 .map_or(ErrorTarget::Boxed, ErrorTarget::Typed),

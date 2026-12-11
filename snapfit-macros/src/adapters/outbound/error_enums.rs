@@ -7,6 +7,7 @@ use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
 use self::sources::{error_into_ident, error_source_ident, error_sources};
+use super::deprecation::container_name;
 use super::expr::{located_at, variant_ident};
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::{ErrorReport, Step};
@@ -69,6 +70,7 @@ fn variant<'a>(step: &'a Step<&'a FieldSyntax>) -> Option<Variant<'a>> {
 fn error_enum(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> Option<TokenStream> {
     let variants = variants(step)?;
     let container = &plan.syntax.ident;
+    let name = container_name(plan.syntax);
     let vis = &plan.syntax.vis;
     let runtime = &plan.syntax.runtime;
     let error_enum = error_enum_ident(container, &step.syntax.ident);
@@ -81,12 +83,10 @@ fn error_enum(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> Option<TokenStream>
     let sentences = variants
         .iter()
         .map(|variant| sentence_arm(container, variant));
-    let sources = variants
-        .iter()
-        .map(|variant| source_arm(container, variant));
+    let sources = variants.iter().map(|variant| source_arm(&name, variant));
     let conversions = variants
         .iter()
-        .map(|variant| conversion_arm(&error_enum, container, variant));
+        .map(|variant| conversion_arm(&error_enum, &name, variant));
 
     Some(quote! {
         #[doc = #doc]
