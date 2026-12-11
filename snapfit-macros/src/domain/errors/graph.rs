@@ -2,7 +2,7 @@
 
 use thiserror::Error;
 
-use super::sentences::{cycle_sentence, dependencies_noun, join_names};
+use super::sentences::{cycle_sentence, dependencies_noun, join_names, wirable_sentence};
 use crate::domain::names::DependencyName;
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -14,10 +14,10 @@ pub(crate) enum GraphProblem {
         through: Vec<DependencyName>,
     },
     #[error(
-        "unknown {} '{}' on field '{dependency}'. You must choose between the dependencies the container can wire: [{}]",
+        "unknown {} '{}' on field '{dependency}'. {}",
         dependencies_noun(missing),
         join_names(missing),
-        join_names(available)
+        wirable_sentence(available)
     )]
     UnknownPrerequisites {
         dependency: DependencyName,

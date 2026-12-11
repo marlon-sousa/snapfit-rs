@@ -47,6 +47,15 @@ Feature: Container Dependency Resolution
       | tuple_struct_container     | 7    | tuple structs are not supported by #[container]; use named fields                                                                  |
       | second_container_attribute | 8    | multiple #[container] attributes are not allowed                                                                                   |
 
+  @v0_1_0 @regression
+  Scenario: An unknown dependency in a container with nothing else to wire says so in words, with no empty list
+    Given an invalid container fixture "unknown_dependency_with_nothing_to_wire"
+    When the fixture is compiled
+    Then compilation should fail with "unknown dependency 'missing' on field 'db'. The container has no other field this one can depend on"
+    And the error should point at line 8 of the fixture
+    And the compiler should report 1 errors
+    And the compiler output should not mention "[]"
+
   @v0_1_0
   Scenario: A container is declared with the attribute, never with a derive
     Given an invalid container fixture "derive_container"

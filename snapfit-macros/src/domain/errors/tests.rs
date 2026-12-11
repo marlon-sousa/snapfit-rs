@@ -1,5 +1,7 @@
+use rstest::rstest;
+
 use super::*;
-use crate::test_support::{cycle, name};
+use crate::test_support::{cycle, name, names};
 
 #[test]
 fn a_cycle_reads_as_a_sentence_without_arrows() {
@@ -21,33 +23,35 @@ fn a_dependency_that_needs_itself_is_named_once() {
     );
 }
 
-#[test]
-fn an_unknown_prerequisite_names_what_the_container_can_wire() {
+#[rstest]
+#[case::one_unknown_and_two_to_wire(
+    &["confog"],
+    &["config", "user_service"],
+    "unknown dependency 'confog' on field 'db'. You must choose between the dependencies the container can wire: [config, user_service]"
+)]
+#[case::several_unknown_in_the_plural(
+    &["zeta", "alpha"],
+    &["config"],
+    "unknown dependencies 'zeta, alpha' on field 'db'. You must choose between the dependencies the container can wire: [config]"
+)]
+#[case::nothing_to_wire_said_in_words(
+    &["missing"],
+    &[],
+    "unknown dependency 'missing' on field 'db'. The container has no other field this one can depend on"
+)]
+fn an_unknown_prerequisite_names_what_the_container_can_wire(
+    #[case] missing: &[&str],
+    #[case] available: &[&str],
+    #[case] expected: &str,
+) {
     let error = DomainError::Graph(GraphProblem::UnknownPrerequisites {
         dependency: name("db"),
-        missing: vec![name("confog")],
-        available: vec![name("config"), name("user_service")],
+        missing: names(missing),
+        available: names(available),
     });
 
-    assert_eq!(
-        error.to_string(),
-        "unknown dependency 'confog' on field 'db'. You must choose between the dependencies the container can wire: [config, user_service]"
-    );
+    assert_eq!(error.to_string(), expected);
     assert_eq!(error.subject(), Some(&name("db")));
-}
-
-#[test]
-fn several_unknown_prerequisites_are_named_in_the_plural() {
-    let error = DomainError::Graph(GraphProblem::UnknownPrerequisites {
-        dependency: name("db"),
-        missing: vec![name("zeta"), name("alpha")],
-        available: vec![name("config")],
-    });
-
-    assert_eq!(
-        error.to_string(),
-        "unknown dependencies 'zeta, alpha' on field 'db'. You must choose between the dependencies the container can wire: [config]"
-    );
 }
 
 #[test]
