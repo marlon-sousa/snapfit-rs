@@ -165,6 +165,14 @@ Feature: Building transient fields afresh on every get
       | impl_trait_transient_implementation_with_an_async_new_received_by_an_async_transient      |
 
   @v0_5_0
+  Scenario: A transient whose type holds a type macro and that names its implementation is one error at its implementation, in sync or async code
+    Given an invalid container fixture "type_macro_transient_implementation_returning_another_type_received_by_an_async_transient"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "mismatched types"
+    And every error should point at line 11 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_5_0
   Scenario: An async transient that names its implementation, whose async new returns another type, is one error at its implementation, however many transients receive it
     Given an invalid container fixture "async_transient_implementation_returning_another_type_depended_on"
     When the fixture is compiled

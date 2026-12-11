@@ -2,7 +2,8 @@
 //! and on every future that is not `Send`, holding a container whose
 //! transients are awaited, itself, through its chain or with a context,
 //! one whose type holds an `impl Trait` and names its implementation
-//! among them, none of whose generated items may be reported.
+//! among them, also joined with another under `concurrent_build`, none of
+//! whose generated items may be reported.
 #![warn(missing_docs, clippy::future_not_send)]
 
 use std::fmt::Display;
@@ -114,4 +115,54 @@ pub struct Shop {
     numbers: Arc<dyn Iterator<Item = impl Display> + Send + Sync>,
     #[transient(deps = [numbers], async = true)]
     tally: Tally,
+}
+
+/// A counter that starts over the network.
+#[derive(Default)]
+pub struct RemoteCounter;
+
+impl RemoteCounter {
+    /// Starts counting.
+    pub async fn new() -> Self {
+        Self
+    }
+}
+
+impl Iterator for RemoteCounter {
+    type Item = u32;
+
+    fn next(&mut self) -> Option<u32> {
+        None
+    }
+}
+
+/// The time, read over the network.
+pub struct Clock;
+
+impl Clock {
+    /// Reads the time.
+    pub async fn new() -> Self {
+        Self
+    }
+}
+
+/// A receipt, written from the visits and the time.
+pub struct Receipt;
+
+impl Receipt {
+    /// Writes a receipt.
+    pub fn new(_numbers: Arc<dyn Iterator<Item = impl Display> + Send + Sync>, _clock: Clock) -> Self {
+        Self
+    }
+}
+
+/// A kiosk, which starts what a receipt needs at once.
+#[container(concurrent_build = true)]
+pub struct Kiosk {
+    #[transient(async = true, implementation = RemoteCounter)]
+    numbers: Arc<dyn Iterator<Item = impl Display> + Send + Sync>,
+    #[transient(async = true)]
+    clock: Clock,
+    #[transient(deps = [numbers, clock])]
+    receipt: Receipt,
 }
