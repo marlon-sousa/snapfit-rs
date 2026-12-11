@@ -28,7 +28,7 @@ Feature: Building async singletons
   @v0_5_0
   Scenario: Every other form of an async field naming its implementation is awaited as that implementation, built concurrently on another thread
     When the future of the async bank's try_new, whose vaults name their implementations, is moved to another thread and awaited there
-    Then its teller should read the remote vault its builder awaited, the safe vault its fallible new awaited, a cache its transient awaited, and the ledger its alias names
+    Then its teller should read the remote vault its builder awaited, the safe vault its fallible new awaited, a cache its transient awaited, and a ledger by its alias and by its name without its lifetime
 
   @v0_5_0
   Scenario: An async container with a fallible singleton is built by try_new

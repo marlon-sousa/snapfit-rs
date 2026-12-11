@@ -1,7 +1,7 @@
 //! A bank built concurrently whose async fields name their implementations
 //! in every form: a builder, a fallible `new`, a generic transient that a
-//! sync transient receives, and a type with a lifetime named through an
-//! alias in a module.
+//! sync transient receives, and a type with a lifetime, named through an
+//! alias in a module and with its lifetime left out.
 
 use std::marker::PhantomData;
 use std::sync::Arc;
@@ -62,19 +62,17 @@ impl<T: Send + Sync> Vault for Cache<T> {
     }
 }
 
-pub struct Ledger<'a> {
-    pub book: &'a str,
-}
+pub struct Ledger<'a>(PhantomData<&'a str>);
 
 impl Ledger<'_> {
     pub async fn new() -> Self {
-        Self { book: "ledger" }
+        Self(PhantomData)
     }
 }
 
-impl Vault for Ledger<'static> {
+impl Vault for Ledger<'_> {
     fn kind(&self) -> &'static str {
-        self.book
+        "ledger"
     }
 }
 
@@ -84,7 +82,7 @@ pub mod ledgers {
 
 /// What a teller reads from every vault the bank holds.
 pub struct Teller {
-    pub kinds: [&'static str; 4],
+    pub kinds: [&'static str; 5],
 }
 
 impl Teller {
@@ -93,9 +91,16 @@ impl Teller {
         safe: Arc<dyn Vault>,
         cache: Arc<dyn Vault>,
         ledger: Arc<dyn Vault>,
+        journal: Arc<dyn Vault>,
     ) -> Self {
         Self {
-            kinds: [remote.kind(), safe.kind(), cache.kind(), ledger.kind()],
+            kinds: [
+                remote.kind(),
+                safe.kind(),
+                cache.kind(),
+                ledger.kind(),
+                journal.kind(),
+            ],
         }
     }
 }
@@ -114,6 +119,9 @@ pub struct BankContainer {
     #[singleton(async = true, implementation = ledgers::Daily)]
     ledger: Arc<dyn Vault>,
 
-    #[transient(deps = [remote, safe, cache, ledger])]
+    #[transient(async = true, implementation = Ledger)]
+    journal: Arc<dyn Vault>,
+
+    #[transient(deps = [remote, safe, cache, ledger, journal])]
     teller: Teller,
 }

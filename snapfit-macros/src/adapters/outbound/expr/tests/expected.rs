@@ -1,5 +1,5 @@
-//! The code the tests of the expression expect: a value wrapped into a
-//! `BuildError`, or checked to be a type.
+//! Test support: the code the tests of the expression expect, a value
+//! wrapped into a `BuildError` or checked to be a type.
 
 /// `built`, the code that builds `field` of `App`, wrapped into a `BuildError`.
 pub(super) fn wrapped(built: &str, field: &str) -> String {
@@ -16,8 +16,8 @@ pub(super) fn let_checked(value: &str, ty: &str) -> String {
     )
 }
 
-/// `value`, checked to be `ty` as the return of a closure, as async code
-/// checks a value it builds or awaits.
+/// `value`, checked to be `ty` as the return of a closure called where it is
+/// written.
 pub(super) fn closure_checked(value: &str, ty: &str) -> String {
     format!("{{let__snapfit_unchecked={value};(||->{ty}{{__snapfit_unchecked}})()}}")
 }

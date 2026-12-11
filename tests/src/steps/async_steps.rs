@@ -80,12 +80,15 @@ fn when_bank_built_on_another_thread(world: &mut ContainerWorld) {
 }
 
 #[then(
-    "its teller should read the remote vault its builder awaited, the safe vault its fallible new awaited, a cache its transient awaited, and the ledger its alias names"
+    "its teller should read the remote vault its builder awaited, the safe vault its fallible new awaited, a cache its transient awaited, and a ledger by its alias and by its name without its lifetime"
 )]
 async fn then_bank_holds_each_implementation(world: &mut ContainerWorld) {
     let teller = world.asynchronous.bank().get_teller().await;
 
-    assert_eq!(teller.kinds, ["remote", "safe", "cache", "ledger"]);
+    assert_eq!(
+        teller.kinds,
+        ["remote", "safe", "cache", "ledger", "ledger"]
+    );
 }
 
 #[when("the async kiosk, whose terminal connects, is built by try_new")]

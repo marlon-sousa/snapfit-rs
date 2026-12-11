@@ -161,21 +161,24 @@ Feature: Swapping a field for another implementation of its trait
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                                    | line |
-      | async_implementation_new_returning_another_type                            | 11   |
-      | async_fallible_implementation_returning_another_type                       | 11   |
-      | async_implementation_transient_returning_another_type_depended_on          | 15   |
-      | async_fallible_implementation_transient_returning_another_type_depended_on | 13   |
-      | async_implementation_builder_finishing_another_type                        | 13   |
-      | async_implementation_constructor_returning_another_type                    | 11   |
-      | async_implementation_impl_future_returning_another_type                    | 11   |
-      | async_by_field_defaults_implementation_returning_another_type              | 11   |
-      | async_leaf_build_implementation_returning_another_type                     | 11   |
-      | async_dispatched_implementation_returning_another_type                     | 15   |
-      | async_dispatched_arc_implementation_returning_another_type                 | 14   |
-      | async_concurrent_fallible_implementation_joined_returning_another_type     | 15   |
-      | macro_written_async_implementation_returning_another_type                  | 18   |
-      | macro_written_async_implementation_attribute_returning_another_type        | 15   |
+      | fixture                                                                      | line |
+      | async_implementation_new_returning_another_type                              | 11   |
+      | async_fallible_implementation_returning_another_type                         | 11   |
+      | async_implementation_transient_returning_another_type_depended_on            | 15   |
+      | async_fallible_implementation_transient_returning_another_type_depended_on   | 13   |
+      | async_implementation_builder_finishing_another_type                          | 13   |
+      | async_implementation_builder_with_a_finish_returning_another_type            | 13   |
+      | async_implementation_constructor_returning_another_type                      | 11   |
+      | async_implementation_impl_future_returning_another_type                      | 11   |
+      | async_by_field_defaults_implementation_returning_another_type                | 11   |
+      | async_leaf_build_implementation_returning_another_type                       | 11   |
+      | async_dispatched_implementation_returning_another_type                       | 15   |
+      | async_dispatched_arc_implementation_returning_another_type                   | 14   |
+      | async_dispatched_implementation_transient_returning_another_type_depended_on | 17   |
+      | async_context_implementation_transient_returning_another_type_depended_on    | 14   |
+      | async_concurrent_fallible_implementation_joined_returning_another_type       | 15   |
+      | macro_written_async_implementation_returning_another_type                    | 18   |
+      | macro_written_async_implementation_attribute_returning_another_type          | 15   |
 
   @v0_5_0
   Scenario Outline: An async field naming its implementation whose function returns something else is one compile error at its attribute
@@ -188,14 +191,29 @@ Feature: Swapping a field for another implementation of its trait
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                                 | line | says                                                                               | mentions                                 |
-      | async_generic_implementation_returning_another_type                     | 9    | mismatched types                                                                   | expected `Cache<u8>`, found `Cache<u16>` |
-      | async_implementation_returning_a_future                                 | 9    | mismatched types                                                                   | expected `RemoteVault`, found future     |
-      | async_impl_trait_implementation_transient_returning_another_type        | 11   | mismatched types                                                                   | expected `Counter`, found `u64`          |
-      | async_implementation_not_a_future                                       | 11   | `LocalVault` is not a future                                                       | `LocalVault` is not a future             |
-      | async_fallible_implementation_not_a_result                              | 11   | the field is fallible, so what builds it must return a `Result`, not `RemoteVault` | not `RemoteVault`                        |
-      | async_fallible_implementation_transient_with_a_typed_error_not_a_result | 11   | the field is fallible, so what builds it must return a `Result`, not `RemoteVault` | not `RemoteVault`                        |
-      | async_fallible_implementation_transient_with_another_error_and_value    | 17   | mismatched types                                                                   | found `Result<LocalVault, OtherError>`   |
+      | fixture                                                                  | line | says                                                                               | mentions                                                   |
+      | async_generic_implementation_returning_another_type                      | 9    | mismatched types                                                                   | expected `Cache<u8>`, found `Cache<u16>`                   |
+      | async_implementation_returning_a_future                                  | 9    | mismatched types                                                                   | expected `RemoteVault`, found future                       |
+      | async_impl_trait_implementation_transient_returning_another_type         | 11   | mismatched types                                                                   | expected `Counter`, found `u64`                            |
+      | type_macro_async_implementation_transient_received_by_an_async_transient | 11   | mismatched types                                                                   | expected `Counter`, found `u64`                            |
+      | async_dispatched_arc_implementation_returning_a_result                   | 6    | mismatched types                                                                   | expected `RemoteVault`, found `Result<RemoteVault, Error>` |
+      | async_implementation_not_a_future                                        | 11   | `LocalVault` is not a future                                                       | `LocalVault` is not a future                               |
+      | async_fallible_implementation_not_a_result                               | 11   | the field is fallible, so what builds it must return a `Result`, not `RemoteVault` | not `RemoteVault`                                          |
+      | async_fallible_implementation_transient_with_a_typed_error_not_a_result  | 11   | the field is fallible, so what builds it must return a `Result`, not `RemoteVault` | not `RemoteVault`                                          |
+      | async_fallible_implementation_transient_with_another_error_and_value     | 17   | mismatched types                                                                   | found `Result<LocalVault, OtherError>`                     |
+
+  @v0_5_0
+  Scenario Outline: A transient whose implementation is written through a type macro is still reported at every place that builds it
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line 14 of the fixture should say "mismatched types"
+    And every error should point at line 14 of the fixture
+    And the compiler should report 4 errors
+
+    Examples:
+      | fixture                                                                      |
+      | type_macro_implementation_transient_returning_another_type_depended_on       |
+      | type_macro_implementation_async_transient_returning_another_type_depended_on |
 
   @v0_5_0
   Scenario Outline: Several async fields whose functions return another type than their implementations are one compile error each, at their own implementation
