@@ -1,13 +1,14 @@
 //! Adapter: the value each link passes to the call that builds its
 //! dependent, as the link delivers it. Plays the role of its parent.
 
-use proc_macro2::TokenStream;
+use proc_macro2::{Span, TokenStream, TokenTree};
 use quote::{ToTokens, quote};
+use syn::spanned::Spanned;
 
 use super::{Site, ValueSource, cloned, construct, local_ident};
 use crate::adapters::outbound::providers::provider_value;
-use crate::adapters::syntax::FieldSyntax;
-use crate::domain::{ContextPassing, Delivery, Lifecycle, Link};
+use crate::adapters::syntax::{FieldSyntax, located_at, unwrapped};
+use crate::domain::{ContextPassing, Delivery, Lifecycle, Link, Step};
 
 /// A singleton is cloned from where it already lives; a transient is passed
 /// as its provider, or built fresh for every argument it is passed to, with
@@ -22,7 +23,7 @@ pub(super) fn argument(
 ) -> TokenStream {
     let prerequisite = link.step.as_ref();
     match link.delivery {
-        Delivery::Provider => provider_value(prerequisite, site),
+        Delivery::Provider => located_provider(prerequisite, site),
         Delivery::WithContext(ContextPassing::Cloned) => match &dependent.context {
             Some(context) => {
                 let clone = cloned(context, quote!(context));
@@ -47,6 +48,26 @@ pub(super) fn argument(
             ),
         },
     }
+}
+
+/// The provider passed to a dependent, its path and braces located at the
+/// transient's type, so that a dependent whose function or setter takes
+/// another type, such as the transient's own, is reported there, as a
+/// dependency of another type is, and not at `#[container]`. The fields keep
+/// their own spans, and the literal stays the call's argument, so rustc 1.97
+/// still labels the dependent and reports each dependent apart.
+fn located_provider(transient: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
+    let at = located_at(unwrapped(&transient.syntax.ty).span());
+    provider_value(transient, site)
+        .into_iter()
+        .map(|token| token_at(token, at))
+        .collect()
+}
+
+/// `token` at `span`; a group keeps the spans of what it holds.
+fn token_at(mut token: TokenTree, span: Span) -> TokenTree {
+    token.set_span(span);
+    token
 }
 
 /// Where a built singleton is read from: its local in `new()` or `try_new()`,
