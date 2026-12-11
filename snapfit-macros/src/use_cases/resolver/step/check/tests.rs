@@ -17,7 +17,7 @@ fn named() -> Implementation<&'static str> {
 
 #[rstest]
 #[case::a_factory(Call::Factory, Binding::Received, named(), Check::Nothing)]
-#[case::a_factory_whatever_its_binding(Call::Factory, Binding::Nothing, named(), Check::Nothing)]
+#[case::a_factory_bound_to_nothing(Call::Factory, Binding::Nothing, named(), Check::Nothing)]
 #[case::a_transient_bound_everywhere_of_its_own_type(
     constructor(),
     Binding::Everything,
