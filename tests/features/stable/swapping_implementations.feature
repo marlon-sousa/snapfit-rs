@@ -209,3 +209,18 @@ Feature: Swapping a field for another implementation of its trait
       | fixture                                                 | first | second | first_found                                | second_found                               |
       | async_implementations_returning_each_other              | 12    | 14     | expected `RemoteVault`, found `LocalVault` | expected `LocalVault`, found `RemoteVault` |
       | async_concurrent_implementations_returning_another_type | 13    | 15     | expected `RemoteVault`, found `LocalVault` | expected `RemoteVault`, found `LocalVault` |
+
+  @v0_5_0 @regression
+  Scenario Outline: A field whose function returns another type than its implementation is one compile error at the implementation, even when that type implements the trait too
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `RemoteVault`, found `LocalVault`"
+    And every error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                       | line |
+      | implementation_new_returning_another_implementation           | 11   |
+      | transient_implementation_new_returning_another_implementation | 11   |
+      | dispatched_implementation_new_returning_another_variant       | 15   |
