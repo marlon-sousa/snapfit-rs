@@ -83,8 +83,9 @@ pub(super) fn field_construction(
     }
 }
 
-/// `build = default`, `factory` or `builder`, whose default functions are
-/// spelt at the word; `constructor` without its function's name is refused.
+/// `build = default`, `factory` or `builder`, the last with a start and
+/// finish that borrow the word; `constructor` without its function's name
+/// is refused.
 fn mode(
     dependency: &DependencyName,
     word: BuildWord,
