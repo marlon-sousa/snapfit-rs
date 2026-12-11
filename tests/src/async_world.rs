@@ -39,8 +39,9 @@ impl AsyncContainers {
         self.office = Some(built().await);
     }
 
-    pub async fn build_bank(&mut self) {
-        self.bank = Some(tried().await.expect("the bank's safe vault opens"));
+    /// The bank built elsewhere, such as on another thread.
+    pub fn keep_bank(&mut self, bank: BankContainer) {
+        self.bank = Some(bank);
     }
 
     pub async fn build_kiosk(&mut self) {

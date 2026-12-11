@@ -3,6 +3,7 @@ use std::sync::Arc;
 use cucumber::{then, when};
 
 use crate::async_containers::AsyncShopContainer;
+use crate::async_containers::bank::BankContainer;
 use crate::tasks::spawn;
 use crate::world::ContainerWorld;
 
@@ -67,18 +68,24 @@ fn then_office_is_built_every_way(world: &mut ContainerWorld) {
     assert_eq!(office.get_journal().via(), "log");
 }
 
-#[when("the async bank, whose vaults name their implementations, is built by try_new")]
-async fn when_bank_built(world: &mut ContainerWorld) {
-    world.asynchronous.build_bank().await;
+#[when(
+    "the future of the async bank's try_new, whose vaults name their implementations, is moved to another thread and awaited there"
+)]
+fn when_bank_built_on_another_thread(world: &mut ContainerWorld) {
+    let built = spawn(BankContainer::try_new())
+        .join()
+        .expect("the thread that builds the bank does not panic")
+        .expect("the bank's safe vault opens");
+    world.asynchronous.keep_bank(built);
 }
 
 #[then(
-    "its teller should read the remote vault its builder awaited, the safe vault its fallible new awaited, and a cache its transient awaited"
+    "its teller should read the remote vault its builder awaited, the safe vault its fallible new awaited, a cache its transient awaited, and the ledger its alias names"
 )]
 async fn then_bank_holds_each_implementation(world: &mut ContainerWorld) {
     let teller = world.asynchronous.bank().get_teller().await;
 
-    assert_eq!(teller.kinds, ["remote", "safe", "cache"]);
+    assert_eq!(teller.kinds, ["remote", "safe", "cache", "ledger"]);
 }
 
 #[when("the async kiosk, whose terminal connects, is built by try_new")]

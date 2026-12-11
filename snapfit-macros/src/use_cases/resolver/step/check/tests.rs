@@ -96,6 +96,20 @@ fn a_sync_value_is_checked_in_a_closure_for_a_transient_bound_everywhere_or_nami
     Implementation::OfField,
     Check::Nothing
 )]
+#[case::an_awaited_call_of_an_impl_trait(
+    constructor(),
+    Execution::Async,
+    TypeSpelling::Unnameable,
+    Implementation::OfField,
+    Check::Nothing
+)]
+#[case::an_awaited_call_through_a_macro(
+    constructor(),
+    Execution::Async,
+    TypeSpelling::ThroughMacro,
+    Implementation::OfField,
+    Check::Nothing
+)]
 #[case::an_awaited_call_naming_its_implementation(
     constructor(),
     Execution::Async,

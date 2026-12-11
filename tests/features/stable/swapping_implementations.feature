@@ -182,18 +182,20 @@ Feature: Swapping a field for another implementation of its trait
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line <line> of the fixture should say "<says>"
+    And the compiler output should mention "<mentions>"
     And every error should point at line <line> of the fixture
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                                 | line | says                                                                               |
-      | async_generic_implementation_returning_another_type                     | 9    | mismatched types                                                                   |
-      | async_implementation_returning_a_future                                 | 9    | mismatched types                                                                   |
-      | async_impl_trait_implementation_transient_returning_another_type        | 11   | mismatched types                                                                   |
-      | async_implementation_not_a_future                                       | 11   | `LocalVault` is not a future                                                       |
-      | async_fallible_implementation_not_a_result                              | 11   | the field is fallible, so what builds it must return a `Result`, not `RemoteVault` |
-      | async_fallible_implementation_transient_with_a_typed_error_not_a_result | 11   | the field is fallible, so what builds it must return a `Result`, not `RemoteVault` |
-      | async_fallible_implementation_transient_with_another_error_and_value    | 17   | mismatched types                                                                   |
+      | fixture                                                                 | line | says                                                                               | mentions                                 |
+      | async_generic_implementation_returning_another_type                     | 9    | mismatched types                                                                   | expected `Cache<u8>`, found `Cache<u16>` |
+      | async_implementation_returning_a_future                                 | 9    | mismatched types                                                                   | expected `RemoteVault`, found future     |
+      | async_impl_trait_implementation_transient_returning_another_type        | 11   | mismatched types                                                                   | expected `Counter`, found `u64`          |
+      | async_implementation_not_a_future                                       | 11   | `LocalVault` is not a future                                                       | `LocalVault` is not a future             |
+      | async_fallible_implementation_not_a_result                              | 11   | the field is fallible, so what builds it must return a `Result`, not `RemoteVault` | not `RemoteVault`                        |
+      | async_fallible_implementation_transient_with_a_typed_error_not_a_result | 11   | the field is fallible, so what builds it must return a `Result`, not `RemoteVault` | not `RemoteVault`                        |
+      | async_fallible_implementation_transient_with_another_error_and_value    | 17   | mismatched types                                                                   | found `Result<LocalVault, OtherError>`   |
 
   @v0_5_0
   Scenario Outline: Several async fields whose functions return another type than their implementations are one compile error each, at their own implementation
@@ -208,7 +210,25 @@ Feature: Swapping a field for another implementation of its trait
     Examples:
       | fixture                                                 | first | second | first_found                                | second_found                               |
       | async_implementations_returning_each_other              | 12    | 14     | expected `RemoteVault`, found `LocalVault` | expected `LocalVault`, found `RemoteVault` |
-      | async_concurrent_implementations_returning_another_type | 13    | 15     | expected `RemoteVault`, found `LocalVault` | expected `RemoteVault`, found `LocalVault` |
+      | async_concurrent_implementations_returning_another_type | 14    | 16     | expected `RemoteVault`, found `LocalVault` | expected `LocalVault`, found `RemoteVault` |
+
+  @v0_5_0
+  Scenario: Several different mistakes in async fields naming their implementations are one compile error each, at their own field
+    Given an invalid container fixture "several_async_implementation_mistakes"
+    When the fixture is compiled
+    Then the error at line 17 of the fixture should say "mismatched types"
+    And the error at line 19 of the fixture should say "`SpareVault` is not a future"
+    And the error at line 21 of the fixture should say "the field is fallible, so what builds it must return a `Result`, not `BackupVault`"
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: An async fallible implementation whose error does not convert is one compile error at each field's fallible word
+    Given an invalid container fixture "async_fallible_implementation_error_not_converting"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "the trait bound `(): std::error::Error` is not satisfied"
+    And the error at line 15 of the fixture should say "the trait bound `(): std::error::Error` is not satisfied"
+    And the compiler output should not mention "cannot be known"
+    And the compiler should report 2 errors
 
   @v0_5_0 @regression
   Scenario Outline: A field whose function returns another type than its implementation is one compile error at the implementation, even when that type implements the trait too

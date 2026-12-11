@@ -16,8 +16,8 @@ pub(super) fn let_checked(value: &str, ty: &str) -> String {
     )
 }
 
-/// `value`, checked to be `ty` as the return of a closure, as an `async fn`
-/// checks the value it awaits for a field that names its `implementation`.
+/// `value`, checked to be `ty` as the return of a closure, as async code
+/// checks a value it builds or awaits.
 pub(super) fn closure_checked(value: &str, ty: &str) -> String {
     format!("{{let__snapfit_unchecked={value};(||->{ty}{{__snapfit_unchecked}})()}}")
 }

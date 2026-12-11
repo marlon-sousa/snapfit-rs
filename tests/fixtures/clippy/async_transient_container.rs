@@ -2,7 +2,8 @@
 //! and on every future that is not `Send`, holding a container whose
 //! transients are awaited, itself, through its chain or with a context,
 //! one whose type holds an `impl Trait` and names its implementation
-//! among them, also joined with another under `concurrent_build`, none of
+//! among them, also joined with another under `concurrent_build`, beside
+//! async singletons and a fallible transient that name theirs, none of
 //! whose generated items may be reported.
 #![warn(missing_docs, clippy::future_not_send)]
 
@@ -136,6 +137,24 @@ impl Iterator for RemoteCounter {
     }
 }
 
+/// A counter whose start the network may refuse.
+pub struct GuardedCounter;
+
+impl GuardedCounter {
+    /// Starts counting, or fails.
+    pub async fn new() -> Result<Self, std::io::Error> {
+        Ok(Self)
+    }
+}
+
+impl Iterator for GuardedCounter {
+    type Item = u32;
+
+    fn next(&mut self) -> Option<u32> {
+        None
+    }
+}
+
 /// The time, read over the network.
 pub struct Clock;
 
@@ -159,6 +178,12 @@ impl Receipt {
 /// A kiosk, which starts what a receipt needs at once.
 #[container(concurrent_build = true)]
 pub struct Kiosk {
+    #[singleton(async = true, implementation = RemoteCounter)]
+    total: Arc<dyn Iterator<Item = u32> + Send + Sync>,
+    #[singleton(async = true, fallible = true, implementation = GuardedCounter)]
+    guarded: Arc<dyn Iterator<Item = u32> + Send + Sync>,
+    #[transient(async = true, fallible = true, implementation = GuardedCounter)]
+    fresh: Arc<dyn Iterator<Item = u32> + Send + Sync>,
     #[transient(async = true, implementation = RemoteCounter)]
     numbers: Arc<dyn Iterator<Item = impl Display> + Send + Sync>,
     #[transient(async = true)]
