@@ -21,10 +21,17 @@ impl App {
     }
     ///Builds a new `report` for this call, with the context it is given.
     pub fn get_report(&self, context: &Request) -> Report {
-        <Report>::new(
-            <App as AppFactories>::build_filter(AppFilterInputs { context }),
-            <App as AppFactories>::build_page(AppPageInputs { context }),
-        )
+        {
+            let __snapfit_unchecked = <Report>::new(
+                <App as AppFactories>::build_filter(AppFilterInputs { context }),
+                <App as AppFactories>::build_page(AppPageInputs { context }),
+            );
+            {
+                let __snapfit_checked: Report;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        }
     }
     ///Returns a provider that makes a new `report` whenever it is asked.
     pub fn get_report_provider(&self) -> AppReportProvider {

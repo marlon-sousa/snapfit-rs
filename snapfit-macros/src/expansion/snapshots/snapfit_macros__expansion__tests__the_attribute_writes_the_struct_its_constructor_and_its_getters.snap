@@ -11,12 +11,24 @@ pub struct AppContainer {
 impl AppContainer {
     ///Builds `AppContainer` with each of its singletons, in the order their dependencies need.
     pub fn new() -> Self {
-        let __snapfit_config: Arc<Config> = ::std::sync::Arc::new(<Config>::new());
-        let __snapfit_db: Arc<Database> = ::std::sync::Arc::new(
-            <Database>::new(
+        let __snapfit_config: Arc<Config> = ::std::sync::Arc::new({
+            let __snapfit_unchecked = <Config>::new();
+            {
+                let __snapfit_checked: Config;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        });
+        let __snapfit_db: Arc<Database> = ::std::sync::Arc::new({
+            let __snapfit_unchecked = <Database>::new(
                 <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_config),
-            ),
-        );
+            );
+            {
+                let __snapfit_checked: Database;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        });
         Self {
             config: __snapfit_config,
             db: __snapfit_db,

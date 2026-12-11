@@ -5,7 +5,14 @@ expression: pretty(emit_getters_impl(&plan))
 impl Agency {
     ///Builds a new `ledger` for this call.
     pub async fn get_ledger(&self) -> Ledger {
-        <Ledger>::new().await
+        {
+            let __snapfit_unchecked = <Ledger>::new().await;
+            (|| {
+                let __snapfit_checked: Ledger;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            })()
+        }
     }
     ///Returns a provider that makes a new `ledger` whenever it is asked.
     pub fn get_ledger_provider(&self) -> AgencyLedgerProvider {
@@ -14,8 +21,19 @@ impl Agency {
     ///Builds a new `summary` for this call.
     pub async fn get_summary(&self) -> Summary {
         {
-            let __snapfit_unchecked = <Summary>::new(<Ledger>::new().await);
-            (|| -> Summary { __snapfit_unchecked })()
+            let __snapfit_unchecked = <Summary>::new({
+                let __snapfit_unchecked = <Ledger>::new().await;
+                (|| {
+                    let __snapfit_checked: Ledger;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            });
+            (|| {
+                let __snapfit_checked: Summary;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            })()
         }
     }
     ///Returns a provider that makes a new `summary` whenever it is asked.
@@ -26,8 +44,8 @@ impl Agency {
     pub async fn try_get_rate(
         &self,
     ) -> ::std::result::Result<Rate, ::snapfit::BuildError> {
-        ::std::result::Result::Ok(
-            match {
+        ::std::result::Result::Ok({
+            let __snapfit_unchecked = match {
                 let __snapfit_built = <Rate>::new().await;
                 ::snapfit::__private::BuildResult::into_build_result(
                     __snapfit_built,
@@ -41,8 +59,13 @@ impl Agency {
                         ::std::convert::From::from(__snapfit_error),
                     );
                 }
-            },
-        )
+            };
+            (|| {
+                let __snapfit_checked: Rate;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            })()
+        })
     }
     ///Returns a provider that makes a new `rate` whenever it is asked.
     pub fn get_rate_provider(&self) -> AgencyRateProvider {
@@ -67,7 +90,14 @@ impl Agency {
                                 {
                                     return ::std::result::Result::Err(__snapfit_stopped);
                                 }
-                                <Ledger>::new().await
+                                {
+                                    let __snapfit_unchecked = <Ledger>::new().await;
+                                    (|| {
+                                        let __snapfit_checked: Ledger;
+                                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                                        __snapfit_checked
+                                    })()
+                                }
                             };
                             if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
                                 .stopped()
@@ -78,7 +108,11 @@ impl Agency {
                                 let __snapfit_unchecked = <Summary>::new(
                                     __snapfit_received_0,
                                 );
-                                (|| -> Summary { __snapfit_unchecked })()
+                                (|| {
+                                    let __snapfit_checked: Summary;
+                                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                                    __snapfit_checked
+                                })()
                             }
                         };
                         __snapfit_value
@@ -92,23 +126,30 @@ impl Agency {
                             {
                                 return ::std::result::Result::Err(__snapfit_stopped);
                             }
-                            match {
-                                let __snapfit_built = <Rate>::new().await;
-                                ::snapfit::__private::BuildResult::into_build_result(
-                                    __snapfit_built,
-                                    "Agency",
-                                    "rate",
-                                )
-                            } {
-                                ::std::result::Result::Ok(__snapfit_value) => {
-                                    __snapfit_value
-                                }
-                                ::std::result::Result::Err(__snapfit_error) => {
-                                    return ::std::result::Result::Err(
-                                        __snapfit_stop
-                                            .fail(::std::convert::From::from(__snapfit_error)),
-                                    );
-                                }
+                            {
+                                let __snapfit_unchecked = match {
+                                    let __snapfit_built = <Rate>::new().await;
+                                    ::snapfit::__private::BuildResult::into_build_result(
+                                        __snapfit_built,
+                                        "Agency",
+                                        "rate",
+                                    )
+                                } {
+                                    ::std::result::Result::Ok(__snapfit_value) => {
+                                        __snapfit_value
+                                    }
+                                    ::std::result::Result::Err(__snapfit_error) => {
+                                        return ::std::result::Result::Err(
+                                            __snapfit_stop
+                                                .fail(::std::convert::From::from(__snapfit_error)),
+                                        );
+                                    }
+                                };
+                                (|| {
+                                    let __snapfit_checked: Rate;
+                                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                                    __snapfit_checked
+                                })()
                             }
                         };
                         __snapfit_value
@@ -127,7 +168,11 @@ impl Agency {
                         __snapfit_received_0?,
                         __snapfit_received_1?,
                     );
-                    (|| -> Booking { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Booking;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             })
         }

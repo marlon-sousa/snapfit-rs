@@ -13,7 +13,14 @@ impl Desk {
     }
     ///Builds a new `bellhop` for this call.
     pub fn get_bellhop(&self) -> Bellhop {
-        <Bellhop>::new(DeskGreetingProvider {})
+        {
+            let __snapfit_unchecked = <Bellhop>::new(DeskGreetingProvider {});
+            {
+                let __snapfit_checked: Bellhop;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        }
     }
     ///Returns a provider that makes a new `bellhop` whenever it is asked.
     pub fn get_bellhop_provider(&self) -> DeskBellhopProvider {
@@ -22,7 +29,14 @@ impl Desk {
     ///Builds a new `usher` for this call, with the context it is given.
     pub fn get_usher(&self, context: &Visitor) -> Usher {
         let _ = context;
-        <Usher>::new(DeskGreetingProvider {})
+        {
+            let __snapfit_unchecked = <Usher>::new(DeskGreetingProvider {});
+            {
+                let __snapfit_checked: Usher;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        }
     }
     ///Returns a provider that makes a new `usher` whenever it is asked.
     pub fn get_usher_provider(&self) -> DeskUsherProvider {

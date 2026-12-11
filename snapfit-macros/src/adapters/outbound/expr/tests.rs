@@ -6,6 +6,7 @@ use crate::domain::FreshValues;
 use crate::test_support::compact;
 
 mod asynchronous;
+mod builder;
 mod checked;
 mod dispatched;
 mod fallible;
@@ -19,7 +20,7 @@ fn wrapped(built: &str, field: &str) -> String {
 }
 
 /// `value`, checked to be `ty`, as a function that is no `async fn` checks
-/// the value of a field that names its `implementation`.
+/// every value a user's function builds.
 fn assignment_checked(value: &str, ty: &str) -> String {
     format!("{{let__snapfit_unchecked={value};{}}}", assigned(ty))
 }
@@ -63,15 +64,24 @@ fn a_generic_or_qualified_type_is_constructed_through_a_qualified_path() {
 
     assert_eq!(
         built(item.clone(), "names", ValueSource::Locals),
-        "<Vec<String>>::new()"
+        assignment_checked("<Vec<String>>::new()", "Vec<String>")
     );
     assert_eq!(
         built(item.clone(), "config", ValueSource::Locals),
-        "::std::sync::Arc::new(<Config>::new())"
+        format!(
+            "::std::sync::Arc::new({})",
+            assignment_checked("<Config>::new()", "Config")
+        )
     );
     assert_eq!(
         built(item, "shared", ValueSource::Locals),
-        "::std::sync::Arc::new(<Mutex<Counter>>::new(<Counteras::std::clone::Clone>::clone(&__snapfit_counter)))"
+        format!(
+            "::std::sync::Arc::new({})",
+            assignment_checked(
+                "<Mutex<Counter>>::new(<Counteras::std::clone::Clone>::clone(&__snapfit_counter))",
+                "Mutex<Counter>"
+            )
+        )
     );
 }
 
@@ -92,11 +102,26 @@ fn a_nested_transient_is_built_fresh_for_each_argument_and_a_singleton_gets_its_
 
     assert_eq!(
         built(item.clone(), "orders", ValueSource::Locals),
-        "::std::sync::Arc::new(<Orders>::new(AppCheckoutProvider{config:<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)},<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)))"
+        format!(
+            "::std::sync::Arc::new({})",
+            assignment_checked(
+                "<Orders>::new(AppCheckoutProvider{config:<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)},<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config))",
+                "Orders"
+            )
+        )
     );
     assert_eq!(
         built(item, "checkout", ValueSource::SelfFields),
-        "<Checkout>::new(<Pricing>::new(<Arc<Config>as::std::clone::Clone>::clone(&self.config)))"
+        assignment_checked(
+            &format!(
+                "<Checkout>::new({})",
+                assignment_checked(
+                    "<Pricing>::new(<Arc<Config>as::std::clone::Clone>::clone(&self.config))",
+                    "Pricing"
+                )
+            ),
+            "Checkout"
+        )
     );
 }
 
@@ -141,30 +166,5 @@ fn default_calls_the_default_trait_and_wraps_an_arc() {
     assert_eq!(
         built(item, "clock", ValueSource::Locals),
         "<Clockas::std::default::Default>::default()"
-    );
-}
-
-#[test]
-fn a_builder_passes_each_dependency_to_its_setter_and_finishes_the_chain() {
-    let item: syn::ItemStruct = parse_quote! {
-        struct App {
-            #[singleton]
-            folder_files: Arc<FolderFiles>,
-            #[singleton]
-            memory_files: Arc<MemoryFiles>,
-            #[singleton(deps = [memory = memory_files, disk = folder_files], build = builder)]
-            writer: Arc<SiteWriter>,
-            #[singleton(deps = [folder_files], build = builder(start = make, finish = done))]
-            reader: Reader,
-        }
-    };
-
-    assert_eq!(
-        built(item.clone(), "writer", ValueSource::Locals),
-        "::std::sync::Arc::new((<SiteWriter>::builder()).memory(<Arc<MemoryFiles>as::std::clone::Clone>::clone(&__snapfit_memory_files)).disk(<Arc<FolderFiles>as::std::clone::Clone>::clone(&__snapfit_folder_files)).build())"
-    );
-    assert_eq!(
-        built(item, "reader", ValueSource::SelfFields),
-        "(<Reader>::make()).folder_files(<Arc<FolderFiles>as::std::clone::Clone>::clone(&self.folder_files)).done()"
     );
 }

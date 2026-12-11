@@ -214,3 +214,71 @@ Feature: Choosing how a field is built
       | fixture                     | expected_error                                        |
       | removed_builder             | Unknown field: `builder`                              |
       | removed_constructor_setting | Unknown field: `constructor`. Did you mean `context`? |
+
+  @v0_5_0 @regression
+  Scenario Outline: A field built by a call that returns a Result or an Option the field does not take is one error at the field, with no edit after the container's attribute or inside the user's type
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And every error should point at line <line> of the fixture
+    And the compiler output should mention "<label>"
+    And the compiler output should not mention "REASON"
+    And the compiler output should not mention "`?` operator"
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                | line | label                                      |
+      | singleton_returning_a_result                           | 12   | expected `Clock`, found `Result<Clock,     |
+      | singleton_held_as_a_value_returning_a_result           | 12   | expected `Clock`, found `Result<Clock,     |
+      | singleton_returning_an_option                          | 12   | expected `Clock`, found `Option<Clock>`    |
+      | singleton_built_by_a_constructor_returning_a_result    | 12   | expected `Clock`, found `Result<Clock,     |
+      | singleton_built_by_a_builder_returning_a_result        | 13   | expected `Clock`, found `Result<Clock,     |
+      | singleton_built_by_a_default_finish_returning_a_result | 13   | expected `Clock`, found `Result<Clock,     |
+      | singleton_built_by_leaf_build_returning_a_result       | 12   | expected `Clock`, found `Result<Clock,     |
+      | singleton_through_a_macro_returning_a_result           | 19   | expected `Clock`, found `Result<Clock,     |
+      | transient_returning_a_result                           | 11   | expected `Clock`, found `Result<Clock,     |
+      | transient_with_a_context_returning_a_result            | 11   | expected `Receipt`, found `Result<Receipt, |
+      | transient_depended_on_returning_a_result               | 13   | expected `Clock`, found `Result<Clock,     |
+      | fallible_singleton_returning_a_result_of_a_result      | 12   | expected `Clock`, found `Result<Clock,     |
+
+  @v0_5_0 @regression
+  Scenario: Each field built by a call that returns a Result or an Option it does not take is its own error, with no edit after the container's attribute
+    Given an invalid container fixture "fields_returning_results"
+    When the fixture is compiled
+    Then the error at line 20 of the fixture should say "mismatched types"
+    And the error at line 22 of the fixture should say "mismatched types"
+    And the error at line 24 of the fixture should say "mismatched types"
+    And the compiler output should not mention "REASON"
+    And the compiler should report 3 errors
+
+  @v0_5_0 @regression
+  Scenario: A transient built by a call that returns another type is one error at its type, not one more for the transient that lists it
+    Given an invalid container fixture "transient_depended_on_returning_another_type"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "mismatched types"
+    And every error should point at line 11 of the fixture
+    And the compiler output should not mention "arguments to this function are incorrect"
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: Each field of a concurrent container built by a call that returns a Result or an Option it does not take is its own error, with no edit inside the user's code
+    Given an invalid container fixture "fields_of_a_concurrent_container_returning_results"
+    When the fixture is compiled
+    Then the error at line 22 of the fixture should say "mismatched types"
+    And the error at line 24 of the fixture should say "mismatched types"
+    And the error at line 28 of the fixture should say "mismatched types"
+    And the compiler output should not mention "REASON"
+    And the compiler output should not mention "`?` operator"
+    And the compiler output should not mention ".await"
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: An async concurrent container written by a macro reports each field whose call returns a Result it does not take once, at the type passed to the macro, with no edit inside the user's code
+    Given an invalid container fixture "async_concurrent_container_through_a_macro_returning_results"
+    When the fixture is compiled
+    Then the error at line 25 of the fixture should say "mismatched types"
+    And every error should point at line 25 of the fixture
+    And the compiler output should not mention "REASON"
+    And the compiler output should not mention "`?` operator"
+    And the compiler output should not mention ".await"
+    And the compiler should report 2 errors

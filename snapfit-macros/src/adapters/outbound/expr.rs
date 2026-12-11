@@ -91,17 +91,15 @@ fn built(
     // The call's first token, which a stable compiler gives as the call's
     // span, where rustc reports a value of another type.
     let at = call.span();
-    let value = match (step.execution, step.fallibility) {
-        (Execution::Async, Fallibility::Infallible) => awaited(call, field),
-        (Execution::Async, Fallibility::Fallible) => {
-            fallible::value(awaited(call, field), step, site)
-        }
-        (Execution::Sync, Fallibility::Fallible) => {
-            let value = fallible::value(call, step, site);
-            checked(value, built_type, field, at, site)
-        }
-        (Execution::Sync, Fallibility::Infallible) => checked(call, built_type, field, at, site),
+    let returned = match step.execution {
+        Execution::Async => awaited(call, field),
+        Execution::Sync => call,
     };
+    let unwrapped = match step.fallibility {
+        Fallibility::Fallible => fallible::value(returned, step, site),
+        Fallibility::Infallible => returned,
+    };
+    let value = checked(unwrapped, built_type, at, site);
     match (wrapping, &field.implementation) {
         // Only the coerced local carries the type's span, where an
         // implementation of another trait is reported; `Arc::new` keeps the

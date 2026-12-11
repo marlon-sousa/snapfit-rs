@@ -4,7 +4,7 @@
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::built;
+use super::{assignment_checked, built};
 use crate::adapters::outbound::expr::ValueSource;
 
 fn office() -> syn::ItemStruct {
@@ -42,48 +42,91 @@ fn office() -> syn::ItemStruct {
 }
 
 #[rstest]
-#[case::by_new("clock", "::std::sync::Arc::new(<Clock>::new().await)")]
+#[case::by_new(
+    "clock",
+    format!("::std::sync::Arc::new({})", assignment_checked("<Clock>::new().await", "Clock"))
+)]
 #[case::by_a_constructor(
     "db",
-    "::std::sync::Arc::new(<Database>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await)"
+    format!(
+        "::std::sync::Arc::new({})",
+        assignment_checked(
+            "<Database>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await",
+            "Database"
+        )
+    )
 )]
-#[case::held_as_a_value("plain", "<Clock>::new().await")]
+#[case::held_as_a_value("plain", assignment_checked("<Clock>::new().await", "Clock"))]
 #[case::by_its_implementation(
     "vault",
-    "{let__snapfit_implementation=::std::sync::Arc::new(<RemoteVault>::new().await);__snapfit_implementation}"
+    format!(
+        "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
+        assignment_checked("<RemoteVault>::new().await", "RemoteVault")
+    )
 )]
-#[case::by_a_dispatched_implementation("mailer", "<Mailers>::of(<SmtpMailer>::new().await)")]
+#[case::by_a_dispatched_implementation(
+    "mailer",
+    format!(
+        "<Mailers>::of({})",
+        assignment_checked("<SmtpMailer>::new().await", "SmtpMailer")
+    )
+)]
 #[case::by_a_dispatched_implementation_in_an_arc(
     "shared_mailer",
-    "::std::sync::Arc::new(<Mailers>::of(<SmtpMailer>::open(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await))"
+    format!(
+        "::std::sync::Arc::new(<Mailers>::of({}))",
+        assignment_checked(
+            "<SmtpMailer>::open(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await",
+            "SmtpMailer"
+        )
+    )
 )]
 #[case::by_a_factory(
     "pantry",
     "<OfficeasOfficeFactories>::build_pantry(OfficePantryInputs{config:<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)}).await"
+        .to_owned()
 )]
 #[case::by_a_builder_awaiting_its_finish_alone(
     "oven",
-    "::std::sync::Arc::new((<Oven>::builder()).config(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).build().await)"
+    format!(
+        "::std::sync::Arc::new({})",
+        assignment_checked(
+            "(<Oven>::builder()).config(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).build().await",
+            "Oven"
+        )
+    )
 )]
 #[case::by_a_builder_awaiting_its_named_finish_alone(
     "delivery",
-    "(<Delivery>::plan()).origin(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).dispatch().await"
+    assignment_checked(
+        "(<Delivery>::plan()).origin(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).dispatch().await",
+        "Delivery"
+    )
 )]
 #[case::by_its_implementation_s_builder(
     "remote",
-    "{let__snapfit_implementation=::std::sync::Arc::new((<RemoteVault>::builder()).build().await);__snapfit_implementation}"
+    format!(
+        "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
+        assignment_checked("(<RemoteVault>::builder()).build().await", "RemoteVault")
+    )
 )]
 #[case::by_a_factory_of_a_dispatched_type(
     "outbox",
-    "<OfficeasOfficeFactories>::build_outbox(OfficeOutboxInputs{}).await"
+    "<OfficeasOfficeFactories>::build_outbox(OfficeOutboxInputs{}).await".to_owned()
 )]
 #[case::by_a_fallible_builder_awaiting_its_finish_before_its_result_is_checked(
     "stove",
-    "::std::sync::Arc::new(match{let__snapfit_built=(<Stove>::builder()).build().await;::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"Office\",\"stove\")}{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}})"
+    format!(
+        "::std::sync::Arc::new({})",
+        assignment_checked(
+            "match{let__snapfit_built=(<Stove>::builder()).build().await;::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"Office\",\"stove\")}{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}",
+            "Stove"
+        )
+    )
 )]
 fn an_async_singleton_awaits_what_builds_it_before_wrapping_it(
     #[case] field: &str,
-    #[case] expected: &str,
+    #[case] expected: String,
 ) {
     assert_eq!(built(office(), field, ValueSource::Locals), expected);
 }

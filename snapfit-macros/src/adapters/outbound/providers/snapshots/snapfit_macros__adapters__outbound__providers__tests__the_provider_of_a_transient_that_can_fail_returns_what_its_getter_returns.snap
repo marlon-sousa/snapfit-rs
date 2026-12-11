@@ -26,8 +26,8 @@ impl ::std::fmt::Debug for OfficeTicketProvider {
 impl OfficeTicketProvider {
     ///Builds a new `ticket` for this call, or returns the error of the first field that fails to build.
     pub fn get(&self) -> ::std::result::Result<Ticket, ::snapfit::BuildError> {
-        ::std::result::Result::Ok(
-            match {
+        ::std::result::Result::Ok({
+            let __snapfit_unchecked = match {
                 let __snapfit_built = <Ticket>::new(
                     <Arc<Stock> as ::std::clone::Clone>::clone(&self.stock),
                 );
@@ -43,7 +43,12 @@ impl OfficeTicketProvider {
                         ::std::convert::From::from(__snapfit_error),
                     );
                 }
-            },
-        )
+            };
+            {
+                let __snapfit_checked: Ticket;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        })
     }
 }

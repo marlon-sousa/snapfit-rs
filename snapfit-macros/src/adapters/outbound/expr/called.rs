@@ -8,10 +8,12 @@ use super::builder::builder_call;
 use super::constructor::constructor_call;
 use super::factory::factory_call;
 use crate::adapters::syntax::FieldSyntax;
-use crate::domain::{Call, Step, Wrapping};
+use crate::domain::{Call, Constructor, Step, Wrapping};
 
 /// The call that builds a value, how the value is wrapped, and the type the
-/// call builds, which a factory's call leaves unnamed.
+/// call should build, named only when the user's function may build another:
+/// `Default::default()` always builds its type, and a factory's call is
+/// checked by its trait.
 pub(super) struct Called<'a> {
     pub(super) call: TokenStream,
     pub(super) wrapping: Wrapping,
@@ -34,7 +36,10 @@ pub(super) fn called<'a>(
             Called {
                 call: constructor_call(built_type, constructor, field, site, args),
                 wrapping: *wrapping,
-                built_type: Some(built_type),
+                built_type: match constructor {
+                    Constructor::Default => None,
+                    Constructor::New | Constructor::Named(_) => Some(built_type),
+                },
             }
         }
         Call::Builder { methods, wrapping } => {

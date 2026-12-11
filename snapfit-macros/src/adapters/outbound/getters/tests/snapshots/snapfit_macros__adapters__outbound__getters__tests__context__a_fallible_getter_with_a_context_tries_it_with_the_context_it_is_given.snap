@@ -37,8 +37,8 @@ impl App {
         &self,
         context: &Request,
     ) -> ::std::result::Result<Report, ::snapfit::BuildError> {
-        ::std::result::Result::Ok(
-            <Report>::new(
+        ::std::result::Result::Ok({
+            let __snapfit_unchecked = <Report>::new(
                 match {
                     let __snapfit_built = <App as AppFactories>::build_filter(AppFilterInputs {
                         context,
@@ -56,8 +56,13 @@ impl App {
                         );
                     }
                 },
-            ),
-        )
+            );
+            {
+                let __snapfit_checked: Report;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        })
     }
     ///Returns a provider that makes a new `report` whenever it is asked.
     pub fn get_report_provider(&self) -> AppReportProvider {

@@ -5,23 +5,20 @@ use proc_macro2::{Span, TokenStream};
 use quote::{quote, quote_spanned};
 
 use super::Site;
-use crate::adapters::syntax::FieldSyntax;
 use crate::domain::Execution;
 
-/// `value`, checked to be `built_type` through a local spanned `at` the
-/// call. For a field that names its `implementation`, the check is a
-/// destructuring assignment to a local of that type, every use of which is
-/// spanned `at` the call, for which rustc 1.97 and 1.85 suggest no edit,
-/// such as an `.expect` written after `#[container]`. In async code the check
-/// sits in a closure, whose body is not async, so that rustc 1.97 suggests no
-/// `.await` inside the user's tokens; there a field without `implementation`
-/// is checked as the closure's return, as its sync getter's return is, so
-/// that rustc merges the two reports into one. Elsewhere only a field that
-/// names its `implementation` is checked.
+/// `value`, checked to be `built_type` by a destructuring assignment to a
+/// local of that type, every use of which is spanned `at` the call, for which
+/// rustc 1.97 and 1.85 suggest no edit, such as an `.expect` written after
+/// `#[container]` or inside the user's type. Every place that builds the value,
+/// a sync getter and an async one alike, checks it this way, so that rustc
+/// merges their reports into one. In async code the check sits in a closure,
+/// whose body is not async, so that rustc 1.97 suggests no `.await` inside the
+/// user's tokens. A factory's value, which its trait checks, and
+/// `Default::default()`'s, which is always its type, are left as they are.
 pub(super) fn checked(
     value: TokenStream,
     built_type: Option<&syn::Type>,
-    field: &FieldSyntax,
     at: Span,
     site: Site<'_>,
 ) -> TokenStream {
@@ -29,14 +26,10 @@ pub(super) fn checked(
         return value;
     };
     let local = quote_spanned!(at=> __snapfit_unchecked);
-    let typed = match (site.body, &field.implementation) {
-        (Execution::Sync, None) => return value,
-        (Execution::Sync, Some(_)) => assigned(built_type, &local, at),
-        (Execution::Async, None) => quote!((|| -> #built_type { #local })()),
-        (Execution::Async, Some(_)) => {
-            let assigned = assigned(built_type, &local, at);
-            quote!((|| #assigned)())
-        }
+    let assigned = assigned(built_type, &local, at);
+    let typed = match site.body {
+        Execution::Sync => assigned,
+        Execution::Async => quote_spanned!(at=> (|| #assigned)()),
     };
     quote!({
         let #local = #value;

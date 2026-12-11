@@ -5,7 +5,14 @@ expression: pretty(emit_getters_impl(&plan))
 impl Market {
     ///Builds a new `quote` for this call.
     pub async fn get_quote(&self) -> Quote {
-        <Quote>::new().await
+        {
+            let __snapfit_unchecked = <Quote>::new().await;
+            (|| {
+                let __snapfit_checked: Quote;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            })()
+        }
     }
     ///Returns a provider that makes a new `quote` whenever it is asked.
     pub fn get_quote_provider(&self) -> MarketQuoteProvider {
@@ -13,7 +20,14 @@ impl Market {
     }
     ///Builds a new `stock` for this call.
     pub async fn get_stock(&self) -> Stock {
-        <Stock>::new().await
+        {
+            let __snapfit_unchecked = <Stock>::new().await;
+            (|| {
+                let __snapfit_checked: Stock;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            })()
+        }
     }
     ///Returns a provider that makes a new `stock` whenever it is asked.
     pub fn get_stock_provider(&self) -> MarketStockProvider {
@@ -24,13 +38,27 @@ impl Market {
         {
             let __snapfit_received_0 = async move {
                 {
-                    let __snapfit_value: Quote = <Quote>::new().await;
+                    let __snapfit_value: Quote = {
+                        let __snapfit_unchecked = <Quote>::new().await;
+                        (|| {
+                            let __snapfit_checked: Quote;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
+                    };
                     __snapfit_value
                 }
             };
             let __snapfit_received_1 = async move {
                 {
-                    let __snapfit_value: Stock = <Stock>::new().await;
+                    let __snapfit_value: Stock = {
+                        let __snapfit_unchecked = <Stock>::new().await;
+                        (|| {
+                            let __snapfit_checked: Stock;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
+                    };
                     __snapfit_value
                 }
             };
@@ -42,7 +70,11 @@ impl Market {
                     __snapfit_received_0,
                     __snapfit_received_1,
                 );
-                (|| -> Offer { __snapfit_unchecked })()
+                (|| {
+                    let __snapfit_checked: Offer;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             }
         }
     }
@@ -52,7 +84,14 @@ impl Market {
     }
     ///Builds a new `rate` for this call.
     pub async fn get_rate(&self) -> Rate {
-        <Rate>::new().await
+        {
+            let __snapfit_unchecked = <Rate>::new().await;
+            (|| {
+                let __snapfit_checked: Rate;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            })()
+        }
     }
     ///Returns a provider that makes a new `rate` whenever it is asked.
     pub fn get_rate_provider(&self) -> MarketRateProvider {
@@ -66,13 +105,27 @@ impl Market {
                     let __snapfit_value: Offer = {
                         let __snapfit_received_0 = async move {
                             {
-                                let __snapfit_value: Quote = <Quote>::new().await;
+                                let __snapfit_value: Quote = {
+                                    let __snapfit_unchecked = <Quote>::new().await;
+                                    (|| {
+                                        let __snapfit_checked: Quote;
+                                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                                        __snapfit_checked
+                                    })()
+                                };
                                 __snapfit_value
                             }
                         };
                         let __snapfit_received_1 = async move {
                             {
-                                let __snapfit_value: Stock = <Stock>::new().await;
+                                let __snapfit_value: Stock = {
+                                    let __snapfit_unchecked = <Stock>::new().await;
+                                    (|| {
+                                        let __snapfit_checked: Stock;
+                                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                                        __snapfit_checked
+                                    })()
+                                };
                                 __snapfit_value
                             }
                         };
@@ -84,7 +137,11 @@ impl Market {
                                 __snapfit_received_0,
                                 __snapfit_received_1,
                             );
-                            (|| -> Offer { __snapfit_unchecked })()
+                            (|| {
+                                let __snapfit_checked: Offer;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
                         }
                     };
                     __snapfit_value
@@ -92,7 +149,14 @@ impl Market {
             };
             let __snapfit_received_1 = async move {
                 {
-                    let __snapfit_value: Rate = <Rate>::new().await;
+                    let __snapfit_value: Rate = {
+                        let __snapfit_unchecked = <Rate>::new().await;
+                        (|| {
+                            let __snapfit_checked: Rate;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
+                    };
                     __snapfit_value
                 }
             };
@@ -104,7 +168,11 @@ impl Market {
                     __snapfit_received_0,
                     __snapfit_received_1,
                 );
-                (|| -> Booking { __snapfit_unchecked })()
+                (|| {
+                    let __snapfit_checked: Booking;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             }
         }
     }

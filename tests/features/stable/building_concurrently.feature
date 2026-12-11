@@ -105,7 +105,7 @@ Feature: Building an async container's singletons concurrently
     Examples:
       | fixture                                    | line |
       | concurrent_fresh_value_wrong_type          | 13   |
-      | concurrent_fallible_fresh_value_wrong_type | 12   |
+      | concurrent_fallible_fresh_value_wrong_type | 13   |
 
   @v0_5_0
   Scenario: What a concurrent build generates gives clippy nothing to report

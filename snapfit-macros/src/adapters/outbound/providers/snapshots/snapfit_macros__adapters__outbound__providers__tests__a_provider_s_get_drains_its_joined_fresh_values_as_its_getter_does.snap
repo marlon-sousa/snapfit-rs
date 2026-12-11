@@ -162,7 +162,11 @@ impl AgencyBookingProvider {
                         __snapfit_received_0?,
                         __snapfit_received_1?,
                     );
-                    (|| -> Booking { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Booking;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             })
         }

@@ -9,8 +9,8 @@ impl App {
     }
     ///Builds a new `session` for this call, or returns the error of the first field that fails to build.
     pub fn try_get_session(&self) -> ::std::result::Result<Session, AppSessionError> {
-        ::std::result::Result::Ok(
-            match {
+        ::std::result::Result::Ok({
+            let __snapfit_unchecked = match {
                 let __snapfit_built = <Session>::new(
                     <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
                 );
@@ -25,8 +25,13 @@ impl App {
                         AppSessionError::Session(__snapfit_error),
                     );
                 }
-            },
-        )
+            };
+            {
+                let __snapfit_checked: Session;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        })
     }
     ///Returns a provider that makes a new `session` whenever it is asked.
     pub fn get_session_provider(&self) -> AppSessionProvider {
@@ -36,9 +41,9 @@ impl App {
     }
     ///Builds a new `report` for this call, or returns the error of the first field that fails to build.
     pub fn try_get_report(&self) -> ::std::result::Result<Report, AppReportError> {
-        ::std::result::Result::Ok(
-            <Report>::new(
-                match {
+        ::std::result::Result::Ok({
+            let __snapfit_unchecked = <Report>::new({
+                let __snapfit_unchecked = match {
                     let __snapfit_built = <Session>::new(
                         <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
                     );
@@ -53,9 +58,19 @@ impl App {
                             AppReportError::Session(__snapfit_error),
                         );
                     }
-                },
-            ),
-        )
+                };
+                {
+                    let __snapfit_checked: Session;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                }
+            });
+            {
+                let __snapfit_checked: Report;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        })
     }
     ///Returns a provider that makes a new `report` whenever it is asked.
     pub fn get_report_provider(&self) -> AppReportProvider {
@@ -67,8 +82,8 @@ impl App {
     pub fn try_get_monitor(
         &self,
     ) -> ::std::result::Result<Monitor, ::snapfit::BuildError> {
-        ::std::result::Result::Ok(
-            match {
+        ::std::result::Result::Ok({
+            let __snapfit_unchecked = match {
                 let __snapfit_built = <Monitor>::new(
                     <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
                 );
@@ -84,8 +99,13 @@ impl App {
                         ::std::convert::From::from(__snapfit_error),
                     );
                 }
-            },
-        )
+            };
+            {
+                let __snapfit_checked: Monitor;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        })
     }
     ///Returns a provider that makes a new `monitor` whenever it is asked.
     pub fn get_monitor_provider(&self) -> AppMonitorProvider {
@@ -97,47 +117,66 @@ impl App {
     pub fn try_get_dashboard(
         &self,
     ) -> ::std::result::Result<Dashboard, ::snapfit::BuildError> {
-        ::std::result::Result::Ok(
-            <Dashboard>::new(
-                match {
-                    let __snapfit_built = <Session>::new(
-                        <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
-                    );
-                    let __snapfit_built: ::std::result::Result<_, OpenFailed> = ::snapfit::__private::TypedBuildResult::into_result(
-                        __snapfit_built,
-                    );
-                    ::snapfit::__private::BuildResult::into_build_result(
-                        __snapfit_built,
-                        "App",
-                        "session",
-                    )
-                } {
-                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
-                    ::std::result::Result::Err(__snapfit_error) => {
-                        return ::std::result::Result::Err(
-                            ::std::convert::From::from(__snapfit_error),
+        ::std::result::Result::Ok({
+            let __snapfit_unchecked = <Dashboard>::new(
+                {
+                    let __snapfit_unchecked = match {
+                        let __snapfit_built = <Session>::new(
+                            <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
                         );
+                        let __snapfit_built: ::std::result::Result<_, OpenFailed> = ::snapfit::__private::TypedBuildResult::into_result(
+                            __snapfit_built,
+                        );
+                        ::snapfit::__private::BuildResult::into_build_result(
+                            __snapfit_built,
+                            "App",
+                            "session",
+                        )
+                    } {
+                        ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                        ::std::result::Result::Err(__snapfit_error) => {
+                            return ::std::result::Result::Err(
+                                ::std::convert::From::from(__snapfit_error),
+                            );
+                        }
+                    };
+                    {
+                        let __snapfit_checked: Session;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
                     }
                 },
-                match {
-                    let __snapfit_built = <Monitor>::new(
-                        <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
-                    );
-                    ::snapfit::__private::BuildResult::into_build_result(
-                        __snapfit_built,
-                        "App",
-                        "monitor",
-                    )
-                } {
-                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
-                    ::std::result::Result::Err(__snapfit_error) => {
-                        return ::std::result::Result::Err(
-                            ::std::convert::From::from(__snapfit_error),
+                {
+                    let __snapfit_unchecked = match {
+                        let __snapfit_built = <Monitor>::new(
+                            <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
                         );
+                        ::snapfit::__private::BuildResult::into_build_result(
+                            __snapfit_built,
+                            "App",
+                            "monitor",
+                        )
+                    } {
+                        ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                        ::std::result::Result::Err(__snapfit_error) => {
+                            return ::std::result::Result::Err(
+                                ::std::convert::From::from(__snapfit_error),
+                            );
+                        }
+                    };
+                    {
+                        let __snapfit_checked: Monitor;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
                     }
                 },
-            ),
-        )
+            );
+            {
+                let __snapfit_checked: Dashboard;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        })
     }
     ///Returns a provider that makes a new `dashboard` whenever it is asked.
     pub fn get_dashboard_provider(&self) -> AppDashboardProvider {

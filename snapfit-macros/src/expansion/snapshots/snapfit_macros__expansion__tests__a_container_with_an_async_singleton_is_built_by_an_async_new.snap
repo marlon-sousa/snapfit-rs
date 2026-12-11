@@ -9,9 +9,14 @@ pub struct AppContainer {
 impl AppContainer {
     ///Builds `AppContainer` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.
     pub async fn new() -> Self {
-        let __snapfit_db: Arc<Database> = ::std::sync::Arc::new(
-            <Database>::connect().await,
-        );
+        let __snapfit_db: Arc<Database> = ::std::sync::Arc::new({
+            let __snapfit_unchecked = <Database>::connect().await;
+            (|| {
+                let __snapfit_checked: Database;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            })()
+        });
         Self { db: __snapfit_db }
     }
 }

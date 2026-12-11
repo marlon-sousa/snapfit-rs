@@ -9,7 +9,17 @@ impl Shop {
     }
     ///Builds a new `session` for this call.
     pub async fn get_session(&self) -> Session {
-        <Session>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault)).await
+        {
+            let __snapfit_unchecked = <Session>::new(
+                    <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+                )
+                .await;
+            (|| {
+                let __snapfit_checked: Session;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            })()
+        }
     }
     ///Returns a provider that makes a new `session` whenever it is asked.
     pub fn get_session_provider(&self) -> ShopSessionProvider {
@@ -20,11 +30,22 @@ impl Shop {
     ///Builds a new `report` for this call.
     pub async fn get_report(&self) -> Report {
         {
-            let __snapfit_unchecked = <Report>::new(
-                <Session>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault))
-                    .await,
-            );
-            (|| -> Report { __snapfit_unchecked })()
+            let __snapfit_unchecked = <Report>::new({
+                let __snapfit_unchecked = <Session>::new(
+                        <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+                    )
+                    .await;
+                (|| {
+                    let __snapfit_checked: Session;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            });
+            (|| {
+                let __snapfit_checked: Report;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            })()
         }
     }
     ///Returns a provider that makes a new `report` whenever it is asked.
@@ -35,7 +56,16 @@ impl Shop {
     }
     ///Builds a new `receipt` for this call.
     pub fn get_receipt(&self) -> Receipt {
-        <Receipt>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault))
+        {
+            let __snapfit_unchecked = <Receipt>::new(
+                <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
+            );
+            {
+                let __snapfit_checked: Receipt;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        }
     }
     ///Returns a provider that makes a new `receipt` whenever it is asked.
     pub fn get_receipt_provider(&self) -> ShopReceiptProvider {
