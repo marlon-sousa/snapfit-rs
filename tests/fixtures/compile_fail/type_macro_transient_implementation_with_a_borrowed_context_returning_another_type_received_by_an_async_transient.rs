@@ -1,7 +1,6 @@
 use std::sync::Arc;
 use snapfit::container;
 macro_rules! num { () => { u32 }; }
-macro_rules! iter { () => { Arc<dyn Iterator<Item = u32>> }; }
 impl Iterator for Counter { type Item = u32; fn next(&mut self) -> Option<u32> { None } }
 pub struct Counter;
 pub struct Request;

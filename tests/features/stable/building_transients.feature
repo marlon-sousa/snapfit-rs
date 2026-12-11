@@ -185,8 +185,8 @@ Feature: Building transient fields afresh on every get
       | type_macro_transient_implementation_returning_another_type_through_macro_rules                                    | 11   |
       | type_macro_transient_implementation_returning_another_type_in_an_async_chain                                      | 11   |
       | type_macro_transient_implementation_fallible_by_field_defaults_returning_another_type                             | 10   |
-      | type_macro_transient_implementation_with_a_borrowed_context_returning_another_type_received_by_an_async_transient | 12   |
-      | type_macro_transient_implementation_returning_another_type_joined_twice                                           | 14   |
+      | type_macro_transient_implementation_with_a_borrowed_context_returning_another_type_received_by_an_async_transient | 11   |
+      | type_macro_transient_implementation_returning_another_type_joined_twice                                           | 12   |
 
   @v0_5_0
   Scenario: A transient whose type holds a type macro and that names its implementation is one error, beside a dependent's own mistake
