@@ -3,12 +3,14 @@ use quote::quote;
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::tests::parsed_field;
+use super::super::tests::{messages_of, parsed_field};
 use crate::domain::TypeShape;
 use crate::test_support::through_a_macro;
 
 mod brackets;
 mod lists;
+mod one_list;
+mod untaken;
 
 /// The field `reader` with `settings` in its `#[singleton(...)]`.
 fn field(settings: TokenStream) -> syn::Field {
@@ -17,15 +19,6 @@ fn field(settings: TokenStream) -> syn::Field {
 
 fn messages(settings: TokenStream) -> Vec<String> {
     messages_of(&field(settings))
-}
-
-/// Every problem the field reports, as the user reads it.
-fn messages_of(field: &syn::Field) -> Vec<String> {
-    parsed_field(field)
-        .unwrap_err()
-        .into_iter()
-        .map(|error| error.to_string())
-        .collect()
 }
 
 fn implementation(settings: TokenStream) -> Option<syn::Type> {

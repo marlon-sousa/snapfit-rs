@@ -3,7 +3,7 @@ use quote::quote;
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::tests::parsed_field;
+use super::super::tests::{messages_of, parsed_field};
 use crate::domain::VariantNaming;
 use crate::test_support::through_a_macro;
 
@@ -14,11 +14,7 @@ fn field(settings: TokenStream) -> syn::Field {
 
 /// Every problem the field reports, as the user reads it.
 fn messages(settings: TokenStream) -> Vec<String> {
-    parsed_field(&field(settings))
-        .unwrap_err()
-        .into_iter()
-        .map(|error| error.to_string())
-        .collect()
+    messages_of(&field(settings))
 }
 
 #[rstest]
@@ -98,7 +94,11 @@ fn not_a_type(written: &str) -> String {
 )]
 #[case::an_array_in_square_brackets(
     quote!(error[u8; 4]),
-    "field 'session': 'error[u8; 4]' names several types in square brackets, and error takes one; write the type of the error that building the field returns, such as error = OpenFailed".to_string()
+    "field 'session': 'error[u8; 4]' writes an array in square brackets, and error takes one error type; write the type of the error that building the field returns, such as error = OpenFailed".to_string()
+)]
+#[case::an_array_type_through_a_macro_in_parentheses(
+    { let ty = through_a_macro(quote!([u8; 4])); quote!(error(#ty)) },
+    "field 'session': 'error([u8; 4])' writes an array in parentheses, and error takes one error type; write the type of the error that building the field returns, such as error = OpenFailed".to_string()
 )]
 #[case::a_type_through_a_macro_before_a_trailing_comma(
     { let error = through_a_macro(quote!(&'static Config)); quote!(error{#error,}) },

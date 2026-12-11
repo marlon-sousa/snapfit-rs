@@ -8,7 +8,8 @@ use super::super::darling_models::{
 use super::first_written::first_written;
 use super::rules::attribute_error;
 use crate::domain::{
-    Accepted, ArgumentProblem, DependencyName, DomainErrors, Enclosed, EnclosedType, Enclosure,
+    Accepted, ArgumentProblem, DependencyName, DomainErrors, Enclosed, EnclosedList, EnclosedType,
+    Enclosure, ListEntries, SuggestedType,
 };
 
 #[cfg(test)]
@@ -76,13 +77,28 @@ fn written_implementation(
             ImplementationKey::Several,
             ImplementationValue::One(TypeEntry::Enclosed(EnclosedType {
                 written:
-                    Enclosed {
-                        enclosure: Enclosure::Brackets(brackets),
-                        value,
+                    written @ Enclosed {
+                        enclosure: Enclosure::Brackets(_),
+                        ..
                     },
-                ..
+                suggested,
             })),
-        ) => ArgumentProblem::ImplementationsInBrackets { brackets, value },
+        ) => ArgumentProblem::ImplementationsEnclosed(Box::new(EnclosedList {
+            entries: match suggested {
+                SuggestedType::NoType if !written.value.is_empty() => ListEntries::Untaken,
+                SuggestedType::NoType
+                | SuggestedType::One(_)
+                | SuggestedType::Several(_)
+                | SuggestedType::Array(_) => ListEntries::Written(written.value.clone()),
+            },
+            written,
+        })),
+        (ImplementationKey::Several, ImplementationValue::EnclosedList(list)) => {
+            ArgumentProblem::ImplementationsEnclosed(Box::new(list))
+        }
+        (ImplementationKey::One, ImplementationValue::EnclosedList(list)) => {
+            ArgumentProblem::ImplementationEnclosedList(Box::new(list))
+        }
         (ImplementationKey::Several, ImplementationValue::One(_)) => {
             ArgumentProblem::ImplementationsWithoutList
         }

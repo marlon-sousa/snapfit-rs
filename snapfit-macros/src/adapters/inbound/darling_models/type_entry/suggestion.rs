@@ -8,11 +8,12 @@ use syn::punctuated::Punctuated;
 
 use super::super::super::type_inspector::compact_type_tokens;
 use super::Accepts;
+use crate::adapters::syntax::unwrapped;
 use crate::domain::SuggestedType;
 
 /// The one type the brackets hold, also before a trailing comma; the
-/// types they list; the array they make in square brackets, such as
-/// `[u8; 4]`; or none, when they hold no type the setting takes.
+/// types they list; the array they make in square brackets, or hold,
+/// such as `[u8; 4]`; or none, when they hold no type the setting takes.
 pub(super) fn suggested_type(tokens: &TokenStream, accepts: Accepts) -> SuggestedType {
     let types = Punctuated::<syn::Type, syn::Token![,]>::parse_terminated
         .parse2(tokens.clone())
@@ -25,11 +26,21 @@ pub(super) fn suggested_type(tokens: &TokenStream, accepts: Accepts) -> Suggeste
         .map(ToTokens::to_token_stream)
         .map(compact_type_tokens)
         .collect();
-    match written.as_slice() {
-        [] => array(tokens, accepts),
-        [one] => SuggestedType::One(one.clone()),
-        _ => SuggestedType::Several(written.join(", ")),
+    match (
+        written.as_slice(),
+        types.first().is_some_and(is_an_array_type),
+    ) {
+        ([], _) => array(tokens, accepts),
+        ([one], true) => SuggestedType::Array(one.clone()),
+        ([one], false) => SuggestedType::One(one.clone()),
+        (_, _) => SuggestedType::Several(written.join(", ")),
     }
+}
+
+/// Whether `ty` is an array type, also inside a `macro_rules!` group or
+/// parentheses.
+fn is_an_array_type(ty: &syn::Type) -> bool {
+    matches!(unwrapped(ty), syn::Type::Array(_))
 }
 
 fn array(tokens: &TokenStream, accepts: Accepts) -> SuggestedType {

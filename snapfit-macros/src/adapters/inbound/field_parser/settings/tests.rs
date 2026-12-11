@@ -2,17 +2,13 @@ use proc_macro2::TokenStream;
 use quote::quote;
 use rstest::rstest;
 
-use super::super::tests::parsed_field;
+use super::super::tests::messages_of;
 use crate::test_support::through_a_macro;
 
 /// The messages of the field `cache` with `settings` in its `#[singleton(...)]`.
 fn messages(settings: proc_macro2::TokenStream) -> Vec<String> {
     let field: syn::Field = syn::parse_quote!(#[singleton(#settings)] cache: Cache);
-    parsed_field(&field)
-        .unwrap_err()
-        .into_iter()
-        .map(|error| error.to_string())
-        .collect()
+    messages_of(&field)
 }
 
 const UNKNOWN_OTHER: &str = "field 'cache': Unknown field: `other`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`";

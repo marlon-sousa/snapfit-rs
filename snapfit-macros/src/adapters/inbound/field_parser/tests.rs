@@ -11,18 +11,10 @@ use crate::test_support::{labelled, prerequisites};
 
 mod attribute_shape;
 mod lifecycles;
+mod support;
 
-/// The field read with every setting it refuses as an error, as the
-/// container reports them.
-pub(super) fn parsed_field(field: &syn::Field) -> Result<FieldDeclaration, DomainErrors> {
-    parse_field(field).and_then(Accepted::finish)
-}
-
-fn message(field: &syn::Field) -> String {
-    let errors: Vec<_> = parsed_field(field).unwrap_err().into_iter().collect();
-    assert_eq!(errors.len(), 1, "{errors:?}");
-    errors[0].to_string()
-}
+use support::message;
+pub(super) use support::{messages_of, parsed_field};
 
 #[test]
 fn a_singleton_reads_its_prerequisites_execution_and_constructor() {

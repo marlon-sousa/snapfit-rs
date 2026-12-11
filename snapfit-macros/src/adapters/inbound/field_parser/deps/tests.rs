@@ -84,7 +84,6 @@ fn deps_that_is_not_a_list_says_to_write_one() {
     parse_quote!(#[singleton(deps(config, disk = folder_files))]),
     "config, disk = folder_files"
 )]
-#[case::expression(parse_quote!(#[singleton(deps(config + 1))]), "config + 1")]
 #[case::empty(parse_quote!(#[singleton(deps())]), "")]
 fn deps_in_parentheses_says_to_write_the_same_entries_in_square_brackets(
     #[case] attr: syn::Attribute,
@@ -155,3 +154,6 @@ fn deps_repeated_in_other_brackets_is_refused_at_the_copy_beside_each_copy_s_bra
         ]
     );
 }
+
+mod one_list;
+mod untaken;
