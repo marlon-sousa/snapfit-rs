@@ -41,36 +41,14 @@ fn a_sync_value_is_checked_in_a_closure_when_bound_everywhere_and_by_a_let_for_a
 }
 
 #[rstest]
-#[case::a_factory(Call::Factory, TypeSpelling::Written, named(), Check::Nothing)]
-#[case::a_call(
-    constructor(),
-    TypeSpelling::Written,
-    Implementation::OfField,
-    Check::Closure
-)]
-#[case::a_call_through_a_macro(
-    constructor(),
-    TypeSpelling::ThroughMacro,
-    Implementation::OfField,
-    Check::Closure
-)]
-#[case::a_call_of_an_impl_trait(
-    constructor(),
-    TypeSpelling::Unnameable,
-    Implementation::OfField,
-    Check::Nothing
-)]
-#[case::a_call_of_an_impl_trait_naming_its_implementation(
-    constructor(),
-    TypeSpelling::Unnameable,
-    named(),
-    Check::Closure
-)]
+#[case::a_factory(Call::Factory, TypeSpelling::Written, Check::Nothing)]
+#[case::a_call(constructor(), TypeSpelling::Written, Check::Closure)]
+#[case::a_call_through_a_macro(constructor(), TypeSpelling::ThroughMacro, Check::Closure)]
+#[case::a_call_of_an_impl_trait(constructor(), TypeSpelling::Unnameable, Check::Nothing)]
 fn an_async_value_is_checked_in_a_closure_unless_a_factory_builds_it_or_its_type_cannot_be_named(
     #[case] call: Call,
     #[case] spelling: TypeSpelling,
-    #[case] implementation: Implementation<&'static str>,
     #[case] expected: Check,
 ) {
-    assert_eq!(async_check(&call, spelling, &implementation), expected);
+    assert_eq!(async_check(&call, spelling), expected);
 }

@@ -7,14 +7,15 @@ use crate::domain::TypeSpelling;
 #[cfg(test)]
 mod tests;
 
-/// Whether `ty` holds a type macro, which every copy of it expands again,
-/// or an `impl Trait` or `_`, which no `let` or closure may name.
+/// Whether `ty` holds an `impl Trait` or `_`, which no `let` or closure may
+/// name, even beside a type macro, or else a type macro, which every copy
+/// of it expands again.
 pub(in crate::adapters::inbound) fn type_spelling(ty: &syn::Type) -> TypeSpelling {
-    if type_macro_in(ty).is_some() {
-        TypeSpelling::ThroughMacro
-    } else if is_nameable(ty) {
-        TypeSpelling::Written
-    } else {
+    if !is_nameable(ty) {
         TypeSpelling::Unnameable
+    } else if type_macro_in(ty).is_some() {
+        TypeSpelling::ThroughMacro
+    } else {
+        TypeSpelling::Written
     }
 }

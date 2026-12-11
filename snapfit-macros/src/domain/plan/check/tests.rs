@@ -1,7 +1,7 @@
 use rstest::rstest;
 
 use super::*;
-use crate::domain::{Call, DependencyName, Fallibility, Lifecycle};
+use crate::domain::{Call, Constructor, DependencyName, Fallibility, Lifecycle, Wrapping};
 
 fn step(sync_check: Check, async_check: Check) -> Step<()> {
     let mut step = Step::new(
@@ -10,7 +10,10 @@ fn step(sync_check: Check, async_check: Check) -> Step<()> {
         Lifecycle::Transient,
         Execution::Sync,
         Fallibility::Infallible,
-        Call::Factory,
+        Call::Constructor {
+            constructor: Constructor::New,
+            wrapping: Wrapping::None,
+        },
         Vec::new(),
     );
     step.sync_check = sync_check;

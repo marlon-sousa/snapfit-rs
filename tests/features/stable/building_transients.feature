@@ -106,14 +106,16 @@ Feature: Building transient fields afresh on every get
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                                  | line |
-      | trait_object_transient_implementation_returning_another_type_depended_on | 13   |
-      | arc_transient_new_returning_another_type_depended_on                     | 12   |
-      | dispatched_transient_new_returning_another_type_depended_on              | 14   |
-      | arc_dispatched_transient_new_returning_another_type_depended_on          | 15   |
-      | async_transient_new_returning_another_type_depended_on                   | 11   |
-      | async_fallible_transient_new_returning_another_type_depended_on          | 16   |
-      | transient_fallible_by_field_defaults_returning_another_type_depended_on  | 18   |
+      | fixture                                                                           | line |
+      | trait_object_transient_implementation_returning_another_type_depended_on          | 13   |
+      | arc_transient_new_returning_another_type_depended_on                              | 12   |
+      | dispatched_transient_new_returning_another_type_depended_on                       | 14   |
+      | arc_dispatched_transient_new_returning_another_type_depended_on                   | 15   |
+      | async_transient_new_returning_another_type_depended_on                            | 11   |
+      | async_fallible_transient_new_returning_another_type_depended_on                   | 16   |
+      | transient_fallible_by_field_defaults_returning_another_type_depended_on           | 18   |
+      | transient_async_and_fallible_by_field_defaults_returning_another_type_depended_on | 17   |
+      | async_transient_builder_finishing_another_type_depended_on                        | 16   |
 
   @v0_5_0 @regression
   Scenario Outline: A fallible transient, or one with a raw name, whose function returns another type is one error where its call is written, however many transients receive it
@@ -131,17 +133,22 @@ Feature: Building transient fields afresh on every get
       | fallible_transient_builder_finishing_another_type_depended_on | 20   |
 
   @v0_5_0
-  Scenario Outline: A transient typed impl Trait and built by a constructor is one error at its type, however many transients receive it, in sync or async code
+  Scenario Outline: A transient whose type holds an impl Trait is one error at its type, however many transients receive it, in sync or async code
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
-    Then the error at line 15 of the fixture should say "`impl Trait` is not allowed in paths"
-    And every error should point at line 15 of the fixture
+    Then the error at line <line> of the fixture should say "`impl Trait` is not allowed in paths"
+    And every error should point at line <line> of the fixture
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                                    |
-      | impl_trait_transient_built_by_a_constructor_depended_on                    |
-      | impl_trait_transient_built_by_a_constructor_received_by_an_async_transient |
+      | fixture                                                                             | line |
+      | impl_trait_transient_built_by_a_constructor_depended_on                             | 15   |
+      | impl_trait_transient_built_by_a_constructor_received_by_an_async_transient          | 15   |
+      | impl_trait_transient_built_by_a_builder_received_by_an_async_transient              | 12   |
+      | impl_trait_transient_receiving_an_async_transient                                   | 17   |
+      | arc_impl_trait_transient_received_by_an_async_transient                             | 13   |
+      | fallible_impl_trait_transient_built_by_a_constructor_received_by_an_async_transient | 21   |
+      | impl_trait_and_type_macro_transient_received_by_an_async_transient                  | 19   |
 
   @v0_5_0 @regression
   Scenario: Transients passing on an owned and a borrowed context are one error each, however many transients receive them
