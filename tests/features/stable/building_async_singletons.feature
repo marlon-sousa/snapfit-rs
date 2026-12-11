@@ -26,6 +26,11 @@ Feature: Building async singletons
     Then its clock should be built by its awaited new, its vault and its mailer by their awaited implementations, and its journal at once
 
   @v0_5_0
+  Scenario: Every other form of an async field naming its implementation is awaited as that implementation, built concurrently
+    When the async bank, whose vaults name their implementations, is built by try_new
+    Then its teller should read the remote vault its builder awaited, the safe vault its fallible new awaited, and a cache its transient awaited
+
+  @v0_5_0
   Scenario: An async container with a fallible singleton is built by try_new
     When the async kiosk, whose terminal connects, is built by try_new
     Then its terminal should be connected to "till 1"

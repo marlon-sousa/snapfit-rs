@@ -38,7 +38,10 @@ impl Accounts {
     ///Builds `Accounts` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.
     pub async fn new() -> Self {
         let __snapfit_main: Arc<Ledgers> = ::std::sync::Arc::new(
-            <Ledgers>::of(<Disk>::new().await),
+            <Ledgers>::of({
+                let __snapfit_unchecked = <Disk>::new().await;
+                (|| -> Disk { __snapfit_unchecked })()
+            }),
         );
         Self { main: __snapfit_main }
     }

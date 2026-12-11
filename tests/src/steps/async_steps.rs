@@ -67,6 +67,20 @@ fn then_office_is_built_every_way(world: &mut ContainerWorld) {
     assert_eq!(office.get_journal().via(), "log");
 }
 
+#[when("the async bank, whose vaults name their implementations, is built by try_new")]
+async fn when_bank_built(world: &mut ContainerWorld) {
+    world.asynchronous.build_bank().await;
+}
+
+#[then(
+    "its teller should read the remote vault its builder awaited, the safe vault its fallible new awaited, and a cache its transient awaited"
+)]
+async fn then_bank_holds_each_implementation(world: &mut ContainerWorld) {
+    let teller = world.asynchronous.bank().get_teller().await;
+
+    assert_eq!(teller.kinds, ["remote", "safe", "cache"]);
+}
+
 #[when("the async kiosk, whose terminal connects, is built by try_new")]
 async fn when_kiosk_built(world: &mut ContainerWorld) {
     world.asynchronous.build_kiosk().await;

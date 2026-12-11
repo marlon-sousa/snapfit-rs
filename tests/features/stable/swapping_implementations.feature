@@ -150,3 +150,62 @@ Feature: Swapping a field for another implementation of its trait
     When the desk whose transient reader names its implementation is opened
     Then every get of its reader should build a new trait object, reading from disk
     And its ledger should open a new reader through the reader's provider every time, reading from disk
+
+  @v0_5_0
+  Scenario Outline: An async field whose function returns another type than its implementation is one compile error at the implementation, even when that type implements the trait too
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `RemoteVault`, found `LocalVault`"
+    And every error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                                    | line |
+      | async_implementation_new_returning_another_type                            | 11   |
+      | async_fallible_implementation_returning_another_type                       | 11   |
+      | async_implementation_transient_returning_another_type_depended_on          | 15   |
+      | async_fallible_implementation_transient_returning_another_type_depended_on | 13   |
+      | async_implementation_builder_finishing_another_type                        | 13   |
+      | async_implementation_constructor_returning_another_type                    | 11   |
+      | async_implementation_impl_future_returning_another_type                    | 11   |
+      | async_by_field_defaults_implementation_returning_another_type              | 11   |
+      | async_leaf_build_implementation_returning_another_type                     | 11   |
+      | async_dispatched_implementation_returning_another_type                     | 15   |
+      | async_dispatched_arc_implementation_returning_another_type                 | 14   |
+      | async_concurrent_fallible_implementation_joined_returning_another_type     | 15   |
+      | macro_written_async_implementation_returning_another_type                  | 18   |
+      | macro_written_async_implementation_attribute_returning_another_type        | 15   |
+
+  @v0_5_0
+  Scenario Outline: An async field naming its implementation whose function returns something else is one compile error at its attribute
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "<says>"
+    And every error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                                 | line | says                                                                               |
+      | async_generic_implementation_returning_another_type                     | 9    | mismatched types                                                                   |
+      | async_implementation_returning_a_future                                 | 9    | mismatched types                                                                   |
+      | async_impl_trait_implementation_transient_returning_another_type        | 11   | mismatched types                                                                   |
+      | async_implementation_not_a_future                                       | 11   | `LocalVault` is not a future                                                       |
+      | async_fallible_implementation_not_a_result                              | 11   | the field is fallible, so what builds it must return a `Result`, not `RemoteVault` |
+      | async_fallible_implementation_transient_with_a_typed_error_not_a_result | 11   | the field is fallible, so what builds it must return a `Result`, not `RemoteVault` |
+      | async_fallible_implementation_transient_with_another_error_and_value    | 17   | mismatched types                                                                   |
+
+  @v0_5_0
+  Scenario Outline: Several async fields whose functions return another type than their implementations are one compile error each, at their own implementation
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <first> of the fixture should say "mismatched types"
+    And the error at line <second> of the fixture should say "mismatched types"
+    And the compiler output should mention "<first_found>"
+    And the compiler output should mention "<second_found>"
+    And the compiler should report 2 errors
+
+    Examples:
+      | fixture                                                 | first | second | first_found                                | second_found                               |
+      | async_implementations_returning_each_other              | 12    | 14     | expected `RemoteVault`, found `LocalVault` | expected `LocalVault`, found `RemoteVault` |
+      | async_concurrent_implementations_returning_another_type | 13    | 15     | expected `RemoteVault`, found `LocalVault` | expected `RemoteVault`, found `LocalVault` |

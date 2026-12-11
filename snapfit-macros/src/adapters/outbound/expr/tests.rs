@@ -8,34 +8,26 @@ use crate::test_support::compact;
 mod asynchronous;
 mod checked;
 mod dispatched;
+mod expected;
 mod fallible;
 mod implementation;
 
-/// `built`, the code that builds `field` of `App`, wrapped into a `BuildError`.
-fn wrapped(built: &str, field: &str) -> String {
-    format!(
-        "match{{let__snapfit_built={built};::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"App\",\"{field}\")}}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}}}"
-    )
-}
+use expected::{closure_checked, let_checked, wrapped};
 
-/// `value`, checked by a `let` to be `ty`, as a function that is no
-/// `async fn` checks the value of a field that names its `implementation`.
-fn let_checked(value: &str, ty: &str) -> String {
-    format!(
-        "{{let__snapfit_unchecked={value};{{let__snapfit_checked:{ty}=__snapfit_unchecked;__snapfit_checked}}}}"
-    )
-}
-
+/// The code that builds `name` of `item`, in an `async fn` when building it
+/// is awaited, as every place that builds it is.
 fn built(item: syn::ItemStruct, name: &str, source: ValueSource) -> String {
     let plan = plan_for(item);
+    let step = step(&plan, name);
+    let body = step.value_execution;
     compact(construct(
-        step(&plan, name),
+        step,
         Site {
             container: plan.syntax,
             source,
             errors: ErrorTarget::Boxed,
             fresh: FreshValues::OneAfterAnother,
-            body: Execution::Sync,
+            body,
         },
     ))
 }

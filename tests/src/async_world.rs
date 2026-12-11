@@ -4,6 +4,7 @@
 use snapfit::{AsyncContainer, AsyncFallibleContainer, BuildError};
 
 use crate::async_containers::AsyncShopContainer;
+use crate::async_containers::bank::BankContainer;
 use crate::async_containers::kiosk::{KioskContainer, OfflineKioskContainer};
 use crate::async_containers::office::OfficeContainer;
 
@@ -11,6 +12,7 @@ use crate::async_containers::office::OfficeContainer;
 pub struct AsyncContainers {
     shop: Option<AsyncShopContainer>,
     office: Option<OfficeContainer>,
+    bank: Option<BankContainer>,
     kiosk: Option<KioskContainer>,
     kiosk_failure: Option<BuildError>,
 }
@@ -37,6 +39,10 @@ impl AsyncContainers {
         self.office = Some(built().await);
     }
 
+    pub async fn build_bank(&mut self) {
+        self.bank = Some(tried().await.expect("the bank's safe vault opens"));
+    }
+
     pub async fn build_kiosk(&mut self) {
         self.kiosk = Some(tried().await.expect("the kiosk's terminal connects"));
     }
@@ -55,6 +61,12 @@ impl AsyncContainers {
         self.office
             .as_ref()
             .expect("the office must be built before Then assertions")
+    }
+
+    pub fn bank(&self) -> &BankContainer {
+        self.bank
+            .as_ref()
+            .expect("the bank must be built before Then assertions")
     }
 
     pub fn kiosk(&self) -> &KioskContainer {

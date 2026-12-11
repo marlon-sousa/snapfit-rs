@@ -8,8 +8,11 @@ impl Shop {
         {
             let __snapfit_transient: Arc<dyn Reader> = {
                 let __snapfit_implementation = ::std::sync::Arc::new({
-                    let __snapfit_awaited = <Disk>::new().await;
-                    __snapfit_awaited
+                    let __snapfit_unchecked = {
+                        let __snapfit_awaited = <Disk>::new().await;
+                        __snapfit_awaited
+                    };
+                    (|| -> Disk { __snapfit_unchecked })()
                 });
                 __snapfit_implementation
             };

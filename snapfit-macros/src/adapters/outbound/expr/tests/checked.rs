@@ -1,7 +1,7 @@
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::let_checked;
+use super::{closure_checked, let_checked};
 use crate::adapters::outbound::expr::{ErrorTarget, Site, ValueSource, construct};
 use crate::adapters::outbound::test_support::{plan_for, step};
 use crate::domain::{Execution, FreshValues};
@@ -29,11 +29,6 @@ fn built_in(body: Execution, field: &str) -> String {
             body,
         },
     ))
-}
-
-/// `value`, checked to be `ty` by a closure called where it is written.
-fn closure_checked(value: &str, ty: &str) -> String {
-    format!("{{let__snapfit_unchecked={value};(||->{ty}{{__snapfit_unchecked}})()}}")
 }
 
 #[rstest]
