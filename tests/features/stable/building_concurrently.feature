@@ -101,14 +101,66 @@ Feature: Building an async container's singletons concurrently
     And every error should point at line <line> of the fixture
     And the compiler output should not mention "`?` operator"
     And the compiler output should not mention "arguments to this function are incorrect"
+    And on rustc 1.97 or newer, the compiler should report 1 errors
+    And on rustc older than 1.97, the compiler should report <older_count> errors
 
+    # rustc 1.85 adds a note on the inferred return type to the copy of a fallible one in a joined future.
     Examples:
-      | fixture                                    | line |
-      | concurrent_fresh_value_wrong_type          | 13   |
-      | concurrent_fallible_fresh_value_wrong_type | 12   |
+      | fixture                                    | line | older_count |
+      | concurrent_fresh_value_wrong_type          | 13   | 1           |
+      | concurrent_fallible_fresh_value_wrong_type | 12   | 2           |
+
+  @v0_5_0
+  Scenario: A container written through a macro whose joined fresh value returns another type is one error at its field
+    Given an invalid container fixture "macro_written_async_transient_new_returning_another_type_joined"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "mismatched types"
+    And every error should point at line 13 of the fixture
+    And the compiler should report 1 errors
 
   @v0_5_0
   Scenario: What a concurrent build generates gives clippy nothing to report
     Given a container fixture "concurrent_container" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning
+
+  @v0_5_0
+  Scenario: A joined fresh value whose function returns another type is one error at its field, however many transients receive it
+    Given an invalid container fixture "concurrent_transient_new_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "mismatched types"
+    And every error should point at line 11 of the fixture
+    And the compiler should report 1 errors
+
+  # rustc 1.85 adds a note on the inferred return type to the copy in a joined future, so the two differ there.
+  @v0_5_0
+  Scenario Outline: A fallible joined fresh value whose function returns another type is one error at its field, however many transients receive it
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "mismatched types"
+    And every error should point at line 13 of the fixture
+    And on rustc 1.97 or newer, the compiler should report 1 errors
+    And on rustc older than 1.97, the compiler should report 2 errors
+
+    Examples:
+      | fixture                                                                |
+      | concurrent_fallible_transient_returning_another_type_depended_on       |
+      | concurrent_typed_fallible_transient_returning_another_type_depended_on |
+
+  @v0_5_0
+  Scenario: Several mistakes in joined fresh values are one error each, however many transients receive them
+    Given an invalid container fixture "several_mistakes_in_async_transients_joined"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "mismatched types"
+    And the error at line 15 of the fixture should say "mismatched types"
+    And the error at line 17 of the fixture should say "this function takes 3 arguments but 2 arguments were supplied"
+    And the compiler should report 3 errors
+
+  # Each place that awaits it reports it again: #295.
+  @v0_5_0
+  Scenario: A joined fresh value whose function is no future is an error at its async for each place that builds it
+    Given an invalid container fixture "concurrent_transient_not_a_future_depended_on"
+    When the fixture is compiled
+    Then the error at line 10 of the fixture should say "`Session` is not a future"
+    And every error should point at line 10 of the fixture
+    And the compiler should report 6 errors

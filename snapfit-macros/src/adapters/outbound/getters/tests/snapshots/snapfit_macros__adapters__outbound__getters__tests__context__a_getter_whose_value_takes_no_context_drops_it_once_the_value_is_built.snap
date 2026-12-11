@@ -10,7 +10,18 @@ impl App {
     ///Builds a new `stamp` for this call, with the context it is given.
     pub fn get_stamp(&self, context: &Request) -> Stamp {
         let _ = context;
-        <Stamp>::new(<Arc<Config> as ::std::clone::Clone>::clone(&self.config))
+        {
+            let __snapfit_transient: Stamp = {
+                let __snapfit_received_0 = <Arc<
+                    Config,
+                > as ::std::clone::Clone>::clone(&self.config);
+                {
+                    let __snapfit_unchecked = <Stamp>::new(__snapfit_received_0);
+                    (|| -> Stamp { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
     }
     ///Returns a provider that makes a new `stamp` whenever it is asked.
     pub fn get_stamp_provider(&self) -> AppStampProvider {

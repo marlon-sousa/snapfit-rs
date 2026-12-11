@@ -30,6 +30,18 @@ Feature: Generated code follows the container as written
     When the fixture is linted with clippy
     Then clippy should report no warning
 
+  @v0_5_0 @regression
+  Scenario: A crate that forbids the lints snapfit's generated items could trip compiles a container whose own names pass them
+    Given a container fixture "forbidden_lints" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
+  @v0_5_0 @regression
+  Scenario: A deprecated dispatched trait, a deprecated method and a deprecated type the trait allows are forwarded without a warning
+    Given a container fixture "deprecated_dispatched_method" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
   @v0_4_0 @regression
   Scenario: A type written raw in one place and plain in another is one type, for a dispatched type's implementations and for a context
     Given a container fixture "raw_type_names" for clippy
