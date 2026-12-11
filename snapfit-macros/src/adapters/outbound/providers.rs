@@ -8,9 +8,10 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
-use super::expr::{ErrorTarget, Site, ValueSource, cloned, located_at, place};
+use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
 use super::getters::private_interfaces;
 use super::transient_value::{TransientValue, transient_value};
+use crate::adapters::syntax::located_at;
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::{Execution, FreshValues, Step};
 

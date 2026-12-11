@@ -61,6 +61,7 @@ fn compilation(folder: &str) -> Compilation {
         .snippets_in(from_manifest_dir("fixtures").join(folder))
         .dependency(snapfit())
         .dependency(Dependency::version("bon", "=3.9.3"))
+        .dependency(Dependency::version("typed-builder", "=0.22.0"))
         .lockfile(from_manifest_dir("../Cargo.lock"))
 }
 

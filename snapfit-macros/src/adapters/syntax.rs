@@ -3,6 +3,7 @@
 
 mod attributes;
 mod settings;
+mod spans;
 mod words;
 
 pub(crate) use attributes::{
@@ -10,6 +11,7 @@ pub(crate) use attributes::{
     is_snapfit_attribute, is_static_dispatch_attribute, is_user_attribute,
 };
 pub(crate) use settings::{next_raw_token, reads_to_its_end, settings, type_value};
+pub(crate) use spans::{borrowed_name, located_at};
 pub(crate) use words::{ident_word, is_word};
 
 use derive_new::new;
@@ -51,8 +53,9 @@ pub(crate) struct FieldSyntax {
     pub(crate) constructor: Option<syn::Ident>,
     /// The functions of `build = builder`, when the field says it.
     pub(crate) builder: Option<BuilderSyntax>,
-    /// The setter each sibling entry of `deps` is passed to, in order, as the
-    /// user wrote it: its label, or the entry itself.
+    /// The setter each sibling entry of `deps` is passed to, in order, as
+    /// shown inside the attribute: its label, or a name borrowed from the
+    /// entry's word.
     pub(crate) setters: Vec<syn::Ident>,
     /// The `fallible` word of `fallible = true`, where the field's error is
     /// wrapped, so that a builder that returns a plain value is reported there.
@@ -72,7 +75,7 @@ pub(crate) struct FieldSyntax {
 }
 
 /// The functions a builder chain starts and finishes with, as the user wrote
-/// them in `builder(start = ..., finish = ...)`, or spelt at the `builder`
+/// them in `builder(start = ..., finish = ...)`, or borrowing the `builder`
 /// word for the ones left out.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct BuilderSyntax {

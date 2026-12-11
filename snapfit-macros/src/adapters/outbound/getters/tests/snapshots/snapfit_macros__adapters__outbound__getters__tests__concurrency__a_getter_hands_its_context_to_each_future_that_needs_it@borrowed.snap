@@ -22,34 +22,31 @@ impl Market {
     ///Builds a new `offer` for this call, with the context it is given.
     pub async fn get_offer(&self, context: &Choice) -> Offer {
         {
-            let __snapfit_received_0 = async move {
-                {
-                    let __snapfit_value: Quote = <Market as MarketFactories>::build_quote(MarketQuoteInputs {
+            let __snapfit_transient: Offer = {
+                let __snapfit_received_0 = async move {
+                    <Market as MarketFactories>::build_quote(MarketQuoteInputs {
                             context,
                         })
-                        .await;
-                    __snapfit_value
-                }
-            };
-            let __snapfit_received_1 = async move {
-                {
-                    let __snapfit_value: Stock = <Market as MarketFactories>::build_stock(MarketStockInputs {
+                        .await
+                };
+                let __snapfit_received_1 = async move {
+                    <Market as MarketFactories>::build_stock(MarketStockInputs {
                             context,
                         })
-                        .await;
-                    __snapfit_value
-                }
-            };
-            let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
-                __snapfit_received_0, __snapfit_received_1
-            );
-            {
-                let __snapfit_unchecked = <Offer>::new(
-                    __snapfit_received_0,
-                    __snapfit_received_1,
+                        .await
+                };
+                let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
+                    __snapfit_received_0, __snapfit_received_1
                 );
-                (|| -> Offer { __snapfit_unchecked })()
-            }
+                {
+                    let __snapfit_unchecked = <Offer>::new(
+                        __snapfit_received_0,
+                        __snapfit_received_1,
+                    );
+                    (|| -> Offer { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
         }
     }
     ///Returns a provider that makes a new `offer` whenever it is asked.

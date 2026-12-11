@@ -37,6 +37,7 @@ impl<F, T: Clone> DependencyDeclaration<F, T> {
             construction: self.construction.clone(),
             shape: self.shape,
             written_type: self.written_type.clone(),
+            spelling: self.spelling,
             implementation: self.implementation.clone(),
             context: self.context.clone(),
             error: self.error.clone(),

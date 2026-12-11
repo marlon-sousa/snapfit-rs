@@ -24,7 +24,7 @@ pub(crate) use context::{
     BorrowedLifetimes, Borrowing, Context, PlainReference, SelfMention, StrayLifetime,
 };
 pub(crate) use field_defaults::{FieldDefaults, FieldSetting};
-pub(crate) use field_type::{Implementation, TypeShape};
+pub(crate) use field_type::{Implementation, TypeShape, TypeSpelling};
 
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum Lifecycle {
@@ -126,6 +126,8 @@ pub(crate) struct DependencyDeclaration<F, T = ()> {
     pub(crate) shape: TypeShape,
     #[new(default)]
     pub(crate) written_type: WrittenType,
+    #[new(default)]
+    pub(crate) spelling: TypeSpelling,
     #[new(default)]
     pub(crate) implementation: Implementation<T>,
     /// `context = <Type>`, absent when the field writes none.

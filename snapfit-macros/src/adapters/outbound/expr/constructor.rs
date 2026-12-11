@@ -5,8 +5,8 @@ use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote, quote_spanned};
 use syn::spanned::Spanned;
 
-use super::{Site, located_at};
-use crate::adapters::syntax::{FieldSyntax, unwrapped};
+use super::Site;
+use crate::adapters::syntax::{FieldSyntax, located_at, unwrapped};
 use crate::domain::{Constructor, FunctionName};
 
 /// `<T>::new(...)`, `<T as Default>::default()`, or `<T>::connect(...)` with

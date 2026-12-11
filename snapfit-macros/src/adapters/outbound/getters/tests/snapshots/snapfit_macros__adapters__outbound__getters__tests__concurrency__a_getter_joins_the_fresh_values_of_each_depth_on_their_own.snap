@@ -5,7 +5,13 @@ expression: pretty(emit_getters_impl(&plan))
 impl Market {
     ///Builds a new `quote` for this call.
     pub async fn get_quote(&self) -> Quote {
-        <Quote>::new().await
+        {
+            let __snapfit_transient: Quote = {
+                let __snapfit_awaited = <Quote>::new().await;
+                __snapfit_awaited
+            };
+            __snapfit_transient
+        }
     }
     ///Returns a provider that makes a new `quote` whenever it is asked.
     pub fn get_quote_provider(&self) -> MarketQuoteProvider {
@@ -13,7 +19,13 @@ impl Market {
     }
     ///Builds a new `stock` for this call.
     pub async fn get_stock(&self) -> Stock {
-        <Stock>::new().await
+        {
+            let __snapfit_transient: Stock = {
+                let __snapfit_awaited = <Stock>::new().await;
+                __snapfit_awaited
+            };
+            __snapfit_transient
+        }
     }
     ///Returns a provider that makes a new `stock` whenever it is asked.
     pub fn get_stock_provider(&self) -> MarketStockProvider {
@@ -22,28 +34,37 @@ impl Market {
     ///Builds a new `offer` for this call.
     pub async fn get_offer(&self) -> Offer {
         {
-            let __snapfit_received_0 = async move {
-                {
-                    let __snapfit_value: Quote = <Quote>::new().await;
-                    __snapfit_value
-                }
-            };
-            let __snapfit_received_1 = async move {
-                {
-                    let __snapfit_value: Stock = <Stock>::new().await;
-                    __snapfit_value
-                }
-            };
-            let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
-                __snapfit_received_0, __snapfit_received_1
-            );
-            {
-                let __snapfit_unchecked = <Offer>::new(
-                    __snapfit_received_0,
-                    __snapfit_received_1,
+            let __snapfit_transient: Offer = {
+                let __snapfit_received_0 = async move {
+                    {
+                        let __snapfit_transient: Quote = {
+                            let __snapfit_awaited = <Quote>::new().await;
+                            __snapfit_awaited
+                        };
+                        __snapfit_transient
+                    }
+                };
+                let __snapfit_received_1 = async move {
+                    {
+                        let __snapfit_transient: Stock = {
+                            let __snapfit_awaited = <Stock>::new().await;
+                            __snapfit_awaited
+                        };
+                        __snapfit_transient
+                    }
+                };
+                let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
+                    __snapfit_received_0, __snapfit_received_1
                 );
-                (|| -> Offer { __snapfit_unchecked })()
-            }
+                {
+                    let __snapfit_unchecked = <Offer>::new(
+                        __snapfit_received_0,
+                        __snapfit_received_1,
+                    );
+                    (|| -> Offer { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
         }
     }
     ///Returns a provider that makes a new `offer` whenever it is asked.
@@ -52,7 +73,13 @@ impl Market {
     }
     ///Builds a new `rate` for this call.
     pub async fn get_rate(&self) -> Rate {
-        <Rate>::new().await
+        {
+            let __snapfit_transient: Rate = {
+                let __snapfit_awaited = <Rate>::new().await;
+                __snapfit_awaited
+            };
+            __snapfit_transient
+        }
     }
     ///Returns a provider that makes a new `rate` whenever it is asked.
     pub fn get_rate_provider(&self) -> MarketRateProvider {
@@ -61,51 +88,63 @@ impl Market {
     ///Builds a new `booking` for this call.
     pub async fn get_booking(&self) -> Booking {
         {
-            let __snapfit_received_0 = async move {
-                {
-                    let __snapfit_value: Offer = {
-                        let __snapfit_received_0 = async move {
-                            {
-                                let __snapfit_value: Quote = <Quote>::new().await;
-                                __snapfit_value
-                            }
-                        };
-                        let __snapfit_received_1 = async move {
-                            {
-                                let __snapfit_value: Stock = <Stock>::new().await;
-                                __snapfit_value
-                            }
-                        };
-                        let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
-                            __snapfit_received_0, __snapfit_received_1
-                        );
-                        {
-                            let __snapfit_unchecked = <Offer>::new(
-                                __snapfit_received_0,
-                                __snapfit_received_1,
+            let __snapfit_transient: Booking = {
+                let __snapfit_received_0 = async move {
+                    {
+                        let __snapfit_transient: Offer = {
+                            let __snapfit_received_0 = async move {
+                                {
+                                    let __snapfit_transient: Quote = {
+                                        let __snapfit_awaited = <Quote>::new().await;
+                                        __snapfit_awaited
+                                    };
+                                    __snapfit_transient
+                                }
+                            };
+                            let __snapfit_received_1 = async move {
+                                {
+                                    let __snapfit_transient: Stock = {
+                                        let __snapfit_awaited = <Stock>::new().await;
+                                        __snapfit_awaited
+                                    };
+                                    __snapfit_transient
+                                }
+                            };
+                            let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
+                                __snapfit_received_0, __snapfit_received_1
                             );
-                            (|| -> Offer { __snapfit_unchecked })()
-                        }
-                    };
-                    __snapfit_value
-                }
-            };
-            let __snapfit_received_1 = async move {
-                {
-                    let __snapfit_value: Rate = <Rate>::new().await;
-                    __snapfit_value
-                }
-            };
-            let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
-                __snapfit_received_0, __snapfit_received_1
-            );
-            {
-                let __snapfit_unchecked = <Booking>::new(
-                    __snapfit_received_0,
-                    __snapfit_received_1,
+                            {
+                                let __snapfit_unchecked = <Offer>::new(
+                                    __snapfit_received_0,
+                                    __snapfit_received_1,
+                                );
+                                (|| -> Offer { __snapfit_unchecked })()
+                            }
+                        };
+                        __snapfit_transient
+                    }
+                };
+                let __snapfit_received_1 = async move {
+                    {
+                        let __snapfit_transient: Rate = {
+                            let __snapfit_awaited = <Rate>::new().await;
+                            __snapfit_awaited
+                        };
+                        __snapfit_transient
+                    }
+                };
+                let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
+                    __snapfit_received_0, __snapfit_received_1
                 );
-                (|| -> Booking { __snapfit_unchecked })()
-            }
+                {
+                    let __snapfit_unchecked = <Booking>::new(
+                        __snapfit_received_0,
+                        __snapfit_received_1,
+                    );
+                    (|| -> Booking { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
         }
     }
     ///Returns a provider that makes a new `booking` whenever it is asked.

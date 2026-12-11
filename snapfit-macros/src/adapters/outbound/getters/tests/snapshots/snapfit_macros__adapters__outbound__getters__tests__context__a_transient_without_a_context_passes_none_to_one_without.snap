@@ -5,7 +5,13 @@ expression: pretty(emit_getters_impl(&plan))
 impl App {
     ///Builds a new `cart` for this call.
     pub fn get_cart(&self) -> Cart {
-        <Cart>::new()
+        {
+            let __snapfit_transient: Cart = {
+                let __snapfit_unchecked = <Cart>::new();
+                (|| -> Cart { __snapfit_unchecked })()
+            };
+            __snapfit_transient
+        }
     }
     ///Returns a provider that makes a new `cart` whenever it is asked.
     pub fn get_cart_provider(&self) -> AppCartProvider {
@@ -13,7 +19,22 @@ impl App {
     }
     ///Builds a new `order` for this call.
     pub fn get_order(&self) -> Order {
-        <Order>::new(<Cart>::new())
+        {
+            let __snapfit_transient: Order = {
+                let __snapfit_received_0 = {
+                    let __snapfit_transient: Cart = {
+                        let __snapfit_unchecked = <Cart>::new();
+                        (|| -> Cart { __snapfit_unchecked })()
+                    };
+                    __snapfit_transient
+                };
+                {
+                    let __snapfit_unchecked = <Order>::new(__snapfit_received_0);
+                    (|| -> Order { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
     }
     ///Returns a provider that makes a new `order` whenever it is asked.
     pub fn get_order_provider(&self) -> AppOrderProvider {
