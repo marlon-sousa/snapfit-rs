@@ -17,7 +17,7 @@ pub(crate) enum Check {
     /// `impl Trait`, nothing may name.
     #[default]
     Nothing,
-    /// By a `let` naming the type, for a field that names its
+    /// By a `let` naming the type, for a singleton that names its
     /// `implementation`, whose value no other type pins.
     Let,
     /// As the return of a closure called where it is written, whose body is

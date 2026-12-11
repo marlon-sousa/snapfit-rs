@@ -18,14 +18,12 @@ pub(super) fn sync_check<T>(
     binding: Binding,
     implementation: &Implementation<T>,
 ) -> Check {
-    if call.is_factory() {
-        Check::Nothing
-    } else if binding.is_everything() || (binding.binds_awaited() && implementation.is_named()) {
-        Check::Closure
-    } else if implementation.is_named() {
-        Check::Let
-    } else {
-        Check::Nothing
+    match binding {
+        _ if call.is_factory() => Check::Nothing,
+        Binding::Everything => Check::Closure,
+        Binding::ReceivedAndAwaited if implementation.is_named() => Check::Closure,
+        Binding::Nothing if implementation.is_named() => Check::Let,
+        Binding::Nothing | Binding::Received | Binding::ReceivedAndAwaited => Check::Nothing,
     }
 }
 

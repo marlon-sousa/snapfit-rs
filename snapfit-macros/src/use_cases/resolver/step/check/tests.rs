@@ -37,7 +37,7 @@ fn named() -> Implementation<&'static str> {
     Implementation::OfField,
     Check::Nothing
 )]
-fn a_sync_value_is_checked_in_a_closure_for_a_transient_bound_everywhere_or_naming_its_implementation(
+fn a_sync_value_is_checked_in_a_closure_for_a_transient_naming_its_implementation_by_a_let_for_a_singleton_and_else_not(
     #[case] call: Call,
     #[case] binding: Binding,
     #[case] implementation: Implementation<&'static str>,
