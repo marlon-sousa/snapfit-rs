@@ -70,6 +70,10 @@ fn brackets_then_an_equals_sign_are_told_to_keep_one(
     "'leaf_build = builder{start = open}' writes what builder takes in braces; write leaf_build = default, or leaf_build = constructor(open)",
     SettingList::FieldDefaults
 )]
+#[case::a_field_written_with_a_colon(quote!(build = builder{start: open}),
+    "'build = builder{start: open}' writes what builder takes in braces; write build = default, build = factory, build = builder, or build = constructor(connect)",
+    SettingList::Field
+)]
 #[case::builder_with_a_setting_it_refuses(quote!(build = builder{foo = bar}),
     "'build = builder{foo = bar}' writes what builder takes in braces; write build = default, build = factory, build = builder, or build = constructor(connect)",
     SettingList::Field

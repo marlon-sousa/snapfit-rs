@@ -99,7 +99,7 @@ fn a_leaf_build_in_brackets_is_told_to_write_it_after_an_equals_sign(
 #[case::raw_word(quote!(build = r#constructor{open}), "constructor{open}", "it in parentheses: build = constructor(open)")]
 #[case::empty(quote!(build = constructor{}), "constructor{}", EVERY_BUILD)]
 #[case::builder_empty(quote!(build = builder{}), "builder{}", "it in parentheses: build = builder()")]
-#[case::builder_with_a_colon(quote!(build = builder{start: open}), "builder{start : open}", EVERY_BUILD)]
+#[case::builder_with_a_colon(quote!(build = builder{start: open}), "builder{start: open}", EVERY_BUILD)]
 fn a_build_word_followed_by_braces_syn_reads_is_told_to_use_parentheses(
     #[case] setting: TokenStream,
     #[case] braced: &str,

@@ -3,8 +3,9 @@
 
 use proc_macro2::TokenStream;
 
-/// The tokens as the user would write them, such as `Arc<dyn Db + Send>`
-/// or `::db::Pool`, rather than with a space between every two.
+/// The tokens as the user would write them, such as `Arc<dyn Db + Send>`,
+/// `::db::Pool` or `Iterator<Item: Clone>`, rather than with a space
+/// between every two.
 pub(in crate::adapters::inbound) fn compact_type_tokens(tokens: TokenStream) -> String {
     let written = tokens.to_string();
     let mut segments = written.split(" :: ");
@@ -12,8 +13,7 @@ pub(in crate::adapters::inbound) fn compact_type_tokens(tokens: TokenStream) -> 
     let mut text = segments
         .fold(first, joined_at_colons)
         .replace(":: ", "::")
-        .replace(" < ", "<")
-        .replace(" <", "<")
+        .replace(" : ", ": ")
         .replace("< ", "<")
         .replace(" ,", ",")
         .replace(" ; ", "; ")
@@ -24,23 +24,46 @@ pub(in crate::adapters::inbound) fn compact_type_tokens(tokens: TokenStream) -> 
     while text.contains(" >") {
         text = text.replace(" >", ">");
     }
-    let mut pieces = text.trim().split(" (");
-    let first = pieces.next().unwrap_or_default().to_owned();
-    pieces.fold(first, joined_at_parenthesis)
+    ["(", "<"]
+        .into_iter()
+        .fold(text.trim().to_owned(), joined_at)
 }
 
-/// `before` and `after`, joined at a `(` the space before which is kept
-/// only after a comma, an arrow, `=`, a lifetime, `mut` or `const`, so that
-/// `Fn (u8)` reads `Fn(u8)` and `&'a (u8, u16)` keeps its space.
-fn joined_at_parenthesis(before: String, after: &str) -> String {
+/// `text` with the space before each `opening` taken out, except where it
+/// starts a type of its own, so that `Fn (u8)` reads `Fn(u8)` and
+/// `Vec <u8>` reads `Vec<u8>`, while `&'a (u8, u16)` and `(u8, <A as B>::C)`
+/// keep theirs.
+fn joined_at(text: String, opening: &str) -> String {
+    let separator = format!(" {opening}");
+    let mut pieces = text.split(&separator);
+    let first = pieces.next().unwrap_or_default().to_owned();
+    pieces.fold(first, |before, after| opened(before, opening, after))
+}
+
+/// `before` and `after`, joined at `opening`, with a space before it only
+/// where it starts a type of its own.
+fn opened(before: String, opening: &str, after: &str) -> String {
+    let space = if starts_a_type_after(&before) {
+        " "
+    } else {
+        ""
+    };
+    before + space + opening + after
+}
+
+/// Whether what follows `before` starts a type of its own, as after a
+/// comma, a semicolon, a single colon, an opening brace, an arrow, `=`,
+/// `+`, a lifetime, `mut`, `const`, `dyn`, `impl` or `as`, also right
+/// inside a group, as in `Vec<&'a <A as B>::C>`.
+fn starts_a_type_after(before: &str) -> bool {
     let word = before.rsplit(' ').next().unwrap_or_default();
-    let bare = word.trim_start_matches(['&', '*']);
-    let keeps_space = bare.starts_with('\'')
-        || word.ends_with([',', '='])
+    let inner = word.rsplit(['(', '<', '[']).next().unwrap_or_default();
+    let bare = inner.trim_start_matches(['&', '*']);
+    bare.starts_with('\'')
+        || word.ends_with([',', ';', '{', '=', '+'])
         || word.ends_with("->")
-        || matches!(bare, "mut" | "const");
-    let parenthesis = if keeps_space { " (" } else { "(" };
-    before + parenthesis + after
+        || (word.ends_with(':') && !word.ends_with("::"))
+        || matches!(bare, "mut" | "const" | "dyn" | "impl" | "as")
 }
 
 /// `before` and `after`, joined at a `::` that keeps the space before it

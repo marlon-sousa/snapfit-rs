@@ -101,3 +101,13 @@ Feature: Refusing settings written in shapes they do not take
     And the error at line 17 of the fixture should say "field 'path' takes the context '&'b ::std::path::Path', which holds a lifetime snapfit cannot declare, 'b; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &::std::path::Path"
     And the error at line 19 of the fixture should say "field 'name' takes the context '&'b Box<dyn Fn() -> ::std::string::String>', which holds a lifetime snapfit cannot declare, 'b; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &Box<dyn Fn() -> ::std::string::String>"
     And the compiler should report 3 errors
+
+  @v0_5_0 @regression
+  Scenario: A qualified path, a group and a single colon are quoted as written
+    Given an invalid container fixture "qualified_paths_in_messages"
+    When the fixture is compiled
+    Then the error at line 8 of the fixture should say "field 'store': '(u8, <Vec<u8> as IntoIterator>::Item, _)' is not a type the container can build"
+    And the error at line 10 of the fixture should say "field 'other': '(Box<dyn Iterator<Item: (Clone)>>, impl (Fn(u8)), [u8; (2)])' is not a type the container can build"
+    And the error at line 19 of the fixture should say "field 'item' takes the context '&'b <Vec<u8> as IntoIterator>::Item'"
+    And the error at line 21 of the fixture should say "field 'pair' takes the context '(&'b <Vec<u8> as IntoIterator>::Item, u8)'"
+    And the compiler should report 4 errors
