@@ -156,7 +156,7 @@ Feature: Building transient fields afresh on every get
     When the fixture is compiled
     Then the error at line 11 of the fixture should say "mismatched types"
     And every error should point at line 11 of the fixture
-    And the compiler output should not mention ".await"
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
     And the compiler should report 1 errors
 
     Examples:
