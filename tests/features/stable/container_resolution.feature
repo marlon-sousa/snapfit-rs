@@ -74,6 +74,15 @@ Feature: Container Dependency Resolution
     And the compiler should report 1 errors
     And the compiler output should not mention "no other field"
 
+  @v0_4_0
+  Scenario: A container whose other field is read but refused still offers it for an unknown dependency
+    Given an invalid container fixture "unknown_dependency_beside_a_refused_field"
+    When the fixture is compiled
+    Then compilation should fail with "unknown dependency 'missing' on field 'db'. You must choose between the dependencies the container can wire: [config]"
+    And the error at line 12 of the fixture should say "field 'config' is a singleton, built once with no caller to pass it a context"
+    And the compiler should report 2 errors
+    And the compiler output should not mention "no other field"
+
   @v0_1_0
   Scenario: A container is declared with the attribute, never with a derive
     Given an invalid container fixture "derive_container"
