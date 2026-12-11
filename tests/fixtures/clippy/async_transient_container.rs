@@ -3,8 +3,9 @@
 //! transients are awaited, itself, through its chain or with a context,
 //! one whose type holds an `impl Trait` and names its implementation
 //! among them, also joined with another under `concurrent_build`, beside
-//! async singletons and a fallible transient that name theirs, none of
-//! whose generated items may be reported.
+//! async singletons and a fallible transient that name theirs, and
+//! transients whose types hold a type macro, one of which names its
+//! implementation, none of whose generated items may be reported.
 #![warn(missing_docs, clippy::future_not_send)]
 
 use std::fmt::Display;
@@ -190,4 +191,49 @@ pub struct Kiosk {
     clock: Clock,
     #[transient(deps = [numbers, clock])]
     receipt: Receipt,
+}
+
+macro_rules! count {
+    () => {
+        u32
+    };
+}
+
+macro_rules! remote_clock {
+    () => {
+        Clock
+    };
+}
+
+/// A bill, added up from the visits and the time.
+pub struct Bill;
+
+impl Bill {
+    /// Adds up a bill.
+    pub async fn new(_numbers: Arc<dyn Iterator<Item = count!()> + Send + Sync>, _clock: remote_clock!()) -> Self {
+        Self
+    }
+}
+
+/// A tally sheet, written from the visits.
+pub struct Sheet;
+
+impl Sheet {
+    /// Writes a sheet.
+    pub fn new(_numbers: Arc<dyn Iterator<Item = u32> + Send + Sync>) -> Self {
+        Self
+    }
+}
+
+/// A stall, whose types come through macros.
+#[container(concurrent_build = true)]
+pub struct Stall {
+    #[transient(implementation = Counter)]
+    numbers: Arc<dyn Iterator<Item = count!()> + Send + Sync>,
+    #[transient(async = true)]
+    clock: remote_clock!(),
+    #[transient(async = true, deps = [numbers, clock])]
+    bill: Bill,
+    #[transient(deps = [numbers])]
+    sheet: Sheet,
 }

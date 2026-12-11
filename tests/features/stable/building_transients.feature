@@ -151,7 +151,7 @@ Feature: Building transient fields afresh on every get
       | impl_trait_and_type_macro_transient_received_by_an_async_transient                  | 19   |
 
   @v0_5_0
-  Scenario Outline: A transient whose type holds an impl Trait and that names its implementation is one error at its implementation, in sync or async code
+  Scenario Outline: A transient that is not async, whose type holds an impl Trait and that names its implementation, is one error at its implementation, also when an async transient receives it
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line 11 of the fixture should say "mismatched types"
@@ -165,12 +165,42 @@ Feature: Building transient fields afresh on every get
       | impl_trait_transient_implementation_with_an_async_new_received_by_an_async_transient      |
 
   @v0_5_0
-  Scenario: A transient whose type holds a type macro and that names its implementation is one error at its implementation, in sync or async code
-    Given an invalid container fixture "type_macro_transient_implementation_returning_another_type_received_by_an_async_transient"
+  Scenario Outline: A transient that is not async, whose type holds a type macro and that names its implementation, is one error where its call is written, also when an async transient receives it
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And every error should point at line <line> of the fixture
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                                                                   | line |
+      | type_macro_transient_implementation_returning_another_type_received_by_an_async_transient                 | 11   |
+      | type_macro_transient_implementation_with_an_async_new_received_by_an_async_transient                      | 11   |
+      | fallible_type_macro_transient_implementation_returning_another_type_received_by_an_async_transient        | 11   |
+      | type_macro_transient_implementation_builder_finishing_another_type_received_by_an_async_transient         | 13   |
+      | type_macro_transient_implementation_returning_another_type_joined_with_an_async_transient                 | 11   |
+      | type_macro_transient_implementation_with_a_context_returning_another_type_received_by_an_async_transient  | 11   |
+      | type_macro_transient_implementation_returning_another_type_received_by_a_singleton_and_an_async_transient | 11   |
+      | type_macro_transient_implementation_returning_another_type_through_macro_rules                            | 11   |
+      | type_macro_transient_implementation_returning_another_type_in_an_async_chain                              | 11   |
+      | type_macro_transient_implementation_fallible_by_field_defaults_returning_another_type                     | 10   |
+
+  @v0_5_0
+  Scenario: A transient whose type holds a type macro and that names its implementation is one error, beside a dependent's own mistake
+    Given an invalid container fixture "type_macro_transient_implementation_returning_another_type_with_a_dependent_mistake"
     When the fixture is compiled
     Then the error at line 11 of the fixture should say "mismatched types"
-    And every error should point at line 11 of the fixture
-    And the compiler should report 1 errors
+    And the error at line 12 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: Two transients whose types hold a type macro and that name their implementations are one error each, when an async transient receives both
+    Given an invalid container fixture "two_type_macro_transient_implementations_returning_another_type_received_by_an_async_transient"
+    When the fixture is compiled
+    Then the error at line 14 of the fixture should say "mismatched types"
+    And the error at line 16 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
 
   @v0_5_0
   Scenario: An async transient that names its implementation, whose async new returns another type, is one error at its implementation, however many transients receive it

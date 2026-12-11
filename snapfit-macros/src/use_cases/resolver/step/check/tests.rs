@@ -17,6 +17,13 @@ fn named() -> Implementation<&'static str> {
 
 #[rstest]
 #[case::a_factory(Call::Factory, Binding::Received, named(), Check::Nothing)]
+#[case::a_factory_whatever_its_binding(Call::Factory, Binding::Nothing, named(), Check::Nothing)]
+#[case::a_transient_bound_everywhere_of_its_own_type(
+    constructor(),
+    Binding::Everything,
+    Implementation::OfField,
+    Check::Closure
+)]
 #[case::a_transient_bound_everywhere(constructor(), Binding::Everything, named(), Check::Closure)]
 #[case::a_singleton_naming_its_implementation(constructor(), Binding::Nothing, named(), Check::Let)]
 #[case::a_transient_through_a_macro_or_of_an_impl_trait_naming_its_implementation(
@@ -37,7 +44,7 @@ fn named() -> Implementation<&'static str> {
     Implementation::OfField,
     Check::Nothing
 )]
-fn a_sync_value_is_checked_in_a_closure_for_a_transient_bound_everywhere_or_naming_its_implementation(
+fn a_sync_value_is_checked_in_a_closure_for_a_transient_bound_everywhere_or_naming_its_implementation_by_a_let_for_a_singleton_and_else_not(
     #[case] call: Call,
     #[case] binding: Binding,
     #[case] implementation: Implementation<&'static str>,
