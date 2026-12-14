@@ -46,7 +46,7 @@ fn a_fallible_container_stops_builds_after_the_first_failure_and_returns_it() {
 /// A concurrent build, which cannot fail, assembles the container from the
 /// joined builds under the deprecated singleton's allow alone.
 #[test]
-fn a_deprecated_singleton_is_assembled_under_an_allow_of_its_own_in_a_concurrent_build() {
+fn a_deprecated_singleton_is_built_under_its_own_allow_when_concurrent() {
     let plan = plan_with_settings(
         quote!(concurrent_build = true),
         parse_quote! {
