@@ -10,7 +10,10 @@ pub struct Clerk;
 impl Clerk { pub async fn new(_v: Arc<dyn Vault>) -> Self { Self } }
 #[container]
 pub struct Bank {
-    #[transient(async = true, implementation = RemoteVault)]
+    #[transient(
+        async = true,
+        implementation = RemoteVault,
+    )]
     vault: Arc<dyn Vault>,
     #[transient(deps = [vault])]
     teller: Teller,

@@ -10,7 +10,10 @@ pub struct Cart;
 impl Cart { pub fn new(_v: Arc<dyn Vault>, _c: Clock) -> Self { Self } }
 #[container(concurrent_build = true)]
 pub struct Shop {
-    #[transient(async = true, implementation = RemoteVault)]
+    #[transient(
+        async = true,
+        implementation = RemoteVault,
+    )]
     vault: Arc<dyn Vault>,
     #[transient(async = true)]
     clock: Clock,

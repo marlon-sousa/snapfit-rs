@@ -9,7 +9,11 @@ pub struct Cart;
 impl Cart { pub fn new(_v: Arc<dyn Vault>) -> Self { Self } }
 #[container]
 pub struct Shop {
-    #[transient(async = true, context = &Choice, implementation = RemoteVault)]
+    #[transient(
+        async = true,
+        context = &Choice,
+        implementation = RemoteVault,
+    )]
     vault: Arc<dyn Vault>,
     #[transient(deps = [vault], context = &Choice)]
     cart: Cart,
