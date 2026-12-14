@@ -1,0 +1,65 @@
+---
+source: snapfit-macros/src/adapters/outbound/init_constructor/concurrent/tests.rs
+expression: pretty(emit_init_impl(&plan))
+---
+impl Yard {
+    ///Builds `Yard` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.
+    pub async fn new() -> Self {
+        let __snapfit_build_config = {
+            ::snapfit::__private::FutureExt::shared(async move {
+                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new({
+                    let __snapfit_unchecked = <Config>::fetched().await;
+                    (|| {
+                        let __snapfit_checked: Config;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                });
+                ::std::sync::Arc::new(__snapfit_value)
+            })
+        };
+        let __snapfit_build_cart = {
+            let __snapfit_build_config = ::std::clone::Clone::clone(
+                &__snapfit_build_config,
+            );
+            async move {
+                let __snapfit_config = __snapfit_build_config.await;
+                let __snapfit_value: Arc<Cart> = ::std::sync::Arc::new({
+                    let __snapfit_unchecked = <Cart>::later(
+                            <Arc<
+                                Config,
+                            > as ::std::clone::Clone>::clone(&__snapfit_config),
+                        )
+                        .await;
+                    (|| {
+                        let __snapfit_checked: Cart;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                });
+                __snapfit_value
+            }
+        };
+        let (__snapfit_config, __snapfit_cart) = ::snapfit::__private::join!(
+            __snapfit_build_config, __snapfit_build_cart
+        );
+        {
+            #[allow(deprecated)]
+            let __snapfit_container = Self {
+                config: match ::std::sync::Arc::try_unwrap(__snapfit_config) {
+                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                    ::std::result::Result::Err(__snapfit_shared) => {
+                        <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_shared)
+                    }
+                },
+                cart: __snapfit_cart,
+            };
+            __snapfit_container
+        }
+    }
+}
+impl ::snapfit::AsyncContainer for Yard {
+    async fn new() -> Self {
+        Self::new().await
+    }
+}
