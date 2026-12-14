@@ -85,7 +85,7 @@ Feature: Async transients are awaited on every get, without making the container
     And the compiler should report 2 errors
 
   @v0_5_0
-  Scenario: A builder whose setters and async finish borrow it builds an async singleton and an async transient
+  Scenario: A builder whose setters and async finish borrow it builds async singletons and transients, fallible, concurrent or async by default
     Given a container fixture "async_builder_borrowing_its_builder" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning
