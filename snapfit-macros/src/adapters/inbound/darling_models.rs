@@ -16,6 +16,7 @@ mod expressions;
 mod field_defaults_meta;
 mod field_settings;
 mod implementation_meta;
+mod introspection_meta;
 mod macro_groups;
 mod one_by_one;
 mod parent_meta;
@@ -39,6 +40,7 @@ pub(super) use expressions::single_word;
 pub(super) use field_defaults_meta::{FieldDefaultSettingsMeta, FieldDefaultsMeta};
 use field_settings::FieldSettings;
 pub(super) use implementation_meta::{ImplementationKey, ImplementationMeta, ImplementationValue};
+pub(super) use introspection_meta::IntrospectionMeta;
 pub(super) use one_by_one::{OneByOne, read_one_by_one};
 pub(super) use parent_meta::ParentTypeMeta;
 pub(super) use prerequisites::{PrerequisiteEntry, PrerequisiteList, PrerequisiteMeta};
@@ -56,7 +58,7 @@ pub(super) struct ContainerAttrMeta {
     #[darling(default)]
     pub(super) parent: Option<Enclosable<ParentTypeMeta>>,
     #[darling(default)]
-    pub(super) introspection: Option<Enclosable<bool>>,
+    pub(super) introspection: Option<Enclosable<IntrospectionMeta>>,
     #[darling(default)]
     pub(super) concurrent_build: Option<BooleanMeta>,
     #[darling(default)]

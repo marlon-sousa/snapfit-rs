@@ -25,6 +25,12 @@ pub(crate) enum ShapeProblem {
         "introspection takes its value after '=', not in {_0}; write introspection = false, or leave introspection out"
     )]
     IntrospectionEnclosed(Enclosure),
+    /// `parent = ...` with a value other than a path, as written, such as
+    /// `3`.
+    #[display(
+        "parent takes the path of the parent container, not {_0}; #[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
+    )]
+    ParentNotAPath(String),
     /// A setting followed by brackets and then by `=` and a value, such as
     /// `context[Config] = Config`: the setting's word as written, the
     /// brackets with what they hold, and the value after `=`.

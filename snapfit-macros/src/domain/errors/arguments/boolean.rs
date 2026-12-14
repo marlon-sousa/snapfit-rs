@@ -46,4 +46,9 @@ pub(crate) enum BooleanProblem {
         "concurrent_build takes true or false, not {_0}; write concurrent_build = true, or concurrent_build = false"
     )]
     NotAConcurrentBuildValue(String),
+    /// The value as written, such as `maybe`.
+    #[display(
+        "introspection takes true or false, not {_0}; write introspection = false, or leave introspection out"
+    )]
+    NotAnIntrospectionValue(String),
 }
