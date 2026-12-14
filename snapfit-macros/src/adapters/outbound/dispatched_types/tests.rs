@@ -35,7 +35,12 @@ fn each_alias_is_documented_and_nests_its_implementations_once_with_the_containe
     };
     fallbacks.push(DispatchedTypeFallback::Unplanned(unplanned));
 
-    let tokens = emit_fallback_aliases(&fallbacks, &plan.syntax.vis, &plan.syntax.runtime);
+    let tokens = emit_fallback_aliases(
+        &plan.syntax.ident,
+        &fallbacks,
+        &plan.syntax.vis,
+        &plan.syntax.runtime,
+    );
 
     insta::assert_snapshot!(pretty(tokens));
 }
@@ -45,7 +50,7 @@ fn the_dispatched_type_and_each_implementation_are_checked_against_the_trait_in_
     let plan = plan_for(shop());
 
     let tokens = emit_dispatched_types(
-        &plan.syntax.ident,
+        plan.syntax,
         &plan.dispatched_types,
         &plan.syntax.vis,
         &plan.syntax.runtime,
@@ -66,7 +71,7 @@ fn each_other_spelling_of_an_implementation_is_checked_to_be_the_type_held() {
     });
 
     let tokens = emit_dispatched_types(
-        &plan.syntax.ident,
+        plan.syntax,
         &plan.dispatched_types,
         &plan.syntax.vis,
         &plan.syntax.runtime,
@@ -86,11 +91,45 @@ fn an_alias_s_doc_names_a_raw_trait_and_alias_without_r_hash() {
     });
 
     let tokens = emit_dispatched_types(
-        &plan.syntax.ident,
+        plan.syntax,
         &plan.dispatched_types,
         &plan.syntax.vis,
         &plan.syntax.runtime,
     );
 
     insta::assert_snapshot!(pretty(tokens));
+}
+
+/// An implementation's `Self` names the container in the alias and in the
+/// checks, which are written outside the container's `impl`.
+#[test]
+fn an_implementation_s_self_names_the_container() {
+    let plan = plan_for(parse_quote! {
+        #[static_dispatch_for(Database as Db)]
+        struct Shop {
+            #[singleton(implementation = Pg<Self>)]
+            orders_db: Arc<Db>,
+        }
+    });
+
+    let checked = emit_dispatched_types(
+        plan.syntax,
+        &plan.dispatched_types,
+        &plan.syntax.vis,
+        &plan.syntax.runtime,
+    );
+    let fallbacks: Vec<_> = plan
+        .dispatched_types
+        .iter()
+        .cloned()
+        .map(DispatchedTypeFallback::Planned)
+        .collect();
+    let fallback = emit_fallback_aliases(
+        &plan.syntax.ident,
+        &fallbacks,
+        &plan.syntax.vis,
+        &plan.syntax.runtime,
+    );
+
+    insta::assert_snapshot!(pretty(quote::quote!(#checked #fallback)));
 }

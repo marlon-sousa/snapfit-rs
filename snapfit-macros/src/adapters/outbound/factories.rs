@@ -6,6 +6,7 @@ use syn::ext::IdentExt;
 
 use super::asyncness::asyncness;
 use super::container_self::container_self;
+use super::deprecation::container_name;
 use super::getters::private_interfaces;
 use super::providers::provider_ident;
 use crate::adapters::syntax::located_at;
@@ -34,15 +35,20 @@ pub(super) fn emit_factories(plan: &Plan<'_>) -> TokenStream {
     let trait_doc = format!(
         "The factories of `{shown}`, one for each field marked `build = factory`, which you implement on `{shown}`."
     );
+    // `Self`, in the types the user wrote, names the container in the trait
+    // and the inputs too, as it does in the user's impl of the trait, through
+    // its hidden alias when it is deprecated.
+    let named = container_name(plan.syntax);
     let methods = factories.iter().map(|step| method(container, step));
+    let methods = container_self(quote!(#(#methods)*), &named);
     let inputs = factories
         .iter()
-        .map(|step| inputs_struct(container, vis, step));
+        .map(|step| inputs_struct(container, &named, vis, step));
 
     quote! {
         #[doc = #trait_doc]
         #vis trait #factories_trait {
-            #(#methods)*
+            #methods
         }
 
         #(#inputs)*
@@ -106,6 +112,7 @@ fn method(container: &syn::Ident, step: &Step<&FieldSyntax>) -> TokenStream {
 /// One `pub` field for each prerequisite, with its name and its field's type.
 fn inputs_struct(
     container: &syn::Ident,
+    named: &syn::Ident,
     vis: &syn::Visibility,
     step: &Step<&FieldSyntax>,
 ) -> TokenStream {
@@ -121,9 +128,8 @@ fn inputs_struct(
         .prerequisites
         .iter()
         .map(|link| input_field(container, link));
+    let fields = container_self(quote!(#(#fields,)*), named);
     let (lifetime, context) = context_input(step).map_or((None, None), into_parts);
-    // A prerequisite's type, as the user wrote it, may name `Self`.
-    let fields = container_self(quote!(#(#fields,)*), container);
     quote! {
         #[doc = #doc]
         #vis struct #inputs #lifetime {

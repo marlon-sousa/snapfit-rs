@@ -1,0 +1,45 @@
+---
+source: snapfit-macros/src/adapters/outbound/providers/tests.rs
+expression: pretty(emit_providers(&plan_for(item)))
+---
+///Makes a new `tag` of `Shop` on every call of `get`, from the singletons it holds.
+pub struct ShopTagProvider {
+    registry: Arc<Tag<__SnapfitShop>>,
+}
+impl ::std::clone::Clone for ShopTagProvider {
+    #[inline]
+    fn clone(&self) -> ShopTagProvider {
+        ShopTagProvider {
+            registry: <Arc<
+                Tag<__SnapfitShop>,
+            > as ::std::clone::Clone>::clone(&self.registry),
+        }
+    }
+}
+impl ::std::fmt::Debug for ShopTagProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("ShopTagProvider").finish_non_exhaustive()
+    }
+}
+impl ShopTagProvider {
+    ///Builds a new `tag` for this call.
+    pub fn get(&self) -> Tag<__SnapfitShop> {
+        {
+            let __snapfit_transient: Tag<__SnapfitShop> = {
+                let __snapfit_received_0 = <Arc<
+                    Tag<__SnapfitShop>,
+                > as ::std::clone::Clone>::clone(&self.registry);
+                {
+                    let __snapfit_unchecked = <Tag<
+                        __SnapfitShop,
+                    >>::new(__snapfit_received_0);
+                    (|| -> Tag<__SnapfitShop> { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
+    }
+}

@@ -11,36 +11,45 @@ use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 
+use super::container_self::container_self;
+use super::deprecation::container_name;
 use super::spanned::spanned_runtime;
-use crate::adapters::syntax::{DispatchSyntax, DispatchedTypeFallbackSyntax, DispatchedTypeSyntax};
+use crate::adapters::syntax::{
+    ContainerSyntax, DispatchSyntax, DispatchedTypeFallbackSyntax, DispatchedTypeSyntax,
+};
 use crate::domain::{DispatchedTypeFallback, Respelling, Variant};
 use dispatches::dispatches;
 
-/// Each alias with its checks.
+/// Each alias with its checks, where an implementation's `Self` names the
+/// container, through its hidden alias when it is deprecated.
 pub(super) fn emit_dispatched_types(
-    container: &syn::Ident,
+    container: &ContainerSyntax,
     types: &[DispatchedTypeSyntax],
     vis: &syn::Visibility,
     runtime: &syn::Path,
 ) -> TokenStream {
-    types
+    let checked = types
         .iter()
-        .map(|planned| emit_checked(container, planned, vis, runtime))
-        .collect()
+        .map(|planned| emit_checked(&container.ident, planned, vis, runtime))
+        .collect();
+    container_self(checked, &container_name(container))
 }
 
 /// Each alias alone, for a container that cannot be planned, so that its
 /// struct, kept as written, still names the types: `()` stands for a type
-/// that holds no implementation, which is refused on its own.
+/// that holds no implementation, which is refused on its own; `Self` names
+/// the container there too.
 pub(crate) fn emit_fallback_aliases(
+    container: &syn::Ident,
     types: &[DispatchedTypeFallbackSyntax],
     vis: &syn::Visibility,
     runtime: &syn::Path,
 ) -> TokenStream {
-    types
+    let aliases = types
         .iter()
         .map(|fallback| emit_fallback_alias(fallback, vis, runtime))
-        .collect()
+        .collect();
+    container_self(aliases, container)
 }
 
 fn emit_fallback_alias(

@@ -149,3 +149,33 @@ fn the_trait_s_doc_names_a_raw_container_without_r_hash() {
 
     insta::assert_snapshot!(pretty(emit_factories(&plan)));
 }
+
+/// `Self` in a factory's type and in its inputs' types names the container,
+/// or its hidden alias when the container is deprecated, as it does in the
+/// user's impl of the trait.
+#[rstest]
+#[case::plain(parse_quote! {
+    pub struct Shop {
+        #[singleton(build = factory)]
+        registry: Arc<Tag<Self>>,
+        #[transient(deps = [registry], build = factory)]
+        tag: Tag<Self>,
+    }
+})]
+#[case::deprecated(parse_quote! {
+    #[deprecated]
+    pub struct Shop {
+        #[singleton(build = factory)]
+        registry: Arc<Tag<Self>>,
+        #[transient(deps = [registry], build = factory)]
+        tag: Tag<Self>,
+    }
+})]
+fn a_self_in_a_field_s_type_names_the_container_in_the_trait_and_the_inputs(
+    #[case] item: syn::ItemStruct,
+    #[context] context: Context,
+) {
+    insta::with_settings!({ snapshot_suffix => context.description.unwrap() }, {
+        insta::assert_snapshot!(pretty(emit_factories(&plan_for(item))));
+    });
+}

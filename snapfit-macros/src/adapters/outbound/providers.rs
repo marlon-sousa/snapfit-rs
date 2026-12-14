@@ -9,6 +9,7 @@ use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
 use super::container_self::container_self;
+use super::deprecation::container_name;
 use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
 use super::getters::private_interfaces;
 use super::transient_value::{TransientValue, transient_value};
@@ -83,8 +84,11 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         container.unraw()
     );
     let fields = step.held.iter().map(Rc::as_ref).map(held_field);
-    let fields = container_self(quote!(#(#fields,)*), container);
-    let value = container_self(provider_value(step, site), container);
+    // `Self`, in the types the user wrote, names the container here too,
+    // through its hidden alias when it is deprecated.
+    let named = container_name(site.container);
+    let fields = container_self(quote!(#(#fields,)*), &named);
+    let value = container_self(provider_value(step, site), &named);
     let allow = private_interfaces(step);
     let TransientValue {
         asyncness,
@@ -94,11 +98,8 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         parameter,
         unused,
     } = transient_value(step, site, plan.concurrency);
-    // The code of `get` names the field's type, its context's and those of
-    // its chain as the user wrote them, where `Self` would name the provider.
-    let output = container_self(output, container);
-    let body = container_self(body, container);
-    let parameter = parameter.map(|parameter| container_self(parameter, container));
+    let output = container_self(output, &named);
+    let body = container_self(body, &named);
 
     quote! {
         #[doc = #doc]
