@@ -20,12 +20,16 @@ impl Shop {
             );
             ::snapfit::__private::FutureExt::shared(async move {
                 let __snapfit_config = __snapfit_build_config.await;
-                let __snapfit_value: Arc<Database> = ::std::sync::Arc::new({
-                    let __snapfit_called = <Database>::connect(
+                let __snapfit_value: Arc<Database> = ::std::sync::Arc::new(
+                    match <Database>::connect(
                         <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_config),
-                    );
-                    ::std::future::IntoFuture::into_future(__snapfit_called).await
-                });
+                    ) {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
+                    },
+                );
                 ::std::sync::Arc::new(__snapfit_value)
             })
         };
@@ -35,12 +39,16 @@ impl Shop {
             );
             ::snapfit::__private::FutureExt::shared(async move {
                 let __snapfit_config = __snapfit_build_config.await;
-                let __snapfit_value: Arc<Cache> = ::std::sync::Arc::new({
-                    let __snapfit_called = <Cache>::new(
+                let __snapfit_value: Arc<Cache> = ::std::sync::Arc::new(
+                    match <Cache>::new(
                         <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_config),
-                    );
-                    ::std::future::IntoFuture::into_future(__snapfit_called).await
-                });
+                    ) {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
+                    },
+                );
                 ::std::sync::Arc::new(__snapfit_value)
             })
         };

@@ -5,11 +5,10 @@ expression: pretty(emit_getters_impl(&plan))
 impl Market {
     ///Builds a new `quote` for this call, with the context it is given.
     pub async fn get_quote(&self, context: Choice) -> Quote {
-        {
-            let __snapfit_called = <Market as MarketFactories>::build_quote(MarketQuoteInputs {
-                context,
-            });
-            ::std::future::IntoFuture::into_future(__snapfit_called).await
+        match <Market as MarketFactories>::build_quote(MarketQuoteInputs { context }) {
+            __snapfit_called => {
+                ::std::future::IntoFuture::into_future(__snapfit_called).await
+            }
         }
     }
     ///Returns a provider that makes a new `quote` whenever it is asked.
@@ -18,11 +17,10 @@ impl Market {
     }
     ///Builds a new `stock` for this call, with the context it is given.
     pub async fn get_stock(&self, context: Choice) -> Stock {
-        {
-            let __snapfit_called = <Market as MarketFactories>::build_stock(MarketStockInputs {
-                context,
-            });
-            ::std::future::IntoFuture::into_future(__snapfit_called).await
+        match <Market as MarketFactories>::build_stock(MarketStockInputs { context }) {
+            __snapfit_called => {
+                ::std::future::IntoFuture::into_future(__snapfit_called).await
+            }
         }
     }
     ///Returns a provider that makes a new `stock` whenever it is asked.
@@ -36,21 +34,24 @@ impl Market {
                 let __snapfit_received_0 = {
                     let context = <Choice as ::std::clone::Clone>::clone(&context);
                     async move {
-                        {
-                            let __snapfit_called = <Market as MarketFactories>::build_quote(MarketQuoteInputs {
-                                context,
-                            });
-                            ::std::future::IntoFuture::into_future(__snapfit_called)
-                                .await
+                        match <Market as MarketFactories>::build_quote(MarketQuoteInputs {
+                            context,
+                        }) {
+                            __snapfit_called => {
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            }
                         }
                     }
                 };
                 let __snapfit_received_1 = async move {
-                    {
-                        let __snapfit_called = <Market as MarketFactories>::build_stock(MarketStockInputs {
-                            context,
-                        });
-                        ::std::future::IntoFuture::into_future(__snapfit_called).await
+                    match <Market as MarketFactories>::build_stock(MarketStockInputs {
+                        context,
+                    }) {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
                     }
                 };
                 let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(

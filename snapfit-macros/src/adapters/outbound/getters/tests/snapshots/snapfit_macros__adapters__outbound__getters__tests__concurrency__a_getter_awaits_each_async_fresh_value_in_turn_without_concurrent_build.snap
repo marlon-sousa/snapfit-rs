@@ -7,9 +7,10 @@ impl Market {
     pub async fn get_quote(&self) -> Quote {
         {
             let __snapfit_transient: Quote = {
-                let __snapfit_awaited = {
-                    let __snapfit_called = <Quote>::new();
-                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                let __snapfit_awaited = match <Quote>::new() {
+                    __snapfit_called => {
+                        ::std::future::IntoFuture::into_future(__snapfit_called).await
+                    }
                 };
                 __snapfit_awaited
             };
@@ -24,9 +25,10 @@ impl Market {
     pub async fn get_stock(&self) -> Stock {
         {
             let __snapfit_transient: Stock = {
-                let __snapfit_awaited = {
-                    let __snapfit_called = <Stock>::new();
-                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                let __snapfit_awaited = match <Stock>::new() {
+                    __snapfit_called => {
+                        ::std::future::IntoFuture::into_future(__snapfit_called).await
+                    }
                 };
                 __snapfit_awaited
             };
@@ -43,10 +45,11 @@ impl Market {
             let __snapfit_transient: Offer = {
                 let __snapfit_received_0 = {
                     let __snapfit_transient: Quote = {
-                        let __snapfit_awaited = {
-                            let __snapfit_called = <Quote>::new();
-                            ::std::future::IntoFuture::into_future(__snapfit_called)
-                                .await
+                        let __snapfit_awaited = match <Quote>::new() {
+                            __snapfit_called => {
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            }
                         };
                         __snapfit_awaited
                     };
@@ -54,10 +57,11 @@ impl Market {
                 };
                 let __snapfit_received_1 = {
                     let __snapfit_transient: Stock = {
-                        let __snapfit_awaited = {
-                            let __snapfit_called = <Stock>::new();
-                            ::std::future::IntoFuture::into_future(__snapfit_called)
-                                .await
+                        let __snapfit_awaited = match <Stock>::new() {
+                            __snapfit_called => {
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            }
                         };
                         __snapfit_awaited
                     };

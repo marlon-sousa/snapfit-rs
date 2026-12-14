@@ -7,9 +7,10 @@ impl App {
     pub async fn try_new() -> ::std::result::Result<Self, ::snapfit::BuildError> {
         ::std::result::Result::Ok({
             let __snapfit_db: Database = match {
-                let __snapfit_built = {
-                    let __snapfit_called = <Database>::connect();
-                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                let __snapfit_built = match <Database>::connect() {
+                    __snapfit_called => {
+                        ::std::future::IntoFuture::into_future(__snapfit_called).await
+                    }
                 };
                 ::snapfit::__private::BuildResult::into_build_result(
                     __snapfit_built,

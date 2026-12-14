@@ -10,9 +10,11 @@ impl Depot {
         ::std::result::Result::Ok({
             let __snapfit_transient: Parcel = match {
                 let __snapfit_built = {
-                    let __snapfit_awaited = {
-                        let __snapfit_called = (<Parcel>::label()).ship();
-                        ::std::future::IntoFuture::into_future(__snapfit_called).await
+                    let __snapfit_awaited = match (<Parcel>::label()).ship() {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
                     };
                     __snapfit_awaited
                 };

@@ -8,9 +8,10 @@ impl Shop {
         let _ = context;
         {
             let __snapfit_transient: Session = {
-                let __snapfit_awaited = {
-                    let __snapfit_called = <Session>::new();
-                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                let __snapfit_awaited = match <Session>::new() {
+                    __snapfit_called => {
+                        ::std::future::IntoFuture::into_future(__snapfit_called).await
+                    }
                 };
                 __snapfit_awaited
             };

@@ -10,9 +10,11 @@ impl Market {
         ::std::result::Result::Ok({
             let __snapfit_transient: Quote = match {
                 let __snapfit_built = {
-                    let __snapfit_awaited = {
-                        let __snapfit_called = <Quote>::new();
-                        ::std::future::IntoFuture::into_future(__snapfit_called).await
+                    let __snapfit_awaited = match <Quote>::new() {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
                     };
                     __snapfit_awaited
                 };
@@ -57,10 +59,11 @@ impl Market {
                                 }
                                 match {
                                     let __snapfit_built = {
-                                        let __snapfit_awaited = {
-                                            let __snapfit_called = <Quote>::new();
-                                            ::std::future::IntoFuture::into_future(__snapfit_called)
-                                                .await
+                                        let __snapfit_awaited = match <Quote>::new() {
+                                            __snapfit_called => {
+                                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                                    .await
+                                            }
                                         };
                                         __snapfit_awaited
                                     };
@@ -94,10 +97,11 @@ impl Market {
                                 }
                                 match {
                                     let __snapfit_built = {
-                                        let __snapfit_awaited = {
-                                            let __snapfit_called = <Quote>::new();
-                                            ::std::future::IntoFuture::into_future(__snapfit_called)
-                                                .await
+                                        let __snapfit_awaited = match <Quote>::new() {
+                                            __snapfit_called => {
+                                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                                    .await
+                                            }
                                         };
                                         __snapfit_awaited
                                     };
