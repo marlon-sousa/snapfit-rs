@@ -1,7 +1,7 @@
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::assignment::{assigned, assignment_checked};
+use super::expected::{assigned_in_closure, assignment_checked};
 use crate::adapters::outbound::expr::{ErrorTarget, Site, ValueSource, construct};
 use crate::adapters::outbound::test_support::{plan_for, step};
 use crate::domain::{Execution, FreshValues};
@@ -31,12 +31,6 @@ fn built_in(body: Execution, field: &str) -> String {
     ))
 }
 
-/// `value` of a field that names its `implementation`, checked to be `ty` by
-/// a destructuring assignment inside a closure called where it is written.
-fn closure_checked(value: &str, ty: &str) -> String {
-    format!("{{let__snapfit_unchecked={value};(||{})()}}", assigned(ty))
-}
-
 #[rstest]
 #[case::plain_in_a_sync_fn(
     Execution::Sync,
@@ -62,7 +56,7 @@ fn closure_checked(value: &str, ty: &str) -> String {
     "reader",
     format!(
         "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
-        closure_checked("<DiskReader>::new()", "DiskReader")
+        assigned_in_closure("<DiskReader>::new()", "DiskReader")
     )
 )]
 #[case::factory_in_an_async_fn(

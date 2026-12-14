@@ -81,7 +81,7 @@ Feature: Building a container whose fields can fail
       | async_fallible_new_building_an_implementation_not_async    | 18   | impl Future<Output = Result<RemoteVault, String>> |
 
   @v0_5_0
-  Scenario Outline: A field that names its implementation, built by a call that returns a Result or an Option the field does not take is one error where its type is named, with no edit after the container's attribute
+  Scenario Outline: A field that names its implementation, built by a call that returns a Result or an Option the field does not take is one error at its implementation value, or at a builder's finish value or builder word, with no edit after the container's attribute
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line <line> of the fixture should say "mismatched types"
@@ -111,6 +111,13 @@ Feature: Building a container whose fields can fail
       | infallible_implementation_transient_of_an_impl_trait_returning_a_result                                | 14   |
       | infallible_dispatched_implementation_transient_returning_a_result                                      | 19   |
       | infallible_implementation_transient_of_a_diamond_returning_a_result                                    | 19   |
+      | async_implementation_returning_a_result                                                                | 11   |
+      | async_implementation_transient_returning_an_option_received_twice                                      | 15   |
+      | async_implementation_transient_returning_a_result_received_by_sync_and_async                           | 15   |
+      | async_implementation_builder_with_a_finish_returning_a_result                                          | 16   |
+      | macro_written_async_implementation_transient_returning_a_result                                        | 20   |
+      | async_concurrent_implementation_joined_returning_a_result                                              | 15   |
+      | async_context_implementation_impl_future_returning_a_result                                            | 15   |
 
   @v0_5_0
   Scenario: Each field that names its implementation, built by a call that returns a Result or an Option it does not take, is its own error, with no edit after the container's attribute

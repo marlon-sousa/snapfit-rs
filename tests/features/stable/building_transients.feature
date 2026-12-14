@@ -208,7 +208,8 @@ Feature: Building transient fields afresh on every get
   Scenario: An async transient that names its implementation, whose async new returns another type, is one error at its implementation, however many transients receive it
     Given an invalid container fixture "async_transient_implementation_returning_another_type_depended_on"
     When the fixture is compiled
-    Then the error at line 12 of the fixture should say "`u64` is not an iterator"
+    Then the error at line 12 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Counter`, found `u64`"
     And every error should point at line 12 of the fixture
     And the compiler should report 1 errors
 

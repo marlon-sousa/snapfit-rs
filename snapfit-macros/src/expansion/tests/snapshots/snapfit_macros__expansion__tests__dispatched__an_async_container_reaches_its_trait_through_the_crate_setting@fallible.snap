@@ -46,8 +46,8 @@ impl Accounts {
     pub async fn try_new() -> ::std::result::Result<Self, di::BuildError> {
         ::std::result::Result::Ok({
             let __snapfit_main: Arc<Ledgers> = ::std::sync::Arc::new(
-                <Ledgers>::of(
-                    match {
+                <Ledgers>::of({
+                    let __snapfit_unchecked = match {
                         let __snapfit_built = <Disk>::new().await;
                         di::__private::BuildResult::into_build_result(
                             __snapfit_built,
@@ -61,8 +61,13 @@ impl Accounts {
                                 ::std::convert::From::from(__snapfit_error),
                             );
                         }
-                    },
-                ),
+                    };
+                    (|| {
+                        let __snapfit_checked: Disk;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                }),
             );
             Self { main: __snapfit_main }
         })
