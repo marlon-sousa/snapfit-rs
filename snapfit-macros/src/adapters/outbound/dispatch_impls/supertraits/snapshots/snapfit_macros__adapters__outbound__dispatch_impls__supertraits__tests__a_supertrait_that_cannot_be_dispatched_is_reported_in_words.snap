@@ -4,7 +4,6 @@ expression: pretty(tokens)
 ---
 #[automatically_derived]
 #[doc(hidden)]
-#[allow(deprecated)]
 impl<__SnapfitFirst, __SnapfitRest> Shown
 for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
 where
@@ -26,7 +25,6 @@ where
 }
 #[automatically_derived]
 #[doc(hidden)]
-#[allow(deprecated)]
 impl<__SnapfitLast> Shown for ::snapfit::__private::Only<__SnapfitLast>
 where
     __SnapfitLast: Shown,
@@ -47,7 +45,6 @@ const _: () = {
         label = "a supertrait of `Shown` that its dispatch types do not implement",
         note = "mark `Display` with #[snapfit::static_dispatch] where it is defined; a supertrait of another crate, other than Send, Sync, Sized, Clone and Debug, cannot be dispatched statically, so dispatch `Shown` dynamically instead, through Arc<dyn Shown>"
     )]
-    #[allow(non_camel_case_types)]
     trait __SnapfitShownSupertrait0Display {
         fn __snapfit_holds() {}
     }
@@ -55,7 +52,6 @@ const _: () = {
     impl<
         __SnapfitHolder: ?::core::marker::Sized + std::fmt::Display,
     > __SnapfitShownSupertrait0Display for __SnapfitHolder {}
-    #[allow(dead_code)]
     fn __snapfit_supertrait<__SnapfitLast: Shown>() {
         <::snapfit::__private::Only<
             __SnapfitLast,

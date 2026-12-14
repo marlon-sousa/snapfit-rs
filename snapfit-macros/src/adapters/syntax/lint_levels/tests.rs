@@ -1,0 +1,34 @@
+use quote::ToTokens;
+use rstest::rstest;
+use syn::parse_quote;
+
+use super::*;
+
+#[rstest]
+#[case::an_allow_as_written(parse_quote!(#[allow(dead_code, reason = "kept")]), vec!["allow (dead_code , reason = \"kept\")"])]
+#[case::an_expect_as_an_allow(parse_quote!(#[expect(deprecated)]), vec!["allow (deprecated)"])]
+#[case::a_deprecated_word(parse_quote!(#[deprecated]), vec!["allow (deprecated)"])]
+#[case::a_deprecated_note(parse_quote!(#[deprecated = "use name"]), vec!["allow (deprecated)"])]
+#[case::a_deprecated_list(parse_quote!(#[deprecated(since = "1.0", note = "use name")]), vec!["allow (deprecated)"])]
+#[case::a_raw_deprecated(parse_quote!(#[r#deprecated]), vec!["allow (deprecated)"])]
+#[case::a_raw_allow(parse_quote!(#[r#allow(unused)]), vec!["r#allow (unused)"])]
+#[case::under_a_cfg_attr(parse_quote!(#[cfg_attr(test, deprecated)]), vec!["cfg_attr (test , allow (deprecated))"])]
+#[case::under_a_cfg_attr_that_is_off(parse_quote!(#[cfg_attr(any(), deprecated = "off")]), vec!["cfg_attr (any () , allow (deprecated))"])]
+#[case::under_a_raw_cfg_attr(parse_quote!(#[r#cfg_attr(test, deprecated)]), vec!["cfg_attr (test , allow (deprecated))"])]
+#[case::under_a_cfg_attr_with_a_literal_condition(parse_quote!(#[cfg_attr(true, deprecated)]), vec!["cfg_attr (true , allow (deprecated))"])]
+#[case::only_the_lint_levels_of_a_cfg_attr(parse_quote!(#[cfg_attr(test, doc = "x", deprecated, inline)]), vec!["cfg_attr (test , allow (deprecated))"])]
+#[case::under_nested_cfg_attrs(parse_quote!(#[cfg_attr(test, cfg_attr(unix, deprecated))]), vec!["cfg_attr (test , cfg_attr (unix , allow (deprecated)))"])]
+#[case::not_a_cfg_attr_writing_none(parse_quote!(#[cfg_attr(test, doc = "x")]), vec![])]
+#[case::not_another_attribute(parse_quote!(#[inline]), vec![])]
+#[case::not_a_warn(parse_quote!(#[warn(deprecated)]), vec![])]
+#[case::not_a_path(parse_quote!(#[lints::deprecated]), vec![])]
+fn a_copy_keeps_the_allows_and_deprecations_of_its_item(
+    #[case] attr: syn::Attribute,
+    #[case] expected: Vec<&str>,
+) {
+    let kept: Vec<_> = kept_allows(&[attr])
+        .iter()
+        .map(|meta| meta.to_token_stream().to_string())
+        .collect();
+    assert_eq!(kept, expected);
+}

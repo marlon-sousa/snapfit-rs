@@ -3,7 +3,7 @@
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::{assigned, assignment_checked};
+use super::assignment::{assigned, assignment_checked};
 use crate::adapters::outbound::expr::{ErrorTarget, Site, ValueSource, construct};
 use crate::adapters::outbound::test_support::{plan_for, step};
 use crate::domain::{Execution, FreshValues};

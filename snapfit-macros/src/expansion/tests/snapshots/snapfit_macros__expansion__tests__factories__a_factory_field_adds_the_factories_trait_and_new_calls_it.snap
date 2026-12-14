@@ -3,11 +3,19 @@ source: snapfit-macros/src/expansion/tests/factories.rs
 expression: pretty(tokens)
 ---
 pub struct Shop {
-    #[allow(dead_code)]
     config: Arc<Config>,
-    #[allow(dead_code)]
     payments: Arc<dyn PaymentGateway>,
 }
+#[doc(hidden)]
+impl ::snapfit::__private::Stored for Shop {
+    fn stored(&self) {
+        let _ = &self.config;
+        let _ = &self.payments;
+    }
+}
+const _: () = {
+    let _ = Shop::new;
+};
 impl Shop {
     ///Builds `Shop` with each of its singletons, in the order their dependencies need.
     pub fn new() -> Self {

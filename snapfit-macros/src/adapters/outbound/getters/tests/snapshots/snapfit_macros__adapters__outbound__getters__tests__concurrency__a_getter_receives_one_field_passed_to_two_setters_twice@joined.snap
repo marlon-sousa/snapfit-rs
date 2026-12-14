@@ -6,12 +6,18 @@ impl Market {
     ///Builds a new `quote` for this call.
     pub async fn get_quote(&self) -> Quote {
         {
-            let __snapfit_unchecked = <Quote>::new().await;
-            (|| {
-                let __snapfit_checked: Quote;
-                (__snapfit_checked,) = (__snapfit_unchecked,);
-                __snapfit_checked
-            })()
+            let __snapfit_transient: Quote = {
+                let __snapfit_unchecked = {
+                    let __snapfit_awaited = <Quote>::new().await;
+                    __snapfit_awaited
+                };
+                (|| {
+                    let __snapfit_checked: Quote;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
         }
     }
     ///Returns a provider that makes a new `quote` whenever it is asked.
@@ -21,46 +27,55 @@ impl Market {
     ///Builds a new `pair` for this call.
     pub async fn get_pair(&self) -> Pair {
         {
-            let __snapfit_received_0 = async move {
+            let __snapfit_transient: Pair = {
+                let __snapfit_received_0 = async move {
+                    {
+                        let __snapfit_transient: Quote = {
+                            let __snapfit_unchecked = {
+                                let __snapfit_awaited = <Quote>::new().await;
+                                __snapfit_awaited
+                            };
+                            (|| {
+                                let __snapfit_checked: Quote;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
+                        };
+                        __snapfit_transient
+                    }
+                };
+                let __snapfit_received_1 = async move {
+                    {
+                        let __snapfit_transient: Quote = {
+                            let __snapfit_unchecked = {
+                                let __snapfit_awaited = <Quote>::new().await;
+                                __snapfit_awaited
+                            };
+                            (|| {
+                                let __snapfit_checked: Quote;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
+                        };
+                        __snapfit_transient
+                    }
+                };
+                let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
+                    __snapfit_received_0, __snapfit_received_1
+                );
                 {
-                    let __snapfit_value: Quote = {
-                        let __snapfit_unchecked = <Quote>::new().await;
-                        (|| {
-                            let __snapfit_checked: Quote;
-                            (__snapfit_checked,) = (__snapfit_unchecked,);
-                            __snapfit_checked
-                        })()
-                    };
-                    __snapfit_value
+                    let __snapfit_unchecked = (<Pair>::builder())
+                        .first(__snapfit_received_0)
+                        .second(__snapfit_received_1)
+                        .build();
+                    (|| {
+                        let __snapfit_checked: Pair;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
-            let __snapfit_received_1 = async move {
-                {
-                    let __snapfit_value: Quote = {
-                        let __snapfit_unchecked = <Quote>::new().await;
-                        (|| {
-                            let __snapfit_checked: Quote;
-                            (__snapfit_checked,) = (__snapfit_unchecked,);
-                            __snapfit_checked
-                        })()
-                    };
-                    __snapfit_value
-                }
-            };
-            let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
-                __snapfit_received_0, __snapfit_received_1
-            );
-            {
-                let __snapfit_unchecked = (<Pair>::builder())
-                    .first(__snapfit_received_0)
-                    .second(__snapfit_received_1)
-                    .build();
-                (|| {
-                    let __snapfit_checked: Pair;
-                    (__snapfit_checked,) = (__snapfit_unchecked,);
-                    __snapfit_checked
-                })()
-            }
+            __snapfit_transient
         }
     }
     ///Returns a provider that makes a new `pair` whenever it is asked.

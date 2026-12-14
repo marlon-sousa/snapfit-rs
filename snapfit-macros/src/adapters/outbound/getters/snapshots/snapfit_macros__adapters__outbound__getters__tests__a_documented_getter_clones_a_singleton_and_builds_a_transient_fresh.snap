@@ -10,14 +10,20 @@ impl App {
     ///Builds a new `cart` for this call.
     pub fn get_cart(&self) -> Cart {
         {
-            let __snapfit_unchecked = <Cart>::new(
-                <std::sync::Arc<Config> as ::std::clone::Clone>::clone(&self.config),
-            );
-            {
-                let __snapfit_checked: Cart;
-                (__snapfit_checked,) = (__snapfit_unchecked,);
-                __snapfit_checked
-            }
+            let __snapfit_transient: Cart = {
+                let __snapfit_received_0 = <std::sync::Arc<
+                    Config,
+                > as ::std::clone::Clone>::clone(&self.config);
+                {
+                    let __snapfit_unchecked = <Cart>::new(__snapfit_received_0);
+                    (|| {
+                        let __snapfit_checked: Cart;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                }
+            };
+            __snapfit_transient
         }
     }
     ///Returns a provider that makes a new `cart` whenever it is asked.

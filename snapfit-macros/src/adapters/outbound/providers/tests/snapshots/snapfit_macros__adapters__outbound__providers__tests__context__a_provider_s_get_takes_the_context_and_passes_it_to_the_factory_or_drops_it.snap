@@ -3,7 +3,6 @@ source: snapfit-macros/src/adapters/outbound/providers/tests/context.rs
 expression: pretty(emit_providers(&desk()))
 ---
 ///Makes a new `greeting` of `Desk` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct DeskGreetingProvider {}
 impl ::std::clone::Clone for DeskGreetingProvider {
     #[inline]
@@ -26,7 +25,6 @@ impl DeskGreetingProvider {
     }
 }
 ///Makes a new `key` of `Desk` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct DeskKeyProvider {}
 impl ::std::clone::Clone for DeskKeyProvider {
     #[inline]
@@ -47,17 +45,19 @@ impl DeskKeyProvider {
     pub fn get(&self, context: &Guest) -> RoomKey {
         let _ = context;
         {
-            let __snapfit_unchecked = <RoomKey>::new();
-            {
-                let __snapfit_checked: RoomKey;
-                (__snapfit_checked,) = (__snapfit_unchecked,);
-                __snapfit_checked
-            }
+            let __snapfit_transient: RoomKey = {
+                let __snapfit_unchecked = <RoomKey>::new();
+                (|| {
+                    let __snapfit_checked: RoomKey;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
         }
     }
 }
 ///Makes a new `bellhop` of `Desk` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct DeskBellhopProvider {}
 impl ::std::clone::Clone for DeskBellhopProvider {
     #[inline]
@@ -77,17 +77,22 @@ impl DeskBellhopProvider {
     ///Builds a new `bellhop` for this call.
     pub fn get(&self) -> Bellhop {
         {
-            let __snapfit_unchecked = <Bellhop>::new(DeskGreetingProvider {});
-            {
-                let __snapfit_checked: Bellhop;
-                (__snapfit_checked,) = (__snapfit_unchecked,);
-                __snapfit_checked
-            }
+            let __snapfit_transient: Bellhop = {
+                let __snapfit_received_0 = DeskGreetingProvider {};
+                {
+                    let __snapfit_unchecked = <Bellhop>::new(__snapfit_received_0);
+                    (|| {
+                        let __snapfit_checked: Bellhop;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                }
+            };
+            __snapfit_transient
         }
     }
 }
 ///Makes a new `usher` of `Desk` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct DeskUsherProvider {}
 impl ::std::clone::Clone for DeskUsherProvider {
     #[inline]
@@ -108,12 +113,18 @@ impl DeskUsherProvider {
     pub fn get(&self, context: &Visitor) -> Usher {
         let _ = context;
         {
-            let __snapfit_unchecked = <Usher>::new(DeskGreetingProvider {});
-            {
-                let __snapfit_checked: Usher;
-                (__snapfit_checked,) = (__snapfit_unchecked,);
-                __snapfit_checked
-            }
+            let __snapfit_transient: Usher = {
+                let __snapfit_received_0 = DeskGreetingProvider {};
+                {
+                    let __snapfit_unchecked = <Usher>::new(__snapfit_received_0);
+                    (|| {
+                        let __snapfit_checked: Usher;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                }
+            };
+            __snapfit_transient
         }
     }
 }

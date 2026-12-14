@@ -6,12 +6,18 @@ impl Shop {
     ///Builds a new `session` for this call.
     pub async fn get_session(&self) -> Session {
         {
-            let __snapfit_unchecked = <Session>::open().await;
-            (|| {
-                let __snapfit_checked: Session;
-                (__snapfit_checked,) = (__snapfit_unchecked,);
-                __snapfit_checked
-            })()
+            let __snapfit_transient: Session = {
+                let __snapfit_unchecked = {
+                    let __snapfit_awaited = <Session>::open().await;
+                    __snapfit_awaited
+                };
+                (|| {
+                    let __snapfit_checked: Session;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
         }
     }
     ///Returns a provider that makes a new `session` whenever it is asked.

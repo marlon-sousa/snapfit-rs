@@ -4,7 +4,9 @@ use super::*;
 use crate::adapters::outbound::test_support::{plan_for, step};
 use crate::domain::FreshValues;
 use crate::test_support::compact;
+use assignment::assignment_checked;
 
+mod assignment;
 mod asynchronous;
 mod builder;
 mod checked;
@@ -16,20 +18,6 @@ mod implementation;
 fn wrapped(built: &str, field: &str) -> String {
     format!(
         "match{{let__snapfit_built={built};::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"App\",\"{field}\")}}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}}}"
-    )
-}
-
-/// `value`, checked to be `ty`, as a function that is no `async fn` checks
-/// every value a user's function builds.
-fn assignment_checked(value: &str, ty: &str) -> String {
-    format!("{{let__snapfit_unchecked={value};{}}}", assigned(ty))
-}
-
-/// The block that checks `__snapfit_unchecked` to be `ty` by a destructuring
-/// assignment, which rustc 1.97 and 1.85 suggest no edit for.
-fn assigned(ty: &str) -> String {
-    format!(
-        "{{let__snapfit_checked:{ty};(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked}}"
     )
 }
 
@@ -86,7 +74,7 @@ fn a_generic_or_qualified_type_is_constructed_through_a_qualified_path() {
 }
 
 #[test]
-fn a_nested_transient_is_built_fresh_for_each_argument_and_a_singleton_gets_its_provider() {
+fn a_nested_transient_is_received_bound_to_its_type_and_a_singleton_gets_its_provider() {
     let item: syn::ItemStruct = parse_quote! {
         struct App {
             #[singleton]
@@ -112,16 +100,7 @@ fn a_nested_transient_is_built_fresh_for_each_argument_and_a_singleton_gets_its_
     );
     assert_eq!(
         built(item, "checkout", ValueSource::SelfFields),
-        assignment_checked(
-            &format!(
-                "<Checkout>::new({})",
-                assignment_checked(
-                    "<Pricing>::new(<Arc<Config>as::std::clone::Clone>::clone(&self.config))",
-                    "Pricing"
-                )
-            ),
-            "Checkout"
-        )
+        "{let__snapfit_transient:Checkout={let__snapfit_received_0={let__snapfit_transient:Pricing={let__snapfit_received_0=<Arc<Config>as::std::clone::Clone>::clone(&self.config);{let__snapfit_unchecked=<Pricing>::new(__snapfit_received_0);(||{let__snapfit_checked:Pricing;(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()}};__snapfit_transient};{let__snapfit_unchecked=<Checkout>::new(__snapfit_received_0);(||{let__snapfit_checked:Checkout;(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()}};__snapfit_transient}"
     );
 }
 
@@ -145,6 +124,40 @@ fn a_factory_is_called_through_its_trait_with_its_inputs_by_name() {
     assert_eq!(
         built(item, "orders", ValueSource::SelfFields),
         "<ShopasShopFactories>::build_orders(ShopOrdersInputs{clock:ShopClockProvider{},read_db:<Arc<Database>as::std::clone::Clone>::clone(&self.read_db)})"
+    );
+}
+
+#[test]
+fn a_transient_built_by_its_factory_is_left_unbound_since_the_trait_types_it() {
+    let item: syn::ItemStruct = parse_quote! {
+        struct App {
+            #[transient(build = factory)]
+            ranking: impl Ranking,
+            #[transient(deps = [ranking])]
+            search: Search,
+        }
+    };
+
+    assert_eq!(
+        built(item, "search", ValueSource::SelfFields),
+        "{let__snapfit_transient:Search={let__snapfit_received_0=<AppasAppFactories>::build_ranking(AppRankingInputs{});{let__snapfit_unchecked=<Search>::new(__snapfit_received_0);(||{let__snapfit_checked:Search;(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()}};__snapfit_transient}"
+    );
+}
+
+#[test]
+fn a_transient_whose_type_holds_a_type_macro_is_left_unbound_since_each_copy_expands_it() {
+    let item: syn::ItemStruct = parse_quote! {
+        struct App {
+            #[transient]
+            session: session_type!(),
+            #[transient(deps = [session])]
+            cart: Vec<cart_type!()>,
+        }
+    };
+
+    assert_eq!(
+        built(item, "cart", ValueSource::SelfFields),
+        "{let__snapfit_received_0=<session_type!()>::new();<Vec<cart_type!()>>::new(__snapfit_received_0)}"
     );
 }
 

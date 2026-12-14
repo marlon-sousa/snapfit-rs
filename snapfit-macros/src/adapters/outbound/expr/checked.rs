@@ -5,20 +5,18 @@ use proc_macro2::{Span, TokenStream};
 use quote::{quote, quote_spanned};
 
 use super::Site;
-use crate::domain::Execution;
+use crate::adapters::syntax::FieldSyntax;
+use crate::domain::{Check, Step};
 
-/// `value`, checked to be `built_type` by a destructuring assignment to a
-/// local of that type, every use of which is spanned `at` the call, for which
-/// rustc 1.97 and 1.85 suggest no edit, such as an `.expect` written after
-/// `#[container]` or inside the user's type. Every place that builds the value,
-/// a sync getter and an async one alike, checks it this way, so that rustc
-/// merges their reports into one. In async code the check sits in a closure,
-/// whose body is not async, so that rustc 1.97 suggests no `.await` inside the
-/// user's tokens. A factory's value, which its trait checks, and
-/// `Default::default()`'s, which is always its type, are left as they are.
+/// `value`, checked to be `built_type` through a local spanned `at` the
+/// call, as its step says for code that is `site.body`. The closure's call is
+/// spanned `at` the call too, so that a value of another type than the
+/// function receiving it takes is reported at the user's type, not at
+/// `#[container]`.
 pub(super) fn checked(
     value: TokenStream,
     built_type: Option<&syn::Type>,
+    step: &Step<&FieldSyntax>,
     at: Span,
     site: Site<'_>,
 ) -> TokenStream {
@@ -26,10 +24,13 @@ pub(super) fn checked(
         return value;
     };
     let local = quote_spanned!(at=> __snapfit_unchecked);
-    let assigned = assigned(built_type, &local, at);
-    let typed = match site.body {
-        Execution::Sync => assigned,
-        Execution::Async => quote_spanned!(at=> (|| #assigned)()),
+    let typed = match step.check(site.body) {
+        Check::Assigned => assigned(built_type, &local, at),
+        Check::AssignedInClosure => {
+            let assigned = assigned(built_type, &local, at);
+            quote_spanned!(at=> (|| #assigned)())
+        }
+        Check::Nothing => return value,
     };
     quote!({
         let #local = #value;
@@ -38,7 +39,9 @@ pub(super) fn checked(
 }
 
 /// `local`, assigned by a destructuring assignment to a local of
-/// `built_type`, every use of which is spanned `at` the call.
+/// `built_type`, every use of which is spanned `at` the call, for which
+/// rustc 1.97 and 1.85 suggest no edit, such as an `.expect` written after
+/// `#[container]` or inside the user's type, or a `?`.
 fn assigned(built_type: &syn::Type, local: &TokenStream, at: Span) -> TokenStream {
     let checked = quote_spanned!(at=> __snapfit_checked);
     quote!({

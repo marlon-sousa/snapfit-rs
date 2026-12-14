@@ -6,12 +6,15 @@ impl App {
     ///Builds a new `cart` for this call.
     pub fn get_cart(&self) -> Cart {
         {
-            let __snapfit_unchecked = <Cart>::new();
-            {
-                let __snapfit_checked: Cart;
-                (__snapfit_checked,) = (__snapfit_unchecked,);
-                __snapfit_checked
-            }
+            let __snapfit_transient: Cart = {
+                let __snapfit_unchecked = <Cart>::new();
+                (|| {
+                    let __snapfit_checked: Cart;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
         }
     }
     ///Returns a provider that makes a new `cart` whenever it is asked.
@@ -21,19 +24,28 @@ impl App {
     ///Builds a new `order` for this call.
     pub fn get_order(&self) -> Order {
         {
-            let __snapfit_unchecked = <Order>::new({
-                let __snapfit_unchecked = <Cart>::new();
+            let __snapfit_transient: Order = {
+                let __snapfit_received_0 = {
+                    let __snapfit_transient: Cart = {
+                        let __snapfit_unchecked = <Cart>::new();
+                        (|| {
+                            let __snapfit_checked: Cart;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
+                    };
+                    __snapfit_transient
+                };
                 {
-                    let __snapfit_checked: Cart;
-                    (__snapfit_checked,) = (__snapfit_unchecked,);
-                    __snapfit_checked
+                    let __snapfit_unchecked = <Order>::new(__snapfit_received_0);
+                    (|| {
+                        let __snapfit_checked: Order;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
-            });
-            {
-                let __snapfit_checked: Order;
-                (__snapfit_checked,) = (__snapfit_unchecked,);
-                __snapfit_checked
-            }
+            };
+            __snapfit_transient
         }
     }
     ///Returns a provider that makes a new `order` whenever it is asked.
