@@ -7,6 +7,7 @@ use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 
+use crate::adapters::outbound::deprecation::container_name;
 use crate::adapters::outbound::spanned::spanned_runtime;
 use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, Plan};
 
@@ -18,7 +19,7 @@ pub(super) fn error_sources(plan: &Plan<'_>) -> Option<TokenStream> {
         .iter()
         .filter_map(|step| error_functions(plan.syntax, step.syntax))
         .collect::<Vec<_>>();
-    let container = &plan.syntax.ident;
+    let container = container_name(plan.syntax);
     (!functions.is_empty()).then(|| {
         quote! {
             impl #container {

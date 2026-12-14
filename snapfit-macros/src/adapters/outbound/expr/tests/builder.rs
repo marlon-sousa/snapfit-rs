@@ -2,8 +2,8 @@
 
 use syn::parse_quote;
 
-use super::assignment::assignment_checked;
 use super::built;
+use super::expected::assignment_checked;
 use crate::adapters::outbound::expr::ValueSource;
 
 #[test]
@@ -32,7 +32,7 @@ fn a_builder_passes_each_dependency_to_its_setter_and_finishes_the_chain() {
         )
     );
     assert_eq!(
-        built(item, "reader", ValueSource::SelfFields),
+        built(item, "reader", ValueSource::ContainerFields),
         assignment_checked(
             "(<Reader>::make()).folder_files(<Arc<FolderFiles>as::std::clone::Clone>::clone(&self.folder_files)).done()",
             "Reader"

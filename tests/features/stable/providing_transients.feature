@@ -99,6 +99,66 @@ Feature: Providers make a transient's values wherever the container is not at ha
     And the error should point at line 12 of the fixture
     And the compiler should report 1 errors
 
+  @v0_4_0 @regression
+  Scenario Outline: A dependent whose function or setter takes a transient's own type instead of its provider is reported at the transient's type
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `<taken>`, found `<provider>`"
+    And the compiler output should mention "arguments to this <call> are incorrect"
+    And every error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                        | line | taken    | provider             | call     |
+      | singleton_takes_transient_type                 | 25   | Clock    | ShopClockProvider    | function |
+      | async_singleton_takes_transient_type           | 26   | Bell     | ShopBellProvider     | function |
+      | singleton_takes_transient_type_through_macro   | 28   | Clock    | ShopTickerProvider   | function |
+      | singleton_takes_transient_type_given_to_macro  | 35   | Clock    | ShopClockProvider    | function |
+      | singleton_builder_takes_transient_type         | 37   | Clock    | ShopClockProvider    | method   |
+      | singleton_constructor_takes_transient_type     | 26   | Clock    | ShopClockProvider    | function |
+      | transient_takes_provided_transient_type        | 26   | Greeting | DeskGreetingProvider | function |
+
+  @v0_4_0 @regression
+  Scenario: Two singletons that take the same transient's own type are each reported, at the transient's type, labelling their own field
+    Given an invalid container fixture "singletons_take_one_transient_type"
+    When the fixture is compiled
+    Then the error at line 33 of the fixture should say "mismatched types"
+    And every error should point at line 33 of the fixture
+    And the compiler output should mention "expected `Clock`, found `ShopClockProvider`"
+    And the compiler output should mention "shelf: Arc<Shelf>"
+    And the compiler output should mention "rack: Arc<Rack>"
+    And the compiler output should mention "arguments to this function are incorrect"
+    And the compiler should report 2 errors
+
+  @v0_4_0 @regression
+  Scenario: A constructor that takes two transients' own types is one error at the singleton, labelling each transient's type
+    Given an invalid container fixture "singleton_takes_transient_types_at_once"
+    When the fixture is compiled
+    Then the error at line 39 of the fixture should say "arguments to this function are incorrect"
+    And the compiler output should mention "expected `Clock`, found `ShopClockProvider`"
+    And the compiler output should mention "expected `&Bell`, found `ShopBellProvider`"
+    And the compiler output should mention "clock: Clock,"
+    And the compiler output should mention "bell: Bell,"
+    And the compiler should report 1 errors
+
+  @v0_4_0 @regression
+  Scenario: A singleton whose new asks for a trait the provider lacks is reported at the transient's type
+    Given an invalid container fixture "singleton_takes_trait_provider_lacks"
+    When the fixture is compiled
+    Then the error at line 29 of the fixture should say "the trait bound `ShopClockProvider: Tick` is not satisfied"
+    And the compiler should report 1 errors
+
+  @v0_4_0 @regression
+  Scenario: Two singletons that take transients' own types are each reported at their transient's type
+    Given an invalid container fixture "singletons_take_transient_types"
+    When the fixture is compiled
+    Then the error at line 41 of the fixture should say "mismatched types"
+    And the error at line 44 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Clock`, found `ShopClockProvider`"
+    And the compiler output should mention "expected `Arc<Bell>`, found `ShopBellProvider`"
+    And the compiler should report 2 errors
+
   @v0_4_0
   Scenario: A singleton whose provider leads back to itself is a cycle
     Given an invalid container fixture "provider_cycle"

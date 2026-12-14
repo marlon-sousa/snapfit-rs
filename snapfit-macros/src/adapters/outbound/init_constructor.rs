@@ -5,6 +5,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 use syn::ext::IdentExt;
 
+use super::deprecation::{assembled, container_name};
 use super::expr::{ErrorTarget, Site, ValueSource, construct, local_ident};
 use crate::adapters::syntax::{FieldSyntax, Plan};
 use crate::domain::{Concurrency, Execution, Fallibility, FreshValues, Step};
@@ -25,12 +26,12 @@ pub(super) fn emit_init_impl(plan: &Plan<'_>) -> TokenStream {
 }
 
 fn emit_sync_new_impl(plan: &Plan<'_>) -> TokenStream {
-    let container_ident = &plan.syntax.ident;
+    let container_ident = container_name(plan.syntax);
     let runtime = &plan.syntax.runtime;
     let body = emit_construction_body(plan);
     let doc = format!(
         "Builds `{}` with each of its singletons, in the order their dependencies need.",
-        container_ident.unraw()
+        plan.syntax.ident.unraw()
     );
 
     quote! {
@@ -58,12 +59,12 @@ fn emit_sync_new_impl(plan: &Plan<'_>) -> TokenStream {
 /// `try_new()`, which returns the first field's error; the container has no
 /// `new()`, `Default` or `Container`, which promise that building it succeeds.
 fn emit_sync_try_new_impl(plan: &Plan<'_>) -> TokenStream {
-    let container_ident = &plan.syntax.ident;
+    let container_ident = container_name(plan.syntax);
     let runtime = &plan.syntax.runtime;
     let body = emit_construction_body(plan);
     let doc = format!(
         "Builds `{}` with each of its singletons, or returns the `snapfit::BuildError` of the first field that fails.",
-        container_ident.unraw()
+        plan.syntax.ident.unraw()
     );
 
     quote! {
@@ -84,7 +85,7 @@ fn emit_sync_try_new_impl(plan: &Plan<'_>) -> TokenStream {
 
 /// The async `new()`; the container has no `Default`, which cannot be awaited.
 fn emit_async_new_impl(plan: &Plan<'_>) -> TokenStream {
-    let container_ident = &plan.syntax.ident;
+    let container_ident = container_name(plan.syntax);
     let runtime = &plan.syntax.runtime;
     let body = match plan.concurrency {
         Concurrency::Sequential => emit_construction_body(plan),
@@ -92,7 +93,7 @@ fn emit_async_new_impl(plan: &Plan<'_>) -> TokenStream {
     };
     let doc = format!(
         "Builds `{}` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.",
-        container_ident.unraw()
+        plan.syntax.ident.unraw()
     );
 
     quote! {
@@ -113,7 +114,7 @@ fn emit_async_new_impl(plan: &Plan<'_>) -> TokenStream {
 
 /// The async `try_new()`, which returns the first field's error.
 fn emit_async_try_new_impl(plan: &Plan<'_>) -> TokenStream {
-    let container_ident = &plan.syntax.ident;
+    let container_ident = container_name(plan.syntax);
     let runtime = &plan.syntax.runtime;
     let body = match plan.concurrency {
         Concurrency::Sequential => {
@@ -124,7 +125,7 @@ fn emit_async_try_new_impl(plan: &Plan<'_>) -> TokenStream {
     };
     let doc = format!(
         "Builds `{}` with each of its singletons, awaiting those built asynchronously, or returns the `snapfit::BuildError` of the first field that fails.",
-        container_ident.unraw()
+        plan.syntax.ident.unraw()
     );
 
     quote! {
@@ -153,13 +154,12 @@ fn emit_construction_body(plan: &Plan<'_>) -> TokenStream {
         body: plan.execution,
     };
     let bindings = plan.singletons().map(|step| binding(step, site));
-    let field_inits = plan.singletons().map(field_init);
+    let field_inits: Vec<_> = plan.singletons().map(field_init).collect();
+    let assembled = assembled(plan, &field_inits);
 
     quote! {
         #(#bindings)*
-        Self {
-            #(#field_inits,)*
-        }
+        #assembled
     }
 }
 

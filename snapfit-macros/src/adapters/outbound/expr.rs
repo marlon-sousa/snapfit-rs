@@ -34,8 +34,10 @@ use wrapping::wrapped;
 pub(super) enum ValueSource {
     /// Local `let` bindings inside `new()` / `try_new()`.
     Locals,
-    /// The fields of the container inside a getter, or of a provider inside its `get`.
-    SelfFields,
+    /// The fields of the container, inside a getter.
+    ContainerFields,
+    /// The fields of a provider, inside its `get` or its `clone`.
+    ProviderFields,
 }
 
 /// How the error of a fallible field leaves the function being written.

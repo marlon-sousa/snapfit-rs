@@ -3,6 +3,7 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
+use super::deprecation::{container_name, deprecated_alias, stored};
 use super::getters::{provider_getter_ident, transient_getter_ident};
 use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, Plan};
 use crate::domain::{Fallibility, Step};
@@ -32,7 +33,9 @@ pub(super) fn emit_struct_definition(plan: &Plan<'_>) -> TokenStream {
         .filter(|step| step.lifecycle.is_singleton())
         .collect();
     let fields = singletons.iter().map(|step| emit_field(step));
-    let stored = singletons.iter().map(|step| &step.syntax.ident);
+    let stored = singletons
+        .iter()
+        .map(|step| stored(plan.syntax, step.syntax));
     let transients: Vec<_> = plan
         .declaration_order
         .iter()
@@ -44,6 +47,8 @@ pub(super) fn emit_struct_definition(plan: &Plan<'_>) -> TokenStream {
     let providers = transients
         .iter()
         .map(|step| provider_getter_ident(&step.syntax.ident));
+    let alias = deprecated_alias(plan.syntax);
+    let name = container_name(plan.syntax);
     let constructor = match plan.fallibility {
         Fallibility::Infallible => quote!(new),
         Fallibility::Fallible => quote!(try_new),
@@ -55,17 +60,19 @@ pub(super) fn emit_struct_definition(plan: &Plan<'_>) -> TokenStream {
             #(#fields,)*
         }
 
+        #alias
+
         #[doc(hidden)]
-        impl #runtime::__private::Stored for #ident {
+        impl #runtime::__private::Stored for #name {
             fn stored(&self) {
-                #(let _ = &self.#stored;)*
+                #(#stored)*
                 #(let _ = Self::#getters;)*
                 #(let _ = Self::#providers;)*
             }
         }
 
         const _: () = {
-            let _ = #ident::#constructor;
+            let _ = #name::#constructor;
         };
     }
 }
