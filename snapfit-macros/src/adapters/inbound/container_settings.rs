@@ -3,7 +3,9 @@
 
 use derive_new::new;
 
-use super::darling_models::{BooleanMeta, ContainerAttrMeta, Enclosable, ParentTypeMeta};
+use super::darling_models::{
+    BooleanMeta, ContainerAttrMeta, Enclosable, IntrospectionMeta, ParentTypeMeta,
+};
 use super::field_defaults::{WrittenFieldDefaults, field_defaults};
 use super::runtime_path::{default_runtime_path, runtime_path};
 use crate::domain::{
@@ -62,17 +64,22 @@ fn read_introspection(
     meta: &ContainerAttrMeta,
     settings: &mut ContainerSettings,
 ) -> Result<(), DomainErrors> {
-    settings.introspection = match meta.introspection {
-        None | Some(Enclosable::Value(false)) => Introspection::Off,
-        Some(
-            Enclosable::Value(true)
-            | Enclosable::Enclosed {
-                inside: Some(true), ..
-            },
-        ) => Introspection::On,
+    settings.introspection = match &meta.introspection {
+        None => Introspection::Off,
+        Some(Enclosable::Value(IntrospectionMeta::Written(introspection))) => *introspection,
+        Some(Enclosable::Enclosed {
+            inside: Some(IntrospectionMeta::Written(Introspection::On)),
+            ..
+        }) => Introspection::On,
+        Some(Enclosable::Value(IntrospectionMeta::NotABoolean(written))) => {
+            return Err(container_problem(ArgumentProblem::Boolean(
+                BooleanProblem::NotAnIntrospectionValue(written.clone()),
+            ))
+            .into());
+        }
         Some(Enclosable::Enclosed { enclosure, .. }) => {
             return Err(container_problem(ArgumentProblem::Shape(Box::new(
-                ShapeProblem::IntrospectionEnclosed(enclosure),
+                ShapeProblem::IntrospectionEnclosed(*enclosure),
             )))
             .into());
         }
@@ -118,6 +125,9 @@ fn parent_of(parent: &Enclosable<ParentTypeMeta>) -> Result<ParentSetting, Domai
             TypeName::new(name.clone()).map(ParentSetting::Named)
         }
         Enclosable::Value(ParentTypeMeta::Bare) => Ok(ParentSetting::Bare),
+        Enclosable::Value(ParentTypeMeta::NotAPath(written)) => Err(container_problem(
+            ArgumentProblem::Shape(Box::new(ShapeProblem::ParentNotAPath(written.clone()))),
+        )),
         Enclosable::Enclosed { .. } => Ok(ParentSetting::Enclosed),
     }
 }

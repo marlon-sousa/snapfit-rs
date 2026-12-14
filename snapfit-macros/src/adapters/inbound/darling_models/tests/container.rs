@@ -3,6 +3,7 @@
 use quote::quote;
 
 use super::super::*;
+use crate::domain::Introspection;
 
 #[test]
 fn the_container_attribute_reads_every_setting() {
@@ -22,7 +23,12 @@ fn the_container_attribute_reads_every_setting() {
             "AppContainer".to_string()
         )))
     );
-    assert_eq!(meta.introspection, Some(Enclosable::Value(true)));
+    assert_eq!(
+        meta.introspection,
+        Some(Enclosable::Value(IntrospectionMeta::Written(
+            Introspection::On
+        )))
+    );
     assert_eq!(
         meta.concurrent_build,
         Some(BooleanMeta::True(quote::format_ident!("concurrent_build")))

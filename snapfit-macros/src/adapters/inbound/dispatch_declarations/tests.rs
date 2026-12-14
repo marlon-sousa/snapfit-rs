@@ -152,3 +152,24 @@ fn an_extension_keeps_a_raw_name_as_written_and_keys_it_as_the_plain_one() {
     assert_eq!(names(&extension.variants), ["r#Memory", "Memory"]);
     assert_eq!(raw.key, plain.key);
 }
+
+#[test]
+fn an_extension_with_a_lifetime_after_a_type_is_keyed_as_an_implementation_written_alike() {
+    let DispatchDeclarations { extensions, .. } = read(vec![parse_quote!(
+        #[extend_static_dispatch(Db, [Foo<u8, 'static>])]
+    )])
+    .unwrap();
+
+    let [extension] = extensions.as_slice() else {
+        panic!("one extension");
+    };
+    let [variant] = extension.variants.as_slice() else {
+        panic!("one variant");
+    };
+    let implementation: syn::Type = parse_quote!(Foo<u8, 'static>);
+    assert_eq!(
+        variant.key,
+        super::super::type_key::type_key(quote::quote!(#implementation))
+    );
+    assert_eq!(names(&extension.variants), ["Foo<u8, 'static>"]);
+}

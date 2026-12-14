@@ -105,7 +105,7 @@ fn in_square_brackets_through_a_macro() -> syn::Attribute {
 )]
 #[case::an_index_inside_one_list(
     parse_quote!(#[singleton(deps([config[0]]))]),
-    "field 'exporter': 'deps([config [0]])' holds an entry that is no field; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
+    "field 'exporter': 'deps([config[0]])' holds an entry that is no field; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
 )]
 #[case::a_list_in_an_expression(
     parse_quote!(#[singleton(deps([config] + 1))]),

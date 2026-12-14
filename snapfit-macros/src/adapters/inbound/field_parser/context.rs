@@ -1,10 +1,8 @@
 //! Adapter: reads `context = <type>` on a field.
 
-use quote::quote;
-
 use super::super::context_type::context_of;
 use super::super::darling_models::{ContextMeta, TypeEntry};
-use super::super::type_inspector::{compact_with_macros, type_macro_in};
+use super::super::type_inspector::{quoted_type, type_macro_in};
 use super::first_written::first_written;
 use super::rules::attribute_error;
 use crate::domain::{
@@ -55,7 +53,7 @@ fn without_type_macro(ty: syn::Type) -> Result<syn::Type, ArgumentProblem> {
     match type_macro_in(&ty) {
         None => Ok(ty),
         Some(type_macro) => Err(ArgumentProblem::TypeMacroInContext {
-            context: compact_with_macros(quote!(#ty)),
+            context: quoted_type(&ty),
             type_macro,
         }),
     }

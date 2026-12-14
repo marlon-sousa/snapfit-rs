@@ -16,9 +16,12 @@ mod spelling;
 mod trait_objects;
 mod type_macro;
 
-pub(super) use compact::compact_type_tokens;
+pub(super) use compact::{
+    compact_type_tokens, compact_value_tokens, quoted_entries, quoted_expr, quoted_fields,
+    quoted_path, quoted_settings, quoted_type, quoted_values,
+};
 pub(super) use spelling::type_spelling;
-pub(super) use type_macro::{compact_with_macros, type_macro_in};
+pub(super) use type_macro::type_macro_in;
 
 #[cfg(test)]
 mod tests;
@@ -100,7 +103,7 @@ fn written_path(type_path: &syn::TypePath) -> WrittenType {
     } else {
         WrittenType::Path {
             last: name,
-            written: compact_type_tokens(quote!(#path)),
+            written: quoted_path(path),
         }
     }
 }

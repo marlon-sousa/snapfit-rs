@@ -5,7 +5,7 @@ use quote::quote;
 use syn::ext::IdentExt;
 use syn::visit::{self, Visit};
 
-use super::type_inspector::{compact_type_tokens, names_self};
+use super::type_inspector::{names_self, quoted_type};
 use crate::adapters::syntax::unwrapped;
 use crate::domain::{
     BorrowedLifetimes, Borrowing, Context, DomainError, PlainReference, SelfMention, StrayLifetime,
@@ -29,7 +29,7 @@ struct OuterReference<'a> {
 
 /// The context `context = <ty>` declares, with every fact a policy checks.
 pub(super) fn context_of(ty: &syn::Type) -> Result<Context, DomainError> {
-    let shown = TypeName::new(compact_type_tokens(quote!(#ty)))?;
+    let shown = TypeName::new(quoted_type(ty))?;
     let outer = unwrapped(ty);
     let OuterReference {
         borrowing,
@@ -93,7 +93,7 @@ fn plain_reference(
         false => BorrowedLifetimes::Held,
     };
     Ok(PlainReference::new(
-        TypeName::new(compact_type_tokens(quote!(#plain)))?,
+        TypeName::new(quoted_type(&syn::Type::Reference(plain)))?,
         borrowed_lifetimes,
     ))
 }

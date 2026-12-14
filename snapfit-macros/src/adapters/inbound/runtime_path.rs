@@ -2,12 +2,11 @@
 //! runtime crate, `crate = <path>` or `::snapfit`.
 
 use proc_macro2::TokenStream;
-use quote::ToTokens;
 use syn::parse::{ParseStream, Parser};
 use syn::{Token, parse_quote};
 
 use super::darling_models::{Enclosable, RuntimeMeta};
-use super::type_inspector::compact_type_tokens;
+use super::type_inspector::quoted_path;
 use crate::adapters::syntax::settings;
 use crate::domain::{ArgumentProblem, AttributeProblem, DomainError, ShapeProblem};
 
@@ -42,7 +41,7 @@ pub(super) fn runtime_path(
 /// The path brackets after `crate` hold, as written, to offer after `=`.
 fn path_inside(inside: RuntimeMeta) -> Option<String> {
     match inside {
-        RuntimeMeta::Path(path) => Some(compact_type_tokens(path.to_token_stream())),
+        RuntimeMeta::Path(path) => Some(quoted_path(&path)),
         _ => None,
     }
 }
