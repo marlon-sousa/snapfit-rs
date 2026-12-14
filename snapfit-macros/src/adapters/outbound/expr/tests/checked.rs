@@ -78,6 +78,11 @@ fn built_in(body: Execution, field: &str) -> String {
     "defaulted",
     "<Settingsas::std::default::Default>::default()".to_owned()
 )]
+#[case::default_in_an_async_fn(
+    Execution::Async,
+    "defaulted",
+    "<Settingsas::std::default::Default>::default()".to_owned()
+)]
 fn a_value_a_function_of_the_user_builds_is_checked_by_an_assignment_in_a_closure_in_an_async_fn(
     #[case] body: Execution,
     #[case] field: &str,
