@@ -7,6 +7,7 @@ use syn::ext::IdentExt;
 use super::asyncness::asyncness;
 use super::getters::private_interfaces;
 use super::providers::provider_ident;
+use crate::adapters::syntax::located_at;
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::{Delivery, Fallibility, Link, Step};
 
@@ -47,19 +48,30 @@ pub(super) fn emit_factories(plan: &Plan<'_>) -> TokenStream {
     }
 }
 
-/// `<Container>Factories`.
+/// `<Container>Factories`, shown at the container but with the macro's own
+/// span, where rustc's naming lints do not look, as for each name below.
 pub(super) fn trait_ident(container: &syn::Ident) -> syn::Ident {
-    format_ident!("{}Factories", container.unraw())
+    format_ident!(
+        "{}Factories",
+        container.unraw(),
+        span = located_at(container.span())
+    )
 }
 
-/// `build_<field>`.
+/// `build_<field>`, shown at the field but with the macro's own span, where
+/// rustc's naming lints do not look, since `_bag` makes `build__bag`.
 pub(super) fn method_ident(field: &syn::Ident) -> syn::Ident {
-    format_ident!("build_{}", field.unraw())
+    format_ident!("build_{}", field.unraw(), span = located_at(field.span()))
 }
 
 /// `<Container><Field>Inputs`, the field's name in PascalCase.
 pub(super) fn inputs_ident(container: &syn::Ident, field: &syn::Ident) -> syn::Ident {
-    format_ident!("{}{}Inputs", container.unraw(), pascal_case(field))
+    format_ident!(
+        "{}{}Inputs",
+        container.unraw(),
+        pascal_case(field),
+        span = located_at(container.span())
+    )
 }
 
 /// `fn build_<field>(inputs: <Container><Field>Inputs) -> <field's type>;`,

@@ -31,6 +31,14 @@ pub(crate) enum FreshValues {
     Drained,
 }
 
+impl FreshValues {
+    /// Whether a fresh value gathered as `gathering` is built as a future
+    /// joined beside the others, which only a value built concurrently does.
+    pub(crate) fn joins(self, gathering: Gathering) -> bool {
+        !self.is_one_after_another() && gathering.is_joined()
+    }
+}
+
 impl<F> Step<F> {
     /// How building one value of this step builds its fresh values, under
     /// the container's `concurrency`.
@@ -54,8 +62,15 @@ impl<F> Step<F> {
             FreshValues::Joined => self
                 .prerequisites
                 .iter()
-                .any(|link| link.gathering.is_joined()),
+                .any(|link| fresh.joins(link.gathering)),
             FreshValues::Drained => true,
         }
+    }
+
+    /// Whether this step's call, within a value built with `fresh`, binds
+    /// what it receives first: to gather its fresh values, or because every
+    /// place that builds its value binds them.
+    pub(crate) fn binds_received(&self, fresh: FreshValues) -> bool {
+        self.gathers(fresh) || (!self.binding.is_nothing() && !self.prerequisites.is_empty())
     }
 }

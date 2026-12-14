@@ -6,8 +6,21 @@ impl Shop {
     ///Builds a new `reader` for this call.
     pub async fn get_reader(&self) -> Arc<dyn Reader> {
         {
-            let __snapfit_implementation = ::std::sync::Arc::new(<Disk>::new().await);
-            __snapfit_implementation
+            let __snapfit_transient: Arc<dyn Reader> = {
+                let __snapfit_implementation = ::std::sync::Arc::new({
+                    let __snapfit_unchecked = {
+                        let __snapfit_awaited = <Disk>::new().await;
+                        __snapfit_awaited
+                    };
+                    (|| {
+                        let __snapfit_checked: Disk;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                });
+                __snapfit_implementation
+            };
+            __snapfit_transient
         }
     }
     ///Returns a provider that makes a new `reader` whenever it is asked.

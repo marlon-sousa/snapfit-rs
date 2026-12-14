@@ -1,0 +1,113 @@
+---
+source: snapfit-macros/src/adapters/outbound/dispatch_impls/tests.rs
+expression: pretty(tokens)
+---
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+#[allow(deprecated)]
+#[cfg_attr(test, allow(deprecated))]
+impl<__SnapfitFirst, __SnapfitRest> Lamp
+for ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>
+where
+    __SnapfitFirst: Lamp,
+    __SnapfitRest: Lamp<Glass = <__SnapfitFirst as Lamp>::Glass>,
+    ::snapfit::__private::Either<__SnapfitFirst, __SnapfitRest>: Bulb,
+{
+    #[cfg_attr(test, allow(deprecated))]
+    type Glass = <__SnapfitFirst as Lamp>::Glass;
+    #[allow(deprecated)]
+    #[inline]
+    fn glow(&self) -> u32 {
+        match self {
+            ::snapfit::__private::Either::First(__snapfit_inner) => {
+                <__SnapfitFirst as Lamp>::glow(__snapfit_inner)
+            }
+            ::snapfit::__private::Either::Rest(__snapfit_inner) => {
+                <__SnapfitRest as Lamp>::glow(__snapfit_inner)
+            }
+        }
+    }
+    #[cfg_attr(all(), allow(deprecated))]
+    #[inline]
+    fn flicker(&self) -> u32 {
+        match self {
+            ::snapfit::__private::Either::First(__snapfit_inner) => {
+                <__SnapfitFirst as Lamp>::flicker(__snapfit_inner)
+            }
+            ::snapfit::__private::Either::Rest(__snapfit_inner) => {
+                <__SnapfitRest as Lamp>::flicker(__snapfit_inner)
+            }
+        }
+    }
+    #[inline]
+    fn shine(&self) -> u32 {
+        match self {
+            ::snapfit::__private::Either::First(__snapfit_inner) => {
+                <__SnapfitFirst as Lamp>::shine(__snapfit_inner)
+            }
+            ::snapfit::__private::Either::Rest(__snapfit_inner) => {
+                <__SnapfitRest as Lamp>::shine(__snapfit_inner)
+            }
+        }
+    }
+}
+#[automatically_derived]
+#[doc(hidden)]
+#[allow(deprecated)]
+#[allow(deprecated)]
+#[cfg_attr(test, allow(deprecated))]
+impl<__SnapfitLast> Lamp for ::snapfit::__private::Only<__SnapfitLast>
+where
+    __SnapfitLast: Lamp,
+    ::snapfit::__private::Only<__SnapfitLast>: Bulb,
+{
+    #[cfg_attr(test, allow(deprecated))]
+    type Glass = <__SnapfitLast as Lamp>::Glass;
+    #[allow(deprecated)]
+    #[inline]
+    fn glow(&self) -> u32 {
+        match self {
+            ::snapfit::__private::Only(__snapfit_inner) => {
+                <__SnapfitLast as Lamp>::glow(__snapfit_inner)
+            }
+        }
+    }
+    #[cfg_attr(all(), allow(deprecated))]
+    #[inline]
+    fn flicker(&self) -> u32 {
+        match self {
+            ::snapfit::__private::Only(__snapfit_inner) => {
+                <__SnapfitLast as Lamp>::flicker(__snapfit_inner)
+            }
+        }
+    }
+    #[inline]
+    fn shine(&self) -> u32 {
+        match self {
+            ::snapfit::__private::Only(__snapfit_inner) => {
+                <__SnapfitLast as Lamp>::shine(__snapfit_inner)
+            }
+        }
+    }
+}
+#[allow(deprecated)]
+#[allow(deprecated)]
+const _: () = {
+    #[diagnostic::on_unimplemented(
+        message = "snapfit cannot dispatch the supertrait `Bulb` of `Lamp` statically, because it is not marked #[snapfit::static_dispatch] or it is a trait of another crate",
+        label = "a supertrait of `Lamp` that its dispatch types do not implement",
+        note = "mark `Bulb` with #[snapfit::static_dispatch] where it is defined; a supertrait of another crate, other than Send, Sync, Sized, Clone and Debug, cannot be dispatched statically, so dispatch `Lamp` dynamically instead, through Arc<dyn Lamp>"
+    )]
+    trait __SnapfitLampSupertrait0Bulb {
+        fn __snapfit_holds() {}
+    }
+    #[diagnostic::do_not_recommend]
+    impl<__SnapfitHolder: ?::core::marker::Sized + Bulb> __SnapfitLampSupertrait0Bulb
+    for __SnapfitHolder {}
+    fn __snapfit_supertrait<__SnapfitLast: Lamp>() {
+        <::snapfit::__private::Only<
+            __SnapfitLast,
+        > as __SnapfitLampSupertrait0Bulb>::__snapfit_holds();
+    }
+};

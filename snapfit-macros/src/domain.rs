@@ -13,7 +13,7 @@ pub(crate) use declaration::{
     Constructor, ContainerDeclaration, Context, DependencyDeclaration, Execution, Fallibility,
     FieldDefaults, FieldSetting, Implementation, Introspection, Lifecycle, ParentSetting,
     PlainReference, Prerequisite, SelfMention, StrayLifetime, TypeParameters, TypeShape,
-    VariantNaming,
+    TypeSpelling, VariantNaming,
 };
 pub(crate) use dispatch_plan::{DispatchPlan, ForwardedItem, Rebuilding};
 pub(crate) use dispatched_trait::{
@@ -38,6 +38,6 @@ pub(crate) use names::{
     TraitName, TypeKey, TypeName,
 };
 pub(crate) use plan::{
-    Call, ConstructionPlan, ContextPassing, Delivery, ErrorReport, FreshValues, Gathering, Link,
-    Sharing, Step, Wrapping,
+    Binding, Call, Check, ConstructionPlan, ContextPassing, Delivery, ErrorReport, FreshValues,
+    Gathering, Link, Sharing, Step, Wrapping,
 };

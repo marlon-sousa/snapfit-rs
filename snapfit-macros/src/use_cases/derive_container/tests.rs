@@ -88,7 +88,7 @@ fn a_concurrent_build_with_nothing_async_is_refused_beside_the_graph_errors() {
         messages,
         [
             "concurrent_build = true has nothing to build concurrently, because no field of 'App' is async",
-            "unknown dependency 'confog' on field 'db'. You must choose between the dependencies the container can wire: []",
+            "unknown dependency 'confog' on field 'db'. The container has no other field this one can depend on",
         ]
     );
 }
