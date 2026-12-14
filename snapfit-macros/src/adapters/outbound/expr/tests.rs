@@ -145,7 +145,8 @@ fn a_transient_built_by_its_factory_is_left_unbound_since_the_trait_types_it() {
 }
 
 #[test]
-fn a_transient_whose_type_holds_a_type_macro_is_left_unbound_since_each_copy_expands_it() {
+fn a_transient_whose_type_holds_a_type_macro_is_left_unbound_since_each_copy_expands_it_but_checked_where_it_is_built()
+ {
     let item: syn::ItemStruct = parse_quote! {
         struct App {
             #[transient]
@@ -157,7 +158,7 @@ fn a_transient_whose_type_holds_a_type_macro_is_left_unbound_since_each_copy_exp
 
     assert_eq!(
         built(item, "cart", ValueSource::SelfFields),
-        "{let__snapfit_received_0=<session_type!()>::new();<Vec<cart_type!()>>::new(__snapfit_received_0)}"
+        "{let__snapfit_received_0={let__snapfit_unchecked=<session_type!()>::new();(||{let__snapfit_checked:session_type!();(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()};{let__snapfit_unchecked=<Vec<cart_type!()>>::new(__snapfit_received_0);(||{let__snapfit_checked:Vec<cart_type!()>;(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()}}"
     );
 }
 

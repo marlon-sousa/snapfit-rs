@@ -9,10 +9,7 @@ use crate::adapters::syntax::FieldSyntax;
 use crate::domain::{Check, Step};
 
 /// `value`, checked to be `built_type` through a local spanned `at` the
-/// call, as its step says for code that is `site.body`. The closure's call is
-/// spanned `at` the call too, so that a value of another type than the
-/// function receiving it takes is reported at the user's type, not at
-/// `#[container]`.
+/// call, as its step says for code that is `site.body`.
 pub(super) fn checked(
     value: TokenStream,
     built_type: Option<&syn::Type>,
@@ -28,7 +25,7 @@ pub(super) fn checked(
         Check::Assigned => assigned(built_type, &local, at),
         Check::AssignedInClosure => {
             let assigned = assigned(built_type, &local, at);
-            quote_spanned!(at=> (|| #assigned)())
+            quote!((|| #assigned)())
         }
         Check::Nothing => return value,
     };

@@ -258,7 +258,7 @@ Feature: Building transient fields afresh on every get
       | transient_received_as_its_provider_where_its_value_is_wanted                  |
       | borrowed_context_transient_received_as_its_provider_where_its_value_is_wanted |
 
-  # A type macro is expanded again at every place that writes the type, so rustc merges nothing there.
+  # A type macro is expanded again at every place that checks the value, so rustc merges nothing there (#301).
   @v0_5_0
   Scenario Outline: A transient whose type is a type macro is still reported at every place that builds it
     Given an invalid container fixture "<fixture>"
@@ -269,20 +269,41 @@ Feature: Building transient fields afresh on every get
 
     Examples:
       | fixture                                                            | line | count |
-      | type_macro_transient_new_returning_another_type_depended_on        | 12   | 4     |
-      | type_macro_transient_built_by_an_async_fn_depended_on              | 10   | 3     |
-      | nested_type_macro_transient_new_returning_another_type_depended_on | 13   | 3     |
+      | type_macro_transient_new_returning_another_type_depended_on        | 12   | 8     |
+      | type_macro_transient_built_by_an_async_fn_depended_on              | 10   | 4     |
       | type_macro_async_transient_new_returning_another_type_depended_on  | 12   | 8     |
       | type_macro_async_transient_new_returning_another_type_joined       | 12   | 8     |
 
-  @v0_5_0
-  Scenario: A transient whose type macro holds an impl Trait, received by an async transient, is two errors, since its tokens hide the impl Trait
-    Given an invalid container fixture "type_macro_holding_an_impl_trait_transient_received_by_an_async_transient"
+  @v0_5_0 @regression
+  Scenario: A transient whose type holds a type macro inside another type is one error at the field's type, however many transients receive it
+    Given an invalid container fixture "nested_type_macro_transient_new_returning_another_type_depended_on"
     When the fixture is compiled
-    Then the error at line 10 of the fixture should say "`impl Trait` is not allowed in paths"
-    And the error at line 10 of the fixture should say "`impl Trait` is not allowed in the type of variable bindings"
-    And every error should point at line 10 of the fixture
-    And the compiler should report 2 errors
+    Then the error at line 13 of the fixture should say "mismatched types"
+    And every error should point at line 13 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: An async transient whose type holds a type macro inside another type is one error at the field's type, however many transients receive it
+    Given an invalid container fixture "nested_type_macro_async_transient_new_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "mismatched types"
+    And every error should point at line 13 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario Outline: A transient whose type macro holds an impl Trait is refused for each place its tokens hide the impl Trait from
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "`impl Trait` is not allowed in paths"
+    And the error at line <line> of the fixture should say "`impl Trait` is not allowed in the type of variable bindings"
+    And every error should point at line <line> of the fixture
+    And the compiler should report <count> errors
+
+    Examples:
+      | fixture                                                                    | line | count |
+      | type_macro_holding_an_impl_trait_transient_received_by_an_async_transient | 10   | 2     |
+      | type_macro_holding_an_impl_trait_transient_received_by_a_sync_transient   | 10   | 2     |
+      | type_macro_naming_an_impl_trait_transient                                 | 3    | 4     |
 
   @v0_5_0 @regression
   Scenario: A transient typed as a trait object is received as the field's type, not as its implementation

@@ -7,25 +7,19 @@ use crate::domain::{Binding, Call, Check, Implementation, TypeSpelling};
 mod tests;
 
 /// How a value built by `call`, which every place binds as `binding` says,
-/// of a field that names `implementation`, is checked in sync code: by an
-/// assignment inside a closure, as in async code, so that a sync place and
-/// an async one write the same diagnostic, for a transient no factory
-/// builds whose value is bound everywhere, or that names its implementation,
-/// even when its own type holds a type macro or an `impl Trait`; by an
-/// assignment for a singleton; not at all for a factory's value, which its
-/// trait types, or a transient whose own type holds a type macro, which each
-/// copy expands apart, or an `impl Trait`, which no `let` may name.
+/// of a field whose type is written as `spelling` and that names
+/// `implementation`, is checked in sync code: by an assignment for a
+/// singleton a factory does not build, and for any other value as in async
+/// code, so that a sync place and an async one write the same diagnostic.
 pub(super) fn sync_check<T>(
     call: &Call,
     binding: Binding,
+    spelling: TypeSpelling,
     implementation: &Implementation<T>,
 ) -> Check {
     match binding {
-        _ if call.is_factory() => Check::Nothing,
-        Binding::Everything => Check::AssignedInClosure,
-        Binding::ReceivedAndAwaited if implementation.is_named() => Check::AssignedInClosure,
-        Binding::Nothing => Check::Assigned,
-        Binding::Received | Binding::ReceivedAndAwaited => Check::Nothing,
+        Binding::Nothing if !call.is_factory() => Check::Assigned,
+        _ => async_check(call, spelling, implementation),
     }
 }
 
