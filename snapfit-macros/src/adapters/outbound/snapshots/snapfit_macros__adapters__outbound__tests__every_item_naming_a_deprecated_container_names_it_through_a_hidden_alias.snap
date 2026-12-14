@@ -26,7 +26,14 @@ const _: () = {
 impl __SnapfitShop {
     ///Builds `Shop` with each of its singletons, in the order their dependencies need.
     pub fn new() -> Self {
-        let __snapfit_config: Arc<Config> = ::std::sync::Arc::new(<Config>::new());
+        let __snapfit_config: Arc<Config> = ::std::sync::Arc::new({
+            let __snapfit_unchecked = <Config>::new();
+            {
+                let __snapfit_checked: Config;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        });
         {
             #[allow(deprecated)]
             let __snapfit_container = Self { config: __snapfit_config };
@@ -85,7 +92,11 @@ impl __SnapfitShop {
                             );
                         }
                     };
-                    (|| -> Till { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Till;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient
@@ -252,7 +263,11 @@ impl ShopTillProvider {
                             );
                         }
                     };
-                    (|| -> Till { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Till;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

@@ -8,23 +8,30 @@ impl Depot {
         &self,
     ) -> ::std::result::Result<Parcel, ::snapfit::BuildError> {
         ::std::result::Result::Ok({
-            let __snapfit_transient: Parcel = match {
-                let __snapfit_built = {
-                    let __snapfit_awaited = (<Parcel>::label()).ship().await;
-                    __snapfit_awaited
+            let __snapfit_transient: Parcel = {
+                let __snapfit_unchecked = match {
+                    let __snapfit_built = {
+                        let __snapfit_awaited = (<Parcel>::label()).ship().await;
+                        __snapfit_awaited
+                    };
+                    ::snapfit::__private::BuildResult::into_build_result(
+                        __snapfit_built,
+                        "Depot",
+                        "parcel",
+                    )
+                } {
+                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                    ::std::result::Result::Err(__snapfit_error) => {
+                        return ::std::result::Result::Err(
+                            ::std::convert::From::from(__snapfit_error),
+                        );
+                    }
                 };
-                ::snapfit::__private::BuildResult::into_build_result(
-                    __snapfit_built,
-                    "Depot",
-                    "parcel",
-                )
-            } {
-                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
-                ::std::result::Result::Err(__snapfit_error) => {
-                    return ::std::result::Result::Err(
-                        ::std::convert::From::from(__snapfit_error),
-                    );
-                }
+                (|| {
+                    let __snapfit_checked: Parcel;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             };
             __snapfit_transient
         })

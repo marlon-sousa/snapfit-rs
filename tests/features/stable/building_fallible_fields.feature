@@ -166,6 +166,6 @@ Feature: Building a container whose fields can fail
     Given an invalid container fixture "fallible_wrong_value"
     When the fixture is compiled
     Then compilation should fail with "mismatched types"
-    And the error should point at line 15 of the fixture
+    And the error should point at line 16 of the fixture
     And the compiler should report 1 errors
     And the compiler output should not mention "`?` operator"
