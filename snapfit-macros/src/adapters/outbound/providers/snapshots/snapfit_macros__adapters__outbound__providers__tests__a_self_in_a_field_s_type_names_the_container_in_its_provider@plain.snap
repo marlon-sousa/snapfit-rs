@@ -24,7 +24,11 @@ impl ShopTagProvider {
         {
             let __snapfit_transient: Tag<Shop> = {
                 let __snapfit_unchecked = <Tag<Shop>>::new();
-                (|| -> Tag<Shop> { __snapfit_unchecked })()
+                (|| {
+                    let __snapfit_checked: Tag<Shop>;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             };
             __snapfit_transient
         }
@@ -80,7 +84,11 @@ impl ShopLabelProvider {
                 let __snapfit_received_0 = {
                     let __snapfit_transient: Tag<Shop> = {
                         let __snapfit_unchecked = <Tag<Shop>>::new();
-                        (|| -> Tag<Shop> { __snapfit_unchecked })()
+                        (|| {
+                            let __snapfit_checked: Tag<Shop>;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
                     };
                     __snapfit_transient
                 };
@@ -99,17 +107,21 @@ impl ShopLabelProvider {
                             2
                         },
                     >>::new(__snapfit_received_0, __snapfit_received_1);
-                    (|| -> Label<
-                        {
-                            struct Size;
-                            impl Size {
-                                const fn of() -> Self {
-                                    Size
+                    (|| {
+                        let __snapfit_checked: Label<
+                            {
+                                struct Size;
+                                impl Size {
+                                    const fn of() -> Self {
+                                        Size
+                                    }
                                 }
-                            }
-                            2
-                        },
-                    > { __snapfit_unchecked })()
+                                2
+                            },
+                        >;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient
