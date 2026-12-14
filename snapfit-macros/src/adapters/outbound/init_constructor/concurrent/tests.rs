@@ -42,3 +42,23 @@ fn an_infallible_container_builds_each_singleton_as_a_future_and_joins_them_all(
 fn a_fallible_container_stops_builds_after_the_first_failure_and_returns_it() {
     insta::assert_snapshot!(pretty(shop(true)));
 }
+
+/// A concurrent build, which cannot fail, assembles the container from the
+/// joined builds under the deprecated singleton's allow alone.
+#[test]
+fn a_deprecated_singleton_is_built_under_its_own_allow_when_concurrent() {
+    let plan = plan_with_settings(
+        quote!(concurrent_build = true),
+        parse_quote! {
+            pub struct Yard {
+                #[singleton(build = constructor(fetched), async = true)]
+                #[deprecated = "use the cart"]
+                config: Arc<Config>,
+                #[singleton(deps = [config], build = constructor(later), async = true)]
+                cart: Arc<Cart>,
+            }
+        },
+    );
+
+    insta::assert_snapshot!(pretty(emit_init_impl(&plan)));
+}

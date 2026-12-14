@@ -1,7 +1,8 @@
 //! Async containers: a shop whose gateway connects by an awaited
 //! constructor, and, in submodules, an office whose singletons are built by
-//! an awaited `new`, `implementation` and static dispatch, and two kiosks
-//! whose async field can fail.
+//! an awaited `new`, `implementation` and static dispatch, a bank whose
+//! async implementations take every other form, and two kiosks whose async
+//! field can fail.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -10,6 +11,7 @@ use snapfit::container;
 
 use crate::services::ShopConfig;
 
+pub mod bank;
 pub mod kiosk;
 pub mod office;
 
