@@ -186,7 +186,7 @@ Feature: Providers make a transient's values wherever the container is not at ha
     Then clippy should report no warning
 
   @v0_5_0 @regression
-  Scenario: Self in a field's type names the container in its provider, the factories trait, its inputs and a dispatched type, as in its getter
+  Scenario: Self in a field's type, an implementation or a dispatched trait's arguments names the container in providers, the factories trait, its inputs and dispatched types, as in its getter
     Given a container fixture "self_in_transient_types" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning

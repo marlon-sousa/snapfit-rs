@@ -32,7 +32,7 @@ pub(super) fn emit_dispatched_types(
     let named = container_name(container);
     let checked = types
         .iter()
-        .map(|planned| emit_checked(&container.ident, &named, planned, vis, runtime))
+        .map(|planned| emit_checked(container, planned, vis, runtime))
         .collect();
     container_self(checked, &named)
 }
@@ -71,14 +71,13 @@ fn emit_fallback_alias(
 }
 
 fn emit_checked(
-    container: &syn::Ident,
-    named: &syn::Ident,
+    container: &ContainerSyntax,
     planned: &DispatchedTypeSyntax,
     vis: &syn::Visibility,
     runtime: &syn::Path,
 ) -> TokenStream {
     let alias = emit_alias(planned, vis, runtime);
-    let checks = emit_checks(container, named, planned, runtime);
+    let checks = emit_checks(container, planned, runtime);
     quote!(#alias #checks)
 }
 
@@ -137,17 +136,15 @@ fn nested(
 /// at the trait in `static_dispatch_for`, and so does each implementation,
 /// which rustc reports at the type where a field or a list names it. Each other spelling
 /// of an implementation must be the type it holds; when it is not, snapfit's
-/// own message reports it there. The trait's arguments are written into
-/// items of snapfit's own in the checks, where `Self` would not name the
-/// container, so each `Self` in them names it before.
+/// own message reports it there. The trait's path is written with each
+/// `Self` in its arguments renamed first.
 fn emit_checks(
-    container: &syn::Ident,
-    named: &syn::Ident,
+    container: &ContainerSyntax,
     planned: &DispatchedTypeSyntax,
     runtime: &syn::Path,
 ) -> TokenStream {
     let syntax = DispatchSyntax {
-        trait_path: path_naming_container(&planned.syntax.trait_path, named),
+        trait_path: path_naming_container(&planned.syntax.trait_path, &container_name(container)),
         name: planned.syntax.name.clone(),
     };
     let DispatchSyntax { trait_path, name } = &syntax;
@@ -160,7 +157,7 @@ fn emit_checks(
         .respelled
         .iter()
         .map(|respelling| same_type(respelling, runtime));
-    let dispatches = dispatches(container, &syntax, &dispatched);
+    let dispatches = dispatches(&container.ident, &syntax, &dispatched);
     quote! {
         const _: () = {
             #dispatches

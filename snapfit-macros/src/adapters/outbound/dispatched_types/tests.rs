@@ -96,13 +96,14 @@ fn an_alias_s_doc_names_a_raw_trait_and_alias_without_r_hash() {
     insta::assert_snapshot!(pretty(tokens));
 }
 
-/// An implementation's `Self` names the container in the alias and in the
-/// checks, which are written outside the container's `impl`: through its
+/// An implementation's `Self`, and a `Self` among the trait's arguments,
+/// name the container in the alias and in the checks, which are written
+/// outside the container's `impl`: through its
 /// hidden alias when it is deprecated, and, in the fallback of a refused
 /// container, which has no hidden alias, under an allow of `deprecated`.
 #[rstest]
 #[case::plain(parse_quote! {
-    #[static_dispatch_for(Database as Db)]
+    #[static_dispatch_for(Database<Self> as Db)]
     struct Shop {
         #[singleton(implementation = Pg<Self>)]
         orders_db: Arc<Db>,
@@ -110,7 +111,7 @@ fn an_alias_s_doc_names_a_raw_trait_and_alias_without_r_hash() {
 })]
 #[case::deprecated(parse_quote! {
     #[deprecated]
-    #[static_dispatch_for(Database as Db)]
+    #[static_dispatch_for(Database<Self> as Db)]
     struct Shop {
         #[singleton(implementation = Pg<Self>)]
         orders_db: Arc<Db>,

@@ -2,11 +2,14 @@
 //! code snapfit writes outside the container's `impl` must read as the
 //! container, as its getter does: a provider's `get`, the singletons it
 //! holds and the chain it builds, a factory's inputs and the factories
-//! trait, a dispatched type's alias, a `Self` passed to a type macro, and
-//! the transients of async, fallible and concurrent builds, a deprecated
-//! container, and a container a `macro_rules!` writes. A `Self` in an item
-//! of its own, written in a const block, still names that item, however its
-//! generics and `where` clause are written.
+//! trait, a dispatched type's alias and its checks, from an implementation,
+//! an `extend_static_dispatch` entry or a trait's arguments, a `Self` passed
+//! to a type macro, a projection, a function pointer, a closure a provider
+//! holds, the transients of async, fallible and concurrent builds, deprecated
+//! containers, and a container a `macro_rules!` writes, passing `Self` as a
+//! type, an identifier, a path or a token. A `Self` in an item of its own,
+//! written in a const block, still names that item, however its generics
+//! and `where` clause are written.
 
 use std::fmt;
 use std::marker::PhantomData;
@@ -297,6 +300,8 @@ impl<T, U> Keeper<T> for Pg<U> {
 #[snapfit::container]
 #[static_dispatch_for(Store as Stores)]
 #[static_dispatch_for(Keeper<Self> as Keepers)]
+#[static_dispatch_for(Keeper<<Self as Named>::Tag> as ProjectedKeepers)]
+#[static_dispatch_for(Keeper<fn(&Self) -> Self> as PointerKeepers)]
 #[extend_static_dispatch(Stores, [My<Self>])]
 pub struct Depot {
     #[singleton(implementation = Pg<Self>, build = default)]
@@ -307,6 +312,16 @@ pub struct Depot {
 
     #[singleton(implementation = Pg<Self>, build = default)]
     keeper: Arc<Keepers>,
+
+    #[singleton(implementation = Pg<Self>, build = default)]
+    projected_keeper: Arc<ProjectedKeepers>,
+
+    #[singleton(implementation = Pg<Self>, build = default)]
+    pointer_keeper: Arc<PointerKeepers>,
+}
+
+impl Named for Depot {
+    type Tag = u16;
 }
 
 pub struct Ticket;
@@ -374,7 +389,14 @@ pub mod retired {
     #[deprecated]
     #[snapfit::container]
     #[static_dispatch_for(Store as Shelves)]
+    #[static_dispatch_for(Keeper<Self> as Keepers)]
     pub struct Archive {
+        #[singleton(implementation = Pg<Self>, build = default)]
+        keeper: Arc<Keepers>,
+
+        #[transient(build = factory, implementations = [Pg<Self>, Pg<u8>])]
+        fresh_keeper: Keepers,
+
         #[singleton(implementation = Pg<Self>, build = default)]
         store: Arc<Shelves>,
 
@@ -406,19 +428,63 @@ pub mod retired {
             Arc::new(Shelves::of(My::default()))
         }
 
+        fn build_fresh_keeper(_inputs: ArchiveFreshKeeperInputs) -> Keepers {
+            Keepers::of(Pg::<u8>::default())
+        }
+
         fn build_kept(_inputs: ArchiveKeptInputs) -> Arc<Tag<Self>> {
             Arc::new(Tag::new())
         }
     }
 }
 
+/// A container deprecated through `cfg_attr`, whose trait argument names
+/// it through its hidden alias.
+pub mod shelved {
+    #![deny(deprecated)]
+
+    use super::*;
+
+    #[cfg_attr(all(), deprecated = "old")]
+    #[snapfit::container]
+    #[static_dispatch_for(Keeper<Self> as Keepers)]
+    pub struct Cellar {
+        #[singleton(implementation = Pg<Self>, build = default)]
+        keeper: Arc<Keepers>,
+    }
+}
+
 /// A container a `macro_rules!` writes, passing `Self` as a type, an
 /// identifier, a path and a token.
 macro_rules! warehouse {
-    ($kept:ty, $tag:ty, $implementation:ty, $owner:ident, $path:path, $token:tt) => {
+    (
+        $kept:ty,
+        $tag:ty,
+        $implementation:ty,
+        $owner:ident,
+        $path:path,
+        $token:tt,
+        $path_trait:path
+    ) => {
         #[snapfit::container]
         #[static_dispatch_for(Store as Bins)]
+        #[static_dispatch_for(Keeper<$implementation> as TypedKeepers)]
+        #[static_dispatch_for(Keeper<$owner> as NamedKeepers)]
+        #[static_dispatch_for(Keeper<$token> as TokenKeepers)]
+        #[static_dispatch_for($path_trait as PathKeepers)]
         pub struct Warehouse {
+            #[singleton(implementation = Pg<Self>, build = default)]
+            typed_keeper: Arc<TypedKeepers>,
+
+            #[singleton(implementation = Pg<Self>, build = default)]
+            named_keeper: Arc<NamedKeepers>,
+
+            #[singleton(implementation = Pg<Self>, build = default)]
+            token_keeper: Arc<TokenKeepers>,
+
+            #[singleton(implementation = Pg<Self>, build = default)]
+            path_keeper: Arc<PathKeepers>,
+
             #[singleton(build = factory)]
             kept: $kept,
 
@@ -462,7 +528,15 @@ impl Sorted {
     }
 }
 
-warehouse!(Arc<Tag<Self>>, Tag<Self>, Pg<Self>, Self, Tag<Self>, Self);
+warehouse!(
+    Arc<Tag<Self>>,
+    Tag<Self>,
+    Pg<Self>,
+    Self,
+    Tag<Self>,
+    Self,
+    Keeper<Self>
+);
 
 impl WarehouseFactories for Warehouse {
     fn build_kept(_inputs: WarehouseKeptInputs) -> Arc<Tag<Self>> {
@@ -492,6 +566,8 @@ pub async fn made() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let depot = Depot::new();
     let _ = (depot.get_store().name(), depot.get_fresh_provider().get().name());
     let _: Option<Depot> = depot.get_keeper().kept();
+    let _: Option<u16> = depot.get_projected_keeper().kept();
+    let _: Option<fn(&Depot) -> Depot> = depot.get_pointer_keeper().kept();
     let market = Market::new();
     let _ = market.get_ticket_provider().get().await;
     let _ = market.get_receipt_provider().get().await?;
@@ -499,5 +575,9 @@ pub async fn made() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let warehouse = Warehouse::new();
     let _ = (warehouse.get_crate__provider().get(), warehouse.get_bin().name());
     let _ = warehouse.get_sorted_provider().get();
+    let _: Option<Pg<Warehouse>> = warehouse.get_typed_keeper().kept();
+    let _: Option<Warehouse> = warehouse.get_named_keeper().kept();
+    let _: Option<Warehouse> = warehouse.get_token_keeper().kept();
+    let _: Option<Warehouse> = warehouse.get_path_keeper().kept();
     Ok(())
 }

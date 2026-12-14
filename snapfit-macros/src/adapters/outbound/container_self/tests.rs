@@ -68,13 +68,25 @@ fn tokens_that_are_not_items_stay_as_written() {
 }
 
 /// A trait's path, with `Self` among its arguments, names the container,
-/// for the items of snapfit's own it is written into.
-#[test]
-fn a_self_in_a_path_s_arguments_names_the_container() {
-    let path: syn::Path = syn::parse_quote!(store::Keeper<Self, Tag<Self>>);
+/// for the items of snapfit's own it is written into, except in an item
+/// nested in an argument; within a macro's tokens every `Self` is renamed.
+#[rstest]
+#[case::arguments(syn::parse_quote!(store::Keeper<Self, Tag<Self>>), "store :: Keeper < Shop , Tag < Shop > >")]
+#[case::projection(syn::parse_quote!(Keeper<<Self as Named>::Tag>), "Keeper < < Shop as Named > :: Tag >")]
+#[case::function_pointer(syn::parse_quote!(Keeper<fn(&Self) -> Self>), "Keeper < fn (& Shop) -> Shop >")]
+#[case::nested_item(
+    syn::parse_quote!(Keeper<[Self; { struct S; impl S { const N: usize = { let _ = Self; 1 }; } S::N }]>),
+    "Keeper < [Shop ; { struct S ; impl S { const N : usize = { let _ = Self ; 1 } ; } S :: N }] >"
+)]
+#[case::macro_argument(syn::parse_quote!(Keeper<tag_of!(Self)>), "Keeper < tag_of ! (Shop) >")]
+fn a_self_in_a_path_s_arguments_names_the_container(
+    #[case] path: syn::Path,
+    #[case] expected: &str,
+) {
+    let renamed = path_naming_container(&path, &shop());
 
     assert_eq!(
-        quote::ToTokens::to_token_stream(&path_naming_container(&path, &shop())).to_string(),
-        "store :: Keeper < Shop , Tag < Shop > >"
+        quote::ToTokens::to_token_stream(&renamed).to_string(),
+        expected
     );
 }

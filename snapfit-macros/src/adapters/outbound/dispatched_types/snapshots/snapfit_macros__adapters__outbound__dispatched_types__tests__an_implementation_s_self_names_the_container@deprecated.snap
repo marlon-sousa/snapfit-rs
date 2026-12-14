@@ -14,13 +14,15 @@ const _: () = {
     trait __SnapfitShopDbDispatchesDatabase {}
     #[diagnostic::do_not_recommend]
     impl<
-        __SnapfitDispatched: ?::core::marker::Sized + Database,
+        __SnapfitDispatched: ?::core::marker::Sized + Database<__SnapfitShop>,
     > __SnapfitShopDbDispatchesDatabase for __SnapfitDispatched {}
     fn __snapfit_dispatches<
         __SnapfitDispatched: ?::core::marker::Sized + __SnapfitShopDbDispatchesDatabase,
     >() {}
     let _ = __snapfit_dispatches::<Db>;
-    fn __snapfit_implements<__SnapfitDispatched: ?::core::marker::Sized + Database>() {}
+    fn __snapfit_implements<
+        __SnapfitDispatched: ?::core::marker::Sized + Database<__SnapfitShop>,
+    >() {}
     let _ = __snapfit_implements::<Pg<__SnapfitShop>>;
 };
 #[allow(deprecated)]
