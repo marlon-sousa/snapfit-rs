@@ -1,7 +1,7 @@
 //! A container with a mistake, whose implementation names
 //! `Self`: snapfit reports the mistake alone, since the alias of the
-//! dispatched type it still writes names the container for `Self`, and
-//! nothing warns of a deprecation.
+//! dispatched type it still writes names the container for `Self`, where
+//! `Self` would name nothing.
 
 use std::marker::PhantomData;
 use std::sync::Arc;

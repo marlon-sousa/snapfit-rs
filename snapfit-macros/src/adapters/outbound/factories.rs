@@ -48,9 +48,6 @@ pub(super) fn emit_factories(plan: &Plan<'_>) -> TokenStream {
 
         #(#inputs)*
     };
-    // `Self`, in the types the user wrote, names the container in the trait
-    // and the inputs too, as it does in the user's impl of the trait, through
-    // its hidden alias when it is deprecated.
     container_self(factories_items, &container_name(plan.syntax))
 }
 

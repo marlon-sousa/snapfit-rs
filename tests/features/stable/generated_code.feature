@@ -119,6 +119,15 @@ Feature: Generated code follows the container as written
       | refused_container_with_self_in_an_implementation             |
       | refused_deprecated_container_with_self_in_an_implementation  |
 
+  @v0_5_0 @regression
+  Scenario: A refused container deprecated through cfg_attr whose implementations name Self reports each mistake alone
+    Given an invalid container fixture "refused_cfg_attr_deprecated_container_with_self_in_an_implementation"
+    When the fixture is compiled
+    Then the error at line 30 of the fixture should say "Unknown field: `bogus`"
+    And the error at line 32 of the fixture should say "Unknown field: `also_bogus`"
+    And the compiler should report 2 errors
+    And the compiler output should not mention "use of deprecated"
+
   @v0_5_0
   Scenario Outline: A type named like the hidden alias of a deprecated container is a name rustc reports as defined twice
     Given an invalid container fixture "<fixture>"

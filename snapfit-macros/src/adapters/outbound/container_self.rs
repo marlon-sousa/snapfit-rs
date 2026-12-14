@@ -22,6 +22,15 @@ pub(super) fn container_self(items: TokenStream, container: &Ident) -> TokenStre
     file.into_token_stream()
 }
 
+/// `path`, each `Self` in it replaced by `container`, for a path written
+/// into items of snapfit's own, such as a trait with its arguments in a
+/// bound, where `Self` would not name the container.
+pub(super) fn path_naming_container(path: &syn::Path, container: &Ident) -> syn::Path {
+    let mut path = path.clone();
+    ContainerSelf(container).visit_path_mut(&mut path);
+    path
+}
+
 /// Renames `Self` in the items it is given, but not in the items nested in
 /// them; within a macro's tokens, whose syntax it cannot know, it renames
 /// every `Self`.

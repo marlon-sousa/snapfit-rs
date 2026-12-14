@@ -84,6 +84,22 @@ impl Unioned {
     }
 }
 
+pub trait Named {
+    type Tag;
+}
+
+impl Named for Shop {
+    type Tag = Tag<Shop>;
+}
+
+pub struct Judged;
+
+impl Judged {
+    pub fn new(_judge: Arc<dyn Fn(&Shop) -> u8 + Send + Sync>) -> Self {
+        Self
+    }
+}
+
 pub struct Label;
 
 impl Label {
@@ -173,6 +189,18 @@ pub struct Shop {
     #[transient(deps = [through_union])]
     unioned: Unioned,
 
+    #[transient]
+    projected: <Self as Named>::Tag,
+
+    #[transient(build = factory)]
+    pointer: fn(&Self) -> u8,
+
+    #[singleton(build = factory)]
+    judge: Arc<dyn Fn(&Self) -> u8 + Send + Sync>,
+
+    #[transient(deps = [judge])]
+    judged: Judged,
+
     #[transient(deps = [tag, registry])]
     label: Label,
 
@@ -208,6 +236,14 @@ impl ShopFactories for Shop {
 
     fn build_made(inputs: ShopMadeInputs) -> Label {
         Label::new(inputs.tag, inputs.registry)
+    }
+
+    fn build_pointer(_inputs: ShopPointerInputs) -> fn(&Self) -> u8 {
+        |_| 1
+    }
+
+    fn build_judge(_inputs: ShopJudgeInputs) -> Arc<dyn Fn(&Self) -> u8 + Send + Sync> {
+        Arc::new(|_| 2)
     }
 
     fn build_stamp(_inputs: ShopStampInputs) -> Tag<Self> {
@@ -246,14 +282,31 @@ impl<T> Store for Pg<T> {
     }
 }
 
+/// A dispatched trait whose argument the container names as `Self`.
+#[snapfit::static_dispatch]
+pub trait Keeper<T> {
+    fn kept(&self) -> Option<T>;
+}
+
+impl<T, U> Keeper<T> for Pg<U> {
+    fn kept(&self) -> Option<T> {
+        None
+    }
+}
+
 #[snapfit::container]
 #[static_dispatch_for(Store as Stores)]
+#[static_dispatch_for(Keeper<Self> as Keepers)]
+#[extend_static_dispatch(Stores, [My<Self>])]
 pub struct Depot {
     #[singleton(implementation = Pg<Self>, build = default)]
     store: Arc<Stores>,
 
     #[transient(implementation = Pg<Self>, build = default)]
     fresh: Stores,
+
+    #[singleton(implementation = Pg<Self>, build = default)]
+    keeper: Arc<Keepers>,
 }
 
 pub struct Ticket;
@@ -359,9 +412,10 @@ pub mod retired {
     }
 }
 
-/// A container a `macro_rules!` writes, passing each type as a `$t:ty`.
+/// A container a `macro_rules!` writes, passing `Self` as a type, an
+/// identifier, a path and a token.
 macro_rules! warehouse {
-    ($kept:ty, $tag:ty, $implementation:ty) => {
+    ($kept:ty, $tag:ty, $implementation:ty, $owner:ident, $path:path, $token:tt) => {
         #[snapfit::container]
         #[static_dispatch_for(Store as Bins)]
         pub struct Warehouse {
@@ -373,6 +427,18 @@ macro_rules! warehouse {
 
             #[transient(deps = [tag])]
             crate_: Crate,
+
+            #[transient]
+            by_ident: Tag<$owner>,
+
+            #[transient]
+            by_path: $path,
+
+            #[transient]
+            by_token: Tag<$token>,
+
+            #[transient(deps = [by_ident, by_path, by_token])]
+            sorted: Sorted,
 
             #[singleton(implementation = $implementation, build = default)]
             bin: Arc<Bins>,
@@ -388,7 +454,15 @@ impl Crate {
     }
 }
 
-warehouse!(Arc<Tag<Self>>, Tag<Self>, Pg<Self>);
+pub struct Sorted;
+
+impl Sorted {
+    pub fn new(_ident: Tag<Warehouse>, _path: Tag<Warehouse>, _token: Tag<Warehouse>) -> Self {
+        Self
+    }
+}
+
+warehouse!(Arc<Tag<Self>>, Tag<Self>, Pg<Self>, Self, Tag<Self>, Self);
 
 impl WarehouseFactories for Warehouse {
     fn build_kept(_inputs: WarehouseKeptInputs) -> Arc<Tag<Self>> {
@@ -409,16 +483,21 @@ pub async fn made() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let _: Tag<Shop> = shop.get_converted_provider().get().into();
     let _: Tag<Shop> = shop.get_awaited_provider().get().await.into();
     let _ = shop.get_union_kept();
+    let _: Tag<Shop> = shop.get_projected_provider().get();
+    let _ = (shop.get_pointer_provider().get())(&shop);
+    let _ = shop.get_judged_provider().get();
     let _ = shop.get_pair_provider().get()?;
     let _ = shop.get_kept();
     let _ = shop.get_printer();
     let depot = Depot::new();
     let _ = (depot.get_store().name(), depot.get_fresh_provider().get().name());
+    let _: Option<Depot> = depot.get_keeper().kept();
     let market = Market::new();
     let _ = market.get_ticket_provider().get().await;
     let _ = market.get_receipt_provider().get().await?;
     let _ = Stall::new().get_stub_provider().get().await;
     let warehouse = Warehouse::new();
     let _ = (warehouse.get_crate__provider().get(), warehouse.get_bin().name());
+    let _ = warehouse.get_sorted_provider().get();
     Ok(())
 }

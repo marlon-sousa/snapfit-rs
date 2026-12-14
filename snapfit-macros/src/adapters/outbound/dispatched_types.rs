@@ -11,7 +11,7 @@ use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 
-use super::container_self::container_self;
+use super::container_self::{container_self, path_naming_container};
 use super::deprecation::container_name;
 use super::spanned::spanned_runtime;
 use crate::adapters::syntax::{
@@ -29,11 +29,12 @@ pub(super) fn emit_dispatched_types(
     vis: &syn::Visibility,
     runtime: &syn::Path,
 ) -> TokenStream {
+    let named = container_name(container);
     let checked = types
         .iter()
-        .map(|planned| emit_checked(&container.ident, planned, vis, runtime))
+        .map(|planned| emit_checked(&container.ident, &named, planned, vis, runtime))
         .collect();
-    container_self(checked, &container_name(container))
+    container_self(checked, &named)
 }
 
 /// Each alias alone, for a container that cannot be planned, so that its
@@ -48,34 +49,36 @@ pub(crate) fn emit_fallback_aliases(
     runtime: &syn::Path,
 ) -> TokenStream {
     let allows = deprecation_allows(&container.attrs);
-    let aliases = types.iter().map(|fallback| {
-        let alias = emit_fallback_alias(fallback, &container.vis, runtime);
-        quote!(#(#[#allows])* #alias)
-    });
+    let aliases = types
+        .iter()
+        .map(|fallback| emit_fallback_alias(fallback, &allows, &container.vis, runtime));
     container_self(quote!(#(#aliases)*), &container.ident)
 }
 
 fn emit_fallback_alias(
     fallback: &DispatchedTypeFallbackSyntax,
+    allows: &[syn::Meta],
     vis: &syn::Visibility,
     runtime: &syn::Path,
 ) -> TokenStream {
-    match fallback {
+    let alias = match fallback {
         DispatchedTypeFallback::Planned(planned) => emit_alias(planned, vis, runtime),
         DispatchedTypeFallback::Unplanned(DispatchSyntax { name, .. }) => quote! {
             #vis type #name = ();
         },
-    }
+    };
+    quote!(#(#[#allows])* #alias)
 }
 
 fn emit_checked(
     container: &syn::Ident,
+    named: &syn::Ident,
     planned: &DispatchedTypeSyntax,
     vis: &syn::Visibility,
     runtime: &syn::Path,
 ) -> TokenStream {
     let alias = emit_alias(planned, vis, runtime);
-    let checks = emit_checks(container, planned, runtime);
+    let checks = emit_checks(container, named, planned, runtime);
     quote!(#alias #checks)
 }
 
@@ -134,13 +137,20 @@ fn nested(
 /// at the trait in `static_dispatch_for`, and so does each implementation,
 /// which rustc reports at the type where a field or a list names it. Each other spelling
 /// of an implementation must be the type it holds; when it is not, snapfit's
-/// own message reports it there.
+/// own message reports it there. The trait's arguments are written into
+/// items of snapfit's own in the checks, where `Self` would not name the
+/// container, so each `Self` in them names it before.
 fn emit_checks(
     container: &syn::Ident,
+    named: &syn::Ident,
     planned: &DispatchedTypeSyntax,
     runtime: &syn::Path,
 ) -> TokenStream {
-    let DispatchSyntax { trait_path, name } = &planned.syntax;
+    let syntax = DispatchSyntax {
+        trait_path: path_naming_container(&planned.syntax.trait_path, named),
+        name: planned.syntax.name.clone(),
+    };
+    let DispatchSyntax { trait_path, name } = &syntax;
     let dispatched = format_ident!("{}", name, span = trait_path.span());
     let implementations = std::iter::once(&planned.first)
         .chain(&planned.rest)
@@ -150,7 +160,7 @@ fn emit_checks(
         .respelled
         .iter()
         .map(|respelling| same_type(respelling, runtime));
-    let dispatches = dispatches(container, &planned.syntax, &dispatched);
+    let dispatches = dispatches(container, &syntax, &dispatched);
     quote! {
         const _: () = {
             #dispatches

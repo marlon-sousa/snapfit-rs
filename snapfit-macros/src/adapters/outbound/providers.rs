@@ -126,7 +126,5 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
             }
         }
     };
-    // `Self`, in the types and the code the user wrote, names the container
-    // here too, through its hidden alias when it is deprecated.
     container_self(provider_items, &container_name(site.container))
 }

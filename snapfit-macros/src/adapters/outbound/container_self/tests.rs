@@ -2,7 +2,7 @@ use proc_macro2::{Delimiter, Group, Span, TokenStream, TokenTree};
 use quote::quote;
 use rstest::rstest;
 
-use super::container_self;
+use super::{container_self, path_naming_container};
 
 fn shop() -> proc_macro2::Ident {
     proc_macro2::Ident::new("Shop", Span::call_site())
@@ -64,5 +64,17 @@ fn tokens_that_are_not_items_stay_as_written() {
     assert_eq!(
         container_self(quote!(Tag<Self>), &shop()).to_string(),
         "Tag < Self >"
+    );
+}
+
+/// A trait's path, with `Self` among its arguments, names the container,
+/// for the items of snapfit's own it is written into.
+#[test]
+fn a_self_in_a_path_s_arguments_names_the_container() {
+    let path: syn::Path = syn::parse_quote!(store::Keeper<Self, Tag<Self>>);
+
+    assert_eq!(
+        quote::ToTokens::to_token_stream(&path_naming_container(&path, &shop())).to_string(),
+        "store :: Keeper < Shop , Tag < Shop > >"
     );
 }
