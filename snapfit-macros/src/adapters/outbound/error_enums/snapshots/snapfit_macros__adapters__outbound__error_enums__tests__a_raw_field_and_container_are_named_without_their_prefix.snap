@@ -44,14 +44,12 @@ impl ::std::convert::From<LoopTypeError> for ::snapfit::BuildError {
 }
 impl r#Loop {
     #[doc(hidden)]
-    #[allow(dead_code, non_snake_case)]
     fn __snapfit_error_source_type(
         __snapfit_error: &Stuck,
     ) -> &(dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static) {
         __snapfit_error
     }
     #[doc(hidden)]
-    #[allow(dead_code, non_snake_case)]
     fn __snapfit_error_into_type(__snapfit_error: Stuck) -> ::snapfit::BuildError {
         match ::snapfit::__private::BuildResult::into_build_result(
             ::std::result::Result::<

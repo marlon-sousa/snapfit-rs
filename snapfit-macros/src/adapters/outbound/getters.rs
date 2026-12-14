@@ -3,7 +3,7 @@
 //! with what a transient returns, which its provider's `get` shares, and the
 //! getter of each transient's provider.
 
-use proc_macro2::TokenStream;
+use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
@@ -69,10 +69,7 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>, concurrency: Concurren
                 parameter,
                 unused,
             } = transient_value(step, site, concurrency);
-            let getter = match fallibility {
-                Fallibility::Infallible => format_ident!("get_{field}"),
-                Fallibility::Fallible => format_ident!("try_get_{field}"),
-            };
+            let getter = transient_getter_ident(ident, fallibility);
             Getter {
                 signature: quote!(#asyncness fn #getter(&self #parameter) -> #output),
                 body: quote!(#unused #body),
@@ -100,7 +97,7 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>, concurrency: Concurren
 /// `get_<field>_provider()`, a provider holding clones of the container's singletons.
 fn emit_provider_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let ident = &step.syntax.ident;
-    let getter = format_ident!("get_{}_provider", ident.unraw());
+    let getter = provider_getter_ident(ident);
     let provider = provider_ident(&site.container.ident, ident);
     let doc = format!(
         "Returns a provider that makes a new `{}` whenever it is asked.",
@@ -113,6 +110,21 @@ fn emit_provider_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStrea
             #value
         }
     }
+}
+
+/// `get_<field>`, or `try_get_<field>` when the transient can fail.
+pub(super) fn transient_getter_ident(field: &syn::Ident, fallibility: Fallibility) -> syn::Ident {
+    let field = field.unraw();
+    match fallibility {
+        Fallibility::Infallible => format_ident!("get_{field}"),
+        Fallibility::Fallible => format_ident!("try_get_{field}"),
+    }
+}
+
+/// `get_<field>_provider`, at the macro's own span, where rustc's naming
+/// lints do not look.
+pub(super) fn provider_getter_ident(field: &syn::Ident) -> syn::Ident {
+    format_ident!("get_{}_provider", field.unraw(), span = Span::call_site())
 }
 
 /// A dispatched type may hold an implementation more private than an item
