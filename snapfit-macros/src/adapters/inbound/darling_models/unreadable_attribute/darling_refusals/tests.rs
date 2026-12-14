@@ -57,9 +57,9 @@ const AVAILABLE: &str =
     "Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`";
 
 #[rstest]
-#[case::a_value_of_the_wrong_type_beside_an_unknown_name(
+#[case::a_value_snapfit_refuses_itself_beside_an_unknown_name(
     quote!(introspection = 3, mode = "async"),
-    vec!["Unexpected type `int` at introspection".to_string(), format!("Unknown field: `mode`. {AVAILABLE}")]
+    vec![format!("Unknown field: `mode`. {AVAILABLE}")]
 )]
 #[case::two_unknown_names_beside_a_quoted_crate(
     quote!(mode = "async", crate = "snapfit", leaf_build = default),

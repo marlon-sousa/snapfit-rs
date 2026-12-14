@@ -6,6 +6,7 @@ use syn::parse_quote;
 use super::super::*;
 use crate::adapters::inbound::test_support::places;
 use crate::domain::Enclosure;
+use crate::domain::Introspection;
 use crate::domain::Lifecycle;
 
 fn placed<T>(place: Place, value: T) -> Placed<T> {
@@ -169,27 +170,34 @@ fn a_setting_written_again_is_refused_beside_darlings_problem() {
         unreadable.problem.value,
         ArgumentProblem::Unreadable(_)
     ));
-    assert_eq!(unreadable.further.len(), 2, "{:?}", unreadable.further);
     assert_eq!(
-        unreadable.further[0],
-        placed(
+        unreadable.further,
+        [placed(
             Place::at(2),
             ArgumentProblem::RepeatedSetting("introspection".to_string())
-        )
+        )]
     );
-    assert_eq!(unreadable.further[1].place, Place::at(2));
-    assert!(matches!(
-        unreadable.further[1].value,
-        ArgumentProblem::Unreadable(_)
-    ));
     assert_eq!(
         unreadable.settings,
-        [placed(
-            Place::at(1),
-            ContainerAttrMeta {
-                introspection: Some(Enclosable::Value(true)),
-                ..ContainerAttrMeta::default()
-            }
-        )]
+        [
+            placed(
+                Place::at(1),
+                ContainerAttrMeta {
+                    introspection: Some(Enclosable::Value(IntrospectionMeta::Written(
+                        Introspection::On
+                    ))),
+                    ..ContainerAttrMeta::default()
+                }
+            ),
+            placed(
+                Place::at(2),
+                ContainerAttrMeta {
+                    introspection: Some(Enclosable::Value(IntrospectionMeta::NotABoolean(
+                        "3".to_owned()
+                    ))),
+                    ..ContainerAttrMeta::default()
+                }
+            )
+        ]
     );
 }

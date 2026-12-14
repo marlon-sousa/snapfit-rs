@@ -12,6 +12,8 @@ pub(in crate::adapters::inbound) enum ParentTypeMeta {
     Named(String),
     /// `parent` with no value.
     Bare,
+    /// A value other than a path or a string, as written.
+    NotAPath(String),
 }
 
 impl FromMeta for ParentTypeMeta {
@@ -32,7 +34,7 @@ impl FromMeta for ParentTypeMeta {
                 ..
             }) => Self::from_string(&lit.value()),
             syn::Expr::Path(path) => Ok(Self::Named(compact_type_tokens(quote!(#path)))),
-            _ => Err(darling::Error::unexpected_expr_type(expr)),
+            other => Ok(Self::NotAPath(compact_type_tokens(quote!(#other)))),
         }
     }
 }
