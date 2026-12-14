@@ -11,7 +11,7 @@ use proc_macro2::TokenStream;
 use syn::ext::IdentExt;
 
 use super::brackets::list_in_parentheses;
-use super::type_inspector::compact_type_tokens;
+use super::type_inspector::{compact_type_tokens, quoted_settings};
 use crate::adapters::syntax::{
     DispatchExtensionSyntax, DispatchSyntax, DispatchedTypeDeclarationSyntax,
 };
@@ -132,7 +132,7 @@ fn arguments(site: Site, attr: &syn::Attribute) -> Result<TokenStream, DomainErr
             Ok(tokens) => Ok(tokens.clone()),
             Err(brackets) => Err(site.unreadable(Unreadability::InBrackets {
                 brackets,
-                value: compact_type_tokens(list.tokens.clone()),
+                value: quoted_settings(&list.tokens),
             })),
         },
         syn::Meta::Path(_) => Err(site.unreadable(Unreadability::WithoutParentheses)),

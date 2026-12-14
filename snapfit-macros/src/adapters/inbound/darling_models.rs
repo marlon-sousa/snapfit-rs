@@ -3,7 +3,7 @@
 use darling::FromMeta;
 use proc_macro2::TokenStream;
 
-use super::type_inspector::compact_type_tokens;
+use super::type_inspector::quoted_settings;
 use crate::adapters::inbound::brackets::list_in_parentheses;
 use crate::domain::{ArgumentProblem, Lifecycle};
 
@@ -122,7 +122,7 @@ impl DependencyAttrMeta {
                 Err(brackets) => Err(UnreadableAttribute::whole(ArgumentProblem::InBrackets {
                     lifecycle,
                     brackets,
-                    value: compact_type_tokens(list.tokens.clone()),
+                    value: quoted_settings(&list.tokens),
                 })),
             },
             syn::Meta::NameValue(_) => Err(UnreadableAttribute::whole(ArgumentProblem::Assigned)),
