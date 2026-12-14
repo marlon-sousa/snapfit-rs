@@ -79,7 +79,7 @@ fn lifecycle_attr(
         .map_err(|_| multiple_lifecycles(name))?;
     matched
         .map(|(lifecycle, attr)| {
-            DependencyAttrMeta::from_attribute(attr)
+            DependencyAttrMeta::from_attribute(lifecycle, attr)
                 .map(|meta| LifecycleAttribute::new(lifecycle, meta))
                 .map_err(|unreadable| unreadable_field_attribute(name, unreadable))
         })

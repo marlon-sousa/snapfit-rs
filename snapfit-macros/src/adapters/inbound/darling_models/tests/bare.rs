@@ -5,6 +5,7 @@ use quote::quote;
 use syn::parse_quote;
 
 use super::super::*;
+use crate::domain::Lifecycle;
 
 #[test]
 fn every_container_setting_that_takes_a_value_is_read_bare() {
@@ -21,7 +22,7 @@ fn every_container_setting_that_takes_a_value_is_read_bare() {
 #[test]
 fn a_bare_build_on_a_field_is_read_bare() {
     let attr: syn::Attribute = parse_quote!(#[singleton(build)]);
-    let meta = DependencyAttrMeta::from_attribute(&attr).unwrap();
+    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap();
 
     assert_eq!(meta.build, Some(BuildMeta::Bare));
 }

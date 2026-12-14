@@ -30,10 +30,10 @@ pub(super) fn read_error(
 }
 
 fn error_type(ErrorMeta(entry): ErrorMeta) -> Result<syn::Type, ArgumentProblem> {
-    match entry {
+    match entry.empty_as_bare() {
         TypeEntry::Type(ty) => Ok(ty),
         TypeEntry::Bare => Err(ArgumentProblem::BareError),
-        TypeEntry::InParentheses(written) => Err(ArgumentProblem::ErrorInParentheses(written)),
+        TypeEntry::Enclosed(written) => Err(ArgumentProblem::ErrorEnclosed(Box::new(written))),
         TypeEntry::Quoted(text) => Err(ArgumentProblem::QuotedError(text)),
         TypeEntry::NotAType(written) => Err(ArgumentProblem::NotAnErrorType(written)),
     }
