@@ -7,7 +7,10 @@ impl Agency {
     pub async fn get_ledger(&self) -> Ledger {
         {
             let __snapfit_transient: Ledger = {
-                let __snapfit_awaited = <Ledger>::new().await;
+                let __snapfit_awaited = {
+                    let __snapfit_called = <Ledger>::new();
+                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                };
                 __snapfit_awaited
             };
             __snapfit_transient
@@ -23,7 +26,11 @@ impl Agency {
             let __snapfit_transient: Summary = {
                 let __snapfit_received_0 = {
                     let __snapfit_transient: Ledger = {
-                        let __snapfit_awaited = <Ledger>::new().await;
+                        let __snapfit_awaited = {
+                            let __snapfit_called = <Ledger>::new();
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        };
                         __snapfit_awaited
                     };
                     __snapfit_transient
@@ -45,7 +52,10 @@ impl Agency {
         ::std::result::Result::Ok({
             let __snapfit_transient: Rate = match {
                 let __snapfit_built = {
-                    let __snapfit_awaited = <Rate>::new().await;
+                    let __snapfit_awaited = {
+                        let __snapfit_called = <Rate>::new();
+                        ::std::future::IntoFuture::into_future(__snapfit_called).await
+                    };
                     __snapfit_awaited
                 };
                 let __snapfit_built: ::std::result::Result<_, RateDown> = ::snapfit::__private::TypedBuildResult::into_result(
@@ -89,7 +99,11 @@ impl Agency {
                                             return ::std::result::Result::Err(__snapfit_stopped);
                                         }
                                         {
-                                            let __snapfit_awaited = <Ledger>::new().await;
+                                            let __snapfit_awaited = {
+                                                let __snapfit_called = <Ledger>::new();
+                                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                                    .await
+                                            };
                                             __snapfit_awaited
                                         }
                                     };
@@ -120,7 +134,11 @@ impl Agency {
                                 }
                                 match {
                                     let __snapfit_built = {
-                                        let __snapfit_awaited = <Rate>::new().await;
+                                        let __snapfit_awaited = {
+                                            let __snapfit_called = <Rate>::new();
+                                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                                .await
+                                        };
                                         __snapfit_awaited
                                     };
                                     let __snapfit_built: ::std::result::Result<_, RateDown> = ::snapfit::__private::TypedBuildResult::into_result(

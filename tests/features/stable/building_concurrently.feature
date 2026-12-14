@@ -156,11 +156,14 @@ Feature: Building an async container's singletons concurrently
     And the error at line 17 of the fixture should say "this function takes 3 arguments but 2 arguments were supplied"
     And the compiler should report 3 errors
 
-  # Each place that awaits it reports it again: #295.
   @v0_5_0
-  Scenario: A joined fresh value whose function is no future is an error at its async for each place that builds it
-    Given an invalid container fixture "concurrent_transient_not_a_future_depended_on"
+  Scenario Outline: An async transient whose function is no future is one error at its async, however many places build it
+    Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line 10 of the fixture should say "`Session` is not a future"
-    And every error should point at line 10 of the fixture
-    And the compiler should report 6 errors
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                          |
+      | concurrent_transient_not_a_future_depended_on    |
+      | async_transient_not_a_future_depended_on         |

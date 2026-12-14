@@ -5,9 +5,10 @@ expression: pretty(emit_init_impl(&plan))
 impl App {
     ///Builds `App` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.
     pub async fn new() -> Self {
-        let __snapfit_db: Arc<Database> = ::std::sync::Arc::new(
-            <Database>::connect().await,
-        );
+        let __snapfit_db: Arc<Database> = ::std::sync::Arc::new({
+            let __snapfit_called = <Database>::connect();
+            ::std::future::IntoFuture::into_future(__snapfit_called).await
+        });
         Self { db: __snapfit_db }
     }
 }

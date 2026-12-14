@@ -31,7 +31,10 @@ impl ShopSessionProvider {
                     Vault,
                 > as ::std::clone::Clone>::clone(&self.vault);
                 {
-                    let __snapfit_awaited = <Session>::new(__snapfit_received_0).await;
+                    let __snapfit_awaited = {
+                        let __snapfit_called = <Session>::new(__snapfit_received_0);
+                        ::std::future::IntoFuture::into_future(__snapfit_called).await
+                    };
                     __snapfit_awaited
                 }
             };
@@ -70,8 +73,11 @@ impl ShopReportProvider {
                             Vault,
                         > as ::std::clone::Clone>::clone(&self.vault);
                         {
-                            let __snapfit_awaited = <Session>::new(__snapfit_received_0)
-                                .await;
+                            let __snapfit_awaited = {
+                                let __snapfit_called = <Session>::new(__snapfit_received_0);
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            };
                             __snapfit_awaited
                         }
                     };

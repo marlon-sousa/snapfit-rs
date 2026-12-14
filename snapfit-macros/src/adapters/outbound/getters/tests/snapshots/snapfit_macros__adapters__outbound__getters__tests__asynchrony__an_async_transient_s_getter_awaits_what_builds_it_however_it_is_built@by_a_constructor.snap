@@ -7,7 +7,10 @@ impl Shop {
     pub async fn get_session(&self) -> Session {
         {
             let __snapfit_transient: Session = {
-                let __snapfit_awaited = <Session>::open().await;
+                let __snapfit_awaited = {
+                    let __snapfit_called = <Session>::open();
+                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                };
                 __snapfit_awaited
             };
             __snapfit_transient

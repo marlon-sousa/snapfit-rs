@@ -130,21 +130,28 @@ fn built(
     wrapped(value, field, wrapping)
 }
 
-/// `call.await`, with the `.await` at the field's `async` word, where rustc
-/// reports a call that is no future, bound to `__snapfit_awaited`, shown at
-/// the field's type, first when its step says so: rustc desugars every
-/// `.await` apart, so a value of another type reported at the `.await`
-/// itself would be reported again at every place that builds it.
+/// `call` awaited through `IntoFuture::into_future` on a local, the block,
+/// the local and the `.await` all at the field's `async` word: rustc then
+/// reports a call that is no future there, as the bound of an ordinary
+/// call whose spans are the same at every place that awaits it, so once,
+/// where the bound of `.await` itself, desugared apart at each place, would
+/// be reported at each. Bound to `__snapfit_awaited`, shown at the field's
+/// type, first when its step says so, for the same reason: a value of
+/// another type reported at the `.await` would be reported at every place.
 fn awaited(call: TokenStream, step: &Step<&FieldSyntax>) -> TokenStream {
     let field = &step.syntax;
     let span = field.asynchrony.as_ref().unwrap_or(&field.ident).span();
-    let awaiting = quote_spanned!(span=> .await);
+    let called = quote_spanned!(span=> __snapfit_called);
+    let awaiting = quote_spanned!(span=> {
+        let #called = #call;
+        ::std::future::IntoFuture::into_future(#called).await
+    });
     if !step.binding.binds_awaited() {
-        return quote!(#call #awaiting);
+        return awaiting;
     }
     let local = quote_spanned!(located_at(field.ty.span())=> __snapfit_awaited);
     quote!({
-        let #local = #call #awaiting;
+        let #local = #awaiting;
         #local
     })
 }

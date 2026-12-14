@@ -7,9 +7,10 @@ impl Yard {
     pub async fn new() -> Self {
         let __snapfit_build_config = {
             ::snapfit::__private::FutureExt::shared(async move {
-                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new(
-                    <Config>::fetched().await,
-                );
+                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new({
+                    let __snapfit_called = <Config>::fetched();
+                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                });
                 ::std::sync::Arc::new(__snapfit_value)
             })
         };
@@ -19,14 +20,12 @@ impl Yard {
             );
             async move {
                 let __snapfit_config = __snapfit_build_config.await;
-                let __snapfit_value: Arc<Cart> = ::std::sync::Arc::new(
-                    <Cart>::later(
-                            <Arc<
-                                Config,
-                            > as ::std::clone::Clone>::clone(&__snapfit_config),
-                        )
-                        .await,
-                );
+                let __snapfit_value: Arc<Cart> = ::std::sync::Arc::new({
+                    let __snapfit_called = <Cart>::later(
+                        <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_config),
+                    );
+                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                });
                 __snapfit_value
             }
         };

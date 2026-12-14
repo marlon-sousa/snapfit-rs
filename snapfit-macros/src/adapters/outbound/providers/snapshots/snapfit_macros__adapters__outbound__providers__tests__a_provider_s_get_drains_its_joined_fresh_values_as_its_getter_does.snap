@@ -21,7 +21,12 @@ impl ::std::fmt::Debug for AgencyQuoteProvider {
 impl AgencyQuoteProvider {
     ///Builds a new `quote` for this call, with the context it is given.
     pub async fn get(&self, context: Choice) -> Quote {
-        <Agency as AgencyFactories>::build_quote(AgencyQuoteInputs { context }).await
+        {
+            let __snapfit_called = <Agency as AgencyFactories>::build_quote(AgencyQuoteInputs {
+                context,
+            });
+            ::std::future::IntoFuture::into_future(__snapfit_called).await
+        }
     }
 }
 ///Makes a new `rate` of `Agency` on every call of `get`, from the singletons it holds.
@@ -48,10 +53,12 @@ impl AgencyRateProvider {
     ) -> ::std::result::Result<Rate, AgencyRateError> {
         ::std::result::Result::Ok(
             match {
-                let __snapfit_built = <Agency as AgencyFactories>::build_rate(AgencyRateInputs {
+                let __snapfit_built = {
+                    let __snapfit_called = <Agency as AgencyFactories>::build_rate(AgencyRateInputs {
                         context,
-                    })
-                    .await;
+                    });
+                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                };
                 let __snapfit_built: ::std::result::Result<_, RateDown> = ::snapfit::__private::TypedBuildResult::into_result(
                     __snapfit_built,
                 );
@@ -105,10 +112,13 @@ impl AgencyBookingProvider {
                                 {
                                     return ::std::result::Result::Err(__snapfit_stopped);
                                 }
-                                <Agency as AgencyFactories>::build_quote(AgencyQuoteInputs {
+                                {
+                                    let __snapfit_called = <Agency as AgencyFactories>::build_quote(AgencyQuoteInputs {
                                         context,
-                                    })
-                                    .await
+                                    });
+                                    ::std::future::IntoFuture::into_future(__snapfit_called)
+                                        .await
+                                }
                             })
                         }
                     };
@@ -120,10 +130,13 @@ impl AgencyBookingProvider {
                                 return ::std::result::Result::Err(__snapfit_stopped);
                             }
                             match {
-                                let __snapfit_built = <Agency as AgencyFactories>::build_rate(AgencyRateInputs {
+                                let __snapfit_built = {
+                                    let __snapfit_called = <Agency as AgencyFactories>::build_rate(AgencyRateInputs {
                                         context,
-                                    })
-                                    .await;
+                                    });
+                                    ::std::future::IntoFuture::into_future(__snapfit_called)
+                                        .await
+                                };
                                 let __snapfit_built: ::std::result::Result<_, RateDown> = ::snapfit::__private::TypedBuildResult::into_result(
                                     __snapfit_built,
                                 );

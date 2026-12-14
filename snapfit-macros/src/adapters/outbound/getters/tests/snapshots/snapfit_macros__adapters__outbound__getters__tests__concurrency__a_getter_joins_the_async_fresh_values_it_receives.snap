@@ -11,7 +11,10 @@ impl Market {
     pub async fn get_quote(&self) -> Quote {
         {
             let __snapfit_transient: Quote = {
-                let __snapfit_awaited = <Quote>::new().await;
+                let __snapfit_awaited = {
+                    let __snapfit_called = <Quote>::new();
+                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                };
                 __snapfit_awaited
             };
             __snapfit_transient
@@ -39,7 +42,10 @@ impl Market {
     pub async fn get_stock(&self) -> Stock {
         {
             let __snapfit_transient: Stock = {
-                let __snapfit_awaited = <Stock>::new().await;
+                let __snapfit_awaited = {
+                    let __snapfit_called = <Stock>::new();
+                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                };
                 __snapfit_awaited
             };
             __snapfit_transient
@@ -59,7 +65,11 @@ impl Market {
                 let __snapfit_received_1 = async move {
                     {
                         let __snapfit_transient: Quote = {
-                            let __snapfit_awaited = <Quote>::new().await;
+                            let __snapfit_awaited = {
+                                let __snapfit_called = <Quote>::new();
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            };
                             __snapfit_awaited
                         };
                         __snapfit_transient
@@ -75,7 +85,11 @@ impl Market {
                 let __snapfit_received_3 = async move {
                     {
                         let __snapfit_transient: Stock = {
-                            let __snapfit_awaited = <Stock>::new().await;
+                            let __snapfit_awaited = {
+                                let __snapfit_called = <Stock>::new();
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            };
                             __snapfit_awaited
                         };
                         __snapfit_transient
