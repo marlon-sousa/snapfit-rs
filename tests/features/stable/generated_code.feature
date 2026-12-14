@@ -43,10 +43,15 @@ Feature: Generated code follows the container as written
     Then clippy should report no warning
 
   @v0_5_0 @regression
-  Scenario: A deprecated container or singleton warns nowhere in what snapfit writes
-    Given a container fixture "deprecated_container" for clippy
+  Scenario Outline: A deprecated container or singleton warns nowhere in what snapfit writes
+    Given a container fixture "<fixture>" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning
+
+    Examples:
+      | fixture                                              |
+      | deprecated_container                                 |
+      | deprecated_container_with_transients_of_every_shape  |
 
   @v0_5_0 @regression
   Scenario Outline: A deprecated function named in the setting of a deprecated singleton or container still warns
