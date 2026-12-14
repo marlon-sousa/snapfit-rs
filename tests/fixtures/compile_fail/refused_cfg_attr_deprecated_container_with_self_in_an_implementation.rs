@@ -1,8 +1,8 @@
 //! A container deprecated through `cfg_attr`, with two mistakes, whose
-//! implementations and trait argument name `Self`: snapfit reports the mistakes alone, since
-//! the alias of the dispatched type it still writes names the container
-//! for `Self` under the same condition's allow, and nothing warns of a
-//! deprecation.
+//! implementations and trait argument name `Self`: snapfit reports the
+//! mistakes alone, since the alias of the dispatched type it still writes
+//! names the container for `Self` under the same condition's allow, and
+//! nothing warns of a deprecation.
 
 use std::marker::PhantomData;
 use std::sync::Arc;

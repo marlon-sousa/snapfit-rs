@@ -134,10 +134,10 @@ fn nested(
 
 /// The dispatched type implements the trait, which snapfit's words report
 /// at the trait in `static_dispatch_for`, and so does each implementation,
-/// which rustc reports at the type where a field or a list names it. Each other spelling
-/// of an implementation must be the type it holds; when it is not, snapfit's
-/// own message reports it there. The trait's path is written with each
-/// `Self` in its arguments renamed first.
+/// which rustc reports at the type where a field or a list names it. Each
+/// other spelling of an implementation must be the type it holds; when it
+/// is not, snapfit's own message reports it there. In the checks' own
+/// items `Self` would not name the container.
 fn emit_checks(
     container: &ContainerSyntax,
     planned: &DispatchedTypeSyntax,

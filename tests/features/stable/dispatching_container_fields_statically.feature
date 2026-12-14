@@ -98,4 +98,4 @@ Feature: Dispatching a container's fields statically
     Then the error at line 25 of the fixture should say "`Keepers` cannot dispatch the trait `Keeper`"
     And the error at line 27 of the fixture should say "the trait bound `Pg<Depot>: Keeper<Depot>` is not satisfied"
     And the compiler should report 2 errors
-    And the compiler output should not mention "<__SnapfitDepot>"
+    And the compiler output should not mention "use of deprecated"
