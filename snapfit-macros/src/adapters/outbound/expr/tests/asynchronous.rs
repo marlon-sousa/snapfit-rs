@@ -5,7 +5,8 @@
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::{built, closure_checked};
+use super::built;
+use super::expected::assigned_in_closure;
 use crate::adapters::outbound::expr::ValueSource;
 
 fn office() -> syn::ItemStruct {
@@ -55,18 +56,18 @@ fn office() -> syn::ItemStruct {
     "vault",
     format!(
         "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
-        closure_checked("<RemoteVault>::new().await", "RemoteVault")
+        assigned_in_closure("<RemoteVault>::new().await", "RemoteVault")
     )
 )]
 #[case::by_a_dispatched_implementation_checked_once_awaited(
     "mailer",
-    format!("<Mailers>::of({})", closure_checked("<SmtpMailer>::new().await", "SmtpMailer"))
+    format!("<Mailers>::of({})", assigned_in_closure("<SmtpMailer>::new().await", "SmtpMailer"))
 )]
 #[case::by_a_dispatched_implementation_in_an_arc_checked_once_awaited(
     "shared_mailer",
     format!(
         "::std::sync::Arc::new(<Mailers>::of({}))",
-        closure_checked(
+        assigned_in_closure(
             "<SmtpMailer>::open(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await",
             "SmtpMailer"
         )
@@ -88,7 +89,7 @@ fn office() -> syn::ItemStruct {
     "remote",
     format!(
         "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
-        closure_checked("(<RemoteVault>::builder()).build().await", "RemoteVault")
+        assigned_in_closure("(<RemoteVault>::builder()).build().await", "RemoteVault")
     )
 )]
 #[case::by_a_factory_of_a_dispatched_type(
@@ -103,7 +104,7 @@ fn office() -> syn::ItemStruct {
     "safe",
     format!(
         "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
-        closure_checked(
+        assigned_in_closure(
             "match{let__snapfit_built=<RemoteVault>::new().await;::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"Office\",\"safe\")}{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}",
             "RemoteVault"
         )

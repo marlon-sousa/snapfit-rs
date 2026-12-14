@@ -12,7 +12,11 @@ impl Shop {
                         let __snapfit_awaited = <Disk>::new().await;
                         __snapfit_awaited
                     };
-                    (|| -> Disk { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Disk;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 });
                 __snapfit_implementation
             };

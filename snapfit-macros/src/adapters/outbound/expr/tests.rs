@@ -12,7 +12,7 @@ mod expected;
 mod fallible;
 mod implementation;
 
-use expected::{closure_checked, let_checked, wrapped};
+use expected::{closure_checked, wrapped};
 
 /// The code that builds `name` of `item`, in an `async fn` when building it
 /// is awaited, as every place that builds it is.
