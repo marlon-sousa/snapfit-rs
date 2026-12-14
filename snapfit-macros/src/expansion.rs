@@ -9,7 +9,7 @@ use crate::adapters::{
     Origins, emit_container, emit_fallback_aliases, fallback_struct, parse_attribute,
     read_readable_parts, readable_runtime_path,
 };
-use crate::domain::DomainErrors;
+use crate::domain::{Accepted, DomainErrors};
 use crate::use_cases::{fallback_dispatched_types, plan_container};
 
 mod static_dispatch;
@@ -26,10 +26,15 @@ pub(crate) fn container_attribute(args: TokenStream, input: TokenStream) -> Toke
     };
     let runtime = readable_runtime_path(&args);
     match parse_attribute(args.clone(), &item) {
-        Ok(declaration) => plan_container(&declaration).map_or_else(
-            |errors| refused(&args, &item, &errors, &runtime),
-            |plan| emit_container(&plan),
-        ),
+        Ok(Accepted {
+            value,
+            refused: found,
+        }) => Accepted::of(plan_container(&value), found)
+            .and_then(Accepted::finish)
+            .map_or_else(
+                |errors| refused(&args, &item, &errors, &runtime),
+                |plan| emit_container(&plan),
+            ),
         Err(errors) => refused(&args, &item, &errors, &runtime),
     }
 }

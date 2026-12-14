@@ -5,6 +5,8 @@ mod inbound;
 mod outbound;
 mod syntax;
 
+#[cfg(test)]
+pub(crate) use inbound::parsed_attribute;
 pub(crate) use inbound::{
     parse_attribute, read_dispatch_attribute, read_readable_parts, readable_runtime_path,
 };

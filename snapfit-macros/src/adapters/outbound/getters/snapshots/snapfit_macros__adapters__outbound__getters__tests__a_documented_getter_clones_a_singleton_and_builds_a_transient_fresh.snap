@@ -16,7 +16,11 @@ impl App {
                 > as ::std::clone::Clone>::clone(&self.config);
                 {
                     let __snapfit_unchecked = <Cart>::new(__snapfit_received_0);
-                    (|| -> Cart { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Cart;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

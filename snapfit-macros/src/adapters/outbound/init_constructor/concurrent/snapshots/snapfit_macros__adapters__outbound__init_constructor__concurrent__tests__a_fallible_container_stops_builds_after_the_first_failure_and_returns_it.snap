@@ -18,7 +18,11 @@ impl Shop {
                 }
                 let __snapfit_value: Arc<Config> = ::std::sync::Arc::new({
                     let __snapfit_unchecked = <Config>::new();
-                    (|| -> Config { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Config;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 });
                 ::std::result::Result::Ok(::std::sync::Arc::new(__snapfit_value))
             })
@@ -34,16 +38,21 @@ impl Shop {
                 {
                     return ::std::result::Result::Err(__snapfit_stopped);
                 }
-                let __snapfit_value: Arc<Database> = ::std::sync::Arc::new(
-                    match <Database>::connect(
+                let __snapfit_value: Arc<Database> = ::std::sync::Arc::new({
+                    let __snapfit_unchecked = match <Database>::connect(
                         <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_config),
                     ) {
                         __snapfit_called => {
                             ::std::future::IntoFuture::into_future(__snapfit_called)
                                 .await
                         }
-                    },
-                );
+                    };
+                    (|| {
+                        let __snapfit_checked: Database;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                });
                 ::std::result::Result::Ok(::std::sync::Arc::new(__snapfit_value))
             })
         };
@@ -63,8 +72,8 @@ impl Shop {
                         Arc<Cache>,
                         ::snapfit::BuildError,
                     >::Ok(
-                        ::std::sync::Arc::new(
-                            match {
+                        ::std::sync::Arc::new({
+                            let __snapfit_unchecked = match {
                                 let __snapfit_built = match <Cache>::new(
                                     <Arc<
                                         Config,
@@ -89,8 +98,13 @@ impl Shop {
                                         ::std::convert::From::from(__snapfit_error),
                                     );
                                 }
-                            },
-                        ),
+                            };
+                            (|| {
+                                let __snapfit_checked: Cache;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
+                        }),
                     )
                 };
                 match __snapfit_building.await {
@@ -121,7 +135,11 @@ impl Shop {
                         <Arc<Database> as ::std::clone::Clone>::clone(&__snapfit_db),
                         <Arc<Cache> as ::std::clone::Clone>::clone(&__snapfit_cache),
                     );
-                    (|| -> Service { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Service;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 });
                 ::std::result::Result::Ok(__snapfit_value)
             }

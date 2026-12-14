@@ -2,11 +2,14 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::*;
+use crate::domain::Lifecycle;
 
 mod bare;
 mod container;
+mod container_macro_input;
 mod macro_input;
 mod raw_words;
+mod shapes;
 mod unreadable;
 
 fn sibling(name: &str) -> PrerequisiteEntry {
@@ -20,7 +23,9 @@ fn sibling(name: &str) -> PrerequisiteEntry {
 fn a_dependency_attribute_reads_async_and_bracketed_deps() {
     let attr: syn::Attribute =
         parse_quote!(#[singleton(deps = [config, db], async = true, build = constructor(connect))]);
-    let meta = DependencyAttrMeta::from_attribute(&attr).unwrap();
+    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr)
+        .unwrap()
+        .settings;
 
     assert_eq!(meta.deps.0, vec![sibling("config"), sibling("db")]);
     assert_eq!(
@@ -39,7 +44,9 @@ fn a_dependency_attribute_reads_async_and_bracketed_deps() {
 fn a_dependency_attribute_reads_parent_deps_and_a_factory() {
     let attr: syn::Attribute =
         parse_quote!(#[singleton(deps = [parent(db), session], build = factory)]);
-    let meta = DependencyAttrMeta::from_attribute(&attr).unwrap();
+    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr)
+        .unwrap()
+        .settings;
 
     assert_eq!(
         meta.deps.0,
@@ -58,8 +65,9 @@ fn a_dependency_attribute_reads_parent_deps_and_a_factory() {
 
     let bad_call: syn::Attribute = parse_quote!(#[singleton(deps = [other(db)])]);
     assert_eq!(
-        DependencyAttrMeta::from_attribute(&bad_call)
+        DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &bad_call)
             .unwrap()
+            .settings
             .deps
             .0,
         vec![Err(ArgumentProblem::NotAField("other(db)".to_string()))]
@@ -94,7 +102,9 @@ fn a_build_value_keeps_every_shape_the_user_can_write(
     #[case] attr: syn::Attribute,
     #[case] expected: BuildMeta,
 ) {
-    let meta = DependencyAttrMeta::from_attribute(&attr).unwrap();
+    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr)
+        .unwrap()
+        .settings;
     assert_eq!(meta.build, Some(expected));
 }
 
@@ -102,7 +112,9 @@ fn a_build_value_keeps_every_shape_the_user_can_write(
 fn a_labelled_dependency_reads_its_setter_and_its_field() {
     let attr: syn::Attribute =
         parse_quote!(#[singleton(deps = [disk = folder_files, "config"], build = builder)]);
-    let meta = DependencyAttrMeta::from_attribute(&attr).unwrap();
+    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr)
+        .unwrap()
+        .settings;
 
     assert_eq!(
         meta.deps.0,
@@ -119,7 +131,9 @@ fn a_labelled_dependency_reads_its_setter_and_its_field() {
 #[test]
 fn builder_reads_its_word_and_its_settings_as_written() {
     let attr: syn::Attribute = parse_quote!(#[singleton(build = builder(start = make))]);
-    let meta = DependencyAttrMeta::from_attribute(&attr).unwrap();
+    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr)
+        .unwrap()
+        .settings;
 
     assert_eq!(
         meta.build,
@@ -151,9 +165,9 @@ fn a_dependency_attribute_knows_async_by_its_own_name_only() {
     let hidden: syn::Attribute = parse_quote!(#[singleton(is_async)]);
     let unknown: syn::Attribute = parse_quote!(#[singleton(bogus = connect)]);
 
-    assert!(DependencyAttrMeta::from_attribute(&hidden).is_err());
+    assert!(DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &hidden).is_err());
     assert!(matches!(
-        DependencyAttrMeta::from_attribute(&unknown),
+        DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &unknown),
         Err(UnreadableAttribute {
             problem: Placed {
                 value: ArgumentProblem::Unreadable(message),

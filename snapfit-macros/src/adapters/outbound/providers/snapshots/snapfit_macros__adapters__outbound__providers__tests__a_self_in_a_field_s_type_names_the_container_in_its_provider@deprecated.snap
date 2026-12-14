@@ -36,7 +36,11 @@ impl ShopTagProvider {
                     let __snapfit_unchecked = <Tag<
                         __SnapfitShop,
                     >>::new(__snapfit_received_0);
-                    (|| -> Tag<__SnapfitShop> { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Tag<__SnapfitShop>;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

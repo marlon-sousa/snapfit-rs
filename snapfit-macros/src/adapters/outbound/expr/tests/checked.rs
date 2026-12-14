@@ -1,3 +1,5 @@
+//! Tests: a value a function of the user builds, checked to be its type.
+
 use rstest::rstest;
 use syn::parse_quote;
 
@@ -17,6 +19,8 @@ fn built_in(body: Execution, field: &str) -> String {
             reader: Arc<dyn Reader>,
             #[singleton(build = factory)]
             made: Arc<Made>,
+            #[singleton(build = default)]
+            defaulted: Settings,
         }
     });
     compact(construct(
@@ -35,7 +39,10 @@ fn built_in(body: Execution, field: &str) -> String {
 #[case::plain_in_a_sync_fn(
     Execution::Sync,
     "clock",
-    "::std::sync::Arc::new(<Clock>::new())".to_owned()
+    format!(
+        "::std::sync::Arc::new({})",
+        assignment_checked("<Clock>::new()", "Clock")
+    )
 )]
 #[case::implementation_in_a_sync_fn(
     Execution::Sync,
@@ -48,8 +55,10 @@ fn built_in(body: Execution, field: &str) -> String {
 #[case::plain_in_an_async_fn(
     Execution::Async,
     "clock",
-    "::std::sync::Arc::new({let__snapfit_unchecked=<Clock>::new();(||->Clock{__snapfit_unchecked})()})"
-        .to_owned()
+    format!(
+        "::std::sync::Arc::new({})",
+        assigned_in_closure("<Clock>::new()", "Clock")
+    )
 )]
 #[case::implementation_in_an_async_fn(
     Execution::Async,
@@ -64,7 +73,17 @@ fn built_in(body: Execution, field: &str) -> String {
     "made",
     "<AppasAppFactories>::build_made(AppMadeInputs{})".to_owned()
 )]
-fn a_value_is_checked_in_a_closure_in_an_async_fn_by_an_assignment_for_an_implementation_and_elsewhere_only_for_one(
+#[case::default_in_a_sync_fn(
+    Execution::Sync,
+    "defaulted",
+    "<Settingsas::std::default::Default>::default()".to_owned()
+)]
+#[case::default_in_an_async_fn(
+    Execution::Async,
+    "defaulted",
+    "<Settingsas::std::default::Default>::default()".to_owned()
+)]
+fn a_value_a_function_of_the_user_builds_is_checked_by_an_assignment_in_a_closure_in_an_async_fn(
     #[case] body: Execution,
     #[case] field: &str,
     #[case] expected: String,

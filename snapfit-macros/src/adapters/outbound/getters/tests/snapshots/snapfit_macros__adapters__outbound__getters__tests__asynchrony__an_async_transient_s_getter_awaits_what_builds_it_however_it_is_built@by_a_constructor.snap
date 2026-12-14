@@ -7,12 +7,20 @@ impl Shop {
     pub async fn get_session(&self) -> Session {
         {
             let __snapfit_transient: Session = {
-                let __snapfit_awaited = match <Session>::open() {
-                    __snapfit_called => {
-                        ::std::future::IntoFuture::into_future(__snapfit_called).await
-                    }
+                let __snapfit_unchecked = {
+                    let __snapfit_awaited = match <Session>::open() {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
+                    };
+                    __snapfit_awaited
                 };
-                __snapfit_awaited
+                (|| {
+                    let __snapfit_checked: Session;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             };
             __snapfit_transient
         }

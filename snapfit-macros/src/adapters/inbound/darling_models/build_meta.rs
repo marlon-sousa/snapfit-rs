@@ -1,13 +1,23 @@
 //! Adapter: the value of `build = ...` and `leaf_build = ...` as darling reads it.
 
 use darling::FromMeta;
-use itertools::Itertools;
-use quote::quote;
+use itertools::{Either, Itertools};
+use quote::{ToTokens, quote};
 use syn::Token;
 use syn::ext::IdentExt;
 use syn::punctuated::Punctuated;
 
+use super::super::type_inspector::compact_type_tokens;
+use super::enclosable::value_inside;
 use super::expressions::{single_word, ungrouped};
+use crate::adapters::inbound::brackets::enclosure;
+use crate::adapters::syntax::ident_word;
+use crate::domain::{BracedWord, Enclosure};
+
+mod builder_settings;
+mod taken;
+
+pub(in crate::adapters::inbound) use builder_settings::{BuilderKey, BuilderSettings};
 
 /// The value of `build = ...` or `leaf_build = ...` as the user wrote it: a
 /// bare word, `constructor(...)`, or `builder(...)` with its settings. Every
@@ -27,6 +37,22 @@ pub(in crate::adapters::inbound) enum BuildMeta {
         settings: Vec<syn::Expr>,
     },
     Constructor(FunctionNameMeta),
+    /// `build(...)`, `build[...]` or `build{...}`: the brackets, and the
+    /// build they hold, when they hold one expression.
+    Enclosed {
+        enclosure: Enclosure,
+        inside: Option<Box<BuildMeta>>,
+    },
+    /// A word followed by braces, such as `constructor{open}`, which syn
+    /// reads as a struct: the build word, or, when it is none that takes
+    /// braces' contents, the word as written, and what the braces hold.
+    Braced {
+        word: Either<BracedWord, String>,
+        value: String,
+        /// The braces written as parentheses, read as a build, when they
+        /// read as one.
+        as_call: Option<Box<BuildMeta>>,
+    },
     Quoted(String),
     Invalid(String),
     /// `build` or `leaf_build` with no value.
@@ -45,29 +71,41 @@ pub(in crate::adapters::inbound) enum BuildWord {
 }
 
 impl FromMeta for BuildMeta {
-    /// A setting with no value, which darling would refuse in its own words.
-    fn from_word() -> darling::Result<Self> {
-        Ok(Self::Bare)
+    /// Every shape is read here, brackets after the setting's word included.
+    fn from_meta(meta: &syn::Meta) -> darling::Result<Self> {
+        Ok(match meta {
+            syn::Meta::Path(_) => Self::Bare,
+            syn::Meta::List(list) => Self::Enclosed {
+                enclosure: enclosure(&list.delimiter),
+                inside: value_inside(list).map(Box::new),
+            },
+            syn::Meta::NameValue(pair) => Self::read(&pair.value),
+        })
     }
 
     fn from_expr(expr: &syn::Expr) -> darling::Result<Self> {
+        Ok(Self::read(expr))
+    }
+}
+
+impl BuildMeta {
+    fn read(expr: &syn::Expr) -> Self {
         let expr = ungrouped(expr);
-        Ok(match expr {
+        match expr {
             syn::Expr::Path(_) => match single_word(expr) {
                 Some(written) => Self::from_written(written),
                 None => Self::Invalid(quote!(#expr).to_string()),
             },
             syn::Expr::Call(call) => Self::from_call(call),
+            syn::Expr::Struct(braced) if braced.rest.is_none() => Self::from_braces(braced),
             syn::Expr::Lit(syn::ExprLit {
                 lit: syn::Lit::Str(text),
                 ..
             }) => Self::Quoted(text.value()),
             other => Self::Invalid(quote!(#other).to_string()),
-        })
+        }
     }
-}
 
-impl BuildMeta {
     fn from_written(written: &syn::Ident) -> Self {
         match word_of(written) {
             Some(word) => Self::Word {
@@ -75,6 +113,27 @@ impl BuildMeta {
                 written: written.clone(),
             },
             None => Self::UnknownWord(written.clone()),
+        }
+    }
+
+    /// A word followed by braces, such as `builder{...}`; any other struct,
+    /// such as `a::b{...}`, is not a build.
+    fn from_braces(braced: &syn::ExprStruct) -> Self {
+        let (Some(word), None) = (braced.path.get_ident(), &braced.qself) else {
+            return Self::Invalid(compact_type_tokens(braced.to_token_stream()));
+        };
+        let fields = &braced.fields;
+        Self::Braced {
+            word: match ident_word::<BracedWord>(word) {
+                Some(braced) => Either::Left(braced),
+                None => Either::Right(word.unraw().to_string()),
+            },
+            value: compact_type_tokens(fields.to_token_stream()),
+            as_call: syn::parse2(quote!(#word(#fields)))
+                .ok()
+                .as_ref()
+                .map(Self::read)
+                .map(Box::new),
         }
     }
 

@@ -2,9 +2,22 @@
 
 use derive_more::Display;
 
+use crate::domain::Lifecycle;
+
 mod boolean;
+mod enclosure;
+mod list_setting;
+mod shape;
+mod type_setting;
 
 pub(crate) use boolean::BooleanProblem;
+use enclosure::in_parentheses;
+pub(crate) use enclosure::{
+    Brackets, Enclosed, EnclosedList, EnclosedType, Enclosure, ListEntries, SuggestedType,
+};
+use list_setting::ListSetting;
+pub(crate) use shape::{BracedWord, BuildSetting, ListedSetting, SettingList, ShapeProblem};
+use type_setting::{TypeSetting, list_in_implementation};
 
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
 pub(crate) enum ArgumentProblem {
@@ -14,19 +27,31 @@ pub(crate) enum ArgumentProblem {
     /// A setting that takes `true` or `false`, written another way.
     #[display("{_0}")]
     Boolean(BooleanProblem),
+    /// A setting's value written in a shape the setting does not take.
+    #[display("{_0}")]
+    Shape(Box<ShapeProblem>),
     #[display("a name in the attribute cannot be blank")]
     BlankName,
     #[display("snapfit's attributes take their settings in parentheses, not after '='")]
     Assigned,
+    /// The attribute's lifecycle, the brackets its settings are written in
+    /// instead, and the settings as written.
+    #[display(
+        "snapfit's attributes take their settings in parentheses, not in {brackets}; write {}",
+        in_parentheses(*lifecycle, value)
+    )]
+    InBrackets {
+        lifecycle: Lifecycle,
+        brackets: Brackets,
+        value: String,
+    },
     #[display(
         "'{_0}' is not a list of fields; write the fields in square brackets, such as deps = [config]"
     )]
     DepsNotAList(String),
-    /// The entries of `deps(...)`, as written between its parentheses.
-    #[display(
-        "'deps({_0})' writes its fields in parentheses; write them in square brackets: deps = [{_0}]"
-    )]
-    DepsInParentheses(String),
+    /// `deps(...)`, `deps[...]` or `deps{...}`, with the entries to list.
+    #[display("{}", ListSetting::Deps.enclosed(_0))]
+    DepsEnclosed(Box<EnclosedList>),
     #[display(
         "the deps entry '{_0}' is not the name of a field; write another field's name, such as config"
     )]
@@ -48,9 +73,9 @@ pub(crate) enum ArgumentProblem {
     )]
     AssignedFieldDefaults,
     #[display(
-        "field_defaults takes its settings in parentheses, not in square brackets or braces, such as field_defaults(async = true)"
+        "field_defaults takes its settings in parentheses, not in {_0}, such as field_defaults(async = true)"
     )]
-    UnparenthesizedFieldDefaults,
+    FieldDefaultsInBrackets(Brackets),
     #[display(
         "field_defaults() is empty, so it sets no default; a container can leave field_defaults out, or name a default in it, such as field_defaults(async = true)"
     )]
@@ -74,11 +99,10 @@ pub(crate) enum ArgumentProblem {
         "implementation needs a type; write the type the container builds for the field, such as implementation = StripeGateway"
     )]
     BareImplementation,
-    /// The type as written between the parentheses.
-    #[display(
-        "'implementation({_0})' writes its type in parentheses; write it after an equals sign: implementation = {_0}"
-    )]
-    ImplementationInParentheses(String),
+    /// The brackets right after the word, the type between them as
+    /// written, and the type to write after `=` instead.
+    #[display("{}", TypeSetting::Implementation.enclosed(_0))]
+    ImplementationEnclosed(Box<EnclosedType>),
     /// The string's own text, such as `DiskReader`.
     #[display(
         "implementation takes a type, not a string; write it unquoted: implementation = {_0}"
@@ -115,6 +139,13 @@ pub(crate) enum ArgumentProblem {
         "implementations takes its types in square brackets, such as implementations = [Postgres, Sqlite]; to name the one type the container builds, write implementation, without an s, such as implementation = Postgres"
     )]
     ImplementationsWithoutList,
+    /// `implementations[...]`, `implementations{...}`, or a list in any
+    /// brackets, with the types to list.
+    #[display("{}", ListSetting::Implementations.enclosed(_0))]
+    ImplementationsEnclosed(Box<EnclosedList>),
+    /// `implementation` with lists in brackets right after its word.
+    #[display("{}", list_in_implementation(_0))]
+    ImplementationEnclosedList(Box<EnclosedList>),
     #[display("implementation is given more than once; give the field one type to build")]
     RepeatedImplementation,
     #[display(
@@ -129,11 +160,10 @@ pub(crate) enum ArgumentProblem {
         "context needs a type; write the type the field's getter takes, such as context = &ReportRequest"
     )]
     BareContext,
-    /// The type as written between the parentheses.
-    #[display(
-        "'context({_0})' writes its type in parentheses; write it after an equals sign: context = {_0}"
-    )]
-    ContextInParentheses(String),
+    /// The brackets right after the word, the type between them as
+    /// written, and the type to write after `=` instead.
+    #[display("{}", TypeSetting::Context.enclosed(_0))]
+    ContextEnclosed(Box<EnclosedType>),
     /// The string's own text, such as `&ReportRequest`.
     #[display("context takes a type, not a string; write it unquoted: context = {_0}")]
     QuotedContext(String),
@@ -153,11 +183,10 @@ pub(crate) enum ArgumentProblem {
         "error needs a type; write the type of the error that building the field returns, such as error = OpenFailed"
     )]
     BareError,
-    /// The type as written between the parentheses.
-    #[display(
-        "'error({_0})' writes its type in parentheses; write it after an equals sign: error = {_0}"
-    )]
-    ErrorInParentheses(String),
+    /// The brackets right after the word, the type between them as
+    /// written, and the type to write after `=` instead.
+    #[display("{}", TypeSetting::Error.enclosed(_0))]
+    ErrorEnclosed(Box<EnclosedType>),
     /// The string's own text, such as `OpenFailed`.
     #[display("error takes a type, not a string; write it unquoted: error = {_0}")]
     QuotedError(String),

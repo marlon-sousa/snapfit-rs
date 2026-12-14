@@ -60,6 +60,35 @@ Feature: Async transients are awaited on every get, without making the container
     And the compiler should report 3 errors
 
   @v0_5_0
+  Scenario Outline: An async field built by a call whose future returns a Result or an Option the field does not take is one error at the field, with no edit after the container's attribute or inside the user's type
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And every error should point at line <line> of the fixture
+    And the compiler output should mention "<label>"
+    And the compiler output should not mention "REASON"
+    And the compiler output should not mention "`?` operator"
+    And the compiler output should not mention ".await"
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                 | line | label                                  |
+      | async_singleton_returning_a_result                      | 12   | expected `Clock`, found `Result<Clock, |
+      | async_transient_returning_a_result                      | 11   | expected `Clock`, found `Result<Clock, |
+      | async_transient_built_concurrently_returning_a_result   | 13   | expected `Clock`, found `Result<Clock, |
+      | async_fallible_singleton_returning_a_result_of_a_result | 12   | expected `Clock`, found `Result<Clock, |
+      | async_fallible_transient_returning_a_result_of_a_result | 11   | expected `Clock`, found `Result<Clock, |
+
+  @v0_5_0
+  Scenario: A fresh value of another type than an async transient's function takes is rustc's error at the dependency's type, not at the container's attribute
+    Given an invalid container fixture "async_transients_receiving_a_fresh_value_of_another_type"
+    When the fixture is compiled
+    Then the error at line 15 of the fixture should say "mismatched types"
+    And the error at line 19 of the fixture should say "mismatched types"
+    And the error at line 27 of the fixture should say "mismatched types"
+    And the compiler should report 3 errors
+
+  @v0_5_0
   Scenario Outline: An async transient whose function is no future is one error at its async, however many places build it
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled

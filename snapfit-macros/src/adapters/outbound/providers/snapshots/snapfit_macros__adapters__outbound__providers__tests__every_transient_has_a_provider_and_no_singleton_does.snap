@@ -40,7 +40,11 @@ impl ShopBasketProvider {
                         __snapfit_received_0,
                         __snapfit_received_1,
                     );
-                    (|| -> Basket { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Basket;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient
@@ -87,7 +91,11 @@ impl ShopCartProvider {
                                 __snapfit_received_0,
                                 __snapfit_received_1,
                             );
-                            (|| -> Basket { __snapfit_unchecked })()
+                            (|| {
+                                let __snapfit_checked: Basket;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
                         }
                     };
                     __snapfit_transient
@@ -100,7 +108,11 @@ impl ShopCartProvider {
                         __snapfit_received_0,
                         __snapfit_received_1,
                     );
-                    (|| -> Cart { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Cart;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

@@ -9,25 +9,19 @@ pub(super) fn wrapped(built: &str, field: &str) -> String {
 }
 
 /// `value`, checked to be `ty`, as a function that is no `async fn` checks
-/// the value of a singleton that names its `implementation`.
+/// a singleton's value.
 pub(super) fn assignment_checked(value: &str, ty: &str) -> String {
     format!("{{let__snapfit_unchecked={value};{}}}", assigned(ty))
 }
 
-/// `value` of a field that names its `implementation`, checked to be `ty` by
-/// a destructuring assignment inside a closure called where it is written.
+/// `value`, checked to be `ty` by a destructuring assignment inside a closure
+/// called where it is written.
 pub(super) fn assigned_in_closure(value: &str, ty: &str) -> String {
     format!("{{let__snapfit_unchecked={value};(||{})()}}", assigned(ty))
 }
 
-/// `value`, checked to be `ty` as the return of a closure called where it is
-/// written.
-pub(super) fn closure_checked(value: &str, ty: &str) -> String {
-    format!("{{let__snapfit_unchecked={value};(||->{ty}{{__snapfit_unchecked}})()}}")
-}
-
 /// The block that checks `__snapfit_unchecked` to be `ty` by a destructuring
-/// assignment, for which rustc 1.97 and 1.85 suggest no `.expect`.
+/// assignment, for which rustc 1.97 and 1.85 suggest no edit.
 fn assigned(ty: &str) -> String {
     format!(
         "{{let__snapfit_checked:{ty};(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked}}"

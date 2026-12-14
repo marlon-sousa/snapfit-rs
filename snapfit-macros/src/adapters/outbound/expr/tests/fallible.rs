@@ -5,7 +5,8 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::{ErrorTarget, Site, construct};
-use super::{ValueSource, built, closure_checked, wrapped};
+use super::expected::assignment_checked;
+use super::{ValueSource, built, wrapped};
 use crate::adapters::outbound::test_support::{plan_for, step};
 use crate::domain::{Execution, FreshValues};
 use crate::test_support::compact;
@@ -15,17 +16,23 @@ use crate::test_support::compact;
     "db",
     format!(
         "::std::sync::Arc::new({})",
-        wrapped(
-            "<Database>::new(<Configas::std::clone::Clone>::clone(&__snapfit_config))",
-            "db"
+        assignment_checked(
+            &wrapped(
+                "<Database>::new(<Configas::std::clone::Clone>::clone(&__snapfit_config))",
+                "db"
+            ),
+            "Database"
         )
     )
 )]
 #[case::builder(
     "cache",
-    wrapped(
-        "(<Cache>::builder()).config(<Configas::std::clone::Clone>::clone(&__snapfit_config)).build()",
-        "cache",
+    assignment_checked(
+        &wrapped(
+            "(<Cache>::builder()).config(<Configas::std::clone::Clone>::clone(&__snapfit_config)).build()",
+            "cache",
+        ),
+        "Cache"
     )
 )]
 #[case::factory(
@@ -95,13 +102,7 @@ fn a_field_naming_its_error_is_checked_to_return_it_then_boxed_or_held_by_its_va
     assert_eq!(
         code,
         format!(
-            "{{let__snapfit_transient:Session={};__snapfit_transient}}",
-            closure_checked(
-                &format!(
-                    "{taken}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::{failure}}}}}"
-                ),
-                "Session"
-            )
+            "{{let__snapfit_transient:Session={{let__snapfit_unchecked={taken}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::{failure}}}}};(||{{let__snapfit_checked:Session;(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked}})()}};__snapfit_transient}}"
         )
     );
 }

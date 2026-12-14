@@ -8,28 +8,35 @@ impl Market {
         &self,
     ) -> ::std::result::Result<Quote, ::snapfit::BuildError> {
         ::std::result::Result::Ok({
-            let __snapfit_transient: Quote = match {
-                let __snapfit_built = {
-                    let __snapfit_awaited = match <Quote>::new() {
-                        __snapfit_called => {
-                            ::std::future::IntoFuture::into_future(__snapfit_called)
-                                .await
-                        }
+            let __snapfit_transient: Quote = {
+                let __snapfit_unchecked = match {
+                    let __snapfit_built = {
+                        let __snapfit_awaited = match <Quote>::new() {
+                            __snapfit_called => {
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            }
+                        };
+                        __snapfit_awaited
                     };
-                    __snapfit_awaited
+                    ::snapfit::__private::BuildResult::into_build_result(
+                        __snapfit_built,
+                        "Market",
+                        "quote",
+                    )
+                } {
+                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                    ::std::result::Result::Err(__snapfit_error) => {
+                        return ::std::result::Result::Err(
+                            ::std::convert::From::from(__snapfit_error),
+                        );
+                    }
                 };
-                ::snapfit::__private::BuildResult::into_build_result(
-                    __snapfit_built,
-                    "Market",
-                    "quote",
-                )
-            } {
-                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
-                ::std::result::Result::Err(__snapfit_error) => {
-                    return ::std::result::Result::Err(
-                        ::std::convert::From::from(__snapfit_error),
-                    );
-                }
+                (|| {
+                    let __snapfit_checked: Quote;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             };
             __snapfit_transient
         })
@@ -57,31 +64,38 @@ impl Market {
                                 {
                                     return ::std::result::Result::Err(__snapfit_stopped);
                                 }
-                                match {
-                                    let __snapfit_built = {
-                                        let __snapfit_awaited = match <Quote>::new() {
-                                            __snapfit_called => {
-                                                ::std::future::IntoFuture::into_future(__snapfit_called)
-                                                    .await
-                                            }
+                                {
+                                    let __snapfit_unchecked = match {
+                                        let __snapfit_built = {
+                                            let __snapfit_awaited = match <Quote>::new() {
+                                                __snapfit_called => {
+                                                    ::std::future::IntoFuture::into_future(__snapfit_called)
+                                                        .await
+                                                }
+                                            };
+                                            __snapfit_awaited
                                         };
-                                        __snapfit_awaited
+                                        ::snapfit::__private::BuildResult::into_build_result(
+                                            __snapfit_built,
+                                            "Market",
+                                            "quote",
+                                        )
+                                    } {
+                                        ::std::result::Result::Ok(__snapfit_value) => {
+                                            __snapfit_value
+                                        }
+                                        ::std::result::Result::Err(__snapfit_error) => {
+                                            return ::std::result::Result::Err(
+                                                __snapfit_stop
+                                                    .fail(::std::convert::From::from(__snapfit_error)),
+                                            );
+                                        }
                                     };
-                                    ::snapfit::__private::BuildResult::into_build_result(
-                                        __snapfit_built,
-                                        "Market",
-                                        "quote",
-                                    )
-                                } {
-                                    ::std::result::Result::Ok(__snapfit_value) => {
-                                        __snapfit_value
-                                    }
-                                    ::std::result::Result::Err(__snapfit_error) => {
-                                        return ::std::result::Result::Err(
-                                            __snapfit_stop
-                                                .fail(::std::convert::From::from(__snapfit_error)),
-                                        );
-                                    }
+                                    (|| {
+                                        let __snapfit_checked: Quote;
+                                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                                        __snapfit_checked
+                                    })()
                                 }
                             };
                             __snapfit_transient
@@ -95,31 +109,38 @@ impl Market {
                                 {
                                     return ::std::result::Result::Err(__snapfit_stopped);
                                 }
-                                match {
-                                    let __snapfit_built = {
-                                        let __snapfit_awaited = match <Quote>::new() {
-                                            __snapfit_called => {
-                                                ::std::future::IntoFuture::into_future(__snapfit_called)
-                                                    .await
-                                            }
+                                {
+                                    let __snapfit_unchecked = match {
+                                        let __snapfit_built = {
+                                            let __snapfit_awaited = match <Quote>::new() {
+                                                __snapfit_called => {
+                                                    ::std::future::IntoFuture::into_future(__snapfit_called)
+                                                        .await
+                                                }
+                                            };
+                                            __snapfit_awaited
                                         };
-                                        __snapfit_awaited
+                                        ::snapfit::__private::BuildResult::into_build_result(
+                                            __snapfit_built,
+                                            "Market",
+                                            "quote",
+                                        )
+                                    } {
+                                        ::std::result::Result::Ok(__snapfit_value) => {
+                                            __snapfit_value
+                                        }
+                                        ::std::result::Result::Err(__snapfit_error) => {
+                                            return ::std::result::Result::Err(
+                                                __snapfit_stop
+                                                    .fail(::std::convert::From::from(__snapfit_error)),
+                                            );
+                                        }
                                     };
-                                    ::snapfit::__private::BuildResult::into_build_result(
-                                        __snapfit_built,
-                                        "Market",
-                                        "quote",
-                                    )
-                                } {
-                                    ::std::result::Result::Ok(__snapfit_value) => {
-                                        __snapfit_value
-                                    }
-                                    ::std::result::Result::Err(__snapfit_error) => {
-                                        return ::std::result::Result::Err(
-                                            __snapfit_stop
-                                                .fail(::std::convert::From::from(__snapfit_error)),
-                                        );
-                                    }
+                                    (|| {
+                                        let __snapfit_checked: Quote;
+                                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                                        __snapfit_checked
+                                    })()
                                 }
                             };
                             __snapfit_transient
@@ -138,7 +159,11 @@ impl Market {
                             .first(__snapfit_received_0?)
                             .second(__snapfit_received_1?)
                             .build();
-                        (|| -> Pair { __snapfit_unchecked })()
+                        (|| {
+                            let __snapfit_checked: Pair;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
                     }
                 };
                 __snapfit_transient

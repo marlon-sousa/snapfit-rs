@@ -35,7 +35,11 @@ impl App {
                         __snapfit_received_0,
                         __snapfit_received_1,
                     );
-                    (|| -> Search { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Search;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

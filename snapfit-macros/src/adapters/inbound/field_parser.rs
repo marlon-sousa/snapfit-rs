@@ -3,11 +3,10 @@
 use itertools::Itertools;
 use syn::ext::IdentExt;
 
-use super::darling_models::DependencyAttrMeta;
 use crate::adapters::syntax::{FieldAttribute, FieldDeclaration, attribute_word};
 use crate::domain::{
-    AttributeProblem, DeclarationProblem, DependencyName, DomainError, DomainErrors, Lifecycle,
-    Pipeline, StaticDispatchProblem,
+    Accepted, DeclarationProblem, DependencyName, DomainError, DomainErrors, Pipeline,
+    StaticDispatchProblem,
 };
 
 mod asynchrony;
@@ -16,7 +15,9 @@ mod deps;
 mod error;
 mod fallible;
 mod field_builder;
+mod first_written;
 mod implementation;
+mod lifecycle;
 mod rules;
 mod settings;
 #[cfg(test)]
@@ -24,19 +25,21 @@ mod tests;
 mod worded;
 mod written;
 
-use field_builder::{FieldBuilder, LifecycleAttribute, NamedField};
+use field_builder::{FieldBuilder, NamedField};
+use lifecycle::lifecycle_attr;
 use rules::ensure_unconditional;
-use settings::unreadable_field_attribute;
 
-/// The declaration, or every problem the field's attributes have.
-pub(super) fn parse_field(field: &syn::Field) -> Result<FieldDeclaration, DomainErrors> {
+/// The declaration, with the problems that leave it usable, such as a
+/// setting written again, or every problem the field's attributes have.
+pub(super) fn parse_field(field: &syn::Field) -> Result<Accepted<FieldDeclaration>, DomainErrors> {
     let named = named_field(field)?;
-    Pipeline::new()
+    let mut builder = FieldBuilder::new(&named);
+    let read = Pipeline::new()
         .step(check_unconditional)
         .step(read_lifecycle)
         .step(check_old_dispatch)
-        .process(&named, FieldBuilder::new(&named))?
-        .build()
+        .run(&named, &mut builder);
+    builder.finish(read)
 }
 
 fn check_unconditional(
@@ -50,7 +53,11 @@ fn read_lifecycle(
     named: &NamedField<'_>,
     builder: &mut FieldBuilder<'_>,
 ) -> Result<(), DomainErrors> {
-    builder.attribute = lifecycle_attr(&named.field.attrs, &named.name)?;
+    let Some(Accepted { value, refused }) = lifecycle_attr(&named.field.attrs, &named.name)? else {
+        return Ok(());
+    };
+    builder.attribute = Some(value);
+    builder.refused.extend(refused);
     Ok(())
 }
 
@@ -66,39 +73,6 @@ fn named_field(field: &syn::Field) -> Result<NamedField<'_>, DomainError> {
     let ident = field.ident.clone().ok_or(DeclarationProblem::TupleStruct)?;
     let name = DependencyName::new(ident.unraw().to_string())?;
     Ok(NamedField::new(field, name, ident))
-}
-
-fn lifecycle_attr(
-    attrs: &[syn::Attribute],
-    name: &DependencyName,
-) -> Result<Option<LifecycleAttribute>, DomainErrors> {
-    let matched = attrs
-        .iter()
-        .filter_map(lifecycle_attribute)
-        .at_most_one()
-        .map_err(|_| multiple_lifecycles(name))?;
-    matched
-        .map(|(lifecycle, attr)| {
-            DependencyAttrMeta::from_attribute(attr)
-                .map(|meta| LifecycleAttribute::new(lifecycle, meta))
-                .map_err(|unreadable| unreadable_field_attribute(name, unreadable))
-        })
-        .transpose()
-}
-
-fn multiple_lifecycles(name: &DependencyName) -> AttributeProblem {
-    AttributeProblem::MultipleLifecycles {
-        dependency: name.clone(),
-    }
-}
-
-/// `#[singleton]` or `#[transient]`, with the lifecycle it declares.
-fn lifecycle_attribute(attr: &syn::Attribute) -> Option<(Lifecycle, &syn::Attribute)> {
-    match attribute_word(attr)? {
-        FieldAttribute::Singleton => Some((Lifecycle::Singleton, attr)),
-        FieldAttribute::Transient => Some((Lifecycle::Transient, attr)),
-        FieldAttribute::Dispatch => None,
-    }
 }
 
 /// `#[dispatch(...)]`, refused whatever it holds.

@@ -185,6 +185,64 @@ Feature: Container Dependency Resolution
     Then compilation should fail with "field 'mailer': 'deps(config)' writes its fields in parentheses; write them in square brackets: deps = [config]"
     And the error should point at line 12 of the fixture
 
+  @v0_5_0 @regression
+  Scenario: deps given lists, an array's contents or no field in parentheses is told to write one list, never one it refuses
+    Given an invalid container fixture "deps_list_in_parentheses"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "field 'cache': 'deps([config])' writes its fields in parentheses; write them in square brackets: deps = [config]"
+    And the error at line 15 of the fixture should say "field 'other_cache': 'deps([config], [cache])' writes square brackets inside its parentheses; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
+    And the error at line 17 of the fixture should say "field 'third_cache': 'deps(config; 4)' writes an array in parentheses; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
+    And the compiler output should not mention "[[config]"
+    And the error at line 19 of the fixture should say "field 'fourth_cache': 'deps(config + 1)' holds an entry that is no field; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
+    And the compiler output should not mention "deps = [config; 4]"
+    And the compiler output should not mention "deps = [config + 1]"
+    And the compiler should report 4 errors
+
+  @v0_5_0 @regression
+  Scenario: implementation given a list in parentheses is pointed to implementations, and given an array is asked for its type
+    Given an invalid container fixture "implementation_list_in_parentheses"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "field 'store': 'implementation([Postgres])' writes a list in parentheses, and implementation takes one type; to list the types a factory may return, write implementations = [Postgres]"
+    And the error at line 13 of the fixture should say "field 'other_store': 'implementation([u8; 4])' writes an array in parentheses, and implementation takes one type the container builds; write it after an equals sign, such as implementation = StripeGateway"
+    And the error at line 15 of the fixture should say "field 'third_store': 'implementation([dyn Store])' writes a list in parentheses holding an entry that is no type the container can build, and implementation takes one type; write the one type the container builds after an equals sign, such as implementation = StripeGateway"
+    And the compiler output should not mention "implementation = [u8; 4]"
+    And the compiler output should not mention "= [dyn Store]"
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: implementations given a list, an array's contents or no type in square brackets or braces is told to write one list
+    Given an invalid container fixture "implementations_list_in_other_brackets"
+    When the fixture is compiled
+    Then the error at line 8 of the fixture should say "field 'first': 'implementations{[Postgres]}' writes its types in braces; write them in square brackets: implementations = [Postgres]"
+    And the error at line 10 of the fixture should say "field 'second': 'implementations[[Postgres, Sqlite],]' leaves out the equals sign before its square brackets; write implementations = [Postgres, Sqlite]"
+    And the error at line 12 of the fixture should say "field 'third': 'implementations{[]}' lists no type; write the types the field's factory may return after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the error at line 14 of the fixture should say "field 'fourth': 'implementations[u8; 4]' writes an array in square brackets; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the error at line 16 of the fixture should say "field 'fifth': 'implementations{Postgres; Sqlite; Mysql}' writes an array in braces; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the compiler output should not mention "= [["
+    And the error at line 18 of the fixture should say "field 'sixth': 'implementations{dyn Store}' holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the compiler output should not mention "implementations = [u8; 4]"
+    And the compiler output should not mention "= [dyn Store]"
+    And the compiler should report 6 errors
+
+  @v0_5_0
+  Scenario: implementations given a list, or an array's contents, in parentheses is told to write one list
+    Given an invalid container fixture "implementations_list_in_parentheses"
+    When the fixture is compiled
+    Then the error at line 8 of the fixture should say "field 'first': 'implementations([Postgres])' writes its types in parentheses; write them in square brackets: implementations = [Postgres]"
+    And the error at line 10 of the fixture should say "field 'second': 'implementations(Postgres; 4)' writes an array in parentheses; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the error at line 12 of the fixture should say "field 'third': 'implementations([dyn Store])' holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the compiler output should not mention "= [["
+    And the compiler output should not mention "= [dyn Store]"
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: implementation given an array in brackets is asked for the type the container builds
+    Given an invalid container fixture "implementation_array_in_brackets"
+    When the fixture is compiled
+    Then the error at line 8 of the fixture should say "field 'store': 'implementation{u8; 4}' writes an array in braces, and implementation takes one type the container builds; write it after an equals sign, such as implementation = StripeGateway"
+    And the compiler output should not mention "implementation = [u8; 4]"
+    And the compiler should report 1 errors
+
   @v0_1_0
   Scenario Outline: Planned container features are refused until they are implemented
     Given an invalid container fixture "<fixture>"

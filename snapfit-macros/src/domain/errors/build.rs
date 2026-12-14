@@ -5,6 +5,7 @@
 use derive_more::Display;
 use thiserror::Error;
 
+use super::{BuildSetting, Enclosure};
 use crate::domain::names::DependencyName;
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -50,12 +51,33 @@ pub(crate) enum BuildProblem {
     },
     #[error("the setting 'build' on field '{dependency}' needs a value, such as build = default")]
     Bare { dependency: DependencyName },
+    /// `build(...)`, `build[...]` or `build{...}`, with the build its
+    /// brackets hold, when they hold one, as written.
+    #[error(
+        "build on field '{dependency}' takes its value after '=', not in {enclosure}; write {}",
+        written_build(.suggested.as_deref())
+    )]
+    Enclosed {
+        dependency: DependencyName,
+        enclosure: Enclosure,
+        suggested: Option<String>,
+    },
     #[error("the setting 'leaf_build' needs a value, such as leaf_build = default")]
     BareLeafBuild,
     #[error(
         "leaf_build = {written} cannot build the container's fields that have no deps; write leaf_build = default, or leaf_build = constructor with the function's name in brackets, such as leaf_build = constructor(open)"
     )]
     InvalidLeafBuild { written: String },
+    /// `leaf_build(...)`, `leaf_build[...]` or `leaf_build{...}`, with the
+    /// leaf build its brackets hold, when they hold one, as written.
+    #[error(
+        "leaf_build takes its value after '=', not in {enclosure}; write {}",
+        written_leaf_build(.suggested.as_deref())
+    )]
+    LeafBuildEnclosed {
+        enclosure: Enclosure,
+        suggested: Option<String>,
+    },
     #[error(
         "field '{dependency}' is built with build = default, which takes no dependencies; remove its deps, or build it another way"
     )]
@@ -111,9 +133,28 @@ impl BuildProblem {
             | Self::NotAFunctionName { dependency, .. }
             | Self::DefaultWithDependencies { dependency }
             | Self::Bare { dependency }
+            | Self::Enclosed { dependency, .. }
             | Self::DefaultCannotAwait { dependency, .. }
             | Self::DefaultCannotFail { dependency, .. } => Some(dependency),
-            Self::InvalidLeafBuild { .. } | Self::BareLeafBuild => None,
+            Self::InvalidLeafBuild { .. }
+            | Self::BareLeafBuild
+            | Self::LeafBuildEnclosed { .. } => None,
         }
+    }
+}
+
+/// `build = ` with the build written, or every way to build a field.
+fn written_build(suggested: Option<&str>) -> String {
+    match suggested {
+        Some(build) => format!("build = {build}"),
+        None => BuildSetting::Build.every_way().to_owned(),
+    }
+}
+
+/// `leaf_build = ` with the leaf build written, or every way to build a leaf.
+fn written_leaf_build(suggested: Option<&str>) -> String {
+    match suggested {
+        Some(build) => format!("leaf_build = {build}"),
+        None => BuildSetting::LeafBuild.every_way().to_owned(),
     }
 }

@@ -6,8 +6,7 @@ use itertools::Itertools;
 use quote::ToTokens;
 use syn::ext::IdentExt;
 
-use super::super::darling_models::{BuildMeta, FunctionNameMeta, single_word};
-use super::builder::BuilderKey;
+use super::super::darling_models::{BuildMeta, BuilderKey, FunctionNameMeta, single_word};
 use crate::adapters::syntax::ident_word;
 
 /// The value as the user wrote it, its build word plain.
@@ -17,8 +16,10 @@ pub(super) fn written(build: &BuildMeta) -> String {
         BuildMeta::UnknownWord(written) => written.to_string(),
         BuildMeta::Builder { settings, .. } => format!("builder({})", written_settings(settings)),
         BuildMeta::Constructor(function) => format!("constructor({})", written_function(function)),
+        BuildMeta::Braced { word, value, .. } => format!("{word}{{{value}}}"),
         BuildMeta::Quoted(text) => format!("\"{text}\""),
         BuildMeta::Invalid(text) => text.clone(),
+        BuildMeta::Enclosed { inside, .. } => inside.as_deref().map(written).unwrap_or_default(),
         BuildMeta::Bare => String::new(),
     }
 }

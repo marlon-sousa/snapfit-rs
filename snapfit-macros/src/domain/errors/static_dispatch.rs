@@ -13,7 +13,7 @@ mod unreadability;
 mod wording;
 
 pub(crate) use unreadability::Unreadability;
-use wording::{example, undeclared};
+use wording::{example, rewritten, undeclared};
 
 /// Which of the container's dispatch attributes, by the word it is
 /// written with.
@@ -31,7 +31,7 @@ pub(crate) enum DispatchAttributeKind {
 pub(crate) enum StaticDispatchProblem {
     #[error(
         "{kind} cannot be read: {problem}; write it as {}",
-        example(*kind)
+        rewritten(*kind, problem)
     )]
     Unreadable {
         position: AttributePosition,

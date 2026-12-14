@@ -101,21 +101,19 @@ Feature: Building an async container's singletons concurrently
     And every error should point at line <line> of the fixture
     And the compiler output should not mention "`?` operator"
     And the compiler output should not mention "arguments to this function are incorrect"
-    And on rustc 1.97 or newer, the compiler should report 1 errors
-    And on rustc older than 1.97, the compiler should report <older_count> errors
+    And the compiler should report 1 errors
 
-    # rustc 1.85 adds a note on the inferred return type to the copy of a fallible one in a joined future.
     Examples:
-      | fixture                                    | line | older_count |
-      | concurrent_fresh_value_wrong_type          | 13   | 1           |
-      | concurrent_fallible_fresh_value_wrong_type | 12   | 2           |
+      | fixture                                    | line |
+      | concurrent_fresh_value_wrong_type          | 13   |
+      | concurrent_fallible_fresh_value_wrong_type | 13   |
 
   @v0_5_0
   Scenario: A container written through a macro whose joined fresh value returns another type is one error at its field
     Given an invalid container fixture "macro_written_async_transient_new_returning_another_type_joined"
     When the fixture is compiled
-    Then the error at line 13 of the fixture should say "mismatched types"
-    And every error should point at line 13 of the fixture
+    Then the error at line 21 of the fixture should say "mismatched types"
+    And every error should point at line 21 of the fixture
     And the compiler should report 1 errors
 
   @v0_5_0
@@ -132,15 +130,13 @@ Feature: Building an async container's singletons concurrently
     And every error should point at line 11 of the fixture
     And the compiler should report 1 errors
 
-  # rustc 1.85 adds a note on the inferred return type to the copy in a joined future, so the two differ there.
   @v0_5_0
   Scenario Outline: A fallible joined fresh value whose function returns another type is one error at its field, however many transients receive it
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
-    Then the error at line 13 of the fixture should say "mismatched types"
-    And every error should point at line 13 of the fixture
-    And on rustc 1.97 or newer, the compiler should report 1 errors
-    And on rustc older than 1.97, the compiler should report 2 errors
+    Then the error at line 14 of the fixture should say "mismatched types"
+    And every error should point at line 14 of the fixture
+    And the compiler should report 1 errors
 
     Examples:
       | fixture                                                                |

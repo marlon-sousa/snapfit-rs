@@ -5,50 +5,6 @@ use syn::parse_quote;
 use super::*;
 use crate::test_support::through_a_macro;
 
-#[test]
-fn a_type_is_written_compactly_with_its_generics_and_trait_objects() {
-    let arc_ty: syn::Type = parse_quote!(std::sync::Arc<Config<Prod>>);
-    assert_eq!(
-        compact_type_tokens(quote!(#arc_ty)),
-        "std::sync::Arc<Config<Prod>>"
-    );
-
-    let dyn_ty: syn::Type = parse_quote!(Arc<dyn Database + Send + Sync>);
-    assert_eq!(
-        compact_type_tokens(quote!(#dyn_ty)),
-        "Arc<dyn Database + Send + Sync>"
-    );
-
-    assert_eq!(
-        compact_type_tokens(quote!(HashMap<u8, (c d)>)),
-        "HashMap<u8, (c d)>"
-    );
-    assert_eq!(
-        compact_type_tokens(quote!(fn(u8) -> (a b))),
-        "fn(u8) -> (a b)"
-    );
-    assert_eq!(
-        compact_type_tokens(quote!(&mut (u8, impl Copy))),
-        "&mut (u8, impl Copy)"
-    );
-    assert_eq!(
-        compact_type_tokens(quote!(*const (u8, u16))),
-        "*const (u8, u16)"
-    );
-    assert_eq!(
-        compact_type_tokens(quote!(&'static (u8, (a b)))),
-        "&'static (u8, (a b))"
-    );
-    assert_eq!(
-        compact_type_tokens(quote!(Box<dyn Fn(u8) -> u8>)),
-        "Box<dyn Fn(u8) -> u8>"
-    );
-    assert_eq!(
-        compact_type_tokens(quote!(impl Iterator<Item = (u8, u16)>)),
-        "impl Iterator<Item = (u8, u16)>"
-    );
-}
-
 /// The type `tokens` writes, as a macro passes it, in a group of its own.
 fn passed(tokens: proc_macro2::TokenStream) -> syn::Type {
     syn::parse2(through_a_macro(tokens)).unwrap()

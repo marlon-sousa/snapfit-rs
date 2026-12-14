@@ -24,6 +24,9 @@ use super::*;
 #[case::empty_setting(quote!(crate = 3,, remote = x::Y), 3)]
 #[case::empty_setting_then_a_trailing_comma(quote!(crate = di,,), 2)]
 #[case::comma_alone(quote!(,), 1)]
+#[case::brackets_then_a_generic_value(quote!(context[Config] = HashMap<u8, u8>, deps = [a]), 2)]
+#[case::braces_then_a_value(quote!(crate{di} = di, deps = [a]), 2)]
+#[case::brackets_then_nothing_then_another(quote!(deps[a] =, async = maybe), 2)]
 fn the_settings_are_split_at_the_commas_between_them(
     #[case] args: TokenStream,
     #[case] count: usize,

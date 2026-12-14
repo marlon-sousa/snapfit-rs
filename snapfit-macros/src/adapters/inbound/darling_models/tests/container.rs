@@ -13,13 +13,16 @@ fn the_container_attribute_reads_every_setting() {
         field_defaults(async = true),
         crate = di
     ))
-    .unwrap();
+    .unwrap()
+    .settings;
 
     assert_eq!(
         meta.parent,
-        Some(ParentTypeMeta::Named("AppContainer".to_string()))
+        Some(Enclosable::Value(ParentTypeMeta::Named(
+            "AppContainer".to_string()
+        )))
     );
-    assert!(meta.introspection);
+    assert_eq!(meta.introspection, Some(Enclosable::Value(true)));
     assert_eq!(
         meta.concurrent_build,
         Some(BooleanMeta::True(quote::format_ident!("concurrent_build")))
@@ -28,17 +31,24 @@ fn the_container_attribute_reads_every_setting() {
         meta.field_defaults,
         Some(FieldDefaultsMeta::List(_))
     ));
-    assert_eq!(meta.runtime, Some(RuntimeMeta::Path(syn::parse_quote!(di))));
+    assert_eq!(
+        meta.runtime,
+        Some(Enclosable::Value(RuntimeMeta::Path(syn::parse_quote!(di))))
+    );
 }
 
 #[test]
 fn the_container_attribute_reads_a_quoted_parent_and_no_settings() {
-    let empty = ContainerAttrMeta::from_tokens(quote!()).unwrap();
+    let empty = ContainerAttrMeta::from_tokens(quote!()).unwrap().settings;
     assert_eq!(empty, ContainerAttrMeta::default());
 
-    let meta = ContainerAttrMeta::from_tokens(quote!(parent = "ParentScope")).unwrap();
+    let meta = ContainerAttrMeta::from_tokens(quote!(parent = "ParentScope"))
+        .unwrap()
+        .settings;
     assert_eq!(
         meta.parent,
-        Some(ParentTypeMeta::Named("ParentScope".to_string()))
+        Some(Enclosable::Value(ParentTypeMeta::Named(
+            "ParentScope".to_string()
+        )))
     );
 }

@@ -59,7 +59,11 @@ impl Market {
                         __snapfit_received_0,
                         __snapfit_received_1,
                     );
-                    (|| -> Offer { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Offer;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

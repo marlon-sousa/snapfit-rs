@@ -3,12 +3,12 @@
 
 use derive_new::new;
 
-use super::darling_models::{BooleanMeta, ContainerAttrMeta, ParentTypeMeta};
+use super::darling_models::{BooleanMeta, ContainerAttrMeta, Enclosable, ParentTypeMeta};
 use super::field_defaults::{WrittenFieldDefaults, field_defaults};
 use super::runtime_path::{default_runtime_path, runtime_path};
 use crate::domain::{
-    ArgumentProblem, AttributeProblem, BooleanProblem, Concurrency, DomainError, DomainErrors,
-    Introspection, ParentSetting, Pipeline, TypeName,
+    Accepted, ArgumentProblem, AttributeProblem, BooleanProblem, Concurrency, DomainError,
+    DomainErrors, Introspection, ParentSetting, Pipeline, ShapeProblem, TypeName,
 };
 
 /// What the settings of `#[container(...)]` say, each checked when it is
@@ -26,21 +26,28 @@ pub(super) struct ContainerSettings {
     pub(super) concurrency: Concurrency,
     #[new(value = "default_runtime_path()")]
     pub(super) runtime: syn::Path,
+    /// The problems found that leave the settings readable, such as a
+    /// setting written again inside `field_defaults`.
+    #[new(default)]
+    refused: Vec<DomainError>,
 }
 
-/// The container's settings, or every problem they have. Each setting is
-/// checked apart from the others: one rescued from an attribute that does not
-/// read is checked alone.
+/// The container's settings, with the problems that leave them readable, or
+/// every problem they have. Each setting is checked apart from the others:
+/// one rescued from an attribute that does not read is checked alone.
 pub(super) fn container_settings(
     meta: &ContainerAttrMeta,
-) -> Result<ContainerSettings, DomainErrors> {
-    Pipeline::new()
+) -> Result<Accepted<ContainerSettings>, DomainErrors> {
+    let mut settings = ContainerSettings::new();
+    let read = Pipeline::new()
         .step(read_parent)
         .step(read_introspection)
         .step(read_field_defaults)
         .step(read_concurrency)
         .step(read_runtime)
-        .process(meta, ContainerSettings::new())
+        .run(meta, &mut settings);
+    let refused = std::mem::take(&mut settings.refused);
+    Accepted::of(read.map(|()| settings), refused)
 }
 
 fn read_parent(
@@ -55,10 +62,20 @@ fn read_introspection(
     meta: &ContainerAttrMeta,
     settings: &mut ContainerSettings,
 ) -> Result<(), DomainErrors> {
-    settings.introspection = if meta.introspection {
-        Introspection::On
-    } else {
-        Introspection::Off
+    settings.introspection = match meta.introspection {
+        None | Some(Enclosable::Value(false)) => Introspection::Off,
+        Some(
+            Enclosable::Value(true)
+            | Enclosable::Enclosed {
+                inside: Some(true), ..
+            },
+        ) => Introspection::On,
+        Some(Enclosable::Enclosed { enclosure, .. }) => {
+            return Err(container_problem(ArgumentProblem::Shape(Box::new(
+                ShapeProblem::IntrospectionEnclosed(enclosure),
+            )))
+            .into());
+        }
     };
     Ok(())
 }
@@ -67,7 +84,9 @@ fn read_field_defaults(
     meta: &ContainerAttrMeta,
     settings: &mut ContainerSettings,
 ) -> Result<(), DomainErrors> {
-    settings.field_defaults = field_defaults(meta.field_defaults.as_ref())?;
+    let Accepted { value, refused } = field_defaults(meta.field_defaults.as_ref())?;
+    settings.field_defaults = value;
+    settings.refused.extend(refused);
     Ok(())
 }
 
@@ -93,10 +112,13 @@ pub(super) fn container_problem(problem: ArgumentProblem) -> DomainError {
 }
 
 /// The parent container's type, which the feature gate then refuses as planned.
-fn parent_of(parent: &ParentTypeMeta) -> Result<ParentSetting, DomainError> {
+fn parent_of(parent: &Enclosable<ParentTypeMeta>) -> Result<ParentSetting, DomainError> {
     match parent {
-        ParentTypeMeta::Named(name) => TypeName::new(name.clone()).map(ParentSetting::Named),
-        ParentTypeMeta::Bare => Ok(ParentSetting::Bare),
+        Enclosable::Value(ParentTypeMeta::Named(name)) => {
+            TypeName::new(name.clone()).map(ParentSetting::Named)
+        }
+        Enclosable::Value(ParentTypeMeta::Bare) => Ok(ParentSetting::Bare),
+        Enclosable::Enclosed { .. } => Ok(ParentSetting::Enclosed),
     }
 }
 
@@ -106,8 +128,8 @@ fn concurrency_of(written: Option<&BooleanMeta>) -> Result<Concurrency, DomainEr
         None | Some(BooleanMeta::False) => return Ok(Concurrency::Sequential),
         Some(BooleanMeta::True(_)) => return Ok(Concurrency::Concurrent),
         Some(BooleanMeta::Bare) => ArgumentProblem::Boolean(BooleanProblem::BareConcurrentBuild),
-        Some(BooleanMeta::InParentheses) => {
-            ArgumentProblem::Boolean(BooleanProblem::ConcurrentBuildInParentheses)
+        Some(BooleanMeta::Enclosed(enclosure)) => {
+            ArgumentProblem::Boolean(BooleanProblem::ConcurrentBuildEnclosed(*enclosure))
         }
         Some(BooleanMeta::NotABoolean(written)) => {
             ArgumentProblem::Boolean(BooleanProblem::NotAConcurrentBuildValue(written.clone()))
