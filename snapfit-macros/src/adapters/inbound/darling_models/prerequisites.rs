@@ -7,9 +7,9 @@ use syn::ext::IdentExt;
 
 use super::super::type_inspector::compact_type_tokens;
 use super::expressions::{single_word, ungrouped};
-use crate::adapters::inbound::brackets::enclosure;
+use crate::adapters::inbound::brackets::{enclosure, entries_to_list, field_entries};
 use crate::adapters::syntax::is_word;
-use crate::domain::{ArgumentProblem, Enclosed};
+use crate::domain::{ArgumentProblem, Enclosed, EnclosedList, ListEntries};
 
 /// Each entry of `deps = [...]` in the order written, or what is wrong with it.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -56,11 +56,19 @@ impl PrerequisiteList {
     }
 
     fn enclosed(list: &syn::MetaList) -> Self {
-        let enclosed = Enclosed {
-            enclosure: enclosure(&list.delimiter),
-            value: written(&list.tokens),
+        let enclosed = EnclosedList {
+            written: Enclosed {
+                enclosure: enclosure(&list.delimiter),
+                value: written(&list.tokens),
+            },
+            entries: match field_entries(&list.tokens) {
+                ListEntries::Written(_) if !reads_as_entries(entries_to_list(&list.tokens)) => {
+                    ListEntries::Untaken
+                }
+                entries => entries,
+            },
         };
-        Self(vec![Err(ArgumentProblem::DepsEnclosed(enclosed))])
+        Self(vec![Err(ArgumentProblem::DepsEnclosed(Box::new(enclosed)))])
     }
 
     fn refusing(written: &str) -> Self {
@@ -143,6 +151,20 @@ fn parent_entry(call: &syn::ExprCall) -> PrerequisiteEntry {
         ))),
         _ => Err(ArgumentProblem::NotAParentDependency(written(call))),
     }
+}
+
+/// Whether `listed` reads as `deps = [...]` would read its entries, each
+/// another field's name, a label or a parent's, with no problem.
+fn reads_as_entries(listed: proc_macro2::TokenStream) -> bool {
+    syn::parse2::<syn::ExprArray>(quote!([#listed])).is_ok_and(holds_only_entries)
+}
+
+fn holds_only_entries(array: syn::ExprArray) -> bool {
+    array
+        .elems
+        .iter()
+        .map(entry_of_expr)
+        .all(|entry| entry.is_ok())
 }
 
 /// The tokens as the user wrote them, for a message.

@@ -1,12 +1,16 @@
 //! Adapter: the value of each `implementation` and `implementations`
 //! setting of a field attribute, read apart from the settings darling reads.
 
-use proc_macro2::TokenTree;
+use proc_macro2::{TokenStream, TokenTree};
 use strum::EnumIs;
-use syn::parse::ParseStream;
+use syn::parse::discouraged::Speculative;
+use syn::parse::{ParseStream, Parser};
+use syn::punctuated::Punctuated;
 
-use super::super::type_inspector::is_buildable;
+use super::super::brackets::{BracketedValue, listed_within, one_list, value_in_brackets};
+use super::super::type_inspector::{compact_type_tokens, is_buildable};
 use super::type_entry::{TypeEntry, ends_setting, entry_value, one_type};
+use crate::domain::{Enclosed, EnclosedList, ListEntries};
 
 /// One `implementation` or `implementations` setting: which of the two
 /// words, and its value.
@@ -25,11 +29,15 @@ pub(in crate::adapters::inbound) enum ImplementationKey {
     Several,
 }
 
-/// A setting's value: a type, or a list of types in square brackets.
+/// A setting's value: a type, a list of types in square brackets, or
+/// brackets right after the word holding lists or an array's contents,
+/// such as the `([Postgres])` of `implementations([Postgres])` or the
+/// `{u8; 4}` of `implementations{u8; 4}`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::adapters::inbound) enum ImplementationValue {
     One(TypeEntry),
     List(Vec<TypeEntry>),
+    EnclosedList(EnclosedList),
 }
 
 impl ImplementationMeta {
@@ -41,10 +49,52 @@ impl ImplementationMeta {
                 input.parse::<syn::Token![=]>()?;
                 list_value(input)?
             }
-            false => ImplementationValue::One(one_type(input, is_buildable)?),
+            false => match enclosed_list(input)? {
+                Some(list) => ImplementationValue::EnclosedList(list),
+                None => ImplementationValue::One(one_type(input, is_buildable)?),
+            },
         };
         Ok(Self { key, value })
     }
+}
+
+/// Lists in square brackets, or an array's contents, written in brackets
+/// right after the word, with the entries of the one list, if that is
+/// what follows; otherwise nothing is read.
+fn enclosed_list(input: ParseStream<'_>) -> syn::Result<Option<EnclosedList>> {
+    let ahead = input.fork();
+    let Some(BracketedValue { enclosure, tokens }) = value_in_brackets(&ahead)? else {
+        return Ok(None);
+    };
+    let Some(entries) = listed_within(&tokens) else {
+        return Ok(None);
+    };
+    let entries = match (entries, one_list(&tokens)) {
+        (ListEntries::Written(_), Some(listed)) if !lists_buildable_types(listed.clone()) => {
+            ListEntries::Untaken
+        }
+        (entries, _) => entries,
+    };
+    input.advance_to(&ahead);
+    Ok(Some(EnclosedList {
+        written: Enclosed {
+            enclosure,
+            value: compact_type_tokens(tokens),
+        },
+        entries,
+    }))
+}
+
+/// Whether `listed` reads as types between commas, each of which the
+/// container can build, unlike `dyn Reader`.
+fn lists_buildable_types(listed: TokenStream) -> bool {
+    Punctuated::<syn::Type, syn::Token![,]>::parse_terminated
+        .parse2(listed)
+        .is_ok_and(holds_only_buildable_types)
+}
+
+fn holds_only_buildable_types(types: Punctuated<syn::Type, syn::Token![,]>) -> bool {
+    types.iter().all(is_buildable)
 }
 
 fn list_value(input: ParseStream<'_>) -> syn::Result<ImplementationValue> {
