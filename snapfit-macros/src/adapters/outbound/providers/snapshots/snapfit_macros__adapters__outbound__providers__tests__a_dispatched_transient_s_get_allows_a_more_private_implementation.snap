@@ -26,7 +26,11 @@ impl AppDbProvider {
             let __snapfit_transient: Arc<Db> = ::std::sync::Arc::new(
                 <Db>::of({
                     let __snapfit_unchecked = <MySql>::new();
-                    (|| -> MySql { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: MySql;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }),
             );
             __snapfit_transient

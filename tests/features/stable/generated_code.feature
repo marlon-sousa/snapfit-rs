@@ -130,6 +130,12 @@ Feature: Generated code follows the container as written
     And the error at line 14 of the fixture should say "allow(deprecated) incompatible with previous forbid"
     And the compiler should report 3 errors
 
+  @v0_5_0
+  Scenario: A builder's finish passed through a macro_rules! builds the field it checks, in sync, async and concurrent containers and in a transient an async getter receives
+    Given a container fixture "builder_finish_passed_through_a_macro" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
   @v0_4_0 @regression
   Scenario: A type written raw in one place and plain in another is one type, for a dispatched type's implementations and for a context
     Given a container fixture "raw_type_names" for clippy

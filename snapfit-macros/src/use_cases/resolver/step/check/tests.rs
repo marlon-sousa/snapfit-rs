@@ -24,13 +24,23 @@ fn named() -> Implementation<&'static str> {
     Implementation::OfField,
     Check::Closure
 )]
-#[case::a_transient_bound_everywhere(constructor(), Binding::Everything, named(), Check::Closure)]
-#[case::a_singleton_naming_its_implementation(constructor(), Binding::Nothing, named(), Check::Let)]
+#[case::a_transient_bound_everywhere_naming_its_implementation(
+    constructor(),
+    Binding::Everything,
+    named(),
+    Check::AssignedInClosure
+)]
+#[case::a_singleton_naming_its_implementation(
+    constructor(),
+    Binding::Nothing,
+    named(),
+    Check::Assigned
+)]
 #[case::a_transient_through_a_macro_or_of_an_impl_trait_naming_its_implementation(
     constructor(),
     Binding::ReceivedAndAwaited,
     named(),
-    Check::Closure
+    Check::AssignedInClosure
 )]
 #[case::a_transient_through_a_macro_or_of_an_impl_trait_of_its_own_type(
     constructor(),
@@ -44,7 +54,7 @@ fn named() -> Implementation<&'static str> {
     Implementation::OfField,
     Check::Nothing
 )]
-fn a_sync_value_is_checked_in_a_closure_for_a_transient_bound_everywhere_or_naming_its_implementation_by_a_let_for_a_singleton_and_else_not(
+fn a_sync_value_is_checked_in_a_closure_for_a_transient_bound_everywhere_or_naming_its_implementation_by_an_assignment_for_a_singleton_and_else_not(
     #[case] call: Call,
     #[case] binding: Binding,
     #[case] implementation: Implementation<&'static str>,
@@ -54,36 +64,106 @@ fn a_sync_value_is_checked_in_a_closure_for_a_transient_bound_everywhere_or_nami
 }
 
 #[rstest]
-#[case::a_factory(Call::Factory, TypeSpelling::Written, named(), Check::Nothing)]
+#[case::a_factory(
+    Call::Factory,
+    Execution::Sync,
+    TypeSpelling::Written,
+    named(),
+    Check::Nothing
+)]
 #[case::a_call(
     constructor(),
+    Execution::Sync,
     TypeSpelling::Written,
     Implementation::OfField,
     Check::Closure
 )]
 #[case::a_call_through_a_macro(
     constructor(),
+    Execution::Sync,
     TypeSpelling::ThroughMacro,
     Implementation::OfField,
     Check::Closure
 )]
 #[case::a_call_of_an_impl_trait(
     constructor(),
+    Execution::Sync,
     TypeSpelling::Unnameable,
     Implementation::OfField,
     Check::Nothing
 )]
 #[case::a_call_of_an_impl_trait_naming_its_implementation(
     constructor(),
+    Execution::Sync,
     TypeSpelling::Unnameable,
     named(),
-    Check::Closure
+    Check::AssignedInClosure
 )]
-fn an_async_value_is_checked_in_a_closure_unless_a_factory_builds_it_or_it_would_return_an_impl_trait(
+#[case::a_call_naming_its_implementation(
+    constructor(),
+    Execution::Sync,
+    TypeSpelling::Written,
+    named(),
+    Check::AssignedInClosure
+)]
+#[case::an_awaited_call_of_an_impl_trait_naming_its_implementation(
+    constructor(),
+    Execution::Async,
+    TypeSpelling::Unnameable,
+    named(),
+    Check::AssignedInClosure
+)]
+#[case::an_awaited_call_of_its_own_type(
+    constructor(),
+    Execution::Async,
+    TypeSpelling::Written,
+    Implementation::OfField,
+    Check::Nothing
+)]
+#[case::an_awaited_call_of_an_impl_trait(
+    constructor(),
+    Execution::Async,
+    TypeSpelling::Unnameable,
+    Implementation::OfField,
+    Check::Nothing
+)]
+#[case::an_awaited_call_through_a_macro(
+    constructor(),
+    Execution::Async,
+    TypeSpelling::ThroughMacro,
+    Implementation::OfField,
+    Check::Nothing
+)]
+#[case::an_awaited_call_naming_its_implementation(
+    constructor(),
+    Execution::Async,
+    TypeSpelling::Written,
+    named(),
+    Check::AssignedInClosure
+)]
+#[case::an_awaited_call_through_a_macro_naming_its_implementation(
+    constructor(),
+    Execution::Async,
+    TypeSpelling::ThroughMacro,
+    named(),
+    Check::AssignedInClosure
+)]
+#[case::an_awaited_factory(
+    Call::Factory,
+    Execution::Async,
+    TypeSpelling::Written,
+    named(),
+    Check::Nothing
+)]
+fn an_async_value_is_checked_in_a_closure_unless_a_factory_builds_it_or_its_field_names_no_implementation_and_holds_an_impl_trait_or_pins_what_is_awaited(
     #[case] call: Call,
+    #[case] execution: Execution,
     #[case] spelling: TypeSpelling,
     #[case] implementation: Implementation<&'static str>,
     #[case] expected: Check,
 ) {
-    assert_eq!(async_check(&call, spelling, &implementation), expected);
+    assert_eq!(
+        async_check(&call, execution, spelling, &implementation),
+        expected
+    );
 }

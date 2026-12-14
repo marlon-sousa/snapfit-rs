@@ -1,7 +1,7 @@
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::let_checked;
+use super::expected::{assigned_in_closure, assignment_checked};
 use crate::adapters::outbound::expr::{ErrorTarget, Site, ValueSource, construct};
 use crate::adapters::outbound::test_support::{plan_for, step};
 use crate::domain::{Execution, FreshValues};
@@ -31,11 +31,6 @@ fn built_in(body: Execution, field: &str) -> String {
     ))
 }
 
-/// `value`, checked to be `ty` by a closure called where it is written.
-fn closure_checked(value: &str, ty: &str) -> String {
-    format!("{{let__snapfit_unchecked={value};(||->{ty}{{__snapfit_unchecked}})()}}")
-}
-
 #[rstest]
 #[case::plain_in_a_sync_fn(
     Execution::Sync,
@@ -47,20 +42,21 @@ fn closure_checked(value: &str, ty: &str) -> String {
     "reader",
     format!(
         "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
-        let_checked("<DiskReader>::new()", "DiskReader")
+        assignment_checked("<DiskReader>::new()", "DiskReader")
     )
 )]
 #[case::plain_in_an_async_fn(
     Execution::Async,
     "clock",
-    format!("::std::sync::Arc::new({})", closure_checked("<Clock>::new()", "Clock"))
+    "::std::sync::Arc::new({let__snapfit_unchecked=<Clock>::new();(||->Clock{__snapfit_unchecked})()})"
+        .to_owned()
 )]
 #[case::implementation_in_an_async_fn(
     Execution::Async,
     "reader",
     format!(
         "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
-        closure_checked("<DiskReader>::new()", "DiskReader")
+        assigned_in_closure("<DiskReader>::new()", "DiskReader")
     )
 )]
 #[case::factory_in_an_async_fn(
@@ -68,7 +64,7 @@ fn closure_checked(value: &str, ty: &str) -> String {
     "made",
     "<AppasAppFactories>::build_made(AppMadeInputs{})".to_owned()
 )]
-fn a_value_is_checked_by_a_closure_in_an_async_fn_and_elsewhere_by_a_let_only_for_an_implementation(
+fn a_value_is_checked_in_a_closure_in_an_async_fn_by_an_assignment_for_an_implementation_and_elsewhere_only_for_one(
     #[case] body: Execution,
     #[case] field: &str,
     #[case] expected: String,
