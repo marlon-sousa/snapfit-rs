@@ -65,7 +65,7 @@ fn conditional_cfg_attr(meta: &syn::Meta) -> Option<syn::Meta> {
 
 /// A `cfg_attr`'s condition, which may be `true` or `false` as well as a
 /// predicate, then the attributes it writes.
-fn cfg_attr_arguments(input: ParseStream) -> syn::Result<(TokenStream, Vec<syn::Meta>)> {
+pub(super) fn cfg_attr_arguments(input: ParseStream) -> syn::Result<(TokenStream, Vec<syn::Meta>)> {
     let condition = if input.peek(syn::LitBool) {
         input.parse::<syn::LitBool>()?.into_token_stream()
     } else {

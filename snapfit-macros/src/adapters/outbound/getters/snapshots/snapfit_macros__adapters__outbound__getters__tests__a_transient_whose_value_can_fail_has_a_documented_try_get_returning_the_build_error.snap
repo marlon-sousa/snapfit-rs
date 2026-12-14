@@ -11,25 +11,32 @@ impl App {
     pub fn try_get_session(
         &self,
     ) -> ::std::result::Result<Session, ::snapfit::BuildError> {
-        ::std::result::Result::Ok(
-            match {
-                let __snapfit_built = <Session>::new(
-                    <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
-                );
-                ::snapfit::__private::BuildResult::into_build_result(
-                    __snapfit_built,
-                    "App",
-                    "session",
-                )
-            } {
-                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
-                ::std::result::Result::Err(__snapfit_error) => {
-                    return ::std::result::Result::Err(
-                        ::std::convert::From::from(__snapfit_error),
-                    );
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Session = {
+                let __snapfit_received_0 = <Arc<
+                    Vault,
+                > as ::std::clone::Clone>::clone(&self.vault);
+                {
+                    let __snapfit_unchecked = match {
+                        let __snapfit_built = <Session>::new(__snapfit_received_0);
+                        ::snapfit::__private::BuildResult::into_build_result(
+                            __snapfit_built,
+                            "App",
+                            "session",
+                        )
+                    } {
+                        ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                        ::std::result::Result::Err(__snapfit_error) => {
+                            return ::std::result::Result::Err(
+                                ::std::convert::From::from(__snapfit_error),
+                            );
+                        }
+                    };
+                    (|| -> Session { __snapfit_unchecked })()
                 }
-            },
-        )
+            };
+            __snapfit_transient
+        })
     }
     ///Returns a provider that makes a new `session` whenever it is asked.
     pub fn get_session_provider(&self) -> AppSessionProvider {
@@ -41,27 +48,43 @@ impl App {
     pub fn try_get_report(
         &self,
     ) -> ::std::result::Result<Report, ::snapfit::BuildError> {
-        ::std::result::Result::Ok(
-            <Report>::new(
-                match {
-                    let __snapfit_built = <Session>::new(
-                        <Arc<Vault> as ::std::clone::Clone>::clone(&self.vault),
-                    );
-                    ::snapfit::__private::BuildResult::into_build_result(
-                        __snapfit_built,
-                        "App",
-                        "session",
-                    )
-                } {
-                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
-                    ::std::result::Result::Err(__snapfit_error) => {
-                        return ::std::result::Result::Err(
-                            ::std::convert::From::from(__snapfit_error),
-                        );
-                    }
-                },
-            ),
-        )
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Report = {
+                let __snapfit_received_0 = {
+                    let __snapfit_transient: Session = {
+                        let __snapfit_received_0 = <Arc<
+                            Vault,
+                        > as ::std::clone::Clone>::clone(&self.vault);
+                        {
+                            let __snapfit_unchecked = match {
+                                let __snapfit_built = <Session>::new(__snapfit_received_0);
+                                ::snapfit::__private::BuildResult::into_build_result(
+                                    __snapfit_built,
+                                    "App",
+                                    "session",
+                                )
+                            } {
+                                ::std::result::Result::Ok(__snapfit_value) => {
+                                    __snapfit_value
+                                }
+                                ::std::result::Result::Err(__snapfit_error) => {
+                                    return ::std::result::Result::Err(
+                                        ::std::convert::From::from(__snapfit_error),
+                                    );
+                                }
+                            };
+                            (|| -> Session { __snapfit_unchecked })()
+                        }
+                    };
+                    __snapfit_transient
+                };
+                {
+                    let __snapfit_unchecked = <Report>::new(__snapfit_received_0);
+                    (|| -> Report { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        })
     }
     ///Returns a provider that makes a new `report` whenever it is asked.
     pub fn get_report_provider(&self) -> AppReportProvider {
@@ -71,7 +94,18 @@ impl App {
     }
     ///Builds a new `receipt` for this call.
     pub fn get_receipt(&self) -> Receipt {
-        <Receipt>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault))
+        {
+            let __snapfit_transient: Receipt = {
+                let __snapfit_received_0 = <Arc<
+                    Vault,
+                > as ::std::clone::Clone>::clone(&self.vault);
+                {
+                    let __snapfit_unchecked = <Receipt>::new(__snapfit_received_0);
+                    (|| -> Receipt { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
     }
     ///Returns a provider that makes a new `receipt` whenever it is asked.
     pub fn get_receipt_provider(&self) -> AppReceiptProvider {
