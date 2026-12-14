@@ -11,6 +11,13 @@ fn constructor() -> Call {
     }
 }
 
+fn default() -> Call {
+    Call::Constructor {
+        constructor: Constructor::Default,
+        wrapping: Wrapping::None,
+    }
+}
+
 fn named() -> Implementation<&'static str> {
     Implementation::Named(variant("RemoteVault"))
 }
@@ -28,6 +35,13 @@ fn named() -> Implementation<&'static str> {
     Binding::Nothing,
     TypeSpelling::Written,
     named(),
+    Check::Nothing
+)]
+#[case::a_singleton_built_by_default(
+    default(),
+    Binding::Nothing,
+    TypeSpelling::Written,
+    Implementation::OfField,
     Check::Nothing
 )]
 #[case::a_singleton_of_its_own_type(
@@ -79,7 +93,7 @@ fn named() -> Implementation<&'static str> {
     Implementation::OfField,
     Check::Nothing
 )]
-fn a_sync_value_is_assigned_for_a_singleton_and_in_a_closure_for_a_transient_unless_a_factory_builds_it_or_it_would_name_an_impl_trait(
+fn a_sync_value_is_assigned_for_a_singleton_and_in_a_closure_for_a_transient_unless_its_call_types_it_or_it_would_name_an_impl_trait(
     #[case] call: Call,
     #[case] binding: Binding,
     #[case] spelling: TypeSpelling,
@@ -94,6 +108,7 @@ fn a_sync_value_is_assigned_for_a_singleton_and_in_a_closure_for_a_transient_unl
 
 #[rstest]
 #[case::a_factory(Call::Factory, TypeSpelling::Written, named(), Check::Nothing)]
+#[case::a_default(default(), TypeSpelling::Written, named(), Check::Nothing)]
 #[case::a_call(
     constructor(),
     TypeSpelling::Written,
@@ -124,7 +139,7 @@ fn a_sync_value_is_assigned_for_a_singleton_and_in_a_closure_for_a_transient_unl
     named(),
     Check::AssignedInClosure
 )]
-fn an_async_value_is_assigned_in_a_closure_unless_a_factory_builds_it_or_it_would_name_an_impl_trait(
+fn an_async_value_is_assigned_in_a_closure_unless_its_call_types_it_or_it_would_name_an_impl_trait(
     #[case] call: Call,
     #[case] spelling: TypeSpelling,
     #[case] implementation: Implementation<&'static str>,
