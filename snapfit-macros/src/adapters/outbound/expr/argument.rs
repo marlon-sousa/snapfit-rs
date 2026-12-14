@@ -6,8 +6,9 @@ use quote::{ToTokens, quote};
 use syn::spanned::Spanned;
 
 use super::{Site, ValueSource, cloned, construct, local_ident};
+use crate::adapters::outbound::deprecation::container_field;
 use crate::adapters::outbound::providers::provider_value;
-use crate::adapters::syntax::{FieldSyntax, located_at, unwrapped};
+use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, located_at, unwrapped};
 use crate::domain::{ContextPassing, Delivery, Lifecycle, Link, Step};
 
 /// A singleton is cloned from where it already lives; a transient is passed
@@ -44,7 +45,7 @@ pub(super) fn argument(
             Lifecycle::Transient => construct(prerequisite, site),
             Lifecycle::Singleton => cloned(
                 &prerequisite.syntax.ty,
-                place(&prerequisite.syntax.ident, site.source),
+                place(site.container, prerequisite.syntax, site.source),
             ),
         },
     }
@@ -72,9 +73,15 @@ fn token_at(mut token: TokenTree, span: Span) -> TokenTree {
 
 /// Where a built singleton is read from: its local in `new()` or `try_new()`,
 /// or the field of the container or of a provider that holds it.
-pub(in crate::adapters::outbound) fn place(field: &syn::Ident, source: ValueSource) -> TokenStream {
+pub(in crate::adapters::outbound) fn place(
+    container: &ContainerSyntax,
+    field: &FieldSyntax,
+    source: ValueSource,
+) -> TokenStream {
+    let ident = &field.ident;
     match source {
-        ValueSource::Locals => local_ident(field).into_token_stream(),
-        ValueSource::SelfFields => quote!(self.#field),
+        ValueSource::Locals => local_ident(ident).into_token_stream(),
+        ValueSource::ContainerFields => container_field(container, field),
+        ValueSource::ProviderFields => quote!(self.#ident),
     }
 }

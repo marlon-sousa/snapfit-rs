@@ -6,6 +6,7 @@ use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
+use super::super::deprecation::assembled;
 use super::super::draining::{draining_ident, stop_check, stop_ident};
 use super::super::expr::{ErrorTarget, Site, ValueSource, cloned, construct, local_ident};
 use crate::adapters::syntax::{FieldSyntax, Plan};
@@ -22,7 +23,11 @@ pub(super) fn concurrent_body(plan: &Plan<'_>) -> TokenStream {
     let builds = plan.singletons().map(|step| build(plan, step));
     let futures = plan.singletons().map(build_ident);
     let locals = plan.singletons().map(local);
-    let field_inits = plan.singletons().map(|step| field_init(plan, step));
+    let field_inits: Vec<_> = plan
+        .singletons()
+        .map(|step| field_init(plan, step))
+        .collect();
+    let assembled = assembled(plan, &field_inits);
     let draining = draining_ident();
     let stop = stop_ident();
     let joined = quote! {
@@ -32,18 +37,14 @@ pub(super) fn concurrent_body(plan: &Plan<'_>) -> TokenStream {
     match plan.fallibility {
         Fallibility::Infallible => quote! {
             #joined
-            Self {
-                #(#field_inits,)*
-            }
+            #assembled
         },
         Fallibility::Fallible => quote! {
             let #draining = #runtime::__private::Draining::<#runtime::BuildError>::default();
             let #stop = &#draining;
             #joined
             let __snapfit_assembled = async {
-                ::std::result::Result::Ok(Self {
-                    #(#field_inits,)*
-                })
+                ::std::result::Result::Ok(#assembled)
             };
             #draining.finish(__snapfit_assembled.await)
         },

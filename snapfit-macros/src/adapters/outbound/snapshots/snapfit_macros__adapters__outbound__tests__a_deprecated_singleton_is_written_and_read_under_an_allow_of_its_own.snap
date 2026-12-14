@@ -1,0 +1,143 @@
+---
+source: snapfit-macros/src/adapters/outbound/tests.rs
+expression: pretty(emit_container(&plan))
+---
+pub struct Store {
+    #[deprecated = "use cart"]
+    config: Arc<Config>,
+    db: Arc<Database>,
+}
+#[doc(hidden)]
+impl ::snapfit::__private::Stored for Store {
+    fn stored(&self) {
+        #[allow(deprecated)]
+        let _ = &self.config;
+        let _ = &self.db;
+        let _ = Self::get_cart;
+        let _ = Self::get_cart_provider;
+    }
+}
+const _: () = {
+    let _ = Store::new;
+};
+impl Store {
+    ///Builds `Store` with each of its singletons, in the order their dependencies need.
+    pub fn new() -> Self {
+        let __snapfit_config: Arc<Config> = ::std::sync::Arc::new(
+            <Config>::old_config(),
+        );
+        let __snapfit_db: Arc<Database> = ::std::sync::Arc::new(
+            <Database>::new(
+                <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_config),
+            ),
+        );
+        {
+            #[allow(deprecated)]
+            let __snapfit_container = Self {
+                config: __snapfit_config,
+                db: __snapfit_db,
+            };
+            __snapfit_container
+        }
+    }
+}
+impl ::std::default::Default for Store {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+impl ::snapfit::Container for Store {
+    fn new() -> Self {
+        Self::new()
+    }
+}
+impl Store {
+    ///Returns a clone of `config`, built once with the container.
+    pub fn get_config(&self) -> Arc<Config> {
+        <Arc<
+            Config,
+        > as ::std::clone::Clone>::clone(
+            &(*{
+                #[allow(deprecated)]
+                let __snapfit_field = &self.config;
+                __snapfit_field
+            }),
+        )
+    }
+    ///Returns a clone of `db`, built once with the container.
+    pub fn get_db(&self) -> Arc<Database> {
+        <Arc<Database> as ::std::clone::Clone>::clone(&self.db)
+    }
+    ///Builds a new `cart` for this call.
+    pub fn get_cart(&self) -> Cart {
+        {
+            let __snapfit_transient: Cart = {
+                let __snapfit_received_0 = <Arc<
+                    Config,
+                > as ::std::clone::Clone>::clone(
+                    &(*{
+                        #[allow(deprecated)]
+                        let __snapfit_field = &self.config;
+                        __snapfit_field
+                    }),
+                );
+                {
+                    let __snapfit_unchecked = <Cart>::new(__snapfit_received_0);
+                    (|| -> Cart { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
+    }
+    ///Returns a provider that makes a new `cart` whenever it is asked.
+    pub fn get_cart_provider(&self) -> StoreCartProvider {
+        StoreCartProvider {
+            config: <Arc<
+                Config,
+            > as ::std::clone::Clone>::clone(
+                &(*{
+                    #[allow(deprecated)]
+                    let __snapfit_field = &self.config;
+                    __snapfit_field
+                }),
+            ),
+        }
+    }
+}
+///Makes a new `cart` of `Store` on every call of `get`, from the singletons it holds.
+pub struct StoreCartProvider {
+    config: Arc<Config>,
+}
+impl ::std::clone::Clone for StoreCartProvider {
+    #[inline]
+    fn clone(&self) -> Self {
+        StoreCartProvider {
+            config: <Arc<Config> as ::std::clone::Clone>::clone(&self.config),
+        }
+    }
+}
+impl ::std::fmt::Debug for StoreCartProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("StoreCartProvider").finish_non_exhaustive()
+    }
+}
+impl StoreCartProvider {
+    ///Builds a new `cart` for this call.
+    pub fn get(&self) -> Cart {
+        {
+            let __snapfit_transient: Cart = {
+                let __snapfit_received_0 = <Arc<
+                    Config,
+                > as ::std::clone::Clone>::clone(&self.config);
+                {
+                    let __snapfit_unchecked = <Cart>::new(__snapfit_received_0);
+                    (|| -> Cart { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
+    }
+}

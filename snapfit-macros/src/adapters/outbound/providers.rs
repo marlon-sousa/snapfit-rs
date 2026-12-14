@@ -21,7 +21,7 @@ mod tests;
 pub(super) fn emit_providers(plan: &Plan<'_>) -> TokenStream {
     let site = Site {
         container: plan.syntax,
-        source: ValueSource::SelfFields,
+        source: ValueSource::ProviderFields,
         errors: ErrorTarget::Boxed,
         fresh: FreshValues::OneAfterAnother,
         body: Execution::Sync,
@@ -53,14 +53,14 @@ pub(super) fn provider_value(transient: &Step<&FieldSyntax>, site: Site<'_>) -> 
     let fields = transient
         .held
         .iter()
-        .map(|singleton| held_value(singleton, site.source));
+        .map(|singleton| held_value(singleton, site));
     quote!(#provider { #(#fields),* })
 }
 
 /// `config: <clone of config>`, read from `source`.
-fn held_value(singleton: &Step<&FieldSyntax>, source: ValueSource) -> TokenStream {
+fn held_value(singleton: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &singleton.syntax;
-    let value = cloned(ty, place(ident, source));
+    let value = cloned(ty, place(site.container, singleton.syntax, site.source));
     quote!(#ident: #value)
 }
 

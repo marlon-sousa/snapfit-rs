@@ -32,3 +32,23 @@ fn a_copy_keeps_the_allows_and_deprecations_of_its_item(
         .collect();
     assert_eq!(kept, expected);
 }
+
+#[rstest]
+#[case::a_deprecated_note(parse_quote!(#[deprecated = "use Store"]), vec!["allow (deprecated)"])]
+#[case::a_deprecated_list(parse_quote!(#[deprecated(since = "0.1.0", note = "use Store")]), vec!["allow (deprecated)"])]
+#[case::a_raw_deprecated(parse_quote!(#[r#deprecated]), vec!["allow (deprecated)"])]
+#[case::under_a_cfg_attr(parse_quote!(#[cfg_attr(test, deprecated)]), vec!["cfg_attr (test , allow (deprecated))"])]
+#[case::only_the_deprecation_of_a_cfg_attr(parse_quote!(#[cfg_attr(test, allow(unused), deprecated)]), vec!["cfg_attr (test , allow (deprecated))"])]
+#[case::not_an_allow(parse_quote!(#[allow(dead_code)]), vec![])]
+#[case::not_an_expect(parse_quote!(#[expect(unused)]), vec![])]
+#[case::not_a_cfg_attr_writing_only_an_allow(parse_quote!(#[cfg_attr(test, allow(unused))]), vec![])]
+fn a_copy_of_a_deprecated_item_allows_deprecated_alone(
+    #[case] attr: syn::Attribute,
+    #[case] expected: Vec<&str>,
+) {
+    let kept: Vec<_> = deprecation_allows(&[attr])
+        .iter()
+        .map(|meta| meta.to_token_stream().to_string())
+        .collect();
+    assert_eq!(kept, expected);
+}
