@@ -47,6 +47,42 @@ Feature: Container Dependency Resolution
       | tuple_struct_container     | 7    | tuple structs are not supported by #[container]; use named fields                                                                  |
       | second_container_attribute | 8    | multiple #[container] attributes are not allowed                                                                                   |
 
+  @v0_1_0 @regression
+  Scenario Outline: An unknown dependency in a container with nothing else to wire says so in words, with no empty list
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "<expected_error>"
+    And every error should point at line <line> of the fixture
+    And the compiler should report <errors> errors
+    And the compiler output should not mention "[]"
+
+    Examples:
+      | fixture                                                    | line | errors | expected_error                                                                                            |
+      | unknown_dependency_with_nothing_to_wire                    | 8    | 1      | unknown dependency 'missing' on field 'db'. The container has no other field this one can depend on       |
+      | unknown_dependency_of_a_lone_transient                     | 7    | 1      | unknown dependency 'missing' on field 'handler'. The container has no other field this one can depend on  |
+      | unknown_raw_dependency_with_nothing_to_wire                | 8    | 1      | unknown dependency 'missing' on field 'db'. The container has no other field this one can depend on       |
+      | unknown_dependency_with_nothing_to_wire_through_a_macro    | 10   | 1      | unknown dependency 'missing' on field 'db'. The container has no other field this one can depend on       |
+      | unknown_dependency_beside_itself                           | 8    | 2      | unknown dependency 'missing' on field 'db'. The container has no other field this one can depend on       |
+      | unknown_dependencies_one_listed_twice_with_nothing_to_wire | 8    | 2      | unknown dependencies 'zeta, alpha' on field 'db'. The container has no other field this one can depend on |
+
+  @v0_1_0
+  Scenario: A container whose other field cannot be read is not said to have nothing else to wire
+    Given an invalid container fixture "unknown_dependency_beside_a_field_without_attribute"
+    When the fixture is compiled
+    Then compilation should fail with "field 'config' has no snapfit attribute"
+    And the error should point at line 12 of the fixture
+    And the compiler should report 1 errors
+    And the compiler output should not mention "no other field"
+
+  @v0_4_0
+  Scenario: A container whose other field is read but refused still offers it for an unknown dependency
+    Given an invalid container fixture "unknown_dependency_beside_a_refused_field"
+    When the fixture is compiled
+    Then compilation should fail with "unknown dependency 'missing' on field 'db'. You must choose between the dependencies the container can wire: [config]"
+    And the error at line 12 of the fixture should say "field 'config' is a singleton, built once with no caller to pass it a context"
+    And the compiler should report 2 errors
+    And the compiler output should not mention "no other field"
+
   @v0_1_0
   Scenario: A container is declared with the attribute, never with a derive
     Given an invalid container fixture "derive_container"
@@ -229,9 +265,35 @@ Feature: Container Dependency Resolution
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                    | type     | line |
-      | singleton_not_clone        | Config   | 9    |
-      | dispatched_value_not_clone | Postgres | 22   |
+      | fixture                                                       | type     | line |
+      | singleton_not_clone                                           | Config   | 9    |
+      | dispatched_value_not_clone                                    | Postgres | 22   |
+      | singleton_not_clone_received_by_transients                    | Config   | 14   |
+      | singleton_not_clone_written_by_a_macro_received_by_transients | Config   | 23   |
+      | dispatched_value_not_clone_received_by_transients             | Postgres | 21   |
+      | concurrent_singleton_not_clone_received_by_transients         | Config   | 16   |
+
+  @v0_5_0 @regression
+  Scenario: Each singleton whose type is not Clone is one error at its type, however many transients receive it
+    Given an invalid container fixture "singletons_not_clone_received_by_transients"
+    When the fixture is compiled
+    Then compilation should fail with "the trait bound `Config: Clone` is not satisfied"
+    And compilation should fail with "the trait bound `Prices: Clone` is not satisfied"
+    And compilation should fail with "the trait bound `Lone: Clone` is not satisfied"
+    And the error should point at line 16 of the fixture
+    And the error should point at line 18 of the fixture
+    And the error should point at line 20 of the fixture
+    And the compiler should report 3 errors
+
+  @v0_5_0 @regression
+  Scenario: A singleton that is not Clone is reported with the transients' other problems
+    Given an invalid container fixture "singleton_not_clone_and_transient_without_new"
+    When the fixture is compiled
+    Then compilation should fail with "the trait bound `Config: Clone` is not satisfied"
+    And compilation should fail with "named `new` found for struct `Session`"
+    And the error should point at line 11 of the fixture
+    And the error should point at line 13 of the fixture
+    And the compiler should report 2 errors
 
   @v0_1_0 @regression
   Scenario: Each field whose type has no new, or whose new takes another number of arguments, is rustc's own error at that type

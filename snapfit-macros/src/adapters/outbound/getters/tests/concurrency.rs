@@ -35,6 +35,27 @@ fn a_getter_joins_the_async_fresh_values_it_receives() {
     insta::assert_snapshot!(pretty(emit_getters_impl(&plan)));
 }
 
+/// Without the setting, the same offer awaits each fresh value before the
+/// next one starts, joining none.
+#[test]
+fn a_getter_awaits_each_async_fresh_value_in_turn_without_concurrent_build() {
+    let plan = plan_with_settings(
+        quote!(concurrent_build = false),
+        parse_quote! {
+            struct Market {
+                #[transient(async = true)]
+                quote: Quote,
+                #[transient(async = true)]
+                stock: Stock,
+                #[transient(deps = [quote, stock])]
+                offer: Offer,
+            }
+        },
+    );
+
+    insta::assert_snapshot!(pretty(emit_getters_impl(&plan)));
+}
+
 /// Also shows that each value checks that no build has failed before it is
 /// built, at every depth, and that a fresh value's failure is kept as the
 /// getter's error.

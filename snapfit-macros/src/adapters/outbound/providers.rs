@@ -11,8 +11,9 @@ use syn::ext::IdentExt;
 use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
 use super::getters::private_interfaces;
 use super::transient_value::{TransientValue, transient_value};
+use crate::adapters::syntax::located_at;
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
-use crate::domain::{FreshValues, Step};
+use crate::domain::{Execution, FreshValues, Step};
 
 #[cfg(test)]
 mod tests;
@@ -20,9 +21,10 @@ mod tests;
 pub(super) fn emit_providers(plan: &Plan<'_>) -> TokenStream {
     let site = Site {
         container: plan.syntax,
-        source: ValueSource::SelfFields,
+        source: ValueSource::ProviderFields,
         errors: ErrorTarget::Boxed,
         fresh: FreshValues::OneAfterAnother,
+        body: Execution::Sync,
     };
     let providers = plan
         .declaration_order
@@ -32,9 +34,16 @@ pub(super) fn emit_providers(plan: &Plan<'_>) -> TokenStream {
     quote!(#(#providers)*)
 }
 
-/// `<Container><Field>Provider`, the field's name in PascalCase.
+/// `<Container><Field>Provider`, the field's name in PascalCase, shown at
+/// the container but with the macro's own span, where rustc's naming lints
+/// do not look, since `Box_` makes `Box_CartProvider`.
 pub(super) fn provider_ident(container: &syn::Ident, field: &syn::Ident) -> syn::Ident {
-    format_ident!("{}{}Provider", container.unraw(), pascal_case(field))
+    format_ident!(
+        "{}{}Provider",
+        container.unraw(),
+        pascal_case(field),
+        span = located_at(container.span())
+    )
 }
 
 /// `ShopCartProvider { config: <clone of config>, ... }`, holding a clone of
@@ -44,14 +53,14 @@ pub(super) fn provider_value(transient: &Step<&FieldSyntax>, site: Site<'_>) -> 
     let fields = transient
         .held
         .iter()
-        .map(|singleton| held_value(singleton, site.source));
+        .map(|singleton| held_value(singleton, site));
     quote!(#provider { #(#fields),* })
 }
 
 /// `config: <clone of config>`, read from `source`.
-fn held_value(singleton: &Step<&FieldSyntax>, source: ValueSource) -> TokenStream {
+fn held_value(singleton: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &singleton.syntax;
-    let value = cloned(ty, place(ident, source));
+    let value = cloned(ty, place(site.container, singleton.syntax, site.source));
     quote!(#ident: #value)
 }
 
@@ -73,6 +82,7 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         container.unraw()
     );
     let fields = step.held.iter().map(Rc::as_ref).map(held_field);
+    let value = provider_value(step, site);
     let allow = private_interfaces(step);
     let TransientValue {
         asyncness,
@@ -83,14 +93,20 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         unused,
     } = transient_value(step, site, plan.concurrency);
 
-    // rustc 1.85 reports each singleton the struct holds as never read, at
-    // the container's field, when nothing calls its `get`.
     quote! {
         #[doc = #doc]
-        #[derive(::std::clone::Clone)]
-        #[allow(dead_code)]
         #vis struct #provider {
             #(#fields,)*
+        }
+
+        // Clones each singleton as every other place does, so that a
+        // singleton that is not `Clone` is one error, at its type, where a
+        // derive would add one at its name for each provider that holds it.
+        impl ::std::clone::Clone for #provider {
+            #[inline]
+            fn clone(&self) -> Self {
+                #value
+            }
         }
 
         impl ::std::fmt::Debug for #provider {
