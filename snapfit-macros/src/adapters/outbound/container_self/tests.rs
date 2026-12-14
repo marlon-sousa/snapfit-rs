@@ -1,33 +1,68 @@
-use proc_macro2::Span;
+use proc_macro2::{Delimiter, Group, Span, TokenStream, TokenTree};
 use quote::quote;
 use rstest::rstest;
 
 use super::container_self;
 
-/// Each `Self`, at any depth of groups, names the container; `self`, words
-/// that only contain `Self`, and a `Self` in an item of its own stay as
-/// written.
+fn shop() -> proc_macro2::Ident {
+    proc_macro2::Ident::new("Shop", Span::call_site())
+}
+
+/// Each `Self` in the items given names the container, at any depth of a
+/// type, a path, an expression or a macro's tokens; `self`, words that only
+/// contain `Self`, a receiver, and a `Self` in an item nested in them, which
+/// names that item, stay as written.
 #[rstest]
-#[case::bare(quote!(Self), "Shop")]
-#[case::in_a_generic(quote!(Tag<Self>), "Tag < Shop >")]
-#[case::in_nested_groups(quote!({ (Self, [Self]) }), "{ (Shop , [Shop]) }")]
-#[case::in_a_path(quote!(Self::make()), "Shop :: make ()")]
-#[case::lowercase_and_longer_words(quote!(self.selfish(SelfTag)), "self . selfish (SelfTag)")]
+#[case::bare(quote!(type T = Self;), "type T = Shop ;")]
+#[case::in_a_generic(quote!(type T = Tag<Self>;), "type T = Tag < Shop > ;")]
+#[case::in_a_path(quote!(const C: () = Self::make();), "const C : () = Shop :: make () ;")]
+#[case::through_a_module_named_union(
+    quote!(type T = union::Tag<Self>;),
+    "type T = union :: Tag < Shop > ;"
+)]
+#[case::in_an_impl_trait_return(
+    quote!(trait F { fn f() -> impl Into<Tag<Self>>; }),
+    "trait F { fn f () -> impl Into < Tag < Shop > > ; }"
+)]
+#[case::in_a_macro(quote!(type T = tag_of!([Self], Self);), "type T = tag_of ! ([Shop] , Shop) ;")]
+#[case::receiver_and_other_words(
+    quote!(impl P { fn get(&self) -> SelfTag { self.selfish() } }),
+    "impl P { fn get (& self) -> SelfTag { self . selfish () } }"
+)]
+#[case::nested_impl_with_generics(
+    quote!(type T = Label<{ struct K<A, B>(A, B); impl<A, B> K<A, B> { fn f(self) -> Self { self } } Self::V }>;),
+    "type T = Label < { struct K < A , B > (A , B) ; impl < A , B > K < A , B > { fn f (self) -> Self { self } } Shop :: V } > ;"
+)]
+#[case::nested_items_with_where_clauses(
+    quote!(type T = Label<{ trait W where Self: Sized, { fn f() -> Self; } enum E { A(Box<Self>) } Self::V }>;),
+    "type T = Label < { trait W where Self : Sized , { fn f () -> Self ; } enum E { A (Box < Self >) } Shop :: V } > ;"
+)]
 #[case::empty(quote!(), "")]
-#[case::impl_trait_type(quote!(impl AsRef<Self>), "impl AsRef < Shop >")]
-#[case::impl_trait_field(quote!(a: impl AsRef<Self>, b: Self), "a : impl AsRef < Shop > , b : Shop")]
-#[case::nested_impl(
-    quote!(Label<{ struct K; impl K { fn f() -> Self { K } } Self::V }>),
-    "Label < { struct K ; impl K { fn f () -> Self { K } } Shop :: V } >"
-)]
-#[case::nested_trait_enum_union(
-    quote!({ trait T { fn f() -> Self; } enum E { A(Box<Self>) } union U { a: u8 } Self }),
-    "{ trait T { fn f () -> Self ; } enum E { A (Box < Self >) } union U { a : u8 } Shop }"
-)]
-fn every_self_names_the_container(
-    #[case] tokens: proc_macro2::TokenStream,
+fn each_self_outside_a_nested_item_names_the_container(
+    #[case] items: TokenStream,
     #[case] expected: &str,
 ) {
-    let container = proc_macro2::Ident::new("Shop", Span::call_site());
-    assert_eq!(container_self(tokens, &container).to_string(), expected);
+    assert_eq!(container_self(items, &shop()).to_string(), expected);
+}
+
+/// A type a `macro_rules!` passed as a `$t:ty`, which arrives in a group
+/// without delimiters, is read like any other.
+#[test]
+fn a_self_in_a_type_a_macro_passed_names_the_container() {
+    let passed = TokenTree::Group(Group::new(Delimiter::None, quote!(Tag<Self>)));
+    let items = quote!(type T = #passed;);
+
+    assert_eq!(
+        container_self(items, &shop()).to_string(),
+        "type T = Tag < Shop > ;"
+    );
+}
+
+/// What is not a list of items is left as it is.
+#[test]
+fn tokens_that_are_not_items_stay_as_written() {
+    assert_eq!(
+        container_self(quote!(Tag<Self>), &shop()).to_string(),
+        "Tag < Self >"
+    );
 }

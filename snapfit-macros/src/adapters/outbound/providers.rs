@@ -84,11 +84,7 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         container.unraw()
     );
     let fields = step.held.iter().map(Rc::as_ref).map(held_field);
-    // `Self`, in the types the user wrote, names the container here too,
-    // through its hidden alias when it is deprecated.
-    let named = container_name(site.container);
-    let fields = container_self(quote!(#(#fields,)*), &named);
-    let value = container_self(provider_value(step, site), &named);
+    let value = provider_value(step, site);
     let allow = private_interfaces(step);
     let TransientValue {
         asyncness,
@@ -98,13 +94,11 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         parameter,
         unused,
     } = transient_value(step, site, plan.concurrency);
-    let output = container_self(output, &named);
-    let body = container_self(body, &named);
 
-    quote! {
+    let provider_items = quote! {
         #[doc = #doc]
         #vis struct #provider {
-            #fields
+            #(#fields,)*
         }
 
         // Clones each singleton as every other place does, so that a
@@ -131,5 +125,8 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
                 #body
             }
         }
-    }
+    };
+    // `Self`, in the types and the code the user wrote, names the container
+    // here too, through its hidden alias when it is deprecated.
+    container_self(provider_items, &container_name(site.container))
 }

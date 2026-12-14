@@ -1,3 +1,4 @@
+use rstest::{Context, rstest};
 use syn::parse_quote;
 
 use super::*;
@@ -35,12 +36,7 @@ fn each_alias_is_documented_and_nests_its_implementations_once_with_the_containe
     };
     fallbacks.push(DispatchedTypeFallback::Unplanned(unplanned));
 
-    let tokens = emit_fallback_aliases(
-        &plan.syntax.ident,
-        &fallbacks,
-        &plan.syntax.vis,
-        &plan.syntax.runtime,
-    );
+    let tokens = emit_fallback_aliases(&shop(), &fallbacks, &plan.syntax.runtime);
 
     insta::assert_snapshot!(pretty(tokens));
 }
@@ -101,16 +97,30 @@ fn an_alias_s_doc_names_a_raw_trait_and_alias_without_r_hash() {
 }
 
 /// An implementation's `Self` names the container in the alias and in the
-/// checks, which are written outside the container's `impl`.
-#[test]
-fn an_implementation_s_self_names_the_container() {
-    let plan = plan_for(parse_quote! {
-        #[static_dispatch_for(Database as Db)]
-        struct Shop {
-            #[singleton(implementation = Pg<Self>)]
-            orders_db: Arc<Db>,
-        }
-    });
+/// checks, which are written outside the container's `impl`: through its
+/// hidden alias when it is deprecated, and, in the fallback of a refused
+/// container, which has no hidden alias, under an allow of `deprecated`.
+#[rstest]
+#[case::plain(parse_quote! {
+    #[static_dispatch_for(Database as Db)]
+    struct Shop {
+        #[singleton(implementation = Pg<Self>)]
+        orders_db: Arc<Db>,
+    }
+})]
+#[case::deprecated(parse_quote! {
+    #[deprecated]
+    #[static_dispatch_for(Database as Db)]
+    struct Shop {
+        #[singleton(implementation = Pg<Self>)]
+        orders_db: Arc<Db>,
+    }
+})]
+fn an_implementation_s_self_names_the_container(
+    #[case] item: syn::ItemStruct,
+    #[context] context: Context,
+) {
+    let plan = plan_for(item.clone());
 
     let checked = emit_dispatched_types(
         plan.syntax,
@@ -124,12 +134,9 @@ fn an_implementation_s_self_names_the_container() {
         .cloned()
         .map(DispatchedTypeFallback::Planned)
         .collect();
-    let fallback = emit_fallback_aliases(
-        &plan.syntax.ident,
-        &fallbacks,
-        &plan.syntax.vis,
-        &plan.syntax.runtime,
-    );
+    let fallback = emit_fallback_aliases(&item, &fallbacks, &plan.syntax.runtime);
 
-    insta::assert_snapshot!(pretty(quote::quote!(#checked #fallback)));
+    insta::with_settings!({ snapshot_suffix => context.description.unwrap() }, {
+        insta::assert_snapshot!(pretty(quote::quote!(#checked #fallback)));
+    });
 }

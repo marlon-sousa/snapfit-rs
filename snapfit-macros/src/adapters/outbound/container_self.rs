@@ -1,84 +1,77 @@
-//! Adapter: code written outside the container's `impl`, such as in a
-//! provider, a factory's inputs, the factories trait or a dispatched type's
-//! alias, with every `Self` the user wrote naming the container, as it does
-//! in the container's own getters.
+//! Adapter: items written outside the container's `impl`, such as a
+//! provider, the factories trait and its inputs structs, or a dispatched
+//! type's alias, with every `Self` the user wrote naming the container, as
+//! it does in the container's own getters.
 
-use proc_macro2::{Delimiter, Group, Ident, TokenStream, TokenTree};
+use proc_macro2::{Group, Ident, TokenStream, TokenTree};
+use quote::ToTokens;
+use syn::visit_mut::{self, VisitMut};
 
 #[cfg(test)]
 mod tests;
 
-/// The words that open an item in which `Self` names that item, such as an
-/// `impl` written in a const block of a type.
-const ITEMS_OF_THEIR_OWN: [&str; 5] = ["impl", "trait", "struct", "enum", "union"];
-
-/// `tokens`, each `Self` replaced by `container`, shown where the `Self`
-/// was, except within an item of its own.
-pub(super) fn container_self(tokens: TokenStream, container: &Ident) -> TokenStream {
-    let tokens: Vec<TokenTree> = tokens.into_iter().collect();
-    let mut rest = tokens.as_slice();
-    std::iter::from_fn(|| {
-        let (part, after) = next_part(rest, container)?;
-        rest = after;
-        Some(part)
-    })
-    .collect()
+/// `items`, each `Self` in them replaced by `container`, shown where the
+/// `Self` was, except within an item nested in them, such as an `impl`
+/// written in a const block of a type, where `Self` names that item.
+/// Tokens that are not items are returned as they are.
+pub(super) fn container_self(items: TokenStream, container: &Ident) -> TokenStream {
+    let Ok(mut file) = syn::parse2::<syn::File>(items.clone()) else {
+        return items;
+    };
+    ContainerSelf(container).visit_file_mut(&mut file);
+    file.into_token_stream()
 }
 
-/// The first token, renamed, or the item of its own it opens, as written,
-/// with the tokens after it.
-fn next_part<'a>(
-    tokens: &'a [TokenTree],
-    container: &Ident,
-) -> Option<(TokenStream, &'a [TokenTree])> {
-    let (first, rest) = tokens.split_first()?;
-    let Some(length) = item_length(first, rest) else {
-        return Some((renamed(first.clone(), container).into(), rest));
-    };
-    let (item, rest) = tokens.split_at(length);
-    Some((item.iter().cloned().collect(), rest))
-}
+/// Renames `Self` in the items it is given, but not in the items nested in
+/// them; within a macro's tokens, whose syntax it cannot know, it renames
+/// every `Self`.
+struct ContainerSelf<'a>(&'a Ident);
 
-/// How many tokens the item of its own that `first` opens takes, through
-/// its body or its `;`; none when `first` opens no item, such as the
-/// `impl` of `impl Display,`, whose `,` comes first.
-fn item_length(first: &TokenTree, rest: &[TokenTree]) -> Option<usize> {
-    let TokenTree::Ident(word) = first else {
-        return None;
-    };
-    if !ITEMS_OF_THEIR_OWN.iter().any(|item| word == item) {
-        return None;
+impl VisitMut for ContainerSelf<'_> {
+    fn visit_file_mut(&mut self, file: &mut syn::File) {
+        file.items
+            .iter_mut()
+            .for_each(|item| visit_mut::visit_item_mut(self, item));
     }
-    let (end, closes_an_item) = rest
-        .iter()
-        .enumerate()
-        .find_map(|(at, token)| item_end(token).map(|closes| (at, closes)))?;
-    closes_an_item.then_some(end + 2)
-}
 
-/// Whether `token` ends an item, as a body or a `;` does, or what came
-/// before it, as a `,` does; none when it does neither.
-fn item_end(token: &TokenTree) -> Option<bool> {
-    match token {
-        TokenTree::Group(group) if group.delimiter() == Delimiter::Brace => Some(true),
-        TokenTree::Punct(punct) if punct.as_char() == ';' => Some(true),
-        TokenTree::Punct(punct) if punct.as_char() == ',' => Some(false),
-        TokenTree::Group(_) | TokenTree::Ident(_) | TokenTree::Punct(_) | TokenTree::Literal(_) => {
-            None
+    /// Only an item nested in those given comes here.
+    fn visit_item_mut(&mut self, _nested: &mut syn::Item) {}
+
+    /// A receiver is snapfit's own `&self`, whose type syn spells `&Self`.
+    fn visit_receiver_mut(&mut self, _receiver: &mut syn::Receiver) {}
+
+    fn visit_ident_mut(&mut self, ident: &mut Ident) {
+        if ident == "Self" {
+            *ident = named(self.0, ident);
         }
+    }
+
+    fn visit_macro_mut(&mut self, mac: &mut syn::Macro) {
+        visit_mut::visit_macro_mut(self, mac);
+        mac.tokens = renamed_tokens(std::mem::take(&mut mac.tokens), self.0);
     }
 }
 
-fn renamed(token: TokenTree, container: &Ident) -> TokenTree {
+/// The container's name, shown where `ident` was.
+fn named(container: &Ident, ident: &Ident) -> Ident {
+    let mut named = container.clone();
+    named.set_span(ident.span());
+    named
+}
+
+fn renamed_tokens(tokens: TokenStream, container: &Ident) -> TokenStream {
+    tokens
+        .into_iter()
+        .map(|token| renamed_token(token, container))
+        .collect()
+}
+
+fn renamed_token(token: TokenTree, container: &Ident) -> TokenTree {
     match token {
-        TokenTree::Ident(ident) if ident == "Self" => {
-            let mut named = container.clone();
-            named.set_span(ident.span());
-            TokenTree::Ident(named)
-        }
+        TokenTree::Ident(ident) if ident == "Self" => TokenTree::Ident(named(container, &ident)),
         TokenTree::Group(group) => {
             let mut renamed =
-                Group::new(group.delimiter(), container_self(group.stream(), container));
+                Group::new(group.delimiter(), renamed_tokens(group.stream(), container));
             renamed.set_span(group.span());
             TokenTree::Group(renamed)
         }

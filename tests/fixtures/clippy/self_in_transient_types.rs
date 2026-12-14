@@ -3,8 +3,10 @@
 //! container, as its getter does: a provider's `get`, the singletons it
 //! holds and the chain it builds, a factory's inputs and the factories
 //! trait, a dispatched type's alias, a `Self` passed to a type macro, and
-//! the transients of async, fallible and concurrent builds. A `Self` in an
-//! item of its own, written in a const block, still names that item.
+//! the transients of async, fallible and concurrent builds, a deprecated
+//! container, and a container a `macro_rules!` writes. A `Self` in an item
+//! of its own, written in a const block, still names that item, however its
+//! generics and `where` clause are written.
 
 use std::fmt;
 use std::marker::PhantomData;
@@ -47,7 +49,7 @@ impl fmt::Display for TagError {
 
 impl std::error::Error for TagError {}
 
-/// A type a const block names, whose own `impl` writes `Self`.
+/// A type whose const argument is a block.
 #[derive(Default)]
 pub struct Counted<const N: usize>;
 
@@ -55,6 +57,31 @@ macro_rules! tag_of {
     ($owner:ty) => {
         Tag<$owner>
     };
+}
+
+/// A module whose name is a contextual keyword.
+pub mod union {
+    pub struct Tag<T>(std::marker::PhantomData<T>);
+
+    impl<T> Tag<T> {
+        pub fn new() -> Self {
+            Self(std::marker::PhantomData)
+        }
+    }
+
+    impl<T> Default for Tag<T> {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+}
+
+pub struct Unioned;
+
+impl Unioned {
+    pub fn new(_tag: union::Tag<Shop>) -> Self {
+        Self
+    }
 }
 
 pub struct Label;
@@ -113,6 +140,39 @@ pub struct Shop {
         Size::new().of()
     }>,
 
+    #[transient(build = default)]
+    generic: Counted<{
+        struct Pair<A, B>(A, B);
+        impl<A, B> Pair<A, B> {
+            fn me(self) -> Self {
+                self
+            }
+        }
+        let _ = Pair::<u8, u8>::me;
+        3
+    }>,
+
+    #[transient(build = default)]
+    bounded: Counted<{
+        struct Wall;
+        impl Wall
+        where
+            Wall: Sized,
+        {
+            const fn new() -> Self {
+                Wall
+            }
+        }
+        let _ = Wall::new();
+        4
+    }>,
+
+    #[transient]
+    through_union: union::Tag<Self>,
+
+    #[transient(deps = [through_union])]
+    unioned: Unioned,
+
     #[transient(deps = [tag, registry])]
     label: Label,
 
@@ -121,6 +181,15 @@ pub struct Shop {
 
     #[transient(build = factory)]
     stamp: Tag<Self>,
+
+    #[singleton(build = factory)]
+    union_kept: Arc<union::Tag<Self>>,
+
+    #[transient(build = factory)]
+    converted: impl Into<Tag<Self>>,
+
+    #[transient(async = true, build = factory)]
+    awaited: impl Into<Tag<Self>>,
 
     #[transient(fallible = true, build = constructor(checked))]
     boxed: Tag<Self>,
@@ -142,6 +211,18 @@ impl ShopFactories for Shop {
     }
 
     fn build_stamp(_inputs: ShopStampInputs) -> Tag<Self> {
+        Tag::new()
+    }
+
+    fn build_union_kept(_inputs: ShopUnionKeptInputs) -> Arc<union::Tag<Self>> {
+        Arc::new(union::Tag::new())
+    }
+
+    fn build_converted(_inputs: ShopConvertedInputs) -> impl Into<Tag<Self>> {
+        Tag::new()
+    }
+
+    async fn build_awaited(_inputs: ShopAwaitedInputs) -> impl Into<Tag<Self>> {
         Tag::new()
     }
 }
@@ -221,6 +302,100 @@ pub struct Stall {
     stub: Stub,
 }
 
+#[derive(Default)]
+pub struct My<T>(PhantomData<T>);
+
+impl<T> Store for My<T> {
+    fn name(&self) -> &'static str {
+        "my"
+    }
+}
+
+/// A deprecated container, whose `Self` names it through its hidden alias,
+/// so that nothing snapfit writes warns.
+pub mod retired {
+    #![deny(deprecated)]
+
+    use super::*;
+
+    #[deprecated]
+    #[snapfit::container]
+    #[static_dispatch_for(Store as Shelves)]
+    pub struct Archive {
+        #[singleton(implementation = Pg<Self>, build = default)]
+        store: Arc<Shelves>,
+
+        #[singleton(build = factory, implementations = [Pg<Self>, My<Self>])]
+        chosen: Arc<Shelves>,
+
+        #[singleton(build = factory)]
+        kept: Arc<Tag<Self>>,
+
+        #[transient]
+        tag: Tag<Self>,
+
+        #[transient(deps = [tag])]
+        stub: Filed,
+    }
+
+    pub struct Filed;
+
+    #[allow(deprecated)]
+    impl Filed {
+        pub fn new(_tag: Tag<Archive>) -> Self {
+            Self
+        }
+    }
+
+    #[allow(deprecated)]
+    impl ArchiveFactories for Archive {
+        fn build_chosen(_inputs: ArchiveChosenInputs) -> Arc<Shelves> {
+            Arc::new(Shelves::of(My::default()))
+        }
+
+        fn build_kept(_inputs: ArchiveKeptInputs) -> Arc<Tag<Self>> {
+            Arc::new(Tag::new())
+        }
+    }
+}
+
+/// A container a `macro_rules!` writes, passing each type as a `$t:ty`.
+macro_rules! warehouse {
+    ($kept:ty, $tag:ty, $implementation:ty) => {
+        #[snapfit::container]
+        #[static_dispatch_for(Store as Bins)]
+        pub struct Warehouse {
+            #[singleton(build = factory)]
+            kept: $kept,
+
+            #[transient]
+            tag: $tag,
+
+            #[transient(deps = [tag])]
+            crate_: Crate,
+
+            #[singleton(implementation = $implementation, build = default)]
+            bin: Arc<Bins>,
+        }
+    };
+}
+
+pub struct Crate;
+
+impl Crate {
+    pub fn new(_tag: Tag<Warehouse>) -> Self {
+        Self
+    }
+}
+
+warehouse!(Arc<Tag<Self>>, Tag<Self>, Pg<Self>);
+
+impl WarehouseFactories for Warehouse {
+    fn build_kept(_inputs: WarehouseKeptInputs) -> Arc<Tag<Self>> {
+        Arc::new(Tag::new())
+    }
+}
+
 /// Makes each value through its provider.
 pub async fn made() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let shop = Shop::new();
@@ -229,6 +404,11 @@ pub async fn made() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let _ = shop.get_stamp_provider().get();
     let _ = shop.get_passed_provider().get();
     let _ = shop.get_counted_provider().get();
+    let _ = (shop.get_generic_provider().get(), shop.get_bounded_provider().get());
+    let _ = shop.get_unioned_provider().get();
+    let _: Tag<Shop> = shop.get_converted_provider().get().into();
+    let _: Tag<Shop> = shop.get_awaited_provider().get().await.into();
+    let _ = shop.get_union_kept();
     let _ = shop.get_pair_provider().get()?;
     let _ = shop.get_kept();
     let _ = shop.get_printer();
@@ -238,5 +418,7 @@ pub async fn made() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let _ = market.get_ticket_provider().get().await;
     let _ = market.get_receipt_provider().get().await?;
     let _ = Stall::new().get_stub_provider().get().await;
+    let warehouse = Warehouse::new();
+    let _ = (warehouse.get_crate__provider().get(), warehouse.get_bin().name());
     Ok(())
 }

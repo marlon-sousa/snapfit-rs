@@ -35,24 +35,23 @@ pub(super) fn emit_factories(plan: &Plan<'_>) -> TokenStream {
     let trait_doc = format!(
         "The factories of `{shown}`, one for each field marked `build = factory`, which you implement on `{shown}`."
     );
-    // `Self`, in the types the user wrote, names the container in the trait
-    // and the inputs too, as it does in the user's impl of the trait, through
-    // its hidden alias when it is deprecated.
-    let named = container_name(plan.syntax);
     let methods = factories.iter().map(|step| method(container, step));
-    let methods = container_self(quote!(#(#methods)*), &named);
     let inputs = factories
         .iter()
-        .map(|step| inputs_struct(container, &named, vis, step));
+        .map(|step| inputs_struct(container, vis, step));
 
-    quote! {
+    let factories_items = quote! {
         #[doc = #trait_doc]
         #vis trait #factories_trait {
-            #methods
+            #(#methods)*
         }
 
         #(#inputs)*
-    }
+    };
+    // `Self`, in the types the user wrote, names the container in the trait
+    // and the inputs too, as it does in the user's impl of the trait, through
+    // its hidden alias when it is deprecated.
+    container_self(factories_items, &container_name(plan.syntax))
 }
 
 /// `<Container>Factories`, shown at the container but with the macro's own
@@ -112,7 +111,6 @@ fn method(container: &syn::Ident, step: &Step<&FieldSyntax>) -> TokenStream {
 /// One `pub` field for each prerequisite, with its name and its field's type.
 fn inputs_struct(
     container: &syn::Ident,
-    named: &syn::Ident,
     vis: &syn::Visibility,
     step: &Step<&FieldSyntax>,
 ) -> TokenStream {
@@ -128,12 +126,11 @@ fn inputs_struct(
         .prerequisites
         .iter()
         .map(|link| input_field(container, link));
-    let fields = container_self(quote!(#(#fields,)*), named);
     let (lifetime, context) = context_input(step).map_or((None, None), into_parts);
     quote! {
         #[doc = #doc]
         #vis struct #inputs #lifetime {
-            #fields
+            #(#fields,)*
             #context
         }
     }

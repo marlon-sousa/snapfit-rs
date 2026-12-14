@@ -16,6 +16,7 @@ use super::deprecation::container_name;
 use super::spanned::spanned_runtime;
 use crate::adapters::syntax::{
     ContainerSyntax, DispatchSyntax, DispatchedTypeFallbackSyntax, DispatchedTypeSyntax,
+    deprecation_allows,
 };
 use crate::domain::{DispatchedTypeFallback, Respelling, Variant};
 use dispatches::dispatches;
@@ -37,19 +38,21 @@ pub(super) fn emit_dispatched_types(
 
 /// Each alias alone, for a container that cannot be planned, so that its
 /// struct, kept as written, still names the types: `()` stands for a type
-/// that holds no implementation, which is refused on its own; `Self` names
-/// the container there too.
+/// that holds no implementation, which is refused on its own. `Self` names
+/// the container there too, which has no hidden alias then, so each alias
+/// allows `deprecated` when the container is deprecated, and a refused
+/// container reports its mistakes alone.
 pub(crate) fn emit_fallback_aliases(
-    container: &syn::Ident,
+    container: &syn::ItemStruct,
     types: &[DispatchedTypeFallbackSyntax],
-    vis: &syn::Visibility,
     runtime: &syn::Path,
 ) -> TokenStream {
-    let aliases = types
-        .iter()
-        .map(|fallback| emit_fallback_alias(fallback, vis, runtime))
-        .collect();
-    container_self(aliases, container)
+    let allows = deprecation_allows(&container.attrs);
+    let aliases = types.iter().map(|fallback| {
+        let alias = emit_fallback_alias(fallback, &container.vis, runtime);
+        quote!(#(#[#allows])* #alias)
+    });
+    container_self(quote!(#(#aliases)*), &container.ident)
 }
 
 fn emit_fallback_alias(

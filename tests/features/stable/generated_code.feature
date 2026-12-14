@@ -106,6 +106,19 @@ Feature: Generated code follows the container as written
     And the compiler should report 1 errors
     And the compiler output should not mention "use of deprecated"
 
+  @v0_5_0 @regression
+  Scenario Outline: A refused container whose implementation names Self reports its mistake alone
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line 29 of the fixture should say "Unknown field: `bogus`"
+    And the compiler should report 1 errors
+    And the compiler output should not mention "use of deprecated"
+
+    Examples:
+      | fixture                                                      |
+      | refused_container_with_self_in_an_implementation             |
+      | refused_deprecated_container_with_self_in_an_implementation  |
+
   @v0_5_0
   Scenario Outline: A type named like the hidden alias of a deprecated container is a name rustc reports as defined twice
     Given an invalid container fixture "<fixture>"
