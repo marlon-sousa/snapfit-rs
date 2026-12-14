@@ -142,7 +142,12 @@ fn then_compiler_reports_errors(world: &mut ContainerWorld, count: usize) {
 }
 
 /// Whether `diagnostic` points at `line` of `file_name` and its message holds `expected`.
-fn says_at(diagnostic: &Diagnostic, file_name: &str, line: usize, expected: &str) -> bool {
+pub(super) fn says_at(
+    diagnostic: &Diagnostic,
+    file_name: &str,
+    line: usize,
+    expected: &str,
+) -> bool {
     points_at(diagnostic, file_name, line) && diagnostic.message.contains(expected)
 }
 
@@ -162,7 +167,7 @@ fn is_at(location: &Location, file_name: &str, line: usize) -> bool {
 }
 
 /// Every error and warning, as a terminal shows them.
-fn rendered(outcome: &Outcome) -> String {
+pub(super) fn rendered(outcome: &Outcome) -> String {
     outcome
         .errors()
         .iter()

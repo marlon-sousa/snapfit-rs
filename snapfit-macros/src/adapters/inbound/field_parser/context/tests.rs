@@ -3,7 +3,7 @@ use quote::quote;
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::tests::parsed_field;
+use super::super::tests::{messages_of, parsed_field};
 use crate::domain::Borrowing;
 use crate::test_support::through_a_macro;
 
@@ -17,11 +17,7 @@ fn field(settings: TokenStream) -> syn::Field {
 
 /// Every problem the field reports, as the user reads it.
 fn messages(settings: TokenStream) -> Vec<String> {
-    parsed_field(&field(settings))
-        .unwrap_err()
-        .into_iter()
-        .map(|error| error.to_string())
-        .collect()
+    messages_of(&field(settings))
 }
 
 #[rstest]
@@ -88,6 +84,9 @@ fn a_context_passed_through_a_macro_is_kept_as_written_and_compared_as_by_hand()
 #[case::array_type_in_parentheses(
     quote!(context(u8; 4)),
     "field 'report': 'context(u8; 4)' writes its type in parentheses; write it after an equals sign: context = [u8; 4]"
+)]
+#[case::an_array_held_in_parentheses(quote!(context([u8; 4])),
+    "field 'report': 'context([u8; 4])' writes its type in parentheses; write it after an equals sign: context = [u8; 4]"
 )]
 #[case::one_type_before_a_trailing_comma(
     quote!(context[&Config,]),

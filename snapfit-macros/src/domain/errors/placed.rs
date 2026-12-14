@@ -1,5 +1,6 @@
 //! Error: a problem of one setting of the container's attribute or of a
-//! field's, with where that setting is, for the diagnostic to point at.
+//! field's, or of one of a field's several lifecycle attributes, with where
+//! that setting or attribute is, for the diagnostic to point at.
 
 use thiserror::Error;
 
@@ -11,7 +12,8 @@ use crate::domain::names::DependencyName;
 mod tests;
 
 /// Which attribute's setting a problem is about, and its position among
-/// that attribute's settings.
+/// that attribute's settings, or, for a field that declares several
+/// lifecycle attributes, which of them it is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SettingPlace {
     Container(SettingPosition),
@@ -24,7 +26,18 @@ pub(crate) enum SettingPlace {
         outer: Option<SettingPosition>,
         inner: SettingPosition,
     },
+    /// A setting, or the whole attribute when `setting` is none, of one of
+    /// the lifecycle attributes of a field that declares several.
+    Lifecycle {
+        attribute: LifecyclePosition,
+        setting: Option<SettingPosition>,
+    },
 }
+
+/// Where a lifecycle attribute is among the field's `#[singleton]` and
+/// `#[transient]` attributes, counted from 0, in the order written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct LifecyclePosition(pub(crate) usize);
 
 impl SettingPlace {
     /// This place, inside the container's setting `outer` when this place is
@@ -43,8 +56,9 @@ impl SettingPlace {
     }
 }
 
-/// Another part's problem, about one setting. Only `DomainError::at_setting`
-/// makes one, so that it never holds another.
+/// Another part's problem, about one setting, or one of a field's several
+/// lifecycle attributes. Only `DomainError::at_setting` makes one, so that
+/// it never holds another.
 #[derive(Error, Debug, Clone, PartialEq, Eq)]
 #[error("{problem}")]
 pub(crate) struct PlacedProblem {
@@ -60,9 +74,10 @@ impl PlacedProblem {
 }
 
 impl DomainError {
-    /// The error, about the setting at `place`. An error about a setting
-    /// inside `field_defaults` placed again at a setting of the container is
-    /// about that setting inside the `field_defaults` there.
+    /// The error, about the setting, or the lifecycle attribute, at `place`.
+    /// An error about a setting inside `field_defaults` placed again at a
+    /// setting of the container is about that setting inside the
+    /// `field_defaults` there.
     pub(crate) fn at_setting(self, place: SettingPlace) -> Self {
         let (place, problem) = match self {
             Self::Placed(placed) => (placed.place.within(place), placed.problem),
@@ -71,7 +86,19 @@ impl DomainError {
         Self::Placed(PlacedProblem { place, problem })
     }
 
-    /// The setting the error is about, if it is about one.
+    /// The error, about the field's lifecycle attribute at `attribute`: at
+    /// the setting of that attribute it was about, if any, or at the whole
+    /// attribute.
+    pub(crate) fn in_lifecycle_attribute(self, attribute: LifecyclePosition) -> Self {
+        let setting = match self.setting_place() {
+            Some(SettingPlace::Field(position)) => Some(position),
+            _ => None,
+        };
+        self.at_setting(SettingPlace::Lifecycle { attribute, setting })
+    }
+
+    /// The setting, or the lifecycle attribute, the error is about, if it is
+    /// about one.
     pub(crate) fn setting_place(&self) -> Option<SettingPlace> {
         match self {
             Self::Placed(placed) => Some(placed.place),

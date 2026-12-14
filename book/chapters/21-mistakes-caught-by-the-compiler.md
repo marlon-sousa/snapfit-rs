@@ -66,7 +66,7 @@ name: ch21_async_fn_without_async
 
 "Found future" is the clue: the container was handed a promise of a database where it expected the database itself. The fix is to tell `snapfit` that the field waits, with `async = true` on the field, or, when most of the container's fields wait, with `field_defaults(async = true)` on the container, as [Chapter 18](18-waiting-while-the-shop-starts.md) shows. The same goes for a type whose `new` is an `async fn`, a builder whose finish is `async`, and a factory method written as an `async fn`: each field they build says `async = true`.
 
-Sometimes the compiler adds a suggestion of its own: "consider `await`ing on the `Future`", with `.await` written right after the field's type, as in `db: Database.await`. Older compilers offer it, and so does a recent one when the code around the field already waits, such as for a singleton of a container that waits for another singleton, or for a transient that waits for one of its dependencies. It's a fair guess for ordinary code, but a field's type is no place to await anything, so let's not follow it here. The fix is still `async = true`.
+Sometimes the compiler adds a suggestion of its own: "consider `await`ing on the `Future`", with `.await` written right after the field's type, as in `db: Database.await`. Older compilers offer it, even when the code around the field already waits, such as for a singleton of a container that waits for another singleton; a recent one keeps it to itself. It's a fair guess for ordinary code, but a field's type is no place to await anything, so let's not follow it here. The fix is still `async = true`.
 
 ## Several mistakes at once
 

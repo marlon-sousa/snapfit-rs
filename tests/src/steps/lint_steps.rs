@@ -2,6 +2,7 @@
 
 use cucumber::{given, then, when};
 
+use super::compile_fail_steps::{rendered, says_at};
 use crate::world::ContainerWorld;
 
 #[given(expr = "a container fixture {string} for clippy")]
@@ -32,14 +33,21 @@ fn when_fixture_is_linted(world: &mut ContainerWorld) {
 #[then("clippy should report no warning")]
 fn then_clippy_reports_no_warning(world: &mut ContainerWorld) {
     let (fixture, outcome) = world.compiled_fixture();
-    let reported: String = outcome
-        .errors()
-        .iter()
-        .chain(outcome.warnings())
-        .map(|diagnostic| diagnostic.rendered.as_str())
-        .collect();
     assert!(
         outcome.is_compiled() && outcome.warnings().is_empty(),
-        "Expected clippy to report nothing for fixture '{fixture}'. It said:\n{reported}"
+        "Expected clippy to report nothing for fixture '{fixture}'. It said:\n{}",
+        rendered(outcome)
+    );
+}
+
+#[then(expr = "clippy should report one warning, at line {int}, saying {string}")]
+fn then_clippy_reports_one_warning(world: &mut ContainerWorld, line: usize, expected: String) {
+    let (fixture, outcome) = world.compiled_fixture();
+    let file_name = format!("{fixture}.rs");
+    assert!(
+        outcome.is_compiled()
+            && matches!(outcome.warnings(), [warning] if says_at(warning, &file_name, line, &expected)),
+        "Expected clippy to report one warning, at line {line} of {file_name}, saying:\n  {expected}\nIt said:\n{}",
+        rendered(outcome)
     );
 }

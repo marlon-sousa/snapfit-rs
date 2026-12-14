@@ -4,7 +4,7 @@ use syn::parse_quote;
 use super::*;
 use crate::adapters::outbound::expr::construct;
 use crate::adapters::outbound::test_support::{plan_for, plan_with_settings};
-use crate::domain::FreshValues;
+use crate::domain::{Execution, FreshValues};
 use crate::test_support::{compact, pretty};
 
 mod asynchrony;
@@ -29,7 +29,8 @@ fn shop() -> Plan<'static> {
 
 /// Each provider has the container's visibility, holds clones of the
 /// singletons of its chain, builds the chain afresh from them in its `get`,
-/// and its `Debug` shows its name alone.
+/// its `Clone` clones each singleton it holds at the singleton's type, and
+/// its `Debug` shows its name alone.
 #[test]
 fn every_transient_has_a_provider_and_no_singleton_does() {
     insta::assert_snapshot!(pretty(emit_providers(&shop())));
@@ -43,6 +44,7 @@ fn a_singleton_is_passed_a_provider_built_from_the_locals_of_new() {
         source: ValueSource::Locals,
         errors: ErrorTarget::Boxed,
         fresh: FreshValues::OneAfterAnother,
+        body: Execution::Sync,
     };
     let checkout = crate::adapters::outbound::test_support::step(&plan, "checkout");
 
@@ -51,10 +53,17 @@ fn a_singleton_is_passed_a_provider_built_from_the_locals_of_new() {
     assert_eq!(
         code,
         compact(quote! {
-            ::std::sync::Arc::new(<Checkout>::new(ShopCartProvider {
-                config: <Arc<ShopConfig> as ::std::clone::Clone>::clone(&__snapfit_config),
-                prices: <Prices as ::std::clone::Clone>::clone(&__snapfit_prices)
-            }))
+            ::std::sync::Arc::new({
+                let __snapfit_unchecked = <Checkout>::new(ShopCartProvider {
+                    config: <Arc<ShopConfig> as ::std::clone::Clone>::clone(&__snapfit_config),
+                    prices: <Prices as ::std::clone::Clone>::clone(&__snapfit_prices)
+                });
+                {
+                    let __snapfit_checked: Checkout;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                }
+            })
         })
     );
 }

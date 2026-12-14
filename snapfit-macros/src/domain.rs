@@ -13,7 +13,7 @@ pub(crate) use declaration::{
     Constructor, ContainerDeclaration, Context, DependencyDeclaration, Execution, Fallibility,
     FieldDefaults, FieldSetting, Implementation, Introspection, Lifecycle, ParentSetting,
     PlainReference, Prerequisite, SelfMention, StrayLifetime, TypeParameters, TypeShape,
-    VariantNaming,
+    TypeSpelling, VariantNaming,
 };
 pub(crate) use dispatch_plan::{DispatchPlan, ForwardedItem, Rebuilding};
 pub(crate) use dispatched_trait::{
@@ -29,16 +29,17 @@ pub(crate) use errors::{
     Accepted, ArgumentProblem, AsyncProblem, AttributeProblem, BooleanProblem, BracedWord,
     Brackets, BuildProblem, BuildSetting, BuilderProblem, ContextFlaw, ContextProblem,
     DeclarationProblem, DefaultBuild, DispatchAttributeKind, DispatchProblem, DispatchSubject,
-    DomainError, DomainErrors, Enclosed, EnclosedType, Enclosure, Feature, FeatureProblem,
-    GraphProblem, ItemProblem, ListedSetting, Pipeline, SettingList, SettingPlace, SettingProblem,
-    SettingSource, ShapeProblem, StaticDispatchProblem, SuggestedType, Suggestion,
-    TraitObjectProblem, TypedErrorProblem, Unreadability,
+    DomainError, DomainErrors, Enclosed, EnclosedList, EnclosedType, Enclosure, Feature,
+    FeatureProblem, GraphProblem, ItemProblem, LifecyclePosition, ListEntries, ListedSetting,
+    Pipeline, SettingList, SettingPlace, SettingProblem, SettingSource, ShapeProblem,
+    StaticDispatchProblem, SuggestedType, Suggestion, TraitObjectProblem, TypedErrorProblem,
+    Unreadability,
 };
 pub(crate) use names::{
     ConstantName, ContainerName, DependencyName, FunctionName, MacroName, MethodName, SetterName,
     TraitName, TypeKey, TypeName,
 };
 pub(crate) use plan::{
-    Call, ConstructionPlan, ContextPassing, Delivery, ErrorReport, FreshValues, Gathering, Link,
-    Sharing, Step, Wrapping,
+    Binding, Call, Check, ConstructionPlan, ContextPassing, Delivery, ErrorReport, FreshValues,
+    Gathering, Link, Sharing, Step, Wrapping,
 };

@@ -6,7 +6,7 @@ use quote::quote;
 
 use super::super::build_setting::WrittenBuild;
 use super::super::darling_models::DependencyAttrMeta;
-use super::super::type_inspector::{compact_type_tokens, type_shape, written_type};
+use super::super::type_inspector::{compact_type_tokens, type_shape, type_spelling, written_type};
 use super::super::type_key::type_key;
 use super::deps::Deps;
 use super::implementation::WrittenImplementation;
@@ -33,6 +33,16 @@ pub(super) struct LifecycleAttribute {
     meta: DependencyAttrMeta,
 }
 
+/// The settings a lifecycle attribute writes, read as the field's, with the
+/// problems found reading the attribute beside theirs, or every problem
+/// they have.
+pub(super) fn attribute_settings(
+    name: &DependencyName,
+    read: Accepted<LifecycleAttribute>,
+) -> Result<Accepted<Settings>, DomainErrors> {
+    Accepted::beside(read_settings(name, &read.value.meta), read.refused)
+}
+
 /// The field, with the parts each step has read.
 #[derive(new)]
 pub(super) struct FieldBuilder<'a> {
@@ -53,11 +63,7 @@ impl FieldBuilder<'_> {
         read: Result<(), DomainErrors>,
     ) -> Result<Accepted<FieldDeclaration>, DomainErrors> {
         let refused = std::mem::take(&mut self.refused);
-        let built = match read {
-            Ok(()) => self.build(),
-            Err(errors) => Err(errors),
-        };
-        Accepted::beside(built, refused)
+        Accepted::beside(read.and_then(|()| self.build()), refused)
     }
 
     /// The declaration, with the problems that leave its settings readable,
@@ -132,6 +138,7 @@ fn declaration(
     dependency.construction = construction;
     dependency.shape = type_shape(&field.field.ty);
     dependency.written_type = written_type(&field.field.ty);
+    dependency.spelling = type_spelling(&field.field.ty);
     dependency.prerequisites = siblings;
     dependency.parent_prerequisites = parents;
     Ok(dependency)

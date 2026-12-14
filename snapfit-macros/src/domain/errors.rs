@@ -26,8 +26,8 @@ use crate::domain::names::DependencyName;
 
 pub(crate) use accumulated::{Accepted, DomainErrors, Pipeline};
 pub(crate) use arguments::{
-    ArgumentProblem, BooleanProblem, BracedWord, Brackets, BuildSetting, Enclosed, EnclosedType,
-    Enclosure, ListedSetting, SettingList, ShapeProblem, SuggestedType,
+    ArgumentProblem, BooleanProblem, BracedWord, Brackets, BuildSetting, Enclosed, EnclosedList,
+    EnclosedType, Enclosure, ListEntries, ListedSetting, SettingList, ShapeProblem, SuggestedType,
 };
 pub(crate) use asynchrony::AsyncProblem;
 pub(crate) use attribute::AttributeProblem;
@@ -38,7 +38,7 @@ pub(crate) use declaration::DeclarationProblem;
 pub(crate) use dispatched_trait::{DispatchProblem, ItemProblem, SettingProblem};
 pub(crate) use feature::{Feature, FeatureProblem};
 pub(crate) use graph::GraphProblem;
-pub(crate) use placed::{PlacedProblem, SettingPlace};
+pub(crate) use placed::{LifecyclePosition, PlacedProblem, SettingPlace};
 pub(crate) use static_dispatch::{DispatchAttributeKind, StaticDispatchProblem, Unreadability};
 pub(crate) use subject::DispatchSubject;
 pub(crate) use trait_objects::TraitObjectProblem;

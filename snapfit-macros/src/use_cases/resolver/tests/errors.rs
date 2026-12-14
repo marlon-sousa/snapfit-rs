@@ -43,6 +43,19 @@ fn an_unknown_prerequisite_listed_twice_is_named_once() {
 }
 
 #[test]
+fn a_field_alone_is_offered_nothing_for_its_unknown_prerequisites() {
+    let errors = errors_of(vec![dependency("db", &["zeta", "alpha", "zeta"])]);
+
+    assert!(
+        errors.contains(&DomainError::Graph(GraphProblem::UnknownPrerequisites {
+            dependency: name("db"),
+            missing: names(&["zeta", "alpha"]),
+            available: vec![],
+        }))
+    );
+}
+
+#[test]
 fn a_cycle_is_reported_from_the_first_field_on_it() {
     let errors = errors_of(vec![
         dependency("service_a", &["service_b"]),

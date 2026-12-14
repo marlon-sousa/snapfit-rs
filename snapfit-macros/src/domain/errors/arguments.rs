@@ -6,17 +6,18 @@ use crate::domain::Lifecycle;
 
 mod boolean;
 mod enclosure;
-mod field_attribute;
 mod list_setting;
 mod shape;
 mod type_setting;
 
 pub(crate) use boolean::BooleanProblem;
-pub(crate) use enclosure::{Brackets, Enclosed, EnclosedType, Enclosure, SuggestedType};
-use field_attribute::in_parentheses;
+use enclosure::in_parentheses;
+pub(crate) use enclosure::{
+    Brackets, Enclosed, EnclosedList, EnclosedType, Enclosure, ListEntries, SuggestedType,
+};
 use list_setting::ListSetting;
 pub(crate) use shape::{BracedWord, BuildSetting, ListedSetting, SettingList, ShapeProblem};
-use type_setting::TypeSetting;
+use type_setting::{TypeSetting, list_in_implementation};
 
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
 pub(crate) enum ArgumentProblem {
@@ -48,10 +49,9 @@ pub(crate) enum ArgumentProblem {
         "'{_0}' is not a list of fields; write the fields in square brackets, such as deps = [config]"
     )]
     DepsNotAList(String),
-    /// The entries of `deps(...)`, `deps[...]` or `deps{...}`, as written
-    /// between its brackets.
+    /// `deps(...)`, `deps[...]` or `deps{...}`, with the entries to list.
     #[display("{}", ListSetting::Deps.enclosed(_0))]
-    DepsEnclosed(Enclosed),
+    DepsEnclosed(Box<EnclosedList>),
     #[display(
         "the deps entry '{_0}' is not the name of a field; write another field's name, such as config"
     )]
@@ -139,10 +139,13 @@ pub(crate) enum ArgumentProblem {
         "implementations takes its types in square brackets, such as implementations = [Postgres, Sqlite]; to name the one type the container builds, write implementation, without an s, such as implementation = Postgres"
     )]
     ImplementationsWithoutList,
-    /// `implementations[...]` or `implementations{...}`: the brackets, and
-    /// the types between them as written.
-    #[display("{}", ListSetting::Implementations.in_brackets(*brackets, value))]
-    ImplementationsInBrackets { brackets: Brackets, value: String },
+    /// `implementations[...]`, `implementations{...}`, or a list in any
+    /// brackets, with the types to list.
+    #[display("{}", ListSetting::Implementations.enclosed(_0))]
+    ImplementationsEnclosed(Box<EnclosedList>),
+    /// `implementation` with lists in brackets right after its word.
+    #[display("{}", list_in_implementation(_0))]
+    ImplementationEnclosedList(Box<EnclosedList>),
     #[display("implementation is given more than once; give the field one type to build")]
     RepeatedImplementation,
     #[display(
