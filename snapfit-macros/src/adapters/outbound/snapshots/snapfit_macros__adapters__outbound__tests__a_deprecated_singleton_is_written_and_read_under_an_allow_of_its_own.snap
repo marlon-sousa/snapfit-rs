@@ -110,7 +110,7 @@ pub struct StoreCartProvider {
 }
 impl ::std::clone::Clone for StoreCartProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> StoreCartProvider {
         StoreCartProvider {
             config: <Arc<Config> as ::std::clone::Clone>::clone(&self.config),
         }

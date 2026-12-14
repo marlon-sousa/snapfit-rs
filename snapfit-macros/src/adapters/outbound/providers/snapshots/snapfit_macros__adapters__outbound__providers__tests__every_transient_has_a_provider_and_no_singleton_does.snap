@@ -9,7 +9,7 @@ pub(crate) struct ShopBasketProvider {
 }
 impl ::std::clone::Clone for ShopBasketProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> ShopBasketProvider {
         ShopBasketProvider {
             config: <Arc<ShopConfig> as ::std::clone::Clone>::clone(&self.config),
             prices: <Prices as ::std::clone::Clone>::clone(&self.prices),
@@ -54,7 +54,7 @@ pub(crate) struct ShopCartProvider {
 }
 impl ::std::clone::Clone for ShopCartProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> ShopCartProvider {
         ShopCartProvider {
             config: <Arc<ShopConfig> as ::std::clone::Clone>::clone(&self.config),
             prices: <Prices as ::std::clone::Clone>::clone(&self.prices),

@@ -6,7 +6,7 @@ expression: pretty(emit_providers(&desk()))
 struct DeskGreetingProvider {}
 impl ::std::clone::Clone for DeskGreetingProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> DeskGreetingProvider {
         DeskGreetingProvider {}
     }
 }
@@ -28,7 +28,7 @@ impl DeskGreetingProvider {
 struct DeskKeyProvider {}
 impl ::std::clone::Clone for DeskKeyProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> DeskKeyProvider {
         DeskKeyProvider {}
     }
 }
@@ -57,7 +57,7 @@ impl DeskKeyProvider {
 struct DeskBellhopProvider {}
 impl ::std::clone::Clone for DeskBellhopProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> DeskBellhopProvider {
         DeskBellhopProvider {}
     }
 }
@@ -88,7 +88,7 @@ impl DeskBellhopProvider {
 struct DeskUsherProvider {}
 impl ::std::clone::Clone for DeskUsherProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> DeskUsherProvider {
         DeskUsherProvider {}
     }
 }

@@ -5,6 +5,7 @@ use quote::{ToTokens, format_ident, quote};
 use syn::ext::IdentExt;
 
 use super::asyncness::asyncness;
+use super::container_self::container_self;
 use super::getters::private_interfaces;
 use super::providers::provider_ident;
 use crate::adapters::syntax::located_at;
@@ -121,10 +122,12 @@ fn inputs_struct(
         .iter()
         .map(|link| input_field(container, link));
     let (lifetime, context) = context_input(step).map_or((None, None), into_parts);
+    // A prerequisite's type, as the user wrote it, may name `Self`.
+    let fields = container_self(quote!(#(#fields,)*), container);
     quote! {
         #[doc = #doc]
         #vis struct #inputs #lifetime {
-            #(#fields,)*
+            #fields
             #context
         }
     }

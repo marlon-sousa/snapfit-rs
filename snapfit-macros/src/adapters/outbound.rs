@@ -2,6 +2,7 @@
 //! problems found, as Rust tokens through quote.
 
 mod asyncness;
+mod container_self;
 mod deprecation;
 mod diagnostics;
 mod dispatch_impls;

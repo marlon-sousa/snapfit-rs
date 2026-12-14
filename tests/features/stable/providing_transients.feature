@@ -186,6 +186,12 @@ Feature: Providers make a transient's values wherever the container is not at ha
     Then clippy should report no warning
 
   @v0_5_0 @regression
+  Scenario: Self in a field's type names the container in its provider and in a factory's inputs, as in its getter
+    Given a container fixture "self_in_transient_types" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
+  @v0_5_0 @regression
   Scenario: A container nobody uses, whatever its fields, warns about nothing
     Given a container fixture "unused_container" for clippy
     When the fixture is linted with clippy

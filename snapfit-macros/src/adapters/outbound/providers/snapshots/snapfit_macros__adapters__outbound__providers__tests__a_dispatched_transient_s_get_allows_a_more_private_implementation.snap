@@ -6,7 +6,7 @@ expression: pretty(emit_providers(&plan))
 pub struct AppDbProvider {}
 impl ::std::clone::Clone for AppDbProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> AppDbProvider {
         AppDbProvider {}
     }
 }

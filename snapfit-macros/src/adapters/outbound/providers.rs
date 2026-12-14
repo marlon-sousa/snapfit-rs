@@ -8,6 +8,7 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
+use super::container_self::container_self;
 use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
 use super::getters::private_interfaces;
 use super::transient_value::{TransientValue, transient_value};
@@ -82,7 +83,8 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         container.unraw()
     );
     let fields = step.held.iter().map(Rc::as_ref).map(held_field);
-    let value = provider_value(step, site);
+    let fields = container_self(quote!(#(#fields,)*), container);
+    let value = container_self(provider_value(step, site), container);
     let allow = private_interfaces(step);
     let TransientValue {
         asyncness,
@@ -92,11 +94,16 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         parameter,
         unused,
     } = transient_value(step, site, plan.concurrency);
+    // The code of `get` names the field's type, its context's and those of
+    // its chain as the user wrote them, where `Self` would name the provider.
+    let output = container_self(output, container);
+    let body = container_self(body, container);
+    let parameter = parameter.map(|parameter| container_self(parameter, container));
 
     quote! {
         #[doc = #doc]
         #vis struct #provider {
-            #(#fields,)*
+            #fields
         }
 
         // Clones each singleton as every other place does, so that a
@@ -104,7 +111,7 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         // derive would add one at its name for each provider that holds it.
         impl ::std::clone::Clone for #provider {
             #[inline]
-            fn clone(&self) -> Self {
+            fn clone(&self) -> #provider {
                 #value
             }
         }
