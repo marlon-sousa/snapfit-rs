@@ -10,11 +10,13 @@ use crate::domain::{ArgumentProblem, Lifecycle};
 mod boolean_meta;
 mod build_meta;
 mod context_meta;
+mod enclosable;
 mod error_meta;
 mod expressions;
 mod field_defaults_meta;
 mod field_settings;
 mod implementation_meta;
+mod macro_groups;
 mod one_by_one;
 mod parent_meta;
 mod placed;
@@ -26,10 +28,12 @@ mod runtime_meta;
 mod tests;
 mod type_entry;
 mod unreadable_attribute;
+mod written;
 
 pub(super) use boolean_meta::BooleanMeta;
-pub(super) use build_meta::{BuildMeta, BuildWord, FunctionNameMeta};
+pub(super) use build_meta::{BuildMeta, BuildWord, BuilderKey, BuilderSettings, FunctionNameMeta};
 pub(super) use context_meta::ContextMeta;
+pub(super) use enclosable::Enclosable;
 pub(super) use error_meta::ErrorMeta;
 pub(super) use expressions::single_word;
 pub(super) use field_defaults_meta::{FieldDefaultSettingsMeta, FieldDefaultsMeta};
@@ -42,22 +46,23 @@ pub(super) use repeats::{Repeats, without_repeats};
 pub(super) use runtime_meta::RuntimeMeta;
 pub(super) use type_entry::TypeEntry;
 pub(super) use unreadable_attribute::{
-    Place, Placed, ReadAttribute, UnreadableAttribute, WrittenSetting, read_alone, written_settings,
+    Place, Placed, ReadAttribute, UnreadableAttribute, WrittenSetting, read_alone,
 };
-use unreadable_attribute::{read_list, read_nested, unreadable};
+use unreadable_attribute::{read_list, read_nested, unreadable, with_refusals};
+pub(super) use written::{Written, written_settings};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, FromMeta)]
 pub(super) struct ContainerAttrMeta {
     #[darling(default)]
-    pub(super) parent: Option<ParentTypeMeta>,
+    pub(super) parent: Option<Enclosable<ParentTypeMeta>>,
     #[darling(default)]
-    pub(super) introspection: bool,
+    pub(super) introspection: Option<Enclosable<bool>>,
     #[darling(default)]
     pub(super) concurrent_build: Option<BooleanMeta>,
     #[darling(default)]
     pub(super) field_defaults: Option<FieldDefaultsMeta>,
     #[darling(default, rename = "crate")]
-    pub(super) runtime: Option<RuntimeMeta>,
+    pub(super) runtime: Option<Enclosable<RuntimeMeta>>,
 }
 
 impl ContainerAttrMeta {
@@ -131,6 +136,8 @@ impl DependencyAttrMeta {
             implementations,
             contexts,
             errors,
+            refused,
+            shapes,
         } = FieldSettings::read(&tokens)
             .map_err(unreadable)
             .map_err(UnreadableAttribute::whole)?;
@@ -140,7 +147,12 @@ impl DependencyAttrMeta {
             errors,
             ..Self::default()
         };
-        match read_nested::<Self>(&settings) {
+        let alone = settings
+            .iter()
+            .filter_map(read_alone)
+            .chain(typed_settings(&typed))
+            .collect();
+        let read = match read_nested::<Self>(&settings, &shapes) {
             Ok(read) => Ok(ReadAttribute {
                 settings: Self {
                     implementations: typed.implementations,
@@ -151,13 +163,16 @@ impl DependencyAttrMeta {
                 ..read
             }),
             Err(mut unreadable) => {
-                if typed != Self::default() {
-                    unreadable
-                        .settings
-                        .push(Placed::new(Place::Attribute, typed));
-                }
+                unreadable.settings.extend(typed_settings(&typed));
                 Err(unreadable)
             }
-        }
+        };
+        with_refusals(read, refused, alone)
     }
+}
+
+/// The settings whose value is a type, as one value at the attribute, when
+/// the field writes any.
+fn typed_settings(typed: &DependencyAttrMeta) -> Option<Placed<DependencyAttrMeta>> {
+    (*typed != DependencyAttrMeta::default()).then(|| Placed::new(Place::Attribute, typed.clone()))
 }

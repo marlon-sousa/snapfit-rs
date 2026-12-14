@@ -14,10 +14,10 @@ fn every_container_setting_that_takes_a_value_is_read_bare() {
             .unwrap()
             .settings;
 
-    assert_eq!(meta.parent, Some(ParentTypeMeta::Bare));
+    assert_eq!(meta.parent, Some(Enclosable::Value(ParentTypeMeta::Bare)));
     assert_eq!(meta.concurrent_build, Some(BooleanMeta::Bare));
     assert_eq!(meta.field_defaults, Some(FieldDefaultsMeta::Bare));
-    assert_eq!(meta.runtime, Some(RuntimeMeta::Bare));
+    assert_eq!(meta.runtime, Some(Enclosable::Value(RuntimeMeta::Bare)));
 }
 
 #[test]

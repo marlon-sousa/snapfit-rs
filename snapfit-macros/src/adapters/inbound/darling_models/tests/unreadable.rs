@@ -4,6 +4,7 @@ use quote::{format_ident, quote};
 use syn::parse_quote;
 
 use super::super::*;
+use crate::adapters::inbound::test_support::places;
 use crate::domain::Enclosure;
 use crate::domain::Lifecycle;
 
@@ -27,7 +28,7 @@ fn each_setting_that_reads_alone_is_kept_when_another_does_not_read() {
         ArgumentProblem::Unreadable(_)
     ));
     assert_eq!(unreadable.problem.place, Place::Attribute);
-    let places: Vec<Place> = unreadable.settings.iter().map(|kept| kept.place).collect();
+    let places = places(&unreadable.settings);
     assert_eq!(
         places,
         [Place::at(0), Place::at(2), Place::at(3), Place::at(4)]
@@ -62,13 +63,28 @@ fn a_setting_that_does_not_read_alone_is_left_to_darlings_problem() {
 
     assert_eq!(
         unreadable.settings,
-        [placed(
-            Place::at(1),
-            DependencyAttrMeta {
-                fallible: Some(BooleanMeta::Enclosed(Enclosure::Parentheses)),
-                ..DependencyAttrMeta::default()
-            }
-        )]
+        [
+            placed(
+                Place::at(0),
+                DependencyAttrMeta {
+                    build: Some(BuildMeta::Enclosed {
+                        enclosure: Enclosure::Parentheses,
+                        inside: Some(Box::new(BuildMeta::Word {
+                            word: BuildWord::Default,
+                            written: format_ident!("default"),
+                        })),
+                    }),
+                    ..DependencyAttrMeta::default()
+                }
+            ),
+            placed(
+                Place::at(1),
+                DependencyAttrMeta {
+                    fallible: Some(BooleanMeta::Enclosed(Enclosure::Parentheses)),
+                    ..DependencyAttrMeta::default()
+                }
+            )
+        ]
     );
 }
 
@@ -98,7 +114,9 @@ fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() 
             placed(
                 Place::at(2),
                 ContainerAttrMeta {
-                    parent: Some(ParentTypeMeta::Named("AppContainer".to_string())),
+                    parent: Some(Enclosable::Value(ParentTypeMeta::Named(
+                        "AppContainer".to_string()
+                    ))),
                     ..ContainerAttrMeta::default()
                 }
             ),
@@ -114,7 +132,7 @@ fn a_setting_written_again_is_refused_beside_the_first_of_each_name_read_togethe
 
     assert_eq!(
         read.settings.parent,
-        Some(ParentTypeMeta::Named("Shop".to_string()))
+        Some(Enclosable::Value(ParentTypeMeta::Named("Shop".to_string())))
     );
     assert_eq!(
         read.repeated,
@@ -129,13 +147,16 @@ fn a_setting_written_again_is_refused_beside_the_first_of_each_name_read_togethe
             ),
         ]
     );
-    let places: Vec<Place> = read.copies.iter().map(|copy| copy.place).collect();
+    let places = places(&read.copies);
     assert_eq!(places, [Place::at(1), Place::at(3)]);
     assert_eq!(
         read.copies[0].value.parent,
-        Some(ParentTypeMeta::Named("App".to_string()))
+        Some(Enclosable::Value(ParentTypeMeta::Named("App".to_string())))
     );
-    assert_eq!(read.copies[1].value.runtime, Some(RuntimeMeta::Bare));
+    assert_eq!(
+        read.copies[1].value.runtime,
+        Some(Enclosable::Value(RuntimeMeta::Bare))
+    );
 }
 
 #[test]
@@ -166,7 +187,7 @@ fn a_setting_written_again_is_refused_beside_darlings_problem() {
         [placed(
             Place::at(1),
             ContainerAttrMeta {
-                introspection: true,
+                introspection: Some(Enclosable::Value(true)),
                 ..ContainerAttrMeta::default()
             }
         )]

@@ -1,4 +1,6 @@
+use proc_macro2::TokenStream;
 use quote::quote;
+use rstest::rstest;
 use syn::parse_quote;
 
 use crate::adapters::parsed_attribute;
@@ -88,16 +90,19 @@ fn every_setting_and_field_is_read_into_the_declaration() {
     assert_eq!(extension.variants.len(), 1);
 }
 
-#[test]
-fn the_attribute_s_arguments_are_its_settings() {
-    let input: syn::ItemStruct = parse_quote! {
+/// A container holding one singleton, for tests of its attribute alone.
+fn app_container() -> syn::ItemStruct {
+    parse_quote! {
         pub struct AppContainer {
             #[singleton]
             config: Arc<Config>,
         }
-    };
+    }
+}
 
-    let container = parsed_attribute(quote!(introspection = true), &input).unwrap();
+#[test]
+fn the_attribute_s_arguments_are_its_settings() {
+    let container = parsed_attribute(quote!(introspection = true), &app_container()).unwrap();
 
     assert_eq!(container.introspection, Introspection::On);
 }
@@ -141,6 +146,39 @@ fn type_parameters_are_reported_for_the_domain_to_judge() {
     let container = parsed_attribute(quote!(), &input).unwrap();
 
     assert_eq!(container.type_parameters, TypeParameters::Declared);
+}
+
+#[rstest]
+#[case::parent_in_parentheses(quote!(parent(RootContainer)), Some(ParentSetting::Enclosed), Introspection::Off)]
+#[case::parent_in_empty_braces(quote!(parent{}), Some(ParentSetting::Enclosed), Introspection::Off)]
+#[case::introspection_in_square_brackets(quote!(introspection[true]), None, Introspection::On)]
+fn a_planned_setting_in_brackets_is_still_a_use_of_its_feature(
+    #[case] args: TokenStream,
+    #[case] parent: Option<ParentSetting>,
+    #[case] introspection: Introspection,
+) {
+    let container = parsed_attribute(args, &app_container()).unwrap();
+
+    assert_eq!(container.parent, parent);
+    assert_eq!(container.introspection, introspection);
+}
+
+#[rstest]
+#[case::false_in_braces(quote!(introspection{false}), "braces")]
+#[case::not_a_boolean(quote!(introspection[maybe]), "square brackets")]
+#[case::empty(quote!(introspection()), "parentheses")]
+fn introspection_in_brackets_holding_no_true_is_told_to_write_false(
+    #[case] args: TokenStream,
+    #[case] brackets: &str,
+) {
+    let errors = parsed_attribute(args, &app_container()).unwrap_err();
+
+    assert_eq!(
+        errors.iter().map(ToString::to_string).collect::<Vec<_>>(),
+        [format!(
+            "introspection takes its value after '=', not in {brackets}; write introspection = false, or leave introspection out"
+        )]
+    );
 }
 
 mod concurrency;

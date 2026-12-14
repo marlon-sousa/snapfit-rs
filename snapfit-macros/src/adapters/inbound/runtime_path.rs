@@ -2,12 +2,14 @@
 //! runtime crate, `crate = <path>` or `::snapfit`.
 
 use proc_macro2::TokenStream;
+use quote::ToTokens;
 use syn::parse::{ParseStream, Parser};
 use syn::{Token, parse_quote};
 
-use super::darling_models::RuntimeMeta;
+use super::darling_models::{Enclosable, RuntimeMeta};
+use super::type_inspector::compact_type_tokens;
 use crate::adapters::syntax::settings;
-use crate::domain::{ArgumentProblem, AttributeProblem, DomainError};
+use crate::domain::{ArgumentProblem, AttributeProblem, DomainError, ShapeProblem};
 
 /// `::snapfit`, when the attribute gives no `crate`.
 pub(in crate::adapters) fn default_runtime_path() -> syn::Path {
@@ -16,15 +18,33 @@ pub(in crate::adapters) fn default_runtime_path() -> syn::Path {
 
 /// The path `crate = ...` gives, or the container's problem with what it
 /// was given.
-pub(super) fn runtime_path(meta: Option<RuntimeMeta>) -> Result<syn::Path, DomainError> {
+pub(super) fn runtime_path(
+    meta: Option<Enclosable<RuntimeMeta>>,
+) -> Result<syn::Path, DomainError> {
     let problem = match meta {
         None => return Ok(default_runtime_path()),
-        Some(RuntimeMeta::Path(path)) => return Ok(path),
-        Some(RuntimeMeta::Quoted(text)) => ArgumentProblem::QuotedRuntimePath(text),
-        Some(RuntimeMeta::Other(text)) => ArgumentProblem::NotARuntimePath(text),
-        Some(RuntimeMeta::Bare) => ArgumentProblem::BareRuntimePath,
+        Some(Enclosable::Value(RuntimeMeta::Path(path))) => return Ok(path),
+        Some(Enclosable::Value(RuntimeMeta::Quoted(text))) => {
+            ArgumentProblem::QuotedRuntimePath(text)
+        }
+        Some(Enclosable::Value(RuntimeMeta::Other(text))) => ArgumentProblem::NotARuntimePath(text),
+        Some(Enclosable::Value(RuntimeMeta::Bare)) => ArgumentProblem::BareRuntimePath,
+        Some(Enclosable::Enclosed { enclosure, inside }) => {
+            ArgumentProblem::Shape(Box::new(ShapeProblem::RuntimePathEnclosed {
+                enclosure,
+                suggested: inside.and_then(path_inside),
+            }))
+        }
     };
     Err(AttributeProblem::Container { problem }.into())
+}
+
+/// The path brackets after `crate` hold, as written, to offer after `=`.
+fn path_inside(inside: RuntimeMeta) -> Option<String> {
+    match inside {
+        RuntimeMeta::Path(path) => Some(compact_type_tokens(path.to_token_stream())),
+        _ => None,
+    }
 }
 
 /// The `crate` path among `args` that can be read, whatever else is wrong

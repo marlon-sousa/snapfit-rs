@@ -26,11 +26,12 @@ pub(crate) use dispatched_type::{
     DispatchedTypeFallback, DispatchedTypePlan, Respelling, Variant, WrittenType,
 };
 pub(crate) use errors::{
-    Accepted, ArgumentProblem, AsyncProblem, AttributeProblem, BooleanProblem, Brackets,
-    BuildProblem, BuilderProblem, ContextFlaw, ContextProblem, DeclarationProblem, DefaultBuild,
-    DispatchAttributeKind, DispatchProblem, DispatchSubject, DomainError, DomainErrors, Enclosed,
-    EnclosedList, EnclosedType, Enclosure, Feature, FeatureProblem, GraphProblem, ItemProblem,
-    LifecyclePosition, ListEntries, Pipeline, SettingPlace, SettingProblem, SettingSource,
+    Accepted, ArgumentProblem, AsyncProblem, AttributeProblem, BooleanProblem, BracedWord,
+    Brackets, BuildProblem, BuildSetting, BuilderProblem, ContextFlaw, ContextProblem,
+    DeclarationProblem, DefaultBuild, DispatchAttributeKind, DispatchProblem, DispatchSubject,
+    DomainError, DomainErrors, Enclosed, EnclosedList, EnclosedType, Enclosure, Feature,
+    FeatureProblem, GraphProblem, ItemProblem, LifecyclePosition, ListEntries, ListedSetting,
+    Pipeline, SettingList, SettingPlace, SettingProblem, SettingSource, ShapeProblem,
     StaticDispatchProblem, SuggestedType, Suggestion, TraitObjectProblem, TypedErrorProblem,
     Unreadability,
 };
