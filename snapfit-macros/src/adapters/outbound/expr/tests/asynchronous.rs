@@ -87,8 +87,9 @@ fn office() -> syn::ItemStruct {
 )]
 #[case::by_a_factory(
     "pantry",
-    awaited_call("<OfficeasOfficeFactories>::build_pantry(OfficePantryInputs{config:<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)})")
-        
+    awaited_call(
+        "<OfficeasOfficeFactories>::build_pantry(OfficePantryInputs{config:<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)})"
+    )
 )]
 #[case::by_a_builder_awaiting_its_finish_alone(
     "oven",
