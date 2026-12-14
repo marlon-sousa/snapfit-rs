@@ -58,7 +58,11 @@ impl App {
                 };
                 {
                     let __snapfit_unchecked = <Report>::new(__snapfit_received_0);
-                    (|| -> Report { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Report;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

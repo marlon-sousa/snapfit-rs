@@ -8,7 +8,11 @@ impl App {
         {
             let __snapfit_transient: Cart = {
                 let __snapfit_unchecked = <Cart>::new();
-                (|| -> Cart { __snapfit_unchecked })()
+                (|| {
+                    let __snapfit_checked: Cart;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             };
             __snapfit_transient
         }
@@ -24,13 +28,21 @@ impl App {
                 let __snapfit_received_0 = {
                     let __snapfit_transient: Cart = {
                         let __snapfit_unchecked = <Cart>::new();
-                        (|| -> Cart { __snapfit_unchecked })()
+                        (|| {
+                            let __snapfit_checked: Cart;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
                     };
                     __snapfit_transient
                 };
                 {
                     let __snapfit_unchecked = <Order>::new(__snapfit_received_0);
-                    (|| -> Order { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Order;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

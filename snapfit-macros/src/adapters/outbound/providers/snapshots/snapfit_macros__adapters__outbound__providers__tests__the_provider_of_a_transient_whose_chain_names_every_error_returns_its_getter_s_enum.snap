@@ -45,7 +45,11 @@ impl OfficeTicketProvider {
                             );
                         }
                     };
-                    (|| -> Ticket { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Ticket;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

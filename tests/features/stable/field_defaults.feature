@@ -49,8 +49,8 @@ Feature: Saying once how a container's fields are built
     And the error at line 13 of the fixture should say "the setting 'async' is written more than once; keep one"
     And the error at line 14 of the fixture should say "leaf_build = factory cannot build the container's fields that have no deps"
     And the error at line 22 of the fixture should say "field_defaults takes its settings in parentheses, not after '=', such as field_defaults(async = true)"
-    And the error at line 28 of the fixture should say "field_defaults takes its settings in parentheses, not in square brackets or braces, such as field_defaults(async = true)"
-    And the error at line 34 of the fixture should say "field_defaults takes its settings in parentheses, not in square brackets or braces, such as field_defaults(async = true)"
+    And the error at line 28 of the fixture should say "field_defaults takes its settings in parentheses, not in square brackets, such as field_defaults(async = true)"
+    And the error at line 34 of the fixture should say "field_defaults takes its settings in parentheses, not in braces, such as field_defaults(async = true)"
     And the compiler should report 8 errors
 
   @v0_5_0

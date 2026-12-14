@@ -118,16 +118,19 @@ fn built(
     // The call's first token, which a stable compiler gives as the call's
     // span, where rustc reports a value of another type.
     let at = call.span();
-    let built = match step.execution {
+    let returned = match step.execution {
         Execution::Async => awaited(call, step),
         Execution::Sync => call,
     };
-    let value = match step.fallibility {
-        Fallibility::Fallible => fallible::value(built, step, site),
-        Fallibility::Infallible => built,
+    let unwrapped = match step.fallibility {
+        Fallibility::Fallible => fallible::value(returned, step, site),
+        Fallibility::Infallible => returned,
     };
-    let value = checked(value, built_type, step, at, site);
-    wrapped(value, field, wrapping)
+    wrapped(
+        checked(unwrapped, built_type, step, at, site),
+        field,
+        wrapping,
+    )
 }
 
 /// `call.await`, with the `.await` at the field's `async` word, where rustc

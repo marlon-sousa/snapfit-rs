@@ -22,11 +22,14 @@ fn step(sync_check: Check, async_check: Check) -> Step<()> {
 }
 
 #[rstest]
-#[case::in_async_code(Execution::Async, Check::Closure)]
+#[case::in_async_code(Execution::Async, Check::AssignedInClosure)]
 #[case::in_sync_code(Execution::Sync, Check::Assigned)]
 fn a_value_is_checked_as_its_step_says_for_the_code_it_is_built_in(
     #[case] body: Execution,
     #[case] expected: Check,
 ) {
-    assert_eq!(step(Check::Assigned, Check::Closure).check(body), expected);
+    assert_eq!(
+        step(Check::Assigned, Check::AssignedInClosure).check(body),
+        expected
+    );
 }

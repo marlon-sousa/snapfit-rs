@@ -3,7 +3,7 @@ use quote::quote;
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::super::parse_field;
+use super::super::super::tests::parsed_field;
 use super::messages_of;
 use crate::domain::Implementation;
 use crate::test_support::through_a_macro;
@@ -13,7 +13,7 @@ fn field(settings: TokenStream) -> syn::Field {
 }
 
 fn listed(settings: TokenStream) -> Vec<String> {
-    let dependency = parse_field(&field(settings)).unwrap();
+    let dependency = parsed_field(&field(settings)).unwrap();
     assert_eq!(dependency.syntax.implementation, None);
     let Implementation::Listed(variants) = dependency.implementation else {
         panic!("a list");
@@ -87,6 +87,40 @@ const ONE_IN_LIST: &str = "field 'db': implementations takes its types in square
     vec![ONE_IN_LIST]
 )]
 #[case::implementations_bare(quote!(implementations), vec![ONE_IN_LIST])]
+#[case::implementations_in_parentheses(quote!(implementations(Postgres)), vec![ONE_IN_LIST])]
+#[case::implementations_in_square_brackets(
+    quote!(implementations[Postgres, Sqlite]),
+    vec![
+        "field 'db': 'implementations[Postgres, Sqlite]' leaves out the equals sign before its square brackets; write implementations = [Postgres, Sqlite]",
+    ]
+)]
+#[case::implementations_in_braces(
+    quote!(implementations{Postgres}),
+    vec![
+        "field 'db': 'implementations{Postgres}' writes its types in braces; write them in square brackets: implementations = [Postgres]",
+    ]
+)]
+#[case::implementations_in_empty_square_brackets(
+    quote!(implementations[]),
+    vec![
+        "field 'db': 'implementations[]' lists no type; write the types the field's factory may return after an equals sign, such as implementations = [Postgres, Sqlite]",
+    ]
+)]
+#[case::implementations_in_empty_braces(
+    quote!(implementations{}),
+    vec![
+        "field 'db': 'implementations{}' lists no type; write the types the field's factory may return after an equals sign, such as implementations = [Postgres, Sqlite]",
+    ]
+)]
+#[case::implementations_in_square_brackets_through_a_macro(
+    {
+        let grouped = through_a_macro(quote!([Postgres]));
+        quote!(implementations #grouped)
+    },
+    vec![
+        "field 'db': 'implementations[Postgres]' leaves out the equals sign before its square brackets; write implementations = [Postgres]",
+    ]
+)]
 #[case::both_words(
     quote!(implementation = MySql, implementations = [Postgres]),
     vec![

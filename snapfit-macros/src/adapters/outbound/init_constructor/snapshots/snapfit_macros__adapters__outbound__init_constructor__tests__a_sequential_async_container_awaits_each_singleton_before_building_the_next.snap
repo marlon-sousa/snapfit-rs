@@ -5,13 +5,25 @@ expression: pretty(emit_init_impl(&plan))
 impl Shop {
     ///Builds `Shop` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.
     pub async fn new() -> Self {
-        let __snapfit_db: Arc<Database> = ::std::sync::Arc::new(
-            <Database>::connect().await,
-        );
-        let __snapfit_cache: Arc<Cache> = ::std::sync::Arc::new(
-            <Cache>::new(<Arc<Database> as ::std::clone::Clone>::clone(&__snapfit_db))
-                .await,
-        );
+        let __snapfit_db: Arc<Database> = ::std::sync::Arc::new({
+            let __snapfit_unchecked = <Database>::connect().await;
+            (|| {
+                let __snapfit_checked: Database;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            })()
+        });
+        let __snapfit_cache: Arc<Cache> = ::std::sync::Arc::new({
+            let __snapfit_unchecked = <Cache>::new(
+                    <Arc<Database> as ::std::clone::Clone>::clone(&__snapfit_db),
+                )
+                .await;
+            (|| {
+                let __snapfit_checked: Cache;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            })()
+        });
         Self {
             db: __snapfit_db,
             cache: __snapfit_cache,

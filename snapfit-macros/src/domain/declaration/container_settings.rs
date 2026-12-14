@@ -13,6 +13,9 @@ pub(crate) enum ParentSetting {
     Named(TypeName),
     /// `parent` written with no value, still a use of the planned feature.
     Bare,
+    /// `parent` with brackets after its word instead of `=`, still a use
+    /// of the planned feature.
+    Enclosed,
 }
 
 /// Whether the container struct declares type or lifetime parameters.

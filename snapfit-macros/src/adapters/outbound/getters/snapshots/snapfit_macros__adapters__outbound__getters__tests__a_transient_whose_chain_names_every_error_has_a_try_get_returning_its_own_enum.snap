@@ -29,7 +29,11 @@ impl App {
                             );
                         }
                     };
-                    (|| -> Session { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Session;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient
@@ -67,14 +71,22 @@ impl App {
                                     );
                                 }
                             };
-                            (|| -> Session { __snapfit_unchecked })()
+                            (|| {
+                                let __snapfit_checked: Session;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
                         }
                     };
                     __snapfit_transient
                 };
                 {
                     let __snapfit_unchecked = <Report>::new(__snapfit_received_0);
-                    (|| -> Report { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Report;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient
@@ -111,7 +123,11 @@ impl App {
                             );
                         }
                     };
-                    (|| -> Monitor { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Monitor;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient
@@ -155,7 +171,11 @@ impl App {
                                     );
                                 }
                             };
-                            (|| -> Session { __snapfit_unchecked })()
+                            (|| {
+                                let __snapfit_checked: Session;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
                         }
                     };
                     __snapfit_transient
@@ -183,7 +203,11 @@ impl App {
                                     );
                                 }
                             };
-                            (|| -> Monitor { __snapfit_unchecked })()
+                            (|| {
+                                let __snapfit_checked: Monitor;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
                         }
                     };
                     __snapfit_transient
@@ -193,7 +217,11 @@ impl App {
                         __snapfit_received_0,
                         __snapfit_received_1,
                     );
-                    (|| -> Dashboard { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Dashboard;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

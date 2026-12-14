@@ -11,8 +11,15 @@ impl Market {
     pub async fn get_quote(&self) -> Quote {
         {
             let __snapfit_transient: Quote = {
-                let __snapfit_awaited = <Quote>::new().await;
-                __snapfit_awaited
+                let __snapfit_unchecked = {
+                    let __snapfit_awaited = <Quote>::new().await;
+                    __snapfit_awaited
+                };
+                (|| {
+                    let __snapfit_checked: Quote;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             };
             __snapfit_transient
         }
@@ -26,7 +33,11 @@ impl Market {
         {
             let __snapfit_transient: Note = {
                 let __snapfit_unchecked = <Note>::new();
-                (|| -> Note { __snapfit_unchecked })()
+                (|| {
+                    let __snapfit_checked: Note;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             };
             __snapfit_transient
         }
@@ -39,8 +50,15 @@ impl Market {
     pub async fn get_stock(&self) -> Stock {
         {
             let __snapfit_transient: Stock = {
-                let __snapfit_awaited = <Stock>::new().await;
-                __snapfit_awaited
+                let __snapfit_unchecked = {
+                    let __snapfit_awaited = <Stock>::new().await;
+                    __snapfit_awaited
+                };
+                (|| {
+                    let __snapfit_checked: Stock;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             };
             __snapfit_transient
         }
@@ -59,8 +77,15 @@ impl Market {
                 let __snapfit_received_1 = async move {
                     {
                         let __snapfit_transient: Quote = {
-                            let __snapfit_awaited = <Quote>::new().await;
-                            __snapfit_awaited
+                            let __snapfit_unchecked = {
+                                let __snapfit_awaited = <Quote>::new().await;
+                                __snapfit_awaited
+                            };
+                            (|| {
+                                let __snapfit_checked: Quote;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
                         };
                         __snapfit_transient
                     }
@@ -68,15 +93,26 @@ impl Market {
                 let __snapfit_received_2 = {
                     let __snapfit_transient: Note = {
                         let __snapfit_unchecked = <Note>::new();
-                        (|| -> Note { __snapfit_unchecked })()
+                        (|| {
+                            let __snapfit_checked: Note;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
                     };
                     __snapfit_transient
                 };
                 let __snapfit_received_3 = async move {
                     {
                         let __snapfit_transient: Stock = {
-                            let __snapfit_awaited = <Stock>::new().await;
-                            __snapfit_awaited
+                            let __snapfit_unchecked = {
+                                let __snapfit_awaited = <Stock>::new().await;
+                                __snapfit_awaited
+                            };
+                            (|| {
+                                let __snapfit_checked: Stock;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
                         };
                         __snapfit_transient
                     }
@@ -91,7 +127,11 @@ impl Market {
                         __snapfit_received_2,
                         __snapfit_received_3,
                     );
-                    (|| -> Offer { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Offer;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

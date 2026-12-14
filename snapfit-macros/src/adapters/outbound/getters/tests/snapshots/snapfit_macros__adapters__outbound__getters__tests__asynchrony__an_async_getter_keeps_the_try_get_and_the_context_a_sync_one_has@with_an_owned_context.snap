@@ -8,8 +8,15 @@ impl Shop {
         let _ = context;
         {
             let __snapfit_transient: Session = {
-                let __snapfit_awaited = <Session>::new().await;
-                __snapfit_awaited
+                let __snapfit_unchecked = {
+                    let __snapfit_awaited = <Session>::new().await;
+                    __snapfit_awaited
+                };
+                (|| {
+                    let __snapfit_checked: Session;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             };
             __snapfit_transient
         }
@@ -24,14 +31,25 @@ impl Shop {
             let __snapfit_transient: Report = {
                 let __snapfit_received_0 = {
                     let __snapfit_transient: Session = {
-                        let __snapfit_awaited = <Session>::new().await;
-                        __snapfit_awaited
+                        let __snapfit_unchecked = {
+                            let __snapfit_awaited = <Session>::new().await;
+                            __snapfit_awaited
+                        };
+                        (|| {
+                            let __snapfit_checked: Session;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
                     };
                     __snapfit_transient
                 };
                 {
                     let __snapfit_unchecked = <Report>::new(__snapfit_received_0);
-                    (|| -> Report { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Report;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

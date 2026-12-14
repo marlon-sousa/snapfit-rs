@@ -1,0 +1,69 @@
+Feature: Refusing settings written in square brackets or braces
+
+  As a Rust developer who wrote a setting in the wrong brackets
+  I want snapfit to name the brackets I wrote and the ones it takes
+  So that I am never told about parentheses I did not write, nor left with a setting read as if I had
+
+  @v0_5_0 @regression
+  Scenario: Every setting of a field written in square brackets or braces is refused beside the others, at the field's attribute
+    Given an invalid container fixture "settings_in_other_brackets"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "field 'config': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(build = default)]"
+    And the error at line 15 of the fixture should say "field 'cache': 'deps[config]' leaves out the equals sign before its square brackets; write deps = [config]"
+    And the error at line 17 of the fixture should say "field 'pool': 'deps{config}' writes its fields in braces; write them in square brackets: deps = [config]"
+    And the error at line 17 of the fixture should say "field 'pool': fallible takes its value after '=', not in braces; write fallible = true, or fallible = false"
+    And the error at line 22 of the fixture should say "field 'store': 'implementation{Disk}' writes its type in braces; write it after an equals sign: implementation = Disk"
+    And the error at line 24 of the fixture should say "field 'report': 'context[Config]' writes its type in square brackets; write it after an equals sign: context = Config"
+    And the error at line 24 of the fixture should say "field 'report': 'error{Config}' writes its type in braces; write it after an equals sign: error = Config"
+    And the compiler should report 7 errors
+
+  @v0_5_0 @regression
+  Scenario: A dispatch attribute written in square brackets or braces is refused at the attribute
+    Given an invalid container fixture "dispatch_attributes_in_other_brackets"
+    When the fixture is compiled
+    Then the error at line 16 of the fixture should say "static_dispatch_for cannot be read: it takes its settings in parentheses, not in square brackets; write it as static_dispatch_for(Database as Db)"
+    And the error at line 17 of the fixture should say "extend_static_dispatch cannot be read: it takes its settings in parentheses, not in braces; write it as extend_static_dispatch(Db, [Postgres])"
+    And the compiler should report 2 errors
+
+  @v0_5_0 @regression
+  Scenario: Settings in square brackets or braces written through a macro are refused as when written by hand
+    Given an invalid container fixture "settings_in_other_brackets_through_a_macro"
+    When the fixture is compiled
+    Then the error at line 23 of the fixture should say "field 'config': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(build = default)]"
+    And the error at line 40 of the fixture should say "field 'config': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(build = default)]"
+    And the error at line 25 of the fixture should say "field 'cache': 'deps{config}' writes its fields in braces; write them in square brackets: deps = [config]"
+    And the error at line 21 of the fixture should say "static_dispatch_for cannot be read: it takes its settings in parentheses, not in braces; write it as static_dispatch_for(Database as Db)"
+    And the error at line 38 of the fixture should say "static_dispatch_for cannot be read: it takes its settings in parentheses, not in square brackets; write it as static_dispatch_for(Database as Ob)"
+    And the compiler should report 5 errors
+
+  @v0_5_0
+  Scenario: The macros' own arguments in square brackets or braces are read as if in parentheses
+    # Rust hands an attribute macro only what its brackets hold.
+    Given an invalid container fixture "macro_arguments_in_other_brackets"
+    When the fixture is compiled
+    Then the error at line 6 of the fixture should say "crate takes the path snapfit is reached through, not a string; write it unquoted: crate = snapfit"
+    And the error at line 11 of the fixture should say "concurrent_build takes its value after '=', not in square brackets; write concurrent_build = true, or concurrent_build = false"
+    And the compiler should report 2 errors
+
+  @v0_5_0 @regression
+  Scenario: A setting that takes types, written with brackets right after its word, is told the type to write after an equals sign
+    Given an invalid container fixture "type_settings_in_other_brackets"
+    When the fixture is compiled
+    Then the error at line 15 of the fixture should say "field 'first': 'implementations[Disk, Memory]' leaves out the equals sign before its square brackets; write implementations = [Disk, Memory]"
+    And the error at line 17 of the fixture should say "field 'second': 'implementations{Disk}' writes its types in braces; write them in square brackets: implementations = [Disk]"
+    And the error at line 19 of the fixture should say "field 'third': 'implementations[]' lists no type; write the types the field's factory may return after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the error at line 21 of the fixture should say "field 'fourth': implementation needs a type; write the type the container builds for the field, such as implementation = StripeGateway"
+    And the error at line 23 of the fixture should say "field 'fifth': 'implementation(Disk, Memory)' names several types in parentheses, and implementation takes one; to list the types a factory may return, write implementations = [Disk, Memory]"
+    And the error at line 25 of the fixture should say "field 'report': 'context[u8; 4]' writes its type in square brackets; write it after an equals sign: context = [u8; 4]"
+    And the error at line 25 of the fixture should say "field 'report': error needs a type; write the type of the error that building the field returns, such as error = OpenFailed"
+    And the error at line 27 of the fixture should say "field 'summary': 'context{Config, Disk}' writes its type in braces; write it after an equals sign: context = (Config, Disk)"
+    And the error at line 27 of the fixture should say "field 'summary': 'error(Config,)' writes its type in parentheses; write it after an equals sign: error = Config"
+    And the compiler should report 9 errors
+
+  @v0_5_0
+  Scenario: A container's setting written in square brackets or braces is refused beside the others, at the setting
+    Given an invalid container fixture "container_settings_in_other_brackets"
+    When the fixture is compiled
+    Then the error at line 8 of the fixture should say "concurrent_build takes its value after '=', not in braces; write concurrent_build = true, or concurrent_build = false"
+    And the error at line 9 of the fixture should say "async takes its value after '=', not in square brackets; write async = true, or async = false"
+    And the compiler should report 2 errors

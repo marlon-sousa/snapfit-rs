@@ -19,8 +19,8 @@ pub(super) fn read_async(
         Some(BooleanMeta::False) => return Ok(WordedSetting::Off(Execution::Sync)),
         None => return Ok(WordedSetting::Unwritten),
         Some(BooleanMeta::Bare) => ArgumentProblem::Boolean(BooleanProblem::BareAsync),
-        Some(BooleanMeta::InParentheses) => {
-            ArgumentProblem::Boolean(BooleanProblem::AsyncInParentheses)
+        Some(BooleanMeta::Enclosed(enclosure)) => {
+            ArgumentProblem::Boolean(BooleanProblem::AsyncEnclosed(enclosure))
         }
         Some(BooleanMeta::NotABoolean(written)) => {
             ArgumentProblem::Boolean(BooleanProblem::NotAnAsyncValue(written))

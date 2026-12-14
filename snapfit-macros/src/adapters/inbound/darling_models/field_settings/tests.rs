@@ -3,9 +3,10 @@ use rstest::rstest;
 
 use super::*;
 use crate::adapters::inbound::darling_models::Place;
+use crate::adapters::inbound::test_support::places as places_of;
 
 fn places(read: &FieldSettings) -> Vec<Place> {
-    read.settings.iter().map(|setting| setting.place).collect()
+    places_of(&read.settings)
 }
 
 #[test]
@@ -106,4 +107,18 @@ fn an_implementation_setting_keeps_which_word_it_was_written_with(
     let read = FieldSettings::read(&tokens).unwrap();
     let keys: Vec<_> = read.implementations.iter().map(|meta| meta.key).collect();
     assert_eq!(keys, [key]);
+}
+
+#[rstest]
+#[case::implementation(quote!(implementation[Pg] = Pg, implementation = Pg), ArgumentProblem::RepeatedImplementation)]
+#[case::implementations(quote!(implementations[Pg] = [Pg], implementations = [Pg]), ArgumentProblem::RepeatedImplementations)]
+#[case::context(quote!(context[Config] = Config, context = Config), ArgumentProblem::RepeatedContext)]
+#[case::error(quote!(error[E] = E, error = E), ArgumentProblem::RepeatedError)]
+fn a_setting_whose_value_is_a_type_written_again_beside_a_shape_is_refused_at_the_attribute(
+    #[case] tokens: proc_macro2::TokenStream,
+    #[case] repeated: ArgumentProblem,
+) {
+    let read = FieldSettings::read(&tokens).unwrap();
+    assert_eq!(places_of(&read.refused), [Place::at(0), Place::Attribute]);
+    assert_eq!(read.refused[1].value, repeated);
 }

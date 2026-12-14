@@ -1,3 +1,6 @@
+//! Tests: a dispatched field, its implementation checked, then wrapped in
+//! its variant.
+
 use rstest::rstest;
 use syn::parse_quote;
 
@@ -6,22 +9,28 @@ use super::{built, wrapped};
 use crate::adapters::outbound::expr::ValueSource;
 
 #[rstest]
-#[case::plain("plain", "<MySql>::new()", "MySql")]
+#[case::plain("plain", assignment_checked("<MySql>::new()", "MySql"))]
 #[case::connected(
     "connected",
-    "<Postgres>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config))",
-    "Postgres"
+    assignment_checked(
+        "<Postgres>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config))",
+        "Postgres"
+    )
 )]
-#[case::defaulted("defaulted", "<Memoryas::std::default::Default>::default()", "Memory")]
+#[case::defaulted(
+    "defaulted",
+    "<Memoryas::std::default::Default>::default()".to_owned()
+)]
 #[case::built(
     "built",
-    "(<Cache<Order>>::builder()).config(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).build()",
-    "Cache<Order>"
+    assignment_checked(
+        "(<Cache<Order>>::builder()).config(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).build()",
+        "Cache<Order>"
+    )
 )]
-fn a_dispatched_field_checks_the_implementation_it_names_then_wraps_it_in_its_variant_then_in_its_arc(
+fn a_dispatched_field_checks_the_implementation_a_function_of_the_user_builds_then_wraps_it_in_its_variant_then_in_its_arc(
     #[case] field: &str,
-    #[case] call: &str,
-    #[case] implementation: &str,
+    #[case] value: String,
 ) {
     let item: syn::ItemStruct = parse_quote! {
         #[static_dispatch_for(Database as Db)]
@@ -40,10 +49,7 @@ fn a_dispatched_field_checks_the_implementation_it_names_then_wraps_it_in_its_va
     };
     assert_eq!(
         built(item, field, ValueSource::Locals),
-        format!(
-            "::std::sync::Arc::new(<Db>::of({}))",
-            assignment_checked(call, implementation)
-        )
+        format!("::std::sync::Arc::new(<Db>::of({value}))")
     );
 }
 

@@ -3,6 +3,8 @@
 
 use derive_more::Display;
 
+use super::Enclosure;
+
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
 pub(crate) enum BooleanProblem {
     #[display(
@@ -10,9 +12,9 @@ pub(crate) enum BooleanProblem {
     )]
     BareFallible,
     #[display(
-        "fallible takes its value after '=', not in parentheses; write fallible = true, or fallible = false"
+        "fallible takes its value after '=', not in {_0}; write fallible = true, or fallible = false"
     )]
-    FallibleInParentheses,
+    FallibleEnclosed(Enclosure),
     /// The value as written, such as `"yes"`.
     #[display("fallible takes true or false, not {_0}; write fallible = true, or fallible = false")]
     NotAFallibleValue(String),
@@ -20,10 +22,8 @@ pub(crate) enum BooleanProblem {
         "async needs a value; write async = true to have the container await what builds the field, or leave async out"
     )]
     BareAsync,
-    #[display(
-        "async takes its value after '=', not in parentheses; write async = true, or async = false"
-    )]
-    AsyncInParentheses,
+    #[display("async takes its value after '=', not in {_0}; write async = true, or async = false")]
+    AsyncEnclosed(Enclosure),
     /// The value as written, such as `"yes"`.
     #[display("async takes true or false, not {_0}; write async = true, or async = false")]
     NotAnAsyncValue(String),
@@ -38,9 +38,9 @@ pub(crate) enum BooleanProblem {
     #[display("the setting 'concurrent_build' needs a value, such as concurrent_build = true")]
     BareConcurrentBuild,
     #[display(
-        "concurrent_build takes its value after '=', not in parentheses; write concurrent_build = true, or concurrent_build = false"
+        "concurrent_build takes its value after '=', not in {_0}; write concurrent_build = true, or concurrent_build = false"
     )]
-    ConcurrentBuildInParentheses,
+    ConcurrentBuildEnclosed(Enclosure),
     /// The value as written, such as `"true"`.
     #[display(
         "concurrent_build takes true or false, not {_0}; write concurrent_build = true, or concurrent_build = false"

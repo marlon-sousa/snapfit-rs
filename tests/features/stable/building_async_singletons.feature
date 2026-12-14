@@ -148,7 +148,7 @@ Feature: Building async singletons
     Then the error at line 11 of the fixture should say "mismatched types"
     And every error should point at line 11 of the fixture
     And the compiler output should mention "expected `Session`, found future"
-    And the compiler output should mention "because of return type"
+    And the compiler output should mention "expected due to this type"
     And on rustc 1.97 or newer, the compiler output should not mention ".await"
     And the compiler should report 1 errors
 

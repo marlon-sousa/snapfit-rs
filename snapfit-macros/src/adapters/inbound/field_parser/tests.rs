@@ -4,16 +4,17 @@ use syn::parse_quote;
 
 use super::*;
 use crate::domain::{
-    Construction, Constructor, Execution, FunctionName, Prerequisite, TypeName, TypeShape,
-    WrittenType,
+    Construction, Constructor, Execution, FunctionName, Lifecycle, Prerequisite, TypeName,
+    TypeShape, WrittenType,
 };
 use crate::test_support::{labelled, prerequisites};
 
-fn message(field: &syn::Field) -> String {
-    let errors: Vec<_> = parse_field(field).unwrap_err().into_iter().collect();
-    assert_eq!(errors.len(), 1, "{errors:?}");
-    errors[0].to_string()
-}
+mod attribute_shape;
+mod lifecycles;
+mod support;
+
+use support::message;
+pub(super) use support::{messages_of, parsed_field};
 
 #[test]
 fn a_singleton_reads_its_prerequisites_execution_and_constructor() {
@@ -22,7 +23,7 @@ fn a_singleton_reads_its_prerequisites_execution_and_constructor() {
         db: std::sync::Arc<Database>
     };
 
-    let dependency = parse_field(&field).unwrap();
+    let dependency = parsed_field(&field).unwrap();
 
     assert_eq!(dependency.name.as_str(), "db");
     assert_eq!(dependency.prerequisites, prerequisites(&["config"]));
@@ -49,7 +50,7 @@ fn a_raw_identifier_is_read_without_its_prefix() {
         r#match: std::sync::Arc<Database>
     };
 
-    let dependency = parse_field(&field).unwrap();
+    let dependency = parsed_field(&field).unwrap();
 
     assert_eq!(dependency.name.as_str(), "match");
     assert_eq!(
@@ -77,7 +78,7 @@ fn a_dispatch_field_is_refused_naming_static_dispatch_for() {
         db: Arc<dyn Send + Sync + Database>
     };
 
-    let errors: Vec<_> = parse_field(&field).unwrap_err().into_iter().collect();
+    let errors: Vec<_> = parsed_field(&field).unwrap_err().into_iter().collect();
 
     assert_eq!(
         errors,
@@ -115,7 +116,7 @@ fn a_field_s_value_type_is_read_as_a_name_a_path_or_neither(
         #[singleton]
         db: #ty
     };
-    assert_eq!(parse_field(&field).unwrap().written_type, expected);
+    assert_eq!(parsed_field(&field).unwrap().written_type, expected);
 }
 
 #[test]
@@ -126,7 +127,7 @@ fn an_arc_of_a_trait_object_is_reported_as_one_for_the_domain_to_judge() {
     };
 
     assert_eq!(
-        parse_field(&field).unwrap().shape,
+        parsed_field(&field).unwrap().shape,
         TypeShape::ArcTraitObject
     );
 }
@@ -162,7 +163,7 @@ fn a_conditional_field_is_refused_together_with_its_attribute_errors(
         config: Arc<Config>
     };
 
-    let errors: Vec<_> = parse_field(&field).unwrap_err().into_iter().collect();
+    let errors: Vec<_> = parsed_field(&field).unwrap_err().into_iter().collect();
 
     assert_eq!(errors.len(), 2);
     assert_eq!(

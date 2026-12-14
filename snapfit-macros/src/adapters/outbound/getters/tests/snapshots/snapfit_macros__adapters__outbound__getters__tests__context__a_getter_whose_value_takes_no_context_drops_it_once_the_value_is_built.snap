@@ -17,7 +17,11 @@ impl App {
                 > as ::std::clone::Clone>::clone(&self.config);
                 {
                     let __snapfit_unchecked = <Stamp>::new(__snapfit_received_0);
-                    (|| -> Stamp { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Stamp;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

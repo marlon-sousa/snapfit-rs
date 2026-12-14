@@ -6,15 +6,17 @@ use derive_new::new;
 use super::darling_models::{BuildMeta, BuildWord, FunctionNameMeta};
 use crate::adapters::syntax::BuilderSyntax;
 use crate::domain::{
-    BuildProblem, BuilderMethods, Construction, Constructor, DependencyName, DomainError,
-    FunctionName,
+    AttributeProblem, BuildProblem, BuildSetting, BuilderMethods, Construction, Constructor,
+    DependencyName, DomainError, FunctionName,
 };
 
 mod builder;
+mod enclosed;
 #[cfg(test)]
 mod tests;
 mod written;
 
+use enclosed::{in_braces, suggested};
 use written::written;
 
 /// What a field's `build = ...` says, with the functions it names as the
@@ -69,6 +71,21 @@ pub(super) fn field_construction(
         Some(BuildMeta::Constructor(function)) => {
             function_name(dependency, function).map(WrittenBuild::named_constructor)
         }
+        Some(BuildMeta::Enclosed { enclosure, inside }) => Err(BuildProblem::Enclosed {
+            dependency: name,
+            enclosure,
+            suggested: suggested(BuildSetting::Build, inside.as_deref()),
+        }
+        .into()),
+        Some(BuildMeta::Braced {
+            word,
+            value,
+            as_call,
+        }) => Err(AttributeProblem::Field {
+            dependency: name,
+            problem: in_braces(BuildSetting::Build, word, value, as_call.as_deref()),
+        }
+        .into()),
         Some(BuildMeta::Quoted(written)) => Err(BuildProblem::Quoted {
             dependency: name,
             written,
@@ -157,6 +174,19 @@ pub(super) fn leaf_build(setting: Option<BuildMeta>) -> Result<LeafBuild, Domain
             FunctionName::new(ident.to_string()).map(|name| named_leaf(name, ident))
         }
         Some(BuildMeta::Bare) => Err(BuildProblem::BareLeafBuild.into()),
+        Some(BuildMeta::Braced {
+            word,
+            value,
+            as_call,
+        }) => Err(AttributeProblem::Container {
+            problem: in_braces(BuildSetting::LeafBuild, word, value, as_call.as_deref()),
+        }
+        .into()),
+        Some(BuildMeta::Enclosed { enclosure, inside }) => Err(BuildProblem::LeafBuildEnclosed {
+            enclosure,
+            suggested: suggested(BuildSetting::LeafBuild, inside.as_deref()),
+        }
+        .into()),
         Some(other) => Err(BuildProblem::InvalidLeafBuild {
             written: written(&other),
         }
