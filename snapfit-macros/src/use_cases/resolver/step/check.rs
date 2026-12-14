@@ -32,7 +32,7 @@ pub(super) fn sync_check<T>(
 
 /// How a value built by `call`, of a field whose type is written as
 /// `spelling` and that names `implementation`, is checked in async code: in
-/// a closure, so that rustc suggests no `.await` inside the user's tokens,
+/// a closure, so that rustc 1.97 suggests no `.await` inside the user's tokens,
 /// by an assignment inside it when the field names its implementation,
 /// unless a factory builds it, whose trait types it, or the closure would
 /// return the field's own type and that type holds an `impl Trait`, which

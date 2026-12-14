@@ -38,8 +38,7 @@ pub(super) fn checked(
 
 /// `local`, assigned by a destructuring assignment to a local of
 /// `built_type`, every use of which is spanned `at` the call, for which
-/// rustc 1.97 and 1.85 suggest no edit, such as an `.expect` written after
-/// `#[container]`.
+/// rustc 1.97 and 1.85 suggest no `.expect` written after `#[container]`.
 fn assigned(built_type: &syn::Type, local: &TokenStream, at: Span) -> TokenStream {
     let checked = quote_spanned!(at=> __snapfit_checked);
     quote!({
