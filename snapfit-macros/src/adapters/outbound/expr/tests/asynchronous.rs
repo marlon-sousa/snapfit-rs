@@ -6,7 +6,7 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::built;
-use super::expected::assigned_in_closure;
+use super::expected::{assigned_in_closure, awaited_call};
 use crate::adapters::outbound::expr::ValueSource;
 
 fn office() -> syn::ItemStruct {
@@ -48,31 +48,31 @@ fn office() -> syn::ItemStruct {
 #[rstest]
 #[case::by_new(
     "clock",
-    format!("::std::sync::Arc::new({})", assigned_in_closure("<Clock>::new().await", "Clock"))
+    format!("::std::sync::Arc::new({})", assigned_in_closure(&awaited_call("<Clock>::new()"), "Clock"))
 )]
 #[case::by_a_constructor(
     "db",
     format!(
         "::std::sync::Arc::new({})",
         assigned_in_closure(
-            "<Database>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await",
+            &awaited_call("<Database>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config))"),
             "Database"
         )
     )
 )]
-#[case::held_as_a_value("plain", assigned_in_closure("<Clock>::new().await", "Clock"))]
+#[case::held_as_a_value("plain", assigned_in_closure(&awaited_call("<Clock>::new()"), "Clock"))]
 #[case::by_its_implementation(
     "vault",
     format!(
         "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
-        assigned_in_closure("<RemoteVault>::new().await", "RemoteVault")
+        assigned_in_closure(&awaited_call("<RemoteVault>::new()"), "RemoteVault")
     )
 )]
 #[case::by_a_dispatched_implementation(
     "mailer",
     format!(
         "<Mailers>::of({})",
-        assigned_in_closure("<SmtpMailer>::new().await", "SmtpMailer")
+        assigned_in_closure(&awaited_call("<SmtpMailer>::new()"), "SmtpMailer")
     )
 )]
 #[case::by_a_dispatched_implementation_in_an_arc(
@@ -80,22 +80,23 @@ fn office() -> syn::ItemStruct {
     format!(
         "::std::sync::Arc::new(<Mailers>::of({}))",
         assigned_in_closure(
-            "<SmtpMailer>::open(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).await",
+            &awaited_call("<SmtpMailer>::open(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config))"),
             "SmtpMailer"
         )
     )
 )]
 #[case::by_a_factory(
     "pantry",
-    "<OfficeasOfficeFactories>::build_pantry(OfficePantryInputs{config:<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)}).await"
-        .to_owned()
+    awaited_call(
+        "<OfficeasOfficeFactories>::build_pantry(OfficePantryInputs{config:<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)})"
+    )
 )]
 #[case::by_a_builder_awaiting_its_finish_alone(
     "oven",
     format!(
         "::std::sync::Arc::new({})",
         assigned_in_closure(
-            "(<Oven>::builder()).config(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).build().await",
+            &awaited_call("(<Oven>::builder()).config(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).build()"),
             "Oven"
         )
     )
@@ -103,7 +104,7 @@ fn office() -> syn::ItemStruct {
 #[case::by_a_builder_awaiting_its_named_finish_alone(
     "delivery",
     assigned_in_closure(
-        "(<Delivery>::plan()).origin(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).dispatch().await",
+        &awaited_call("(<Delivery>::plan()).origin(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).dispatch()"),
         "Delivery"
     )
 )]
@@ -111,19 +112,19 @@ fn office() -> syn::ItemStruct {
     "remote",
     format!(
         "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
-        assigned_in_closure("(<RemoteVault>::builder()).build().await", "RemoteVault")
+        assigned_in_closure(&awaited_call("(<RemoteVault>::builder()).build()"), "RemoteVault")
     )
 )]
 #[case::by_a_factory_of_a_dispatched_type(
     "outbox",
-    "<OfficeasOfficeFactories>::build_outbox(OfficeOutboxInputs{}).await".to_owned()
+    awaited_call("<OfficeasOfficeFactories>::build_outbox(OfficeOutboxInputs{})")
 )]
 #[case::by_a_fallible_builder_awaiting_its_finish_before_its_result_is_checked(
     "stove",
     format!(
         "::std::sync::Arc::new({})",
         assigned_in_closure(
-            "match{let__snapfit_built=(<Stove>::builder()).build().await;::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"Office\",\"stove\")}{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}",
+            &format!("match{{let__snapfit_built={};::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"Office\",\"stove\")}}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}}}", awaited_call("(<Stove>::builder()).build()")),
             "Stove"
         )
     )
@@ -133,7 +134,7 @@ fn office() -> syn::ItemStruct {
     format!(
         "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
         assigned_in_closure(
-            "match{let__snapfit_built=<RemoteVault>::new().await;::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"Office\",\"safe\")}{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}",
+            &format!("match{{let__snapfit_built={};::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"Office\",\"safe\")}}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}}}", awaited_call("<RemoteVault>::new()")),
             "RemoteVault"
         )
     )

@@ -16,8 +16,14 @@ impl Shop {
                 > as ::std::clone::Clone>::clone(&self.vault);
                 {
                     let __snapfit_unchecked = {
-                        let __snapfit_awaited = <Session>::new(__snapfit_received_0)
-                            .await;
+                        let __snapfit_awaited = match <Session>::new(
+                            __snapfit_received_0,
+                        ) {
+                            __snapfit_called => {
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            }
+                        };
                         __snapfit_awaited
                     };
                     (|| {
@@ -47,8 +53,14 @@ impl Shop {
                         > as ::std::clone::Clone>::clone(&self.vault);
                         {
                             let __snapfit_unchecked = {
-                                let __snapfit_awaited = <Session>::new(__snapfit_received_0)
-                                    .await;
+                                let __snapfit_awaited = match <Session>::new(
+                                    __snapfit_received_0,
+                                ) {
+                                    __snapfit_called => {
+                                        ::std::future::IntoFuture::into_future(__snapfit_called)
+                                            .await
+                                    }
+                                };
                                 __snapfit_awaited
                             };
                             (|| {

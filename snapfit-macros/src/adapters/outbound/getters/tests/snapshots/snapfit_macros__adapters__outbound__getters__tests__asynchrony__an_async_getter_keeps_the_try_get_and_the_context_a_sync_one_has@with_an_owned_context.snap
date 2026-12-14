@@ -9,7 +9,12 @@ impl Shop {
         {
             let __snapfit_transient: Session = {
                 let __snapfit_unchecked = {
-                    let __snapfit_awaited = <Session>::new().await;
+                    let __snapfit_awaited = match <Session>::new() {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
+                    };
                     __snapfit_awaited
                 };
                 (|| {
@@ -32,7 +37,12 @@ impl Shop {
                 let __snapfit_received_0 = {
                     let __snapfit_transient: Session = {
                         let __snapfit_unchecked = {
-                            let __snapfit_awaited = <Session>::new().await;
+                            let __snapfit_awaited = match <Session>::new() {
+                                __snapfit_called => {
+                                    ::std::future::IntoFuture::into_future(__snapfit_called)
+                                        .await
+                                }
+                            };
                             __snapfit_awaited
                         };
                         (|| {

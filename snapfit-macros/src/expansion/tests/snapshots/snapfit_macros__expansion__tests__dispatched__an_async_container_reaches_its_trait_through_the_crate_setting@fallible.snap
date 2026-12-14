@@ -48,7 +48,12 @@ impl Accounts {
             let __snapfit_main: Arc<Ledgers> = ::std::sync::Arc::new(
                 <Ledgers>::of({
                     let __snapfit_unchecked = match {
-                        let __snapfit_built = <Disk>::new().await;
+                        let __snapfit_built = match <Disk>::new() {
+                            __snapfit_called => {
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            }
+                        };
                         di::__private::BuildResult::into_build_result(
                             __snapfit_built,
                             "Accounts",

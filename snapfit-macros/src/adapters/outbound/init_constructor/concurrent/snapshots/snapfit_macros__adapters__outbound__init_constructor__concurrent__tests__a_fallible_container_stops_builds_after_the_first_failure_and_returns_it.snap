@@ -39,12 +39,14 @@ impl Shop {
                     return ::std::result::Result::Err(__snapfit_stopped);
                 }
                 let __snapfit_value: Arc<Database> = ::std::sync::Arc::new({
-                    let __snapfit_unchecked = <Database>::connect(
-                            <Arc<
-                                Config,
-                            > as ::std::clone::Clone>::clone(&__snapfit_config),
-                        )
-                        .await;
+                    let __snapfit_unchecked = match <Database>::connect(
+                        <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_config),
+                    ) {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
+                    };
                     (|| {
                         let __snapfit_checked: Database;
                         (__snapfit_checked,) = (__snapfit_unchecked,);
@@ -72,12 +74,16 @@ impl Shop {
                     >::Ok(
                         ::std::sync::Arc::new({
                             let __snapfit_unchecked = match {
-                                let __snapfit_built = <Cache>::new(
-                                        <Arc<
-                                            Config,
-                                        > as ::std::clone::Clone>::clone(&__snapfit_config),
-                                    )
-                                    .await;
+                                let __snapfit_built = match <Cache>::new(
+                                    <Arc<
+                                        Config,
+                                    > as ::std::clone::Clone>::clone(&__snapfit_config),
+                                ) {
+                                    __snapfit_called => {
+                                        ::std::future::IntoFuture::into_future(__snapfit_called)
+                                            .await
+                                    }
+                                };
                                 ::snapfit::__private::BuildResult::into_build_result(
                                     __snapfit_built,
                                     "Shop",

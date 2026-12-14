@@ -27,3 +27,11 @@ fn assigned(ty: &str) -> String {
         "{{let__snapfit_checked:{ty};(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked}}"
     )
 }
+
+/// `call` awaited through `IntoFuture::into_future`, kept in a `match`
+/// scrutinee so that its temporaries live across the `.await`.
+pub(super) fn awaited_call(call: &str) -> String {
+    format!(
+        "match{call}{{__snapfit_called=>::std::future::IntoFuture::into_future(__snapfit_called).await,}}"
+    )
+}

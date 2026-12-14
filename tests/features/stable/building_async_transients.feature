@@ -87,3 +87,34 @@ Feature: Async transients are awaited on every get, without making the container
     And the error at line 19 of the fixture should say "mismatched types"
     And the error at line 27 of the fixture should say "mismatched types"
     And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario Outline: An async transient whose function is no future is one error at its async, however many places build it
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "<message>"
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                   | line | message                                  |
+      | async_transient_not_a_future_depended_on                  | 10   | `Session` is not a future                |
+      | async_by_default_transient_not_a_future_depended_on       | 12   | `Session` is not a future                |
+      | async_transient_sync_builder_depended_on                  | 13   | `Session` is not a future                |
+      | async_transient_implementation_not_a_future_depended_on   | 14   | `Local` is not a future                  |
+      | async_fallible_transient_not_a_future_depended_on         | 11   | `Result<Session, String>` is not a future |
+      | async_transient_not_a_future_through_a_macro              | 14   | `Session` is not a future                |
+      | async_transient_not_a_future_held_by_a_singleton          | 10   | `Session` is not a future                |
+
+  @v0_5_0
+  Scenario: Two async transients whose functions are no futures are one error each, however many places build them
+    Given an invalid container fixture "two_async_transients_not_futures_depended_on"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "`Session` is not a future"
+    And the error at line 15 of the fixture should say "`Clock` is not a future"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: A builder whose setters and async finish borrow it builds async singletons and transients, fallible, concurrent or async by default
+    Given a container fixture "async_builder_borrowing_its_builder" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning

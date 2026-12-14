@@ -11,7 +11,12 @@ impl Depot {
             let __snapfit_transient: Parcel = {
                 let __snapfit_unchecked = match {
                     let __snapfit_built = {
-                        let __snapfit_awaited = (<Parcel>::label()).ship().await;
+                        let __snapfit_awaited = match (<Parcel>::label()).ship() {
+                            __snapfit_called => {
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            }
+                        };
                         __snapfit_awaited
                     };
                     ::snapfit::__private::BuildResult::into_build_result(
