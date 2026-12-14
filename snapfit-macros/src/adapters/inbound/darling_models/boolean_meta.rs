@@ -2,8 +2,8 @@
 //! `fallible = ...`, `async = ...` or `concurrent_build = ...`, as darling reads it.
 
 use darling::FromMeta;
-use quote::ToTokens;
 
+use super::super::type_inspector::quoted_expr;
 use super::expressions::ungrouped;
 use crate::adapters::inbound::brackets::enclosure;
 use crate::domain::Enclosure;
@@ -52,7 +52,7 @@ impl BooleanMeta {
                     ..
                 }),
             ) => Self::False,
-            _ => Self::NotABoolean(value.to_token_stream().to_string()),
+            _ => Self::NotABoolean(quoted_expr(value)),
         }
     }
 }

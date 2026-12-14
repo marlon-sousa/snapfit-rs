@@ -5,7 +5,7 @@ use itertools::Itertools;
 use quote::{ToTokens, quote};
 use syn::ext::IdentExt;
 
-use super::super::type_inspector::compact_type_tokens;
+use super::super::type_inspector::{compact_value_tokens, quoted_expr, quoted_path};
 use super::expressions::{single_word, ungrouped};
 use crate::adapters::inbound::brackets::{enclosure, entries_to_list, field_entries};
 use crate::adapters::syntax::is_word;
@@ -51,7 +51,7 @@ impl PrerequisiteList {
     fn from_value(expr: &syn::Expr) -> Self {
         match ungrouped(expr) {
             syn::Expr::Array(array) => Self(array.elems.iter().map(entry_of_expr).collect()),
-            other => Self::refusing(&format!("deps = {}", written(other))),
+            other => Self::refusing(&format!("deps = {}", quoted_expr(other))),
         }
     }
 
@@ -87,7 +87,9 @@ impl PrerequisiteMeta {
 
     fn sibling(path: &syn::Path) -> Self {
         Self::Sibling {
-            name: path.get_ident().map_or_else(|| written(path), name_of_word),
+            name: path
+                .get_ident()
+                .map_or_else(|| quoted_path(path), name_of_word),
             word: path.get_ident().cloned(),
         }
     }
@@ -104,14 +106,14 @@ impl PrerequisiteMeta {
     fn labelled(
         label: Option<&syn::Ident>,
         name: Option<&syn::Ident>,
-        entry: impl ToTokens,
+        entry: &syn::Expr,
     ) -> PrerequisiteEntry {
         match (label, name) {
             (Some(label), Some(name)) => Ok(Self::Labelled {
                 label: label.clone(),
                 name: name_of_word(name),
             }),
-            _ => Err(ArgumentProblem::NotALabel(written(entry))),
+            _ => Err(ArgumentProblem::NotALabel(quoted_expr(entry))),
         }
     }
 }
@@ -123,33 +125,32 @@ fn name_of_word(word: &syn::Ident) -> String {
 }
 
 fn entry_of_expr(expr: &syn::Expr) -> PrerequisiteEntry {
-    match ungrouped(expr) {
+    let expr = ungrouped(expr);
+    match expr {
         syn::Expr::Path(path) => Ok(PrerequisiteMeta::sibling(&path.path)),
         syn::Expr::Lit(syn::ExprLit {
             lit: syn::Lit::Str(lit),
             ..
         }) => Ok(PrerequisiteMeta::quoted_sibling(lit)),
-        syn::Expr::Assign(assign) => PrerequisiteMeta::labelled(
-            single_word(&assign.left),
-            single_word(&assign.right),
-            assign,
-        ),
+        syn::Expr::Assign(assign) => {
+            PrerequisiteMeta::labelled(single_word(&assign.left), single_word(&assign.right), expr)
+        }
         syn::Expr::Call(call)
             if single_word(&call.func).is_some_and(|word| is_word(word, "parent")) =>
         {
             parent_entry(call)
         }
-        other => Err(ArgumentProblem::NotAField(written(other))),
+        other => Err(ArgumentProblem::NotAField(quoted_expr(other))),
     }
 }
 
 /// `parent(name)` with exactly one name, which may be a path.
 fn parent_entry(call: &syn::ExprCall) -> PrerequisiteEntry {
     match call.args.iter().exactly_one().map(ungrouped) {
-        Ok(syn::Expr::Path(argument)) => Ok(PrerequisiteMeta::Parent(compact_type_tokens(
-            quote!(#argument),
+        Ok(argument @ syn::Expr::Path(_)) => Ok(PrerequisiteMeta::Parent(quoted_expr(argument))),
+        _ => Err(ArgumentProblem::NotAParentDependency(quoted_expr(
+            &syn::Expr::Call(call.clone()),
         ))),
-        _ => Err(ArgumentProblem::NotAParentDependency(written(call))),
     }
 }
 
@@ -167,7 +168,7 @@ fn holds_only_entries(array: syn::ExprArray) -> bool {
         .all(|entry| entry.is_ok())
 }
 
-/// The tokens as the user wrote them, for a message.
+/// The tokens of a value as the user wrote them, for a message.
 fn written(tokens: impl ToTokens) -> String {
-    compact_type_tokens(tokens.to_token_stream())
+    compact_value_tokens(tokens.to_token_stream())
 }

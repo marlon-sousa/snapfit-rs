@@ -73,3 +73,9 @@ fn a_path_from_the_root_is_written_without_a_space_after_its_colons(
 ) {
     assert_eq!(compact_type_tokens(tokens), written);
 }
+
+mod expressions;
+mod items;
+mod types;
+mod values;
+mod written_order;

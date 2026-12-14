@@ -6,7 +6,7 @@ use quote::quote;
 
 use super::super::build_setting::WrittenBuild;
 use super::super::darling_models::DependencyAttrMeta;
-use super::super::type_inspector::{compact_type_tokens, type_shape, type_spelling, written_type};
+use super::super::type_inspector::{quoted_type, type_shape, type_spelling, written_type};
 use super::super::type_key::type_key;
 use super::deps::Deps;
 use super::implementation::WrittenImplementation;
@@ -153,7 +153,7 @@ fn unannotated(name: &DependencyName) -> DomainError {
 
 /// A type `implementation` names, by how it is written.
 fn implementation_variant(ty: syn::Type) -> Result<Variant<syn::Type>, DomainError> {
-    let name = TypeName::new(compact_type_tokens(quote!(#ty)))?;
+    let name = TypeName::new(quoted_type(&ty))?;
     Ok(Variant::new(name, type_key(quote!(#ty)), ty))
 }
 

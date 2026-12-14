@@ -7,9 +7,8 @@ use super::super::type_inspector::quoted_expr;
 use super::expressions::ungrouped;
 use crate::domain::Introspection;
 
-/// `introspection` alone, taken as on, as darling took it for a `bool`;
-/// `true` or `false`, also in quotes; or any other value, as written,
-/// refused when it is read.
+/// `introspection` alone, taken as on; `true` or `false`, also in quotes;
+/// or any other value, as written, refused when it is read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::adapters::inbound) enum IntrospectionMeta {
     Written(Introspection),

@@ -105,7 +105,7 @@ fn in_braces_through_a_macro(list: TokenStream) -> TokenStream {
     "field 'reader': 'implementations{Postgres; Sqlite; Mysql}' writes an array in braces; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
 )]
 #[case::a_semicolon_at_the_end(quote!(implementations[Postgres;]),
-    "field 'reader': 'implementations[Postgres ;]' writes an array in square brackets; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+    "field 'reader': 'implementations[Postgres;]' writes an array in square brackets; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
 )]
 #[case::an_array_s_contents_before_a_comma(quote!(implementations{u8; 4,}),
     "field 'reader': 'implementations{u8; 4,}' writes an array in braces; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"

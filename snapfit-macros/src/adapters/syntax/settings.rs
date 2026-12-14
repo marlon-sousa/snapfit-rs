@@ -9,6 +9,12 @@ use syn::parse::{ParseStream, Parser};
 use syn::punctuated::Punctuated;
 use syn::{Token, parenthesized};
 
+mod values;
+mod written;
+
+pub(crate) use values::values_listed;
+use written::as_written;
+
 /// The settings of an attribute, split at the commas between them, so that
 /// one that is no `name = value` a `syn::Meta` reads, such as
 /// `remote = other::Store<u32, u64>`, leaves the others readable. A setting
@@ -22,15 +28,45 @@ use syn::{Token, parenthesized};
 /// passed as one `$setting:meta` is taken out of its invisible group, so that
 /// it is underlined where the user wrote it, not inside the macro.
 pub(crate) fn settings(args: &TokenStream) -> Vec<TokenStream> {
+    split(args, setting).into_iter().map(ungrouped).collect()
+}
+
+/// The entries of a list, split at the commas between them, as
+/// [`settings`] splits settings: an entry ends where syn reads it to as a
+/// type, or, if it is none, as an expression, so that the comma of
+/// `Foo<u8, u16>` stays inside its entry, and one syn cannot read ends at
+/// the next comma outside a group.
+pub(crate) fn entries(tokens: &TokenStream) -> Vec<TokenStream> {
+    split(tokens, entry)
+}
+
+fn split(
+    tokens: &TokenStream,
+    piece: fn(ParseStream<'_>) -> syn::Result<TokenStream>,
+) -> Vec<TokenStream> {
     let parser = Punctuated::<TokenStream, Token![,]>::parse_terminated_with;
-    let read = (|input: ParseStream<'_>| parser(input, setting)).parse2(args.clone());
-    read.into_iter().flatten().map(ungrouped).collect()
+    let read = (|input: ParseStream<'_>| parser(input, piece)).parse2(tokens.clone());
+    read.into_iter().flatten().collect()
 }
 
 /// One setting, as syn reads it, or its tokens up to the next comma.
 fn setting(input: ParseStream<'_>) -> syn::Result<TokenStream> {
-    if reads_to_its_end(input, named_setting) {
-        named_setting(input)
+    read_or_raw(input, named_setting)
+}
+
+/// One entry, as syn reads it, or its tokens up to the next comma.
+fn entry(input: ParseStream<'_>) -> syn::Result<TokenStream> {
+    read_or_raw(input, value)
+}
+
+/// What `read` reads, if it reads up to the next comma, or else the
+/// tokens up to it.
+fn read_or_raw(
+    input: ParseStream<'_>,
+    read: fn(ParseStream<'_>) -> syn::Result<TokenStream>,
+) -> syn::Result<TokenStream> {
+    if reads_to_its_end(input, read) {
+        read(input)
     } else {
         std::iter::from_fn(|| next_raw_token(input)).collect()
     }
@@ -126,13 +162,13 @@ fn value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
     if reads_to_its_end(input, type_value) {
         type_value(input)
     } else {
-        input.parse::<syn::Expr>().map(ToTokens::into_token_stream)
+        as_written::<syn::Expr>(input)
     }
 }
 
-/// A type, as the tokens syn reads it into.
+/// A type, as the tokens it was written with.
 pub(crate) fn type_value(input: ParseStream<'_>) -> syn::Result<TokenStream> {
-    input.parse::<syn::Type>().map(ToTokens::into_token_stream)
+    as_written::<syn::Type>(input)
 }
 
 /// The next token of a setting or a value syn cannot read, until a comma

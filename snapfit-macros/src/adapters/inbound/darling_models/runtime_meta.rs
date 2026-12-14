@@ -1,9 +1,8 @@
 //! Adapter: `crate = <path>` on `#[container]`, as darling reads it.
 
 use darling::FromMeta;
-use quote::ToTokens;
 
-use super::super::type_inspector::compact_type_tokens;
+use super::super::type_inspector::quoted_expr;
 use super::expressions::ungrouped;
 
 /// The path the generated code reaches snapfit through, or what was
@@ -36,7 +35,7 @@ impl FromMeta for RuntimeMeta {
                 lit: syn::Lit::Str(lit),
                 ..
             }) => Self::Quoted(lit.value()),
-            other => Self::Other(compact_type_tokens(other.to_token_stream())),
+            other => Self::Other(quoted_expr(other)),
         })
     }
 }

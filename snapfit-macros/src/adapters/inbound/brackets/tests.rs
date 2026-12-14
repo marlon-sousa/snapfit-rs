@@ -129,8 +129,8 @@ fn listed_within_brackets_also_finds_an_array_s_contents(
 #[case::an_array_through_a_macro_inside_one_list(in_one_list(through_a_macro(quote!([config; 4]))), NESTED)]
 #[case::an_array_s_contents(quote!(config; 4), Some(ListEntries::Array))]
 #[case::two_lists_without_a_comma(quote!([config] [disk]), NESTED)]
-#[case::an_index_inside_one_list(quote!([config[0]]), written("config [0]"))]
-#[case::an_index_inside_an_entry(quote!(config[0]), written("config [0]"))]
+#[case::an_index_inside_one_list(quote!([config[0]]), written("config[0]"))]
+#[case::an_index_inside_an_entry(quote!(config[0]), written("config[0]"))]
 #[case::empty_list(quote!([]), written(""))]
 #[case::empty(quote!(), written(""))]
 fn fields_to_list_never_hold_square_brackets(

@@ -5,7 +5,7 @@ use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use syn::parse::{ParseStream, Parser};
 use syn::token;
 
-use super::type_inspector::compact_type_tokens;
+use super::type_inspector::quoted_entries;
 use crate::domain::{Brackets, Enclosure, ListEntries};
 
 /// The brackets `delimiter` stands for.
@@ -99,7 +99,7 @@ pub(super) fn entries_to_list(tokens: &TokenStream) -> TokenStream {
 }
 
 fn written(tokens: TokenStream) -> ListEntries {
-    ListEntries::Written(compact_type_tokens(tokens))
+    ListEntries::Written(quoted_entries(&tokens))
 }
 
 /// The entries of the one list in square brackets `tokens` are, also

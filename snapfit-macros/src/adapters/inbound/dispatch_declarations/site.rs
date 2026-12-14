@@ -3,12 +3,12 @@
 
 use derive_new::new;
 use proc_macro2::TokenStream;
-use quote::quote;
+use quote::ToTokens;
 use syn::parse::{ParseStream, Parser};
 use syn::punctuated::Punctuated;
 
-use super::super::type_inspector::compact_type_tokens;
 use super::super::type_inspector::is_buildable;
+use super::super::type_inspector::{compact_type_tokens, quoted_path};
 use super::super::type_key::type_key;
 use super::tokens::{Head, bracketed, entry};
 use crate::domain::{
@@ -50,7 +50,7 @@ impl Site {
             DomainErrors::from(StaticDispatchProblem::NameAsPath {
                 position: self.position,
                 kind: self.kind,
-                written: compact_type_tokens(quote!(#path)),
+                written: quoted_path(path),
             })
         })
     }
@@ -81,7 +81,6 @@ impl Site {
         let ty = syn::parse2::<syn::Type>(written.clone())
             .ok()
             .filter(is_buildable);
-        let key = type_key(written.clone());
         let written = compact_type_tokens(written);
         let Some(ty) = ty else {
             return Err(StaticDispatchProblem::NotAType {
@@ -91,6 +90,7 @@ impl Site {
             }
             .into());
         };
+        let key = type_key(ty.to_token_stream());
         Ok(Variant::new(TypeName::new(written)?, key, ty))
     }
 
