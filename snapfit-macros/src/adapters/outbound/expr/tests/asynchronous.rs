@@ -1,6 +1,6 @@
 //! Every way of building an async singleton awaits its call, before the
-//! value is checked to be the implementation its field names and wrapped in
-//! its variant or its `Arc`.
+//! value is checked to be the type its call builds and wrapped in its
+//! variant or its `Arc`.
 
 use rstest::rstest;
 use syn::parse_quote;
@@ -138,7 +138,7 @@ fn office() -> syn::ItemStruct {
         )
     )
 )]
-fn an_async_singleton_awaits_what_builds_it_and_checks_its_implementation_before_wrapping_it(
+fn an_async_singleton_awaits_what_builds_it_and_checks_its_value_before_wrapping_it(
     #[case] field: &str,
     #[case] expected: String,
 ) {

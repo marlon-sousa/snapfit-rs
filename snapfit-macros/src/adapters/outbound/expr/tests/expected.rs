@@ -14,8 +14,8 @@ pub(super) fn assignment_checked(value: &str, ty: &str) -> String {
     format!("{{let__snapfit_unchecked={value};{}}}", assigned(ty))
 }
 
-/// `value` of a field that names its `implementation`, checked to be `ty` by
-/// a destructuring assignment inside a closure called where it is written.
+/// `value`, checked to be `ty` by a destructuring assignment inside a closure
+/// called where it is written.
 pub(super) fn assigned_in_closure(value: &str, ty: &str) -> String {
     format!("{{let__snapfit_unchecked={value};(||{})()}}", assigned(ty))
 }
