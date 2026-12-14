@@ -186,6 +186,7 @@ Feature: Swapping a field for another implementation of its trait
     Then the error at line <line> of the fixture should say "<says>"
     And the compiler output should mention "<mentions>"
     And every error should point at line <line> of the fixture
+    And the compiler output should not mention "REASON"
     And on rustc 1.97 or newer, the compiler output should not mention ".await"
     And the compiler should report 1 errors
 
