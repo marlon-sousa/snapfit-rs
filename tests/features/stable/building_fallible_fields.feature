@@ -107,6 +107,10 @@ Feature: Building a container whose fields can fail
       | infallible_implementation_built_by_a_default_finish_returning_a_result                                 | 12   |
       | infallible_implementation_of_an_async_container_built_by_a_builder_through_a_macro_returning_an_option | 23   |
       | fallible_implementation_returning_a_result_of_an_option                                                | 10   |
+      | infallible_implementation_transient_through_a_type_macro_returning_a_result                            | 16   |
+      | infallible_implementation_transient_of_an_impl_trait_returning_a_result                                | 14   |
+      | infallible_dispatched_implementation_transient_returning_a_result                                      | 19   |
+      | infallible_implementation_transient_of_a_diamond_returning_a_result                                    | 19   |
 
   @v0_5_0
   Scenario: Each field that names its implementation, built by a call that returns a Result or an Option it does not take, is its own error, with no edit after the container's attribute

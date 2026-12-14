@@ -5,6 +5,7 @@ use crate::adapters::outbound::test_support::{plan_for, step};
 use crate::domain::FreshValues;
 use crate::test_support::compact;
 
+mod assignment;
 mod asynchronous;
 mod checked;
 mod dispatched;

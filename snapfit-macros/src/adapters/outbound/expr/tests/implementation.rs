@@ -1,8 +1,8 @@
 use rstest::rstest;
 use syn::parse_quote;
 
+use super::assignment::assignment_checked;
 use super::built;
-use super::checked::assignment_checked;
 use crate::adapters::outbound::expr::ValueSource;
 
 #[rstest]

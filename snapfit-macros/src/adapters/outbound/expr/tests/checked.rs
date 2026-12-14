@@ -1,24 +1,11 @@
 use rstest::rstest;
 use syn::parse_quote;
 
+use super::assignment::{assigned, assignment_checked};
 use crate::adapters::outbound::expr::{ErrorTarget, Site, ValueSource, construct};
 use crate::adapters::outbound::test_support::{plan_for, step};
 use crate::domain::{Execution, FreshValues};
 use crate::test_support::compact;
-
-/// `value`, checked to be `ty`, as a function that is no `async fn` checks
-/// the value of a field that names its `implementation`.
-pub(super) fn assignment_checked(value: &str, ty: &str) -> String {
-    format!("{{let__snapfit_unchecked={value};{}}}", assigned(ty))
-}
-
-/// The block that checks `__snapfit_unchecked` to be `ty` by a destructuring
-/// assignment, which rustc 1.97 and 1.85 suggest no edit for.
-fn assigned(ty: &str) -> String {
-    format!(
-        "{{let__snapfit_checked:{ty};(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked}}"
-    )
-}
 
 /// The code that builds `field` of `App` in a function that is `body`.
 fn built_in(body: Execution, field: &str) -> String {
