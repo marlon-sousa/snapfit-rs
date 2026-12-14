@@ -6,7 +6,7 @@ expression: pretty(emit_providers(&plan))
 struct AgencyQuoteProvider {}
 impl ::std::clone::Clone for AgencyQuoteProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> AgencyQuoteProvider {
         AgencyQuoteProvider {}
     }
 }
@@ -28,7 +28,7 @@ impl AgencyQuoteProvider {
 struct AgencyRateProvider {}
 impl ::std::clone::Clone for AgencyRateProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> AgencyRateProvider {
         AgencyRateProvider {}
     }
 }
@@ -71,7 +71,7 @@ impl AgencyRateProvider {
 struct AgencyBookingProvider {}
 impl ::std::clone::Clone for AgencyBookingProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> AgencyBookingProvider {
         AgencyBookingProvider {}
     }
 }

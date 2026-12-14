@@ -90,3 +90,12 @@ Feature: Dispatching a container's fields statically
     Given a container fixture "static_dispatch_container" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning
+
+  @v0_5_0 @regression
+  Scenario: A dispatched trait that takes Self, which an implementation does not implement, is reported naming the container
+    Given an invalid container fixture "self_trait_argument_not_implemented"
+    When the fixture is compiled
+    Then the error at line 25 of the fixture should say "`Keepers` cannot dispatch the trait `Keeper`"
+    And the error at line 27 of the fixture should say "the trait bound `Pg<Depot>: Keeper<Depot>` is not satisfied"
+    And the compiler should report 2 errors
+    And the compiler output should not mention "use of deprecated"

@@ -226,7 +226,7 @@ pub struct ShopTillProvider {
 }
 impl ::std::clone::Clone for ShopTillProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> ShopTillProvider {
         ShopTillProvider {
             config: <Arc<Config> as ::std::clone::Clone>::clone(&self.config),
         }
@@ -280,7 +280,7 @@ pub struct ShopBasketProvider {
 }
 impl ::std::clone::Clone for ShopBasketProvider {
     #[inline]
-    fn clone(&self) -> Self {
+    fn clone(&self) -> ShopBasketProvider {
         ShopBasketProvider {
             config: <Arc<Config> as ::std::clone::Clone>::clone(&self.config),
         }

@@ -1,4 +1,5 @@
 use quote::quote;
+use rstest::{Context, rstest};
 use syn::parse_quote;
 
 use super::*;
@@ -137,4 +138,37 @@ fn a_provider_s_get_drains_its_joined_fresh_values_as_its_getter_does() {
     );
 
     insta::assert_snapshot!(pretty(emit_providers(&plan)));
+}
+
+/// `Self` in a field's type names the container, or its hidden alias when
+/// the container is deprecated, in the provider's fields, `Clone` and `get`,
+/// where it would otherwise name the provider; a `Self` in an item of its
+/// own, in a const block, still names that item.
+#[rstest]
+#[case::plain(parse_quote! {
+    pub struct Shop {
+        #[singleton]
+        registry: Arc<Tag<Self>>,
+        #[transient]
+        tag: Tag<Self>,
+        #[transient(deps = [tag, registry])]
+        label: Label<{ struct Size; impl Size { const fn of() -> Self { Size } } 2 }>,
+    }
+})]
+#[case::deprecated(parse_quote! {
+    #[deprecated]
+    pub struct Shop {
+        #[singleton]
+        registry: Arc<Tag<Self>>,
+        #[transient(deps = [registry])]
+        tag: Tag<Self>,
+    }
+})]
+fn a_self_in_a_field_s_type_names_the_container_in_its_provider(
+    #[case] item: syn::ItemStruct,
+    #[context] context: Context,
+) {
+    insta::with_settings!({ snapshot_suffix => context.description.unwrap() }, {
+        insta::assert_snapshot!(pretty(emit_providers(&plan_for(item))));
+    });
 }

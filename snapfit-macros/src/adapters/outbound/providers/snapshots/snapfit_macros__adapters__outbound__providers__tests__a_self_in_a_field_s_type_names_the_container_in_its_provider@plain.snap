@@ -1,0 +1,130 @@
+---
+source: snapfit-macros/src/adapters/outbound/providers/tests.rs
+expression: pretty(emit_providers(&plan_for(item)))
+---
+///Makes a new `tag` of `Shop` on every call of `get`, from the singletons it holds.
+pub struct ShopTagProvider {}
+impl ::std::clone::Clone for ShopTagProvider {
+    #[inline]
+    fn clone(&self) -> ShopTagProvider {
+        ShopTagProvider {}
+    }
+}
+impl ::std::fmt::Debug for ShopTagProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("ShopTagProvider").finish_non_exhaustive()
+    }
+}
+impl ShopTagProvider {
+    ///Builds a new `tag` for this call.
+    pub fn get(&self) -> Tag<Shop> {
+        {
+            let __snapfit_transient: Tag<Shop> = {
+                let __snapfit_unchecked = <Tag<Shop>>::new();
+                (|| {
+                    let __snapfit_checked: Tag<Shop>;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
+        }
+    }
+}
+///Makes a new `label` of `Shop` on every call of `get`, from the singletons it holds.
+pub struct ShopLabelProvider {
+    registry: Arc<Tag<Shop>>,
+}
+impl ::std::clone::Clone for ShopLabelProvider {
+    #[inline]
+    fn clone(&self) -> ShopLabelProvider {
+        ShopLabelProvider {
+            registry: <Arc<Tag<Shop>> as ::std::clone::Clone>::clone(&self.registry),
+        }
+    }
+}
+impl ::std::fmt::Debug for ShopLabelProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("ShopLabelProvider").finish_non_exhaustive()
+    }
+}
+impl ShopLabelProvider {
+    ///Builds a new `label` for this call.
+    pub fn get(
+        &self,
+    ) -> Label<
+        {
+            struct Size;
+            impl Size {
+                const fn of() -> Self {
+                    Size
+                }
+            }
+            2
+        },
+    > {
+        {
+            let __snapfit_transient: Label<
+                {
+                    struct Size;
+                    impl Size {
+                        const fn of() -> Self {
+                            Size
+                        }
+                    }
+                    2
+                },
+            > = {
+                let __snapfit_received_0 = {
+                    let __snapfit_transient: Tag<Shop> = {
+                        let __snapfit_unchecked = <Tag<Shop>>::new();
+                        (|| {
+                            let __snapfit_checked: Tag<Shop>;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
+                    };
+                    __snapfit_transient
+                };
+                let __snapfit_received_1 = <Arc<
+                    Tag<Shop>,
+                > as ::std::clone::Clone>::clone(&self.registry);
+                {
+                    let __snapfit_unchecked = <Label<
+                        {
+                            struct Size;
+                            impl Size {
+                                const fn of() -> Self {
+                                    Size
+                                }
+                            }
+                            2
+                        },
+                    >>::new(__snapfit_received_0, __snapfit_received_1);
+                    (|| {
+                        let __snapfit_checked: Label<
+                            {
+                                struct Size;
+                                impl Size {
+                                    const fn of() -> Self {
+                                        Size
+                                    }
+                                }
+                                2
+                            },
+                        >;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                }
+            };
+            __snapfit_transient
+        }
+    }
+}
