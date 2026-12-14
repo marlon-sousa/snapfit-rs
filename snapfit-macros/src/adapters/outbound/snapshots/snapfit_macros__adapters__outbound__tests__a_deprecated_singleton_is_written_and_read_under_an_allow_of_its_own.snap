@@ -70,17 +70,24 @@ impl Store {
     }
     ///Builds a new `cart` for this call.
     pub fn get_cart(&self) -> Cart {
-        <Cart>::new(
-            <Arc<
-                Config,
-            > as ::std::clone::Clone>::clone(
-                &(*{
-                    #[allow(deprecated)]
-                    let __snapfit_field = &self.config;
-                    __snapfit_field
-                }),
-            ),
-        )
+        {
+            let __snapfit_transient: Cart = {
+                let __snapfit_received_0 = <Arc<
+                    Config,
+                > as ::std::clone::Clone>::clone(
+                    &(*{
+                        #[allow(deprecated)]
+                        let __snapfit_field = &self.config;
+                        __snapfit_field
+                    }),
+                );
+                {
+                    let __snapfit_unchecked = <Cart>::new(__snapfit_received_0);
+                    (|| -> Cart { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
     }
     ///Returns a provider that makes a new `cart` whenever it is asked.
     pub fn get_cart_provider(&self) -> StoreCartProvider {
@@ -120,6 +127,17 @@ impl ::std::fmt::Debug for StoreCartProvider {
 impl StoreCartProvider {
     ///Builds a new `cart` for this call.
     pub fn get(&self) -> Cart {
-        <Cart>::new(<Arc<Config> as ::std::clone::Clone>::clone(&self.config))
+        {
+            let __snapfit_transient: Cart = {
+                let __snapfit_received_0 = <Arc<
+                    Config,
+                > as ::std::clone::Clone>::clone(&self.config);
+                {
+                    let __snapfit_unchecked = <Cart>::new(__snapfit_received_0);
+                    (|| -> Cart { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
     }
 }

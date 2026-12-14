@@ -7,8 +7,7 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 
-use super::expr::located_at;
-use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, Plan, deprecation_allows};
+use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, Plan, deprecation_allows, located_at};
 
 #[cfg(test)]
 mod tests;

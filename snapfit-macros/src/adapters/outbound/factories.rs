@@ -5,9 +5,9 @@ use quote::{ToTokens, format_ident, quote};
 use syn::ext::IdentExt;
 
 use super::asyncness::asyncness;
-use super::expr::located_at;
 use super::getters::private_interfaces;
 use super::providers::provider_ident;
+use crate::adapters::syntax::located_at;
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::{Delivery, Fallibility, Link, Step};
 

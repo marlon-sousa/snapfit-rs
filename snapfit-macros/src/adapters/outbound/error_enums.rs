@@ -8,7 +8,8 @@ use syn::ext::IdentExt;
 
 use self::sources::{error_into_ident, error_source_ident, error_sources};
 use super::deprecation::container_name;
-use super::expr::{located_at, variant_ident};
+use super::expr::variant_ident;
+use crate::adapters::syntax::located_at;
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::{ErrorReport, Step};
 

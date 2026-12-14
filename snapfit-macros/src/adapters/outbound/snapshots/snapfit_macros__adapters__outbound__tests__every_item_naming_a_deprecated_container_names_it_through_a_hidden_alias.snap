@@ -59,32 +59,37 @@ impl __SnapfitShop {
     }
     ///Builds a new `till` for this call, or returns the error of the first field that fails to build.
     pub fn try_get_till(&self) -> ::std::result::Result<Till, ShopTillError> {
-        ::std::result::Result::Ok(
-            match {
-                let __snapfit_built = <Till>::drawer(
-                    <Arc<
-                        Config,
-                    > as ::std::clone::Clone>::clone(
-                        &(*{
-                            #[allow(deprecated)]
-                            let __snapfit_field = &self.config;
-                            __snapfit_field
-                        }),
-                    ),
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Till = {
+                let __snapfit_received_0 = <Arc<
+                    Config,
+                > as ::std::clone::Clone>::clone(
+                    &(*{
+                        #[allow(deprecated)]
+                        let __snapfit_field = &self.config;
+                        __snapfit_field
+                    }),
                 );
-                let __snapfit_built: ::std::result::Result<_, Jammed> = ::snapfit::__private::TypedBuildResult::into_result(
-                    __snapfit_built,
-                );
-                __snapfit_built
-            } {
-                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
-                ::std::result::Result::Err(__snapfit_error) => {
-                    return ::std::result::Result::Err(
-                        ShopTillError::Till(__snapfit_error),
-                    );
+                {
+                    let __snapfit_unchecked = match {
+                        let __snapfit_built = <Till>::drawer(__snapfit_received_0);
+                        let __snapfit_built: ::std::result::Result<_, Jammed> = ::snapfit::__private::TypedBuildResult::into_result(
+                            __snapfit_built,
+                        );
+                        __snapfit_built
+                    } {
+                        ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                        ::std::result::Result::Err(__snapfit_error) => {
+                            return ::std::result::Result::Err(
+                                ShopTillError::Till(__snapfit_error),
+                            );
+                        }
+                    };
+                    (|| -> Till { __snapfit_unchecked })()
                 }
-            },
-        )
+            };
+            __snapfit_transient
+        })
     }
     ///Returns a provider that makes a new `till` whenever it is asked.
     pub fn get_till_provider(&self) -> ShopTillProvider {
@@ -102,8 +107,8 @@ impl __SnapfitShop {
     }
     ///Builds a new `basket` for this call.
     pub fn get_basket(&self) -> Basket {
-        <__SnapfitShop as ShopFactories>::build_basket(ShopBasketInputs {
-            config: <Arc<
+        {
+            let __snapfit_received_0 = <Arc<
                 Config,
             > as ::std::clone::Clone>::clone(
                 &(*{
@@ -111,8 +116,11 @@ impl __SnapfitShop {
                     let __snapfit_field = &self.config;
                     __snapfit_field
                 }),
-            ),
-        })
+            );
+            <__SnapfitShop as ShopFactories>::build_basket(ShopBasketInputs {
+                config: __snapfit_received_0,
+            })
+        }
     }
     ///Returns a provider that makes a new `basket` whenever it is asked.
     pub fn get_basket_provider(&self) -> ShopBasketProvider {
@@ -224,24 +232,31 @@ impl ::std::fmt::Debug for ShopTillProvider {
 impl ShopTillProvider {
     ///Builds a new `till` for this call, or returns the error of the first field that fails to build.
     pub fn get(&self) -> ::std::result::Result<Till, ShopTillError> {
-        ::std::result::Result::Ok(
-            match {
-                let __snapfit_built = <Till>::drawer(
-                    <Arc<Config> as ::std::clone::Clone>::clone(&self.config),
-                );
-                let __snapfit_built: ::std::result::Result<_, Jammed> = ::snapfit::__private::TypedBuildResult::into_result(
-                    __snapfit_built,
-                );
-                __snapfit_built
-            } {
-                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
-                ::std::result::Result::Err(__snapfit_error) => {
-                    return ::std::result::Result::Err(
-                        ShopTillError::Till(__snapfit_error),
-                    );
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Till = {
+                let __snapfit_received_0 = <Arc<
+                    Config,
+                > as ::std::clone::Clone>::clone(&self.config);
+                {
+                    let __snapfit_unchecked = match {
+                        let __snapfit_built = <Till>::drawer(__snapfit_received_0);
+                        let __snapfit_built: ::std::result::Result<_, Jammed> = ::snapfit::__private::TypedBuildResult::into_result(
+                            __snapfit_built,
+                        );
+                        __snapfit_built
+                    } {
+                        ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                        ::std::result::Result::Err(__snapfit_error) => {
+                            return ::std::result::Result::Err(
+                                ShopTillError::Till(__snapfit_error),
+                            );
+                        }
+                    };
+                    (|| -> Till { __snapfit_unchecked })()
                 }
-            },
-        )
+            };
+            __snapfit_transient
+        })
     }
 }
 ///Makes a new `basket` of `Shop` on every call of `get`, from the singletons it holds.
@@ -267,8 +282,13 @@ impl ::std::fmt::Debug for ShopBasketProvider {
 impl ShopBasketProvider {
     ///Builds a new `basket` for this call.
     pub fn get(&self) -> Basket {
-        <__SnapfitShop as ShopFactories>::build_basket(ShopBasketInputs {
-            config: <Arc<Config> as ::std::clone::Clone>::clone(&self.config),
-        })
+        {
+            let __snapfit_received_0 = <Arc<
+                Config,
+            > as ::std::clone::Clone>::clone(&self.config);
+            <__SnapfitShop as ShopFactories>::build_basket(ShopBasketInputs {
+                config: __snapfit_received_0,
+            })
+        }
     }
 }

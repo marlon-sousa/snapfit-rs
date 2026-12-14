@@ -5,7 +5,13 @@ expression: pretty(emit_getters_impl(&plan))
 impl Agency {
     ///Builds a new `ledger` for this call.
     pub async fn get_ledger(&self) -> Ledger {
-        <Ledger>::new().await
+        {
+            let __snapfit_transient: Ledger = {
+                let __snapfit_awaited = <Ledger>::new().await;
+                __snapfit_awaited
+            };
+            __snapfit_transient
+        }
     }
     ///Returns a provider that makes a new `ledger` whenever it is asked.
     pub fn get_ledger_provider(&self) -> AgencyLedgerProvider {
@@ -14,8 +20,20 @@ impl Agency {
     ///Builds a new `summary` for this call.
     pub async fn get_summary(&self) -> Summary {
         {
-            let __snapfit_unchecked = <Summary>::new(<Ledger>::new().await);
-            (|| -> Summary { __snapfit_unchecked })()
+            let __snapfit_transient: Summary = {
+                let __snapfit_received_0 = {
+                    let __snapfit_transient: Ledger = {
+                        let __snapfit_awaited = <Ledger>::new().await;
+                        __snapfit_awaited
+                    };
+                    __snapfit_transient
+                };
+                {
+                    let __snapfit_unchecked = <Summary>::new(__snapfit_received_0);
+                    (|| -> Summary { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
         }
     }
     ///Returns a provider that makes a new `summary` whenever it is asked.
@@ -26,9 +44,12 @@ impl Agency {
     pub async fn try_get_rate(
         &self,
     ) -> ::std::result::Result<Rate, ::snapfit::BuildError> {
-        ::std::result::Result::Ok(
-            match {
-                let __snapfit_built = <Rate>::new().await;
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Rate = match {
+                let __snapfit_built = {
+                    let __snapfit_awaited = <Rate>::new().await;
+                    __snapfit_awaited
+                };
                 ::snapfit::__private::BuildResult::into_build_result(
                     __snapfit_built,
                     "Agency",
@@ -41,8 +62,9 @@ impl Agency {
                         ::std::convert::From::from(__snapfit_error),
                     );
                 }
-            },
-        )
+            };
+            __snapfit_transient
+        })
     }
     ///Returns a provider that makes a new `rate` whenever it is asked.
     pub fn get_rate_provider(&self) -> AgencyRateProvider {
@@ -58,77 +80,89 @@ impl Agency {
         let __snapfit_stop = &__snapfit_draining;
         let __snapfit_assembled = async {
             ::std::result::Result::Ok({
-                let __snapfit_received_0 = async move {
-                    ::std::result::Result::Ok({
-                        let __snapfit_value: Summary = {
-                            let __snapfit_received_0 = {
+                let __snapfit_transient: Booking = {
+                    let __snapfit_received_0 = async move {
+                        ::std::result::Result::Ok({
+                            let __snapfit_transient: Summary = {
+                                let __snapfit_received_0 = {
+                                    let __snapfit_transient: Ledger = {
+                                        if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                                            .stopped()
+                                        {
+                                            return ::std::result::Result::Err(__snapfit_stopped);
+                                        }
+                                        {
+                                            let __snapfit_awaited = <Ledger>::new().await;
+                                            __snapfit_awaited
+                                        }
+                                    };
+                                    __snapfit_transient
+                                };
                                 if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
                                     .stopped()
                                 {
                                     return ::std::result::Result::Err(__snapfit_stopped);
                                 }
-                                <Ledger>::new().await
-                            };
-                            if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
-                                .stopped()
-                            {
-                                return ::std::result::Result::Err(__snapfit_stopped);
-                            }
-                            {
-                                let __snapfit_unchecked = <Summary>::new(
-                                    __snapfit_received_0,
-                                );
-                                (|| -> Summary { __snapfit_unchecked })()
-                            }
-                        };
-                        __snapfit_value
-                    })
-                };
-                let __snapfit_received_1 = async move {
-                    ::std::result::Result::Ok({
-                        let __snapfit_value: Rate = {
-                            if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
-                                .stopped()
-                            {
-                                return ::std::result::Result::Err(__snapfit_stopped);
-                            }
-                            match {
-                                let __snapfit_built = <Rate>::new().await;
-                                ::snapfit::__private::BuildResult::into_build_result(
-                                    __snapfit_built,
-                                    "Agency",
-                                    "rate",
-                                )
-                            } {
-                                ::std::result::Result::Ok(__snapfit_value) => {
-                                    __snapfit_value
-                                }
-                                ::std::result::Result::Err(__snapfit_error) => {
-                                    return ::std::result::Result::Err(
-                                        __snapfit_stop
-                                            .fail(::std::convert::From::from(__snapfit_error)),
+                                {
+                                    let __snapfit_unchecked = <Summary>::new(
+                                        __snapfit_received_0,
                                     );
+                                    (|| -> Summary { __snapfit_unchecked })()
                                 }
-                            }
-                        };
-                        __snapfit_value
-                    })
-                };
-                let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
-                    __snapfit_received_0, __snapfit_received_1
-                );
-                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
-                    .stopped()
-                {
-                    return ::std::result::Result::Err(__snapfit_stopped);
-                }
-                {
-                    let __snapfit_unchecked = <Booking>::new(
-                        __snapfit_received_0?,
-                        __snapfit_received_1?,
+                            };
+                            __snapfit_transient
+                        })
+                    };
+                    let __snapfit_received_1 = async move {
+                        ::std::result::Result::Ok({
+                            let __snapfit_transient: Rate = {
+                                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                                    .stopped()
+                                {
+                                    return ::std::result::Result::Err(__snapfit_stopped);
+                                }
+                                match {
+                                    let __snapfit_built = {
+                                        let __snapfit_awaited = <Rate>::new().await;
+                                        __snapfit_awaited
+                                    };
+                                    ::snapfit::__private::BuildResult::into_build_result(
+                                        __snapfit_built,
+                                        "Agency",
+                                        "rate",
+                                    )
+                                } {
+                                    ::std::result::Result::Ok(__snapfit_value) => {
+                                        __snapfit_value
+                                    }
+                                    ::std::result::Result::Err(__snapfit_error) => {
+                                        return ::std::result::Result::Err(
+                                            __snapfit_stop
+                                                .fail(::std::convert::From::from(__snapfit_error)),
+                                        );
+                                    }
+                                }
+                            };
+                            __snapfit_transient
+                        })
+                    };
+                    let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
+                        __snapfit_received_0, __snapfit_received_1
                     );
-                    (|| -> Booking { __snapfit_unchecked })()
-                }
+                    if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                        .stopped()
+                    {
+                        return ::std::result::Result::Err(__snapfit_stopped);
+                    }
+                    {
+                        let __snapfit_unchecked = <Booking>::new(
+                            __snapfit_received_0?,
+                            __snapfit_received_1?,
+                        );
+                        (|| -> Booking { __snapfit_unchecked })()
+                    }
+                };
+                __snapfit_transient
             })
         }
             .await;
