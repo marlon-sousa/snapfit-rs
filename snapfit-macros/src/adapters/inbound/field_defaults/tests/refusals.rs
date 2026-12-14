@@ -111,14 +111,14 @@ fn an_empty_field_defaults_is_reported_with_the_other_problems_and_at_each_copy(
         refusals,
         [
             (
-                "the setting 'field_defaults' is written more than once; keep one".to_string(),
-                at(2)
-            ),
-            (
                 "concurrent_build takes true or false, not \"yes\"; write concurrent_build = true, or concurrent_build = false".to_string(),
                 at(0)
             ),
             (empty.to_string(), at(1)),
+            (
+                "the setting 'field_defaults' is written more than once; keep one".to_string(),
+                at(2)
+            ),
             (empty.to_string(), at(2)),
         ]
     );
@@ -188,11 +188,11 @@ fn settings_in_other_brackets_and_one_written_again_are_each_refused_at_their_se
                 "fallible takes its value after '=', not in braces; write fallible = true, or fallible = false".to_owned(),
                 inside(0, 1)
             ),
-            (async_in("parentheses"), inside(0, 2)),
             (
                 "the setting 'async' is written more than once; keep one".to_owned(),
                 inside(0, 2)
             ),
+            (async_in("parentheses"), inside(0, 2)),
         ]
     );
 }

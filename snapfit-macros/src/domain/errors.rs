@@ -24,7 +24,7 @@ use thiserror::Error;
 
 use crate::domain::names::DependencyName;
 
-pub(crate) use accumulated::{DomainErrors, Pipeline};
+pub(crate) use accumulated::{Accepted, DomainErrors, Pipeline};
 pub(crate) use arguments::{
     ArgumentProblem, BooleanProblem, Brackets, Enclosed, EnclosedType, Enclosure, SuggestedType,
 };

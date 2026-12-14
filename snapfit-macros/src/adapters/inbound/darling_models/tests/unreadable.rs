@@ -107,35 +107,35 @@ fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() 
 }
 
 #[test]
-fn a_setting_written_again_is_refused_after_the_rest_reads() {
-    let unreadable =
+fn a_setting_written_again_is_refused_beside_the_first_of_each_name_read_together() {
+    let read =
         ContainerAttrMeta::from_tokens(quote!(parent = Shop, parent = App, crate = di, crate))
-            .unwrap_err();
+            .unwrap();
 
     assert_eq!(
-        unreadable.problem,
-        placed(
-            Place::at(1),
-            ArgumentProblem::RepeatedSetting("parent".to_string())
-        )
+        read.settings.parent,
+        Some(ParentTypeMeta::Named("Shop".to_string()))
     );
     assert_eq!(
-        unreadable.further,
-        [placed(
-            Place::at(3),
-            ArgumentProblem::RepeatedSetting("crate".to_string())
-        )]
+        read.repeated,
+        [
+            placed(
+                Place::at(1),
+                ArgumentProblem::RepeatedSetting("parent".to_string())
+            ),
+            placed(
+                Place::at(3),
+                ArgumentProblem::RepeatedSetting("crate".to_string())
+            ),
+        ]
     );
-    let places: Vec<Place> = unreadable.settings.iter().map(|kept| kept.place).collect();
-    assert_eq!(places, [Place::Attribute, Place::at(1), Place::at(3)]);
+    let places: Vec<Place> = read.copies.iter().map(|copy| copy.place).collect();
+    assert_eq!(places, [Place::at(1), Place::at(3)]);
     assert_eq!(
-        unreadable.settings[1].value.parent,
+        read.copies[0].value.parent,
         Some(ParentTypeMeta::Named("App".to_string()))
     );
-    assert_eq!(
-        unreadable.settings[2].value.runtime,
-        Some(RuntimeMeta::Bare)
-    );
+    assert_eq!(read.copies[1].value.runtime, Some(RuntimeMeta::Bare));
 }
 
 #[test]

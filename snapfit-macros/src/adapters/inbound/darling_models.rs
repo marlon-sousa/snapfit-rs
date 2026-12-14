@@ -17,6 +17,7 @@ mod field_settings;
 mod implementation_meta;
 mod one_by_one;
 mod parent_meta;
+mod placed;
 mod plain_names;
 mod prerequisites;
 mod repeats;
@@ -37,10 +38,11 @@ pub(super) use implementation_meta::{ImplementationKey, ImplementationMeta, Impl
 pub(super) use one_by_one::{OneByOne, read_one_by_one};
 pub(super) use parent_meta::ParentTypeMeta;
 pub(super) use prerequisites::{PrerequisiteEntry, PrerequisiteList, PrerequisiteMeta};
+pub(super) use repeats::{Repeats, without_repeats};
 pub(super) use runtime_meta::RuntimeMeta;
 pub(super) use type_entry::TypeEntry;
 pub(super) use unreadable_attribute::{
-    Place, Placed, UnreadableAttribute, read_alone, written_settings,
+    Place, Placed, ReadAttribute, UnreadableAttribute, WrittenSetting, read_alone, written_settings,
 };
 use unreadable_attribute::{read_list, read_nested, unreadable};
 
@@ -59,7 +61,9 @@ pub(super) struct ContainerAttrMeta {
 }
 
 impl ContainerAttrMeta {
-    pub(super) fn from_tokens(tokens: TokenStream) -> Result<Self, UnreadableAttribute<Self>> {
+    pub(super) fn from_tokens(
+        tokens: TokenStream,
+    ) -> Result<ReadAttribute<Self>, UnreadableAttribute<Self>> {
         read_list(tokens)
     }
 }
@@ -103,9 +107,9 @@ impl DependencyAttrMeta {
     pub(super) fn from_attribute(
         lifecycle: Lifecycle,
         attr: &syn::Attribute,
-    ) -> Result<Self, UnreadableAttribute<Self>> {
+    ) -> Result<ReadAttribute<Self>, UnreadableAttribute<Self>> {
         match &attr.meta {
-            syn::Meta::Path(_) => Ok(Self::default()),
+            syn::Meta::Path(_) => Ok(ReadAttribute::new(Self::default())),
             syn::Meta::List(list) => match list_in_parentheses(list) {
                 Ok(tokens) => Self::from_tokens(tokens.clone()),
                 Err(brackets) => Err(UnreadableAttribute::whole(ArgumentProblem::InBrackets {
@@ -121,7 +125,7 @@ impl DependencyAttrMeta {
     /// When darling refuses the rest, every `implementation`, `context` and
     /// `error` follow the rescued settings as one value, so that a repeated
     /// one is still refused.
-    fn from_tokens(tokens: TokenStream) -> Result<Self, UnreadableAttribute<Self>> {
+    fn from_tokens(tokens: TokenStream) -> Result<ReadAttribute<Self>, UnreadableAttribute<Self>> {
         let FieldSettings {
             settings,
             implementations,
@@ -137,11 +141,14 @@ impl DependencyAttrMeta {
             ..Self::default()
         };
         match read_nested::<Self>(&settings) {
-            Ok(meta) => Ok(Self {
-                implementations: typed.implementations,
-                contexts: typed.contexts,
-                errors: typed.errors,
-                ..meta
+            Ok(read) => Ok(ReadAttribute {
+                settings: Self {
+                    implementations: typed.implementations,
+                    contexts: typed.contexts,
+                    errors: typed.errors,
+                    ..read.settings
+                },
+                ..read
             }),
             Err(mut unreadable) => {
                 if typed != Self::default() {

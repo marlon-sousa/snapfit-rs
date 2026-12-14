@@ -3,7 +3,7 @@ use quote::quote;
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::parse_field;
+use super::super::tests::parsed_field;
 use crate::domain::VariantNaming;
 use crate::test_support::through_a_macro;
 
@@ -14,7 +14,7 @@ fn field(settings: TokenStream) -> syn::Field {
 
 /// Every problem the field reports, as the user reads it.
 fn messages(settings: TokenStream) -> Vec<String> {
-    parse_field(&field(settings))
+    parsed_field(&field(settings))
         .unwrap_err()
         .into_iter()
         .map(|error| error.to_string())
@@ -34,14 +34,14 @@ fn messages(settings: TokenStream) -> Vec<String> {
 #[case::before_a_context(quote!(error = io::Error, context = &Choice, fallible = true))]
 fn error_is_read_as_the_type_written_beside_the_other_settings(#[case] settings: TokenStream) {
     let failed: syn::Type = parse_quote!(io::Error);
-    let declaration = parse_field(&field(settings)).unwrap();
+    let declaration = parsed_field(&field(settings)).unwrap();
     assert_eq!(declaration.syntax.error.as_ref(), Some(&failed));
     assert_eq!(declaration.error.as_ref(), Some(&failed));
 }
 
 #[test]
 fn a_field_without_error_has_none() {
-    let declaration = parse_field(&field(quote!(fallible = true))).unwrap();
+    let declaration = parsed_field(&field(quote!(fallible = true))).unwrap();
     assert_eq!(declaration.syntax.error, None);
     assert_eq!(declaration.error, None);
 }
@@ -49,7 +49,7 @@ fn a_field_without_error_has_none() {
 #[test]
 fn an_error_passed_through_a_macro_is_kept_as_written() {
     let grouped = through_a_macro(quote!(OpenFailed));
-    let declaration = parse_field(&field(quote!(fallible = true, error = #grouped))).unwrap();
+    let declaration = parsed_field(&field(quote!(fallible = true, error = #grouped))).unwrap();
     assert!(matches!(
         declaration.syntax.error,
         Some(syn::Type::Group(_))
@@ -179,7 +179,7 @@ fn a_field_s_name_in_pascal_case_names_a_variant_unless_it_is_no_identifier_or_a
     #[case] naming: VariantNaming,
 ) {
     let declared: syn::Field = parse_quote!(#[transient] #name: Session);
-    assert_eq!(parse_field(&declared).unwrap().variant_naming, naming);
+    assert_eq!(parsed_field(&declared).unwrap().variant_naming, naming);
 }
 
 #[test]

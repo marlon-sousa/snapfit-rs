@@ -4,7 +4,8 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::*;
-use crate::domain::{Concurrency, ConcurrencySetting};
+use crate::adapters::parsed_attribute;
+use crate::domain::{Concurrency, ConcurrencySetting, SettingPlace};
 use crate::test_support::{message_and_place, through_a_macro};
 
 fn app() -> syn::ItemStruct {
@@ -30,7 +31,7 @@ fn concurrent_build_is_read_with_where_it_is_written(
     #[case] args: TokenStream,
     #[case] expected: ConcurrencySetting,
 ) {
-    let container = parse_attribute(args, &app()).unwrap();
+    let container = parsed_attribute(args, &app()).unwrap();
 
     assert_eq!(container.concurrency, expected);
 }
@@ -68,7 +69,7 @@ fn a_concurrent_build_that_is_not_a_boolean_is_refused_at_the_setting(
     #[case] args: TokenStream,
     #[case] message: &str,
 ) {
-    let errors = parse_attribute(args, &app()).unwrap_err();
+    let errors = parsed_attribute(args, &app()).unwrap_err();
 
     let refusals: Vec<_> = errors.iter().map(message_and_place).collect();
     assert_eq!(
@@ -82,7 +83,7 @@ fn a_concurrent_build_that_is_not_a_boolean_is_refused_at_the_setting(
 
 #[test]
 fn concurrent_build_written_again_in_other_brackets_is_refused_at_each_copy() {
-    let errors = parse_attribute(
+    let errors = parsed_attribute(
         quote!(concurrent_build[true], concurrent_build{true}),
         &app(),
     )
@@ -98,11 +99,11 @@ fn concurrent_build_written_again_in_other_brackets_is_refused_at_each_copy() {
     assert_eq!(
         refusals,
         [
+            (in_brackets("square brackets"), at(0)),
             (
                 "the setting 'concurrent_build' is written more than once; keep one".to_owned(),
                 at(1)
             ),
-            (in_brackets("square brackets"), at(0)),
             (in_brackets("braces"), at(1)),
         ]
     );
