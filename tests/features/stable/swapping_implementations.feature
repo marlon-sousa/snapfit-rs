@@ -217,6 +217,15 @@ Feature: Swapping a field for another implementation of its trait
       | type_macro_implementation_async_transient_returning_another_type_depended_on |
 
   @v0_5_0
+  Scenario: A transient whose implementation a macro_rules! passes as a type macro is one error at that type macro, however many transients receive it
+    Given an invalid container fixture "type_macro_implementation_passed_by_macro_rules_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 27 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `RemoteVault`, found `LocalVault`"
+    And every error should point at line 27 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_5_0
   Scenario Outline: Several async fields whose functions return another type than their implementations are one compile error each, at their own implementation
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled

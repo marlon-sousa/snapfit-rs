@@ -2,8 +2,9 @@
 //! macros, each passed through the container's hidden function: types
 //! holding a borrow written with `'_`, a path that leaves its lifetime out,
 //! two lifetimes left out, a type naming `Self`, an implementation, a
-//! fallible transient, and a container a `macro_rules!` writes, given a
-//! type macro as a type.
+//! fallible transient, a transient whose name would make the hidden
+//! function of another field's `error`, and a container a `macro_rules!`
+//! writes, given a type macro as a type.
 
 #![allow(clippy::new_without_default)]
 
@@ -82,6 +83,25 @@ impl Clock {
     }
 }
 
+#[derive(Debug)]
+pub struct LockError;
+
+impl std::fmt::Display for LockError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("the lock failed")
+    }
+}
+
+impl std::error::Error for LockError {}
+
+pub struct Lock;
+
+impl Lock {
+    pub fn new() -> Result<Self, LockError> {
+        Ok(Self)
+    }
+}
+
 macro_rules! report_type {
     () => {
         Report<'_>
@@ -134,6 +154,10 @@ pub struct Shop {
     vault: Arc<dyn Vault>,
     #[transient(fallible = true)]
     clock: clock_type!(),
+    #[transient(fallible = true, error = LockError)]
+    lock: Lock,
+    #[transient(fallible = true)]
+    error_source_lock: clock_type!(),
 }
 
 macro_rules! kiosk {
@@ -160,6 +184,8 @@ pub fn read(shop: &Shop, kiosk: &Kiosk) -> Result<usize, snapfit::BuildError> {
     let _tag: Tag<Shop> = shop.get_tag_provider().get();
     let _clock = shop.try_get_clock()?;
     let _clock = shop.get_clock_provider().get()?;
+    let _lock = shop.try_get_lock()?;
+    let _clock = shop.try_get_error_source_lock()?;
     Ok(shop.get_summary().letters
         + shop.get_summary_provider().get().letters
         + shop.get_vault().name().len()

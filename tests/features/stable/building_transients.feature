@@ -275,6 +275,53 @@ Feature: Building transient fields afresh on every get
       | type_macro_transient_new_returning_another_type_in_a_container_through_a_macro | 22   |
 
   @v0_5_0 @regression
+  Scenario Outline: A transient whose type is a type macro is one error at its mistake, however it is built and whatever its type macro writes
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And every error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                                                    | line |
+      | type_macro_transient_builder_finishing_another_type_received_by_transients_and_a_singleton | 13   |
+      | type_macro_through_another_type_macro_transient_new_returning_another_type_depended_on     | 13   |
+      | type_macro_transient_of_a_deprecated_container_new_returning_another_type_depended_on      | 12   |
+      | type_macro_transient_with_two_left_out_lifetimes_new_returning_another_type_depended_on    | 10   |
+
+  @v0_5_0
+  Scenario Outline: An async transient whose type is a type macro is one error, with a context or under a concurrent build
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And every error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                                                        | line |
+      | type_macro_async_fallible_transient_with_a_borrowed_context_returning_another_type_depended_on | 13   |
+      | type_macro_async_transient_built_by_an_async_fn_received_by_concurrent_singletons              | 14   |
+
+  @v0_5_0 @regression
+  Scenario: A transient whose type is a type macro and whose new takes an argument and returns another type is one error for each mistake
+    Given an invalid container fixture "type_macro_transient_new_taking_an_argument_and_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 10 of the fixture should say "this function takes 1 argument but 0 arguments were supplied"
+    And the error at line 10 of the fixture should say "mismatched types"
+    And the error at line 14 of the fixture should say "this function takes 1 argument but 2 arguments were supplied"
+    And the compiler should report 3 errors
+
+  # A type macro that writes Self in its own definition names the provider inside the provider's get, which snapfit cannot see.
+  @v0_5_0
+  Scenario: A transient whose type macro writes Self in its own definition is refused, since its provider would build another type than its getter
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_transient"
+    When the fixture is compiled
+    Then the error at line 9 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopTagProvider>`"
+    And the error at line 6 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
+
+  @v0_5_0 @regression
   Scenario: Two transients whose types are type macros are one error each, at their own types, when a transient receives both
     Given an invalid container fixture "two_type_macro_transients_new_returning_another_type_depended_on"
     When the fixture is compiled
@@ -321,7 +368,7 @@ Feature: Building transient fields afresh on every get
     And the compiler should report <count> errors
 
     Examples:
-      | fixture                                                                    | line | count |
+      | fixture                                                                   | line | count |
       | type_macro_holding_an_impl_trait_transient_received_by_an_async_transient | 10   | 1     |
       | type_macro_holding_an_impl_trait_transient_received_by_a_sync_transient   | 10   | 1     |
       | type_macro_naming_an_impl_trait_transient                                 | 3    | 2     |
