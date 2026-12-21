@@ -156,8 +156,6 @@ fn lists_or_an_array_in_brackets_are_told_what_to_write_instead(
     assert_eq!(messages(settings), [expected]);
 }
 
-/// The entries are read as those of a list after `=`, so that each one
-/// that is no type the container can build is refused as it is there.
 #[rstest]
 #[case::no_type_in_one_list(quote!(implementations([dyn Reader])), "implementations([dyn Reader])", "dyn Reader")]
 #[case::no_type_in_braces(quote!(implementations{dyn Reader}), "implementations{dyn Reader}", "dyn Reader")]

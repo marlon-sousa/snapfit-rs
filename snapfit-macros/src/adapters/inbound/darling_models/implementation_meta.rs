@@ -9,7 +9,7 @@ use syn::punctuated::Punctuated;
 
 use super::super::brackets::{BracketedValue, listed_within, one_list, value_in_brackets};
 use super::super::type_inspector::{compact_type_tokens, is_buildable};
-use super::type_entry::{TypeEntry, ends_setting, entry_value, one_type};
+use super::type_entry::{EnclosedEntry, TypeEntry, ends_setting, entry_value, one_type};
 use crate::domain::{Enclosed, EnclosedList, ListEntries};
 
 /// One `implementation` or `implementations` setting: which of the two
@@ -40,7 +40,15 @@ pub(in crate::adapters::inbound) enum ImplementationValue {
     EnclosedList {
         list: EnclosedList,
         /// The entries of the one list the brackets hold, read as those
-        /// of a list after `=`, when they hold one.
+        /// of a list after `=`, when it reads and holds some.
+        listed: Option<Vec<TypeEntry>>,
+    },
+    /// Types written in brackets right after the word that make no list
+    /// in square brackets, such as the `{Disk, Memory}` of
+    /// `implementations{Disk, Memory}`, with what they hold read as the
+    /// entries of a list after `=`, when they read as some.
+    EnclosedTypes {
+        entry: EnclosedEntry,
         listed: Option<Vec<TypeEntry>>,
     },
 }
@@ -56,7 +64,7 @@ impl ImplementationMeta {
             }
             false => match enclosed_list(input)? {
                 Some(value) => value,
-                None => ImplementationValue::One(one_type(input, is_buildable)?),
+                None => one_value(input)?,
             },
         };
         Ok(Self { key, value })
@@ -76,7 +84,10 @@ fn enclosed_list(input: ParseStream<'_>) -> syn::Result<Option<ImplementationVal
         return Ok(None);
     };
     let one_list = one_list(&tokens);
-    let listed = one_list.clone().and_then(read_entries);
+    let listed = one_list
+        .clone()
+        .and_then(read_entries)
+        .and_then(holding_some);
     let entries = match (entries, one_list) {
         (ListEntries::Written(_), Some(listed)) if !lists_buildable_types(listed.clone()) => {
             ListEntries::Untaken
@@ -92,6 +103,27 @@ fn enclosed_list(input: ParseStream<'_>) -> syn::Result<Option<ImplementationVal
         list: EnclosedList { written, entries },
         listed,
     }))
+}
+
+/// One type, or brackets right after the word holding types, with what
+/// they hold read as the entries of a list after `=`.
+fn one_value(input: ParseStream<'_>) -> syn::Result<ImplementationValue> {
+    let listed = value_in_brackets(&input.fork())?.and_then(listed_in_brackets);
+    Ok(match one_type(input, is_buildable)? {
+        TypeEntry::Enclosed(entry) => ImplementationValue::EnclosedTypes { entry, listed },
+        entry => ImplementationValue::One(entry),
+    })
+}
+
+/// What brackets hold, read as the entries of a list after `=`, none
+/// when they hold nothing, which `implementations = []` refuses as no
+/// list, or what reads as no list.
+fn listed_in_brackets(BracketedValue { tokens, .. }: BracketedValue) -> Option<Vec<TypeEntry>> {
+    read_entries(tokens).and_then(holding_some)
+}
+
+fn holding_some(entries: Vec<TypeEntry>) -> Option<Vec<TypeEntry>> {
+    (!entries.is_empty()).then_some(entries)
 }
 
 /// `listed` read as the entries of a list after `=`, or none when they

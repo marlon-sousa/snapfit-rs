@@ -10,6 +10,7 @@ use crate::test_support::through_a_macro;
 mod brackets;
 mod lists;
 mod one_list;
+mod read_within;
 mod untaken;
 
 /// The field `reader` with `settings` in its `#[singleton(...)]`.

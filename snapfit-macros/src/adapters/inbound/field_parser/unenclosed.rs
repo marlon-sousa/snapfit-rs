@@ -1,10 +1,13 @@
-//! Adapter: the one type a setting writes in brackets right after its
-//! word, read as the setting reads its value after `=`, beside the refusal
-//! of the brackets. Plays the role of its parent.
+//! Adapter: what a setting writes in brackets right after its word, read
+//! as the setting reads its value after `=`, beside the refusal of the
+//! brackets. Plays the role of its parent.
 
 use super::super::darling_models::{EnclosedEntry, TypeEntry};
 use super::rules::attribute_error;
-use crate::domain::{Accepted, ArgumentProblem, DependencyName, DomainErrors, EnclosedType};
+use crate::domain::{
+    Accepted, ArgumentProblem, DependencyName, DomainErrors, EnclosedList, EnclosedType,
+    ListEntries,
+};
 
 /// What `read` makes of the setting's value, the one value its brackets
 /// hold included, beside the refusal `enclosed` words for the brackets;
@@ -25,5 +28,18 @@ pub(super) fn read_unenclosed<T>(
             Accepted::after(Some(refusal), read(*value))
         }
         entry => Accepted::after(None, read(entry)),
+    }
+}
+
+/// The brackets `list` was written in, told to copy the entries they hold
+/// when each was `read`, or that they hold an entry the setting does not
+/// take, never to copy it.
+pub(super) fn worded_for<T>(list: EnclosedList, read: &Result<T, DomainErrors>) -> EnclosedList {
+    match read {
+        Ok(_) => list,
+        Err(_) => EnclosedList {
+            entries: ListEntries::Untaken,
+            ..list
+        },
     }
 }

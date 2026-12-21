@@ -6,10 +6,11 @@ use syn::ext::IdentExt;
 
 use super::super::darling_models::{PrerequisiteEntry, PrerequisiteList, PrerequisiteMeta};
 use super::rules::attribute_error;
+use super::unenclosed::worded_for;
 use crate::adapters::syntax::borrowed_name;
 use crate::domain::{
     Accepted, ArgumentProblem, DependencyName, DomainError, DomainErrors, EnclosedList,
-    ListEntries, Prerequisite, SetterName,
+    Prerequisite, SetterName,
 };
 
 #[cfg(test)]
@@ -37,20 +38,13 @@ pub(super) fn read_deps(
     PrerequisiteList(entries, enclosed): PrerequisiteList,
 ) -> Result<Accepted<Deps>, DomainErrors> {
     let read = listed_deps(name, entries);
-    let refusal = enclosed.map(|list| attribute_error(name, enclosed_refusal(list, &read)));
-    Accepted::after(refusal, read)
+    let refusal = enclosed
+        .map(|list| worded_for(list, &read))
+        .map(enclosed_refusal);
+    Accepted::after(refusal.map(|problem| attribute_error(name, problem)), read)
 }
 
-/// The refusal of the brackets `list` was written in, told to copy its
-/// entries only when each reads.
-fn enclosed_refusal(list: EnclosedList, read: &Result<Deps, DomainErrors>) -> ArgumentProblem {
-    let list = match read {
-        Ok(_) => list,
-        Err(_) => EnclosedList {
-            entries: ListEntries::Untaken,
-            ..list
-        },
-    };
+fn enclosed_refusal(list: EnclosedList) -> ArgumentProblem {
     ArgumentProblem::DepsEnclosed(Box::new(list))
 }
 

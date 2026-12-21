@@ -39,8 +39,9 @@ pub(in crate::adapters::inbound) enum PrerequisiteMeta {
 pub(in crate::adapters::inbound) type PrerequisiteEntry = Result<PrerequisiteMeta, ArgumentProblem>;
 
 impl FromMeta for PrerequisiteList {
-    /// The entries of `deps = [...]`, or the refusal of any other form,
-    /// `deps(...)`, `deps[...]` and `deps{...}` whatever their brackets hold.
+    /// The entries of `deps = [...]`; the entries `deps(...)`, `deps[...]`
+    /// and `deps{...}` hold, when they read as those of `deps = [...]`,
+    /// with their brackets; or the refusal of any other form.
     fn from_meta(meta: &syn::Meta) -> darling::Result<Self> {
         Ok(match meta {
             syn::Meta::Path(_) => Self::refusing("deps"),

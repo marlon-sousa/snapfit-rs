@@ -27,9 +27,6 @@ fn in_parentheses_through_a_macro(setting: TokenStream) -> TokenStream {
 const BETWEEN_TWO_COMMAS: &str = "field 'reader': implementations has an entry with no type between two commas; remove the extra comma, or write the type";
 const DYN_READER: &str = "field 'reader': 'dyn Reader' is not a type the container can build; write each type in full, such as implementations = [Postgres, Sqlite]";
 
-/// What the brackets right after `implementations` hold, or the one list
-/// they hold, is read as the list after `=` it would be, so that each
-/// entry is refused as it is there.
 #[rstest]
 #[case::a_list_through_a_macro_in_braces(
     in_braces_through_a_macro(),

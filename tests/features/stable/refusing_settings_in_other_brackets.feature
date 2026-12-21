@@ -69,18 +69,24 @@ Feature: Refusing settings written in square brackets or braces
     And the compiler should report 2 errors
 
   @v0_5_0
-  Scenario: What brackets right after deps or implementations hold is read as their list, so that the container checks it beside the refusal of the brackets
+  Scenario: What brackets right after a field setting's word hold is read as its value, so that the container checks it beside the refusal of the brackets
     Given an invalid container fixture "bracket_contents_read_by_the_container"
     When the fixture is compiled
-    Then the error at line 16 of the fixture should say "field 'cache': 'deps(cnfig)' writes its fields in parentheses; write them in square brackets: deps = [cnfig]"
-    And the error at line 16 of the fixture should say "unknown dependency 'cnfig' on field 'cache'"
-    And the error at line 18 of the fixture should say "field 'other_cache': 'deps[config, config]' leaves out the equals sign before its square brackets; write deps = [config, config]"
-    And the error at line 18 of the fixture should say "field 'other_cache' lists 'config' in deps more than once; list each dependency once"
-    And the error at line 20 of the fixture should say "field 'third_cache': 'deps{a::b}' writes its fields in braces; write them in square brackets: deps = [a::b]"
-    And the error at line 20 of the fixture should say "unknown dependency 'a::b' on field 'third_cache'"
-    And the error at line 22 of the fixture should say "field 'store': 'implementations{Postgres}' writes its types in braces; write them in square brackets: implementations = [Postgres]"
-    And the error at line 22 of the fixture should say "field 'store' names implementations, which only a field of a dispatched type built by build = factory takes"
-    And the compiler should report 8 errors
+    Then the error at line 18 of the fixture should say "field 'cache': 'deps(cnfig)' writes its fields in parentheses; write them in square brackets: deps = [cnfig]"
+    And the error at line 18 of the fixture should say "unknown dependency 'cnfig' on field 'cache'"
+    And the error at line 20 of the fixture should say "field 'other_cache': 'deps[config, config]' leaves out the equals sign before its square brackets; write deps = [config, config]"
+    And the error at line 20 of the fixture should say "field 'other_cache' lists 'config' in deps more than once; list each dependency once"
+    And the error at line 22 of the fixture should say "field 'third_cache': 'deps{a::b}' writes its fields in braces; write them in square brackets: deps = [a::b]"
+    And the error at line 22 of the fixture should say "unknown dependency 'a::b' on field 'third_cache'"
+    And the error at line 24 of the fixture should say "field 'store': 'implementations{Postgres}' writes its types in braces; write them in square brackets: implementations = [Postgres]"
+    And the error at line 24 of the fixture should say "field 'store' names implementations, which only a field of a dispatched type built by build = factory takes"
+    And the error at line 26 of the fixture should say "field 'report': 'context(&Config)' writes its type in parentheses; write it after an equals sign: context = &Config"
+    And the error at line 26 of the fixture should say "field 'report' is a singleton, built once with no caller to pass it a context"
+    And the error at line 28 of the fixture should say "field 'other_report': 'error(std::io::Error)' writes its type in parentheses; write it after an equals sign: error = std::io::Error"
+    And the error at line 28 of the fixture should say "field 'other_report' names an error type but cannot fail"
+    And the error at line 30 of the fixture should say "field 'third_report': 'implementation(Postgres)' writes its type in parentheses; write it after an equals sign: implementation = Postgres"
+    And the error at line 30 of the fixture should say "field 'third_report' names an implementation, but its type holds no trait object"
+    And the compiler should report 14 errors
 
   @v0_5_0
   Scenario: Each entry or type in brackets right after a setting's word that the setting refuses is refused as it would be after an equals sign, beside the refusal of the brackets

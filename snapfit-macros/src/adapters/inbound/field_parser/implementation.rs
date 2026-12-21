@@ -8,13 +8,13 @@ use super::super::darling_models::{
 use super::first_written::first_written;
 use super::rules::attribute_error;
 use super::unenclosed::read_unenclosed;
-use crate::domain::{
-    Accepted, ArgumentProblem, DependencyName, DomainErrors, Enclosed, EnclosedList, EnclosedType,
-    Enclosure, ListEntries,
-};
+use crate::domain::{Accepted, ArgumentProblem, DependencyName, DomainErrors, SuggestedType};
 
+mod enclosed;
 #[cfg(test)]
 mod tests;
+
+use enclosed::{enclosed_types, listed_in};
 
 /// What a field names: one type with `implementation`, or a list of them with `implementations`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,34 +69,23 @@ fn written_implementation(
 ) -> Result<Accepted<WrittenImplementation>, DomainErrors> {
     let refused = match (meta.key, meta.value) {
         (ImplementationKey::One, ImplementationValue::One(entry)) => {
-            let read = |entry| one_implementation(name, entry);
-            return read_unenclosed(name, entry, ArgumentProblem::ImplementationEnclosed, read);
+            return Accepted::after(None, one_implementation(name, entry));
         }
         (ImplementationKey::One, ImplementationValue::List(_)) => {
             ArgumentProblem::ListInImplementation
         }
-        (
-            ImplementationKey::Several,
-            ImplementationValue::One(TypeEntry::Enclosed(EnclosedEntry {
-                written:
-                    EnclosedType {
-                        written:
-                            written @ Enclosed {
-                                enclosure: Enclosure::Brackets(_),
-                                ..
-                            },
-                        ..
-                    },
-                listed,
-                ..
-            })),
-        ) => {
-            let entries = ListEntries::Written(written.value.clone());
-            let list = EnclosedList { written, entries };
-            match listed {
-                Some(listed) => return enclosed_types(name, list, listed),
-                None => ArgumentProblem::ImplementationsEnclosed(Box::new(list)),
-            }
+        (ImplementationKey::One, ImplementationValue::EnclosedTypes { entry, .. }) => {
+            let read = |entry| one_implementation(name, entry);
+            let enclosed = TypeEntry::Enclosed(read_as_list_after_equals(entry));
+            return read_unenclosed(
+                name,
+                enclosed,
+                ArgumentProblem::ImplementationEnclosed,
+                read,
+            );
+        }
+        (ImplementationKey::Several, ImplementationValue::EnclosedTypes { entry, listed }) => {
+            return enclosed_types(name, entry, listed);
         }
         (
             ImplementationKey::Several,
@@ -104,7 +93,7 @@ fn written_implementation(
                 list,
                 listed: Some(listed),
             },
-        ) => return enclosed_types(name, list, listed),
+        ) => return listed_in(name, list, listed),
         (ImplementationKey::Several, ImplementationValue::EnclosedList { list, listed: None }) => {
             ArgumentProblem::ImplementationsEnclosed(Box::new(list))
         }
@@ -135,28 +124,13 @@ fn one_implementation(
     Ok(WrittenImplementation::One(ty))
 }
 
-/// The types `implementations` lists in brackets right after its word,
-/// read as those of a list after `=`, beside the refusal of the brackets
-/// `list` was written in, which is told to copy them only when each is a
-/// type it takes.
-fn enclosed_types(
-    name: &DependencyName,
-    list: EnclosedList,
-    listed: Vec<TypeEntry>,
-) -> Result<Accepted<WrittenImplementation>, DomainErrors> {
-    let read = listed_types(name, listed).map(WrittenImplementation::List);
-    let list = match read {
-        Ok(_) => list,
-        Err(_) => EnclosedList {
-            entries: ListEntries::Untaken,
-            ..list
-        },
-    };
-    let refusal = attribute_error(
-        name,
-        ArgumentProblem::ImplementationsEnclosed(Box::new(list)),
-    );
-    Accepted::after(Some(refusal), read)
+/// An array in the brackets right after `implementation` left unread,
+/// since `implementation = [u8; 4]` reads it as a list, which it refuses.
+fn read_as_list_after_equals(entry: EnclosedEntry) -> EnclosedEntry {
+    match entry.written.suggested {
+        SuggestedType::Array(_) => entry.unread(),
+        SuggestedType::One(_) | SuggestedType::Several(_) | SuggestedType::NoType => entry,
+    }
 }
 
 /// Every type of the list, or the problem of each entry that is none.
@@ -184,7 +158,7 @@ fn listed_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
 }
 
 fn implementation_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
-    match entry.empty_as_bare() {
+    match entry {
         TypeEntry::Type(ty) => Ok(ty),
         TypeEntry::Bare => Err(ArgumentProblem::BareImplementation),
         TypeEntry::Enclosed(EnclosedEntry { written, .. }) => {

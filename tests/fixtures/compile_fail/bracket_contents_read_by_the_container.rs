@@ -8,6 +8,8 @@ impl Cache { pub fn new(_: Arc<Config>) -> Self { Self } }
 pub trait Store: Send + Sync {}
 pub struct Postgres;
 impl Store for Postgres {}
+#[derive(Default)]
+pub struct Report;
 
 #[container]
 pub struct App {
@@ -21,4 +23,10 @@ pub struct App {
     third_cache: Arc<Cache>,
     #[singleton(build = factory, implementations{Postgres})]
     store: Arc<dyn Store>,
+    #[singleton(build = default, context(&Config))]
+    report: Arc<Report>,
+    #[transient(build = default, error(std::io::Error))]
+    other_report: Report,
+    #[singleton(implementation(Postgres))]
+    third_report: Arc<Report>,
 }

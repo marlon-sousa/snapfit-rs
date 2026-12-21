@@ -1,11 +1,12 @@
 //! Adapter: what brackets right after the word of a setting that takes
-//! types hold, read as the setting reads its value after `=`. Plays the
-//! role of its parent.
+//! types hold, read as the setting reads its one value after `=`. Plays
+//! the role of its parent.
 
 use proc_macro2::TokenStream;
 use syn::parse::{ParseStream, Parser};
 
 use super::{Accepts, TypeEntry, entry_value};
+use crate::adapters::inbound::brackets::is_an_array;
 use crate::domain::{EnclosedType, SuggestedType};
 
 /// A setting's word followed by brackets, with what they hold read as
@@ -15,36 +16,44 @@ pub(in crate::adapters::inbound) struct EnclosedEntry {
     /// The brackets and what they hold, as written, with the type to
     /// write after `=` instead.
     pub(in crate::adapters::inbound) written: EnclosedType,
-    /// What they hold, read as the one value after `=`, when it reads as
-    /// one, such as `Config`, `[u8; 4]` or `dyn Reader`, but not
-    /// `Config, Clock` or an array's contents, such as `u8; 4`.
+    /// What they hold, read as the one value after `=`, when they hold
+    /// one, such as `Config`, `[u8; 4]` or `dyn Reader`.
     pub(in crate::adapters::inbound) alone: Option<Box<TypeEntry>>,
-    /// What they hold, read as the entries of a list in square brackets
-    /// after `=`, unless they hold nothing or an array's contents.
-    pub(in crate::adapters::inbound) listed: Option<Vec<TypeEntry>>,
 }
 
 impl EnclosedEntry {
     pub(super) fn read(written: EnclosedType, tokens: &TokenStream, accepts: Accepts) -> Self {
-        if tokens.is_empty() {
-            return Self {
-                written,
-                alone: None,
-                listed: None,
-            };
-        }
-        let (alone, listed) = match &written.suggested {
-            SuggestedType::Several(_) => (None, listed(tokens, accepts)),
-            SuggestedType::Array(_) => (alone(tokens, accepts).filter(TypeEntry::is_type), None),
-            SuggestedType::One(_) | SuggestedType::NoType => {
-                (alone(tokens, accepts), listed(tokens, accepts))
-            }
+        let alone = match tokens.is_empty() || is_an_array(tokens) {
+            true => None,
+            false => one_value(tokens, &written.suggested, accepts),
         };
         Self {
             written,
             alone: alone.map(Box::new),
-            listed,
         }
+    }
+
+    /// The entry with nothing read from its brackets, such as for a
+    /// setting whose value after `=` would read them otherwise.
+    pub(in crate::adapters::inbound) fn unread(self) -> Self {
+        Self {
+            alone: None,
+            ..self
+        }
+    }
+}
+
+/// What `tokens` hold as one value after `=`: none for several types, and
+/// only a type for an array, which must be the one they hold.
+fn one_value(
+    tokens: &TokenStream,
+    suggested: &SuggestedType,
+    accepts: Accepts,
+) -> Option<TypeEntry> {
+    match suggested {
+        SuggestedType::Several(_) => None,
+        SuggestedType::Array(_) => alone(tokens, accepts).filter(TypeEntry::is_type),
+        SuggestedType::One(_) | SuggestedType::NoType => alone(tokens, accepts),
     }
 }
 
@@ -58,17 +67,4 @@ fn value_before_a_comma(input: ParseStream<'_>, accepts: Accepts) -> syn::Result
     let value = entry_value(input, accepts)?;
     input.parse::<Option<syn::Token![,]>>()?;
     Ok(value)
-}
-
-/// `tokens` read as the entries between commas of a list after `=`.
-fn listed(tokens: &TokenStream, accepts: Accepts) -> Option<Vec<TypeEntry>> {
-    let entries = |input: ParseStream<'_>| {
-        std::iter::from_fn(|| next_entry(input, accepts)).collect::<syn::Result<Vec<_>>>()
-    };
-    entries.parse2(tokens.clone()).ok()
-}
-
-/// The next entry of a list and the comma after it, or none at its end.
-fn next_entry(input: ParseStream<'_>, accepts: Accepts) -> Option<syn::Result<TypeEntry>> {
-    (!input.is_empty()).then(|| value_before_a_comma(input, accepts))
 }
