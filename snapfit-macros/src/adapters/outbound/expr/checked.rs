@@ -25,13 +25,14 @@ pub(super) fn checked(
     let local = quote_spanned!(at=> __snapfit_unchecked);
     let checked = quote_spanned!(at=> __snapfit_checked);
     let typed = match step.check(site.body) {
-        Check::Assigned => assigned(&quote!(let #checked: #built_type;), &local, at),
+        Check::Assigned => assigned(&quote!(let #checked: #built_type;), &checked, &local),
         Check::AssignedInClosure => {
-            let assigned = assigned(&quote!(let #checked: #built_type;), &local, at);
+            let assigned = assigned(&quote!(let #checked: #built_type;), &checked, &local);
             quote!((|| #assigned)())
         }
         Check::AssignedThroughHiddenFunction => {
-            let assigned = assigned(&typed_through_hidden_function(step, at, site), &local, at);
+            let declaration = typed_through_hidden_function(&checked, step, site);
+            let assigned = assigned(&declaration, &checked, &local);
             quote!((|| #assigned)())
         }
         Check::Nothing => return value,
@@ -42,12 +43,11 @@ pub(super) fn checked(
     })
 }
 
-/// `local`, assigned by a destructuring assignment to `__snapfit_checked`,
-/// declared by `declaration`, every use of which is spanned `at` the call,
-/// for which rustc 1.97 and 1.85 suggest no edit, such as an `.expect`
-/// written after `#[container]` or inside the user's type, or a `?`.
-fn assigned(declaration: &TokenStream, local: &TokenStream, at: Span) -> TokenStream {
-    let checked = quote_spanned!(at=> __snapfit_checked);
+/// `local`, assigned by a destructuring assignment to `checked`, declared
+/// by `declaration`, for which rustc 1.97 and 1.85 suggest no edit, such as
+/// an `.expect` written after `#[container]` or inside the user's type, or a
+/// `?`.
+fn assigned(declaration: &TokenStream, checked: &TokenStream, local: &TokenStream) -> TokenStream {
     quote!({
         #declaration
         (#checked,) = (#local,);
@@ -55,15 +55,14 @@ fn assigned(declaration: &TokenStream, local: &TokenStream, at: Span) -> TokenSt
     })
 }
 
-/// The untyped `__snapfit_checked`, spanned `at` the call, typed by a
-/// branch that never runs, which passes the container's hidden function a
-/// reference to a value of the local's type.
+/// The untyped declaration of `checked`, typed by a branch that never runs,
+/// which passes the container's hidden function a reference to a value of
+/// its type.
 fn typed_through_hidden_function(
+    checked: &TokenStream,
     step: &Step<&FieldSyntax>,
-    at: Span,
     site: Site<'_>,
 ) -> TokenStream {
-    let checked = quote_spanned!(at=> __snapfit_checked);
     let container = container_name(site.container);
     let function = hidden_function_ident(&step.syntax.ident);
     let never = quote_spanned!(Span::mixed_site()=> __snapfit_never);
