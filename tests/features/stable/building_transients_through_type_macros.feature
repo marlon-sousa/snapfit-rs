@@ -216,11 +216,45 @@ Feature: Building transients whose types are type macros
     And the compiler should report 1 errors
 
   @v0_5_0
-  Scenario: A transient whose type macro projects through Self in its own definition is refused in rustc's words
-    Given an invalid container fixture "type_macro_writing_a_projection_of_self_in_its_definition_transient"
+  Scenario Outline: A transient whose type macro projects through Self in its own definition is refused in rustc's words, and where its call is written
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <macro> of the fixture should say "the trait bound `ShopTagProvider: HasTag` is not satisfied"
+    And the error at line <call> of the fixture should say "<second>"
+    And on rustc older than 1.97, the error at line <container> of the fixture should say "the trait bound `ShopTagProvider: HasTag` is not satisfied"
+    And the compiler should report <count> errors, or <older> on rustc older than 1.97
+
+    Examples:
+      | fixture                                                                                    | macro | call | second                                          | container | count | older |
+      | type_macro_writing_a_projection_of_self_in_its_definition_transient                        | 5     | 9    | named `new` found for type `_`                  | 6         | 2     | 3     |
+      | type_macro_writing_a_projection_of_self_in_its_definition_transient_built_by_a_constructor | 5     | 8    | named `make` found for type `_`                 | 6         | 2     | 3     |
+      | type_macro_writing_a_projection_of_self_in_its_definition_transient_built_by_a_builder     | 7     | 10   | named `start` found for type `_`                | 8         | 2     | 3     |
+      | type_macro_writing_a_projection_of_self_in_its_definition_transient_built_by_a_factory     | 4     | 4    | the trait bound `Self: HasTag` is not satisfied | 5         | 2     | 3     |
+
+  @v0_5_0
+  Scenario: A transient built by default whose type macro projects through Self in its own definition is refused in rustc's words at the macro
+    Given an invalid container fixture "type_macro_writing_a_projection_of_self_in_its_definition_transient_built_by_default"
     When the fixture is compiled
     Then the error at line 5 of the fixture should say "the trait bound `ShopTagProvider: HasTag` is not satisfied"
-    And the compiler output should mention "found for type `_`"
+    And on rustc older than 1.97, the error at line 6 of the fixture should say "the trait bound `ShopTagProvider: HasTag` is not satisfied"
+    And the compiler should report 1 errors, or 2 on rustc older than 1.97
+
+  @v0_5_0
+  Scenario: A transient whose implementation is a type macro projecting through Self in its own definition is refused in rustc's words, and at its implementation
+    Given an invalid container fixture "type_macro_writing_a_projection_of_self_in_its_definition_implementation_transient"
+    When the fixture is compiled
+    Then the error at line 8 of the fixture should say "the trait bound `ShopTagProvider: HasTag` is not satisfied"
+    And the error at line 11 of the fixture should say "named `new` found for type `_`"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: A trait-object transient naming its implementation, whose type macro projects through Self in its own definition, is refused in rustc's words
+    Given an invalid container fixture "type_macro_writing_a_projection_of_self_in_its_definition_trait_object_transient_naming_its_implementation"
+    When the fixture is compiled
+    Then the error at line 8 of the fixture should say "the trait bound `ShopTagProvider: HasTag` is not satisfied"
+    And on rustc 1.97 or newer, the error at line 12 of the fixture should say "the trait bound `ShopTagProvider: HasTag` is not satisfied"
+    And on rustc older than 1.97, the error at line 9 of the fixture should say "the trait bound `ShopTagProvider: HasTag` is not satisfied"
+    And the compiler should report 2 errors
 
   @v0_5_0
   Scenario: A singleton whose type macro writes Self in its own definition is refused at the field for each transient that receives it
