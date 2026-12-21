@@ -284,18 +284,17 @@ Feature: Choosing how a field is built
     And the compiler output should not mention ".await"
     And the compiler should report 2 errors
 
-  # A type macro written as the whole type is expanded again at every place that checks the value, so rustc merges nothing there (#301); one written inside another type is one error.
   @v0_5_0 @regression
-  Scenario Outline: A transient whose type is or holds a type macro, built by a call that returns a Result it does not take, is reported at its type with no edit inside the user's code
+  Scenario Outline: A transient whose type is or holds a type macro, built by a call that returns a Result it does not take, is one error at its type with no edit inside the user's code
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line <line> of the fixture should say "mismatched types"
     And every error should point at line <line> of the fixture
     And the compiler output should not mention "REASON"
-    And the compiler should report <count> errors
+    And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                       | line | count |
-      | transient_through_a_type_macro_returning_a_result             | 13   | 2     |
-      | transient_through_a_type_macro_depended_on_returning_a_result | 15   | 4     |
-      | nested_type_macro_transient_depended_on_returning_a_result    | 18   | 1     |
+      | fixture                                                       | line |
+      | transient_through_a_type_macro_returning_a_result             | 13   |
+      | transient_through_a_type_macro_depended_on_returning_a_result | 15   |
+      | nested_type_macro_transient_depended_on_returning_a_result    | 18   |

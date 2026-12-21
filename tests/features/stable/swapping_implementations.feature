@@ -203,12 +203,13 @@ Feature: Swapping a field for another implementation of its trait
       | async_fallible_implementation_transient_with_another_error_and_value     | 17   | mismatched types                                                                   | found `Result<LocalVault, OtherError>`                     |
 
   @v0_5_0
-  Scenario Outline: A transient whose implementation is written through a type macro is still reported at every place that builds it
+  Scenario Outline: A transient whose implementation is written through a type macro is one error at its implementation, however many transients receive it
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line 14 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `RemoteVault`, found `LocalVault`"
     And every error should point at line 14 of the fixture
-    And the compiler should report 4 errors
+    And the compiler should report 1 errors
 
     Examples:
       | fixture                                                                      |

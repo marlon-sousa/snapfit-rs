@@ -258,21 +258,42 @@ Feature: Building transient fields afresh on every get
       | transient_received_as_its_provider_where_its_value_is_wanted                  |
       | borrowed_context_transient_received_as_its_provider_where_its_value_is_wanted |
 
-  # A type macro is expanded again at every place that checks the value, so rustc merges nothing there (#301).
-  @v0_5_0
-  Scenario Outline: A transient whose type is a type macro is still reported at every place that builds it
+  # The container's hidden function writes a type macro once, so every place that checks the value writes the same diagnostic (#301).
+  @v0_5_0 @regression
+  Scenario Outline: A transient whose type is a type macro is one error at the field's type, however many transients receive it
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line <line> of the fixture should say "mismatched types"
     And every error should point at line <line> of the fixture
-    And the compiler should report <count> errors
+    And the compiler output should not mention "arguments to this function are incorrect"
+    And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                            | line | count |
-      | type_macro_transient_new_returning_another_type_depended_on        | 12   | 8     |
-      | type_macro_transient_built_by_an_async_fn_depended_on              | 10   | 4     |
-      | type_macro_async_transient_new_returning_another_type_depended_on  | 12   | 8     |
-      | type_macro_async_transient_new_returning_another_type_joined       | 12   | 8     |
+      | fixture                                                                        | line |
+      | type_macro_transient_new_returning_another_type_depended_on                    | 12   |
+      | type_macro_transient_built_by_an_async_fn_depended_on                          | 10   |
+      | type_macro_transient_new_returning_another_type_in_a_container_through_a_macro | 22   |
+
+  @v0_5_0 @regression
+  Scenario: Two transients whose types are type macros are one error each, at their own types, when a transient receives both
+    Given an invalid container fixture "two_type_macro_transients_new_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "mismatched types"
+    And the error at line 15 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario Outline: An async transient whose type is a type macro is one error at the field's type, however many transients receive or join it
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line 12 of the fixture should say "mismatched types"
+    And every error should point at line 12 of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                           |
+      | type_macro_async_transient_new_returning_another_type_depended_on |
+      | type_macro_async_transient_new_returning_another_type_joined      |
 
   @v0_5_0 @regression
   Scenario: A transient whose type holds a type macro inside another type is one error at the field's type, however many transients receive it
@@ -291,19 +312,19 @@ Feature: Building transient fields afresh on every get
     And the compiler should report 1 errors
 
   @v0_5_0
-  Scenario Outline: A transient whose type macro holds an impl Trait is refused for each place its tokens hide the impl Trait from
+  Scenario Outline: A transient whose type macro holds an impl Trait is refused in rustc's words, and never as the type of a binding snapfit writes
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line <line> of the fixture should say "`impl Trait` is not allowed in paths"
-    And the error at line <line> of the fixture should say "`impl Trait` is not allowed in the type of variable bindings"
+    And the compiler output should not mention "`impl Trait` is not allowed in the type of variable bindings"
     And every error should point at line <line> of the fixture
     And the compiler should report <count> errors
 
     Examples:
       | fixture                                                                    | line | count |
-      | type_macro_holding_an_impl_trait_transient_received_by_an_async_transient | 10   | 2     |
-      | type_macro_holding_an_impl_trait_transient_received_by_a_sync_transient   | 10   | 2     |
-      | type_macro_naming_an_impl_trait_transient                                 | 3    | 4     |
+      | type_macro_holding_an_impl_trait_transient_received_by_an_async_transient | 10   | 1     |
+      | type_macro_holding_an_impl_trait_transient_received_by_a_sync_transient   | 10   | 1     |
+      | type_macro_naming_an_impl_trait_transient                                 | 3    | 2     |
 
   @v0_5_0 @regression
   Scenario: A transient typed as a trait object is received as the field's type, not as its implementation
@@ -316,5 +337,11 @@ Feature: Building transient fields afresh on every get
   @v0_5_0
   Scenario: Transients whose types hold a borrow, name Self, are an impl Trait a factory builds or come through a macro are built where they are needed, with no clippy warning
     Given a container fixture "transients_typed_where_they_are_built" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
+  @v0_5_0
+  Scenario: Transients whose types or implementations are type macros, holding borrows, two left-out lifetimes or Self, compile through the container's hidden function with no clippy warning
+    Given a container fixture "type_macro_transients_typed_where_they_are_built" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning
