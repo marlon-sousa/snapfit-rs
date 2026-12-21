@@ -19,7 +19,7 @@ mod fresh_values;
 mod tests;
 
 pub(crate) use binding::Binding;
-pub(crate) use check::{Check, CheckedType};
+pub(crate) use check::Check;
 pub(crate) use error_report::ErrorReport;
 pub(crate) use fresh_values::{FreshValues, Gathering};
 
@@ -87,9 +87,6 @@ pub(crate) struct Step<F> {
     /// awaited from an async one, is checked to be the type its call builds.
     #[new(default)]
     pub(crate) async_check: Check,
-    /// How a check of this step's value names the type its call builds.
-    #[new(default)]
-    pub(crate) checked_type: CheckedType,
     #[new(default)]
     pub(crate) error_report: ErrorReport<F>,
     /// What is passed to the call, in the order `deps` lists it.

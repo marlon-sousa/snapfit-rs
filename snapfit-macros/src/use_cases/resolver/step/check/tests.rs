@@ -1,8 +1,7 @@
 use rstest::rstest;
 
 use super::*;
-use crate::domain::{Constructor, Lifecycle, TypeSpelling, Wrapping};
-use crate::test_support::variant;
+use crate::domain::Wrapping;
 
 fn constructor() -> Call {
     Call::Constructor {
@@ -18,8 +17,30 @@ fn default() -> Call {
     }
 }
 
-fn named() -> Implementation<&'static str> {
-    Implementation::Named(variant("RemoteVault"))
+#[rstest]
+#[case::its_own_type(TypeSpelling::Written, None, TypeSpelling::Written)]
+#[case::its_own_type_through_a_macro(TypeSpelling::ThroughMacro, None, TypeSpelling::ThroughMacro)]
+#[case::an_implementation_through_a_macro(
+    TypeSpelling::Written,
+    Some(TypeSpelling::ThroughMacro),
+    TypeSpelling::ThroughMacro
+)]
+#[case::an_implementation_written_out_for_a_type_through_a_macro(
+    TypeSpelling::ThroughMacro,
+    Some(TypeSpelling::Written),
+    TypeSpelling::Written
+)]
+#[case::an_implementation_of_an_impl_trait(
+    TypeSpelling::Unnameable,
+    Some(TypeSpelling::Written),
+    TypeSpelling::Written
+)]
+fn the_built_type_is_the_implementation_when_the_field_names_one(
+    #[case] spelling: TypeSpelling,
+    #[case] implementation: Option<TypeSpelling>,
+    #[case] expected: TypeSpelling,
+) {
+    assert_eq!(built_spelling(spelling, implementation), expected);
 }
 
 #[rstest]
@@ -27,169 +48,101 @@ fn named() -> Implementation<&'static str> {
     Call::Factory,
     Binding::Received,
     TypeSpelling::Written,
-    named(),
     Check::Nothing
 )]
 #[case::a_factory_bound_to_nothing(
     Call::Factory,
     Binding::Nothing,
     TypeSpelling::Written,
-    named(),
     Check::Nothing
 )]
 #[case::a_singleton_built_by_default(
     default(),
     Binding::Nothing,
     TypeSpelling::Written,
-    Implementation::OfField,
     Check::Nothing
 )]
-#[case::a_singleton_of_its_own_type(
+#[case::a_singleton(
     constructor(),
     Binding::Nothing,
     TypeSpelling::Written,
-    Implementation::OfField,
     Check::Assigned
 )]
-#[case::a_singleton_naming_its_implementation(
+#[case::a_singleton_through_a_macro(
     constructor(),
     Binding::Nothing,
-    TypeSpelling::Written,
-    named(),
+    TypeSpelling::ThroughMacro,
     Check::Assigned
 )]
-#[case::a_transient_bound_everywhere_of_its_own_type(
+#[case::a_transient_bound_everywhere(
     constructor(),
     Binding::Everything,
     TypeSpelling::Written,
-    Implementation::OfField,
     Check::AssignedInClosure
 )]
-#[case::a_transient_bound_everywhere_naming_its_implementation(
-    constructor(),
-    Binding::Everything,
-    TypeSpelling::Written,
-    named(),
-    Check::AssignedInClosure
-)]
-#[case::a_transient_through_a_macro_of_its_own_type(
+#[case::a_transient_through_a_macro(
     constructor(),
     Binding::ReceivedAndAwaited,
     TypeSpelling::ThroughMacro,
-    Implementation::OfField,
-    Check::AssignedInClosure
+    Check::AssignedThroughHiddenFunction
 )]
-#[case::a_transient_of_an_impl_trait_naming_its_implementation(
+#[case::a_transient_of_an_impl_trait(
     constructor(),
     Binding::ReceivedAndAwaited,
     TypeSpelling::Unnameable,
-    named(),
-    Check::AssignedInClosure
-)]
-#[case::a_transient_of_an_impl_trait_of_its_own_type(
-    constructor(),
-    Binding::ReceivedAndAwaited,
-    TypeSpelling::Unnameable,
-    Implementation::OfField,
     Check::Nothing
 )]
 fn a_sync_value_is_assigned_for_a_singleton_and_in_a_closure_for_a_transient_unless_its_call_types_it_or_it_would_name_an_impl_trait(
     #[case] call: Call,
     #[case] binding: Binding,
-    #[case] spelling: TypeSpelling,
-    #[case] implementation: Implementation<&'static str>,
+    #[case] built: TypeSpelling,
     #[case] expected: Check,
 ) {
-    assert_eq!(
-        sync_check(&call, binding, spelling, &implementation),
-        expected
-    );
+    assert_eq!(sync_check(&call, binding, built), expected);
 }
 
 #[rstest]
-#[case::a_factory(Call::Factory, TypeSpelling::Written, named(), Check::Nothing)]
-#[case::a_default(default(), TypeSpelling::Written, named(), Check::Nothing)]
-#[case::a_call(
-    constructor(),
+#[case::a_factory(
+    Call::Factory,
+    Binding::Received,
     TypeSpelling::Written,
-    Implementation::OfField,
-    Check::AssignedInClosure
-)]
-#[case::a_call_through_a_macro(
-    constructor(),
-    TypeSpelling::ThroughMacro,
-    Implementation::OfField,
-    Check::AssignedInClosure
-)]
-#[case::a_call_of_an_impl_trait(
-    constructor(),
-    TypeSpelling::Unnameable,
-    Implementation::OfField,
     Check::Nothing
 )]
-#[case::a_call_of_an_impl_trait_naming_its_implementation(
-    constructor(),
-    TypeSpelling::Unnameable,
-    named(),
-    Check::AssignedInClosure
-)]
-#[case::a_call_naming_its_implementation(
-    constructor(),
-    TypeSpelling::Written,
-    named(),
-    Check::AssignedInClosure
-)]
-fn an_async_value_is_assigned_in_a_closure_unless_its_call_types_it_or_it_would_name_an_impl_trait(
-    #[case] call: Call,
-    #[case] spelling: TypeSpelling,
-    #[case] implementation: Implementation<&'static str>,
-    #[case] expected: Check,
-) {
-    assert_eq!(async_check(&call, spelling, &implementation), expected);
-}
-
-#[rstest]
-#[case::a_transient_through_a_type_macro(
-    Lifecycle::Transient,
+#[case::a_call_of_default(
+    default(),
+    Binding::ReceivedAndAwaited,
     TypeSpelling::ThroughMacro,
-    Check::AssignedInClosure,
-    CheckedType::ThroughHiddenFunction
+    Check::Nothing
 )]
 #[case::a_transient_written_out(
-    Lifecycle::Transient,
+    constructor(),
+    Binding::Everything,
     TypeSpelling::Written,
-    Check::AssignedInClosure,
-    CheckedType::Written
+    Check::AssignedInClosure
 )]
-#[case::an_unchecked_transient_through_a_type_macro(
-    Lifecycle::Transient,
+#[case::a_transient_through_a_macro(
+    constructor(),
+    Binding::ReceivedAndAwaited,
     TypeSpelling::ThroughMacro,
-    Check::Nothing,
-    CheckedType::Written
+    Check::AssignedThroughHiddenFunction
 )]
-#[case::a_transient_holding_an_impl_trait(
-    Lifecycle::Transient,
+#[case::a_singleton_through_a_macro(
+    constructor(),
+    Binding::Nothing,
+    TypeSpelling::ThroughMacro,
+    Check::AssignedInClosure
+)]
+#[case::a_transient_of_an_impl_trait(
+    constructor(),
+    Binding::ReceivedAndAwaited,
     TypeSpelling::Unnameable,
-    Check::AssignedInClosure,
-    CheckedType::Written
+    Check::Nothing
 )]
-#[case::a_singleton_through_a_type_macro(
-    Lifecycle::Singleton,
-    TypeSpelling::ThroughMacro,
-    Check::Assigned,
-    CheckedType::Written
-)]
-#[case::an_async_singleton_through_a_type_macro(
-    Lifecycle::Singleton,
-    TypeSpelling::ThroughMacro,
-    Check::AssignedInClosure,
-    CheckedType::Written
-)]
-fn only_a_checked_transient_whose_built_type_holds_a_type_macro_names_it_through_the_hidden_function(
-    #[case] lifecycle: Lifecycle,
-    #[case] spelling: TypeSpelling,
-    #[case] check: Check,
-    #[case] expected: CheckedType,
+fn an_async_value_is_assigned_in_a_closure_through_the_hidden_function_for_a_transient_of_a_type_macro_unless_its_call_types_it_or_it_would_name_an_impl_trait(
+    #[case] call: Call,
+    #[case] binding: Binding,
+    #[case] built: TypeSpelling,
+    #[case] expected: Check,
 ) {
-    assert_eq!(checked_type(lifecycle, spelling, check), expected);
+    assert_eq!(async_check(&call, binding, built), expected);
 }

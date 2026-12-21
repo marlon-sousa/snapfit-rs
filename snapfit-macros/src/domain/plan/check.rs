@@ -27,18 +27,12 @@ pub(crate) enum Check {
     /// no `.await` inside the user's tokens either, and every place that
     /// builds a transient writes the same diagnostic.
     AssignedInClosure,
-}
-
-/// How a check names the type the call builds.
-#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum CheckedType {
-    /// As written, at every place that checks the value.
-    #[default]
-    Written,
-    /// Through the container's hidden function `__snapfit_<field>`, whose
-    /// signature writes the type once, so that a type macro in it is
-    /// expanded once rather than at every place that builds a transient.
-    ThroughHiddenFunction,
+    /// By the same assignment, inside such a closure, to a local whose type
+    /// a branch that never runs takes from the argument of the container's
+    /// hidden function `__snapfit_type_<field>`, whose signature writes it
+    /// once, so that a type macro in it is expanded once rather than at
+    /// every place that builds a transient.
+    AssignedThroughHiddenFunction,
 }
 
 impl<F> Step<F> {
@@ -49,5 +43,13 @@ impl<F> Step<F> {
             Execution::Async => self.async_check,
             Execution::Sync => self.sync_check,
         }
+    }
+
+    /// Whether a check of this step's value, in sync code or in async code,
+    /// names its type through the container's hidden function, which must
+    /// then be written.
+    pub(crate) fn checks_through_hidden_function(&self) -> bool {
+        self.sync_check.is_assigned_through_hidden_function()
+            || self.async_check.is_assigned_through_hidden_function()
     }
 }

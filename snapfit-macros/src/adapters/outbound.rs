@@ -53,7 +53,8 @@ pub(crate) fn emit_container(plan: &Plan<'_>) -> TokenStream {
 }
 
 /// The constructor, the `Default` and `Container` impls, the getters, the
-/// hidden functions that type transients, the factories trait with its inputs structs, the error enums and the providers.
+/// hidden functions that type transients, the factories trait with its
+/// inputs structs, the error enums and the providers.
 fn emit_impls(plan: &Plan<'_>) -> TokenStream {
     let init_impl = init_constructor::emit_init_impl(plan);
     let getters = getters::emit_getters_impl(plan);

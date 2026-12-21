@@ -115,8 +115,7 @@ fn declaration(
         Some(WrittenImplementation::List(types)) => (implementation_list(types)?, None),
         None => (Implementation::OfField, None),
     };
-    let spelling = type_spelling(&field.field.ty);
-    let built_spelling = implementation.as_ref().map_or(spelling, type_spelling);
+    let implementation_spelling = implementation.as_ref().map(type_spelling);
     let written = WrittenField {
         constructor,
         builder,
@@ -140,8 +139,8 @@ fn declaration(
     dependency.construction = construction;
     dependency.shape = type_shape(&field.field.ty);
     dependency.written_type = written_type(&field.field.ty);
-    dependency.spelling = spelling;
-    dependency.built_spelling = built_spelling;
+    dependency.spelling = type_spelling(&field.field.ty);
+    dependency.implementation_spelling = implementation_spelling;
     dependency.prerequisites = siblings;
     dependency.parent_prerequisites = parents;
     Ok(dependency)

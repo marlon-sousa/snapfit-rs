@@ -1,6 +1,5 @@
-//! Adapter: the container's hidden function for each transient whose
-//! checks name the type its call builds through it, which writes that type
-//! once.
+//! Adapter: the container's hidden function for each field whose checks
+//! name the type its call builds through it, which writes that type once.
 
 use std::rc::Rc;
 
@@ -16,13 +15,14 @@ use crate::domain::Step;
 #[cfg(test)]
 mod tests;
 
-/// An `impl` of the container holding `__snapfit_<field>` for each step
-/// whose checks name its built type through it, or nothing when no step does.
+/// An `impl` of the container holding `__snapfit_type_<field>` for each
+/// step whose checks name its built type through it, or nothing when no
+/// step does.
 pub(super) fn emit_hidden_functions(plan: &Plan<'_>) -> TokenStream {
     let functions: Vec<_> = plan
         .declaration_order
         .iter()
-        .filter(|step| step.checked_type.is_through_hidden_function())
+        .filter(|step| step.checks_through_hidden_function())
         .filter_map(hidden_function)
         .collect();
     if functions.is_empty() {
@@ -36,9 +36,9 @@ pub(super) fn emit_hidden_functions(plan: &Plan<'_>) -> TokenStream {
     }
 }
 
-/// `__snapfit_<field>`, which takes a reference to a value of the type the
-/// step's call builds and does nothing, absent for a factory's call, which
-/// its trait types. It returns nothing, so that a type with several
+/// `__snapfit_type_<field>`, which takes a reference to a value of the type
+/// the step's call builds and does nothing, absent for a factory's call,
+/// which its trait types. It returns nothing, so that a type with several
 /// lifetimes left out needs none named.
 fn hidden_function(step: &Rc<Step<&FieldSyntax>>) -> Option<TokenStream> {
     let built_type = built_type(step)?;
@@ -49,8 +49,8 @@ fn hidden_function(step: &Rc<Step<&FieldSyntax>>) -> Option<TokenStream> {
     })
 }
 
-/// `__snapfit_<field>`, with the macro's own span, where rustc's naming
+/// `__snapfit_type_<field>`, with the macro's own span, where rustc's naming
 /// lints do not look.
 pub(super) fn hidden_function_ident(field: &syn::Ident) -> syn::Ident {
-    format_ident!("__snapfit_{}", field.unraw(), span = Span::call_site())
+    format_ident!("__snapfit_type_{}", field.unraw(), span = Span::call_site())
 }

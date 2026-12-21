@@ -4,5 +4,5 @@ expression: pretty(emit_hidden_functions(&plan))
 ---
 impl __SnapfitApp {
     #[doc(hidden)]
-    fn __snapfit_session(_: &session_type!()) {}
+    fn __snapfit_type_session(_: &session_type!()) {}
 }

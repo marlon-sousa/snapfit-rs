@@ -4,13 +4,13 @@ expression: pretty(emit_hidden_functions(&plan))
 ---
 impl App {
     #[doc(hidden)]
-    fn __snapfit_session(_: &session_type!()) {}
+    fn __snapfit_type_session(_: &session_type!()) {}
     #[doc(hidden)]
-    fn __snapfit_wrapped(_: &Wrapper<session_type!()>) {}
+    fn __snapfit_type_wrapped(_: &Wrapper<session_type!()>) {}
     #[doc(hidden)]
-    fn __snapfit_shared(_: &session_type!()) {}
+    fn __snapfit_type_shared(_: &session_type!()) {}
     #[doc(hidden)]
-    fn __snapfit_vault(_: &remote!()) {}
+    fn __snapfit_type_vault(_: &remote!()) {}
     #[doc(hidden)]
-    fn __snapfit_type(_: &kind_type!()) {}
+    fn __snapfit_type_type(_: &kind_type!()) {}
 }

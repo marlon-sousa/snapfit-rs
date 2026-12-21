@@ -1,3 +1,6 @@
+//! Tests: the container's hidden function for each field whose built type
+//! holds a type macro.
+
 use syn::parse_quote;
 
 use super::*;
