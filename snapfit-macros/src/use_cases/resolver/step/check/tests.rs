@@ -60,6 +60,12 @@ fn default() -> Call {
     TypeSpelling::ThroughMacro,
     Check::AssignedThroughHiddenFunction
 )]
+#[case::a_transient_through_a_macro_bound_everywhere(
+    constructor(),
+    Binding::Everything,
+    TypeSpelling::ThroughMacro,
+    Check::AssignedThroughHiddenFunction
+)]
 #[case::a_transient_of_an_impl_trait(
     constructor(),
     Binding::ReceivedAndAwaited,
@@ -97,6 +103,12 @@ fn a_sync_value_is_assigned_for_a_singleton_and_in_a_closure_for_a_transient_thr
 #[case::a_transient_through_a_macro(
     constructor(),
     Binding::ReceivedAndAwaited,
+    TypeSpelling::ThroughMacro,
+    Check::AssignedThroughHiddenFunction
+)]
+#[case::a_transient_through_a_macro_bound_everywhere(
+    constructor(),
+    Binding::Everything,
     TypeSpelling::ThroughMacro,
     Check::AssignedThroughHiddenFunction
 )]

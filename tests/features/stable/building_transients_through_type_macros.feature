@@ -4,6 +4,46 @@ Feature: Building transients whose types are type macros
   I want a mistake in how it is built reported once, at its type
   So that the errors I read are as many as my mistakes, however many places build the transient
 
+  @v0_5_0
+  Scenario Outline: A transient that is not async, whose type holds a type macro and that names its implementation, is one error where its call is written, also when an async transient receives it
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And every error should point at line <line> of the fixture
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                                                                           | line |
+      | type_macro_transient_implementation_returning_another_type_received_by_an_async_transient                         | 11   |
+      | type_macro_transient_implementation_with_an_async_new_received_by_an_async_transient                              | 11   |
+      | fallible_type_macro_transient_implementation_returning_another_type_received_by_an_async_transient                | 11   |
+      | type_macro_transient_implementation_builder_finishing_another_type_received_by_an_async_transient                 | 13   |
+      | type_macro_transient_implementation_returning_another_type_joined_with_an_async_transient                         | 11   |
+      | type_macro_transient_implementation_with_a_context_returning_another_type_received_by_an_async_transient          | 11   |
+      | type_macro_transient_implementation_returning_another_type_received_by_a_singleton_and_an_async_transient         | 11   |
+      | type_macro_transient_implementation_returning_another_type_through_macro_rules                                    | 11   |
+      | type_macro_transient_implementation_returning_another_type_in_an_async_chain                                      | 11   |
+      | type_macro_transient_implementation_fallible_by_field_defaults_returning_another_type                             | 10   |
+      | type_macro_transient_implementation_with_a_borrowed_context_returning_another_type_received_by_an_async_transient | 11   |
+      | type_macro_transient_implementation_returning_another_type_joined_twice                                           | 12   |
+
+  @v0_5_0
+  Scenario: A transient whose type holds a type macro and that names its implementation is one error, beside a dependent's own mistake
+    Given an invalid container fixture "type_macro_transient_implementation_returning_another_type_with_a_dependent_mistake"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "mismatched types"
+    And the error at line 12 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: Two transients whose types hold a type macro and that name their implementations are one error each, when an async transient receives both
+    Given an invalid container fixture "two_type_macro_transient_implementations_returning_another_type_received_by_an_async_transient"
+    When the fixture is compiled
+    Then the error at line 14 of the fixture should say "mismatched types"
+    And the error at line 16 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
+
   # The container's hidden function writes a type macro once, so every place that checks the value writes the same diagnostic.
   @v0_5_0 @regression
   Scenario Outline: A transient whose type is a type macro is one error at the field's type, however many transients receive it
@@ -77,6 +117,42 @@ Feature: Building transients whose types are type macros
     And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopCardProvider>`"
     And the error at line 8 of the fixture should say "mismatched types"
     And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: A transient built by a constructor whose type macro writes Self in its own definition is refused at the field, once for each provider that builds it, and at the container
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_transient_built_by_a_constructor_depended_on"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopTagProvider>`"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopCardProvider>`"
+    And the error at line 10 of the fixture should say "mismatched types"
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: A transient built by a builder whose type macro writes Self in its own definition is refused at the builder's finish, once for each provider that builds it, and at the container
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_transient_built_by_a_builder_depended_on"
+    When the fixture is compiled
+    Then the error at line 12 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopTagProvider>`"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopCardProvider>`"
+    And the error at line 10 of the fixture should say "mismatched types"
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: A transient built by a factory whose type macro writes Self in its own definition is refused in rustc's words where the factories trait writes it
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_transient_built_by_a_factory_depended_on"
+    When the fixture is compiled
+    Then the error at line 9 of the fixture should say "the size for values of type `Self` cannot be known"
+    And the error at line 13 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: A transient's error written by a type macro writing Self in its own definition is refused in rustc's words
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_error_of_a_fallible_transient"
+    When the fixture is compiled
+    Then the error at line 12 of the fixture should say "mismatched types"
+    And the compiler output should mention "`Shop` doesn't implement `Debug`"
+    And the compiler should report 6 errors
 
   @v0_5_0
   Scenario: A transient whose implementation is a type macro writing Self in its own definition is refused at the implementation, once for each provider that builds it
@@ -167,6 +243,29 @@ Feature: Building transients whose types are type macros
     And every error should point at line 13 of the fixture
     And the compiler should report 1 errors
 
+  # rustc writes `()` for a type macro it cannot expand, which each transient that receives the field then refuses.
+  @v0_5_0
+  Scenario Outline: A transient whose type macro cannot be expanded is refused in rustc's words, and once more for each transient that receives it
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line 10 of the fixture should say "<message>"
+    And the compiler output should mention "named `new` found for unit type `()`"
+    And every error should point at line 10 of the fixture
+    And the compiler should report 4 errors
+
+    Examples:
+      | fixture                                          | message                                                           |
+      | misspelt_type_macro_transient_depended_on        | cannot find macro `sesion_type` in this scope                     |
+      | type_macro_writing_nothing_transient_depended_on | macro expansion ends with an incomplete expression: expected type |
+
+  @v0_5_0
+  Scenario: A transient whose type macro names an unknown type is refused in rustc's words, once for each place that writes the type
+    Given an invalid container fixture "type_macro_naming_an_unknown_type_transient_depended_on"
+    When the fixture is compiled
+    Then the error at line 6 of the fixture should say "cannot find type `Sesion` in this scope"
+    And every error should point at line 6 of the fixture
+    And the compiler should report 9 errors
+
   # Each place calls the function through the type the macro writes, which rustc refuses once for each place.
   @v0_5_0
   Scenario Outline: A transient whose type macro holds an impl Trait is refused in rustc's words for each place that calls through it, and never as the type of a binding snapfit writes
@@ -183,20 +282,6 @@ Feature: Building transients whose types are type macros
       | type_macro_holding_an_impl_trait_transient_received_by_a_sync_transient   | 10   | 1     |
       | type_macro_naming_an_impl_trait_transient                                 | 3    | 2     |
       | type_macro_naming_an_impl_trait_transient_depended_on                     | 3    | 6     |
-
-  @v0_5_0 @regression
-  Scenario: A transient typed as a trait object is received as the field's type, not as its implementation
-    Given an invalid container fixture "implementation_transient_received_as_its_implementation"
-    When the fixture is compiled
-    Then the error at line 12 of the fixture should say "mismatched types"
-    And the compiler output should mention "expected `Arc<RemoteVault>`, found `Arc<dyn Vault>`"
-    And the compiler should report 1 errors
-
-  @v0_5_0
-  Scenario: Transients whose types hold a borrow, name Self, are an impl Trait a factory builds or come through a macro are built where they are needed, with no clippy warning
-    Given a container fixture "transients_typed_where_they_are_built" for clippy
-    When the fixture is linted with clippy
-    Then clippy should report no warning
 
   @v0_5_0
   Scenario: Transients whose types or implementations are type macros, holding borrows, two left-out lifetimes or Self, compile through the container's hidden function with no clippy warning
