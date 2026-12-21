@@ -311,15 +311,33 @@ Feature: Building transient fields afresh on every get
     And the error at line 14 of the fixture should say "this function takes 1 argument but 2 arguments were supplied"
     And the compiler should report 3 errors
 
-  # A type macro that writes Self in its own definition names the provider inside the provider's get, which snapfit cannot see.
+  # A type macro that writes Self in its own definition names the provider inside each provider's get, which snapfit cannot see.
   @v0_5_0
-  Scenario: A transient whose type macro writes Self in its own definition is refused, since its provider would build another type than its getter
+  Scenario: A transient whose type macro writes Self in its own definition is refused at the field and at the container
     Given an invalid container fixture "type_macro_writing_self_in_its_definition_transient"
     When the fixture is compiled
     Then the error at line 9 of the fixture should say "mismatched types"
     And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopTagProvider>`"
     And the error at line 6 of the fixture should say "mismatched types"
     And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: A transient whose type macro writes Self in its own definition is refused at the field once more for each provider that builds it
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_transient_depended_on"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopTagProvider>`"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopCardProvider>`"
+    And the error at line 8 of the fixture should say "mismatched types"
+    And the compiler should report 3 errors
+
+  @v0_5_0 @regression
+  Scenario: A transient whose type macro is given Self is one error at the field's type, however many transients receive it
+    Given an invalid container fixture "type_macro_given_self_transient_new_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "mismatched types"
+    And every error should point at line 11 of the fixture
+    And the compiler should report 1 errors
 
   @v0_5_0 @regression
   Scenario: Two transients whose types are type macros are one error each, at their own types, when a transient receives both
@@ -358,8 +376,9 @@ Feature: Building transient fields afresh on every get
     And every error should point at line 13 of the fixture
     And the compiler should report 1 errors
 
+  # Each place calls the function through the type the macro writes, which rustc refuses once for each place.
   @v0_5_0
-  Scenario Outline: A transient whose type macro holds an impl Trait is refused in rustc's words, and never as the type of a binding snapfit writes
+  Scenario Outline: A transient whose type macro holds an impl Trait is refused in rustc's words for each place that calls through it, and never as the type of a binding snapfit writes
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line <line> of the fixture should say "`impl Trait` is not allowed in paths"
@@ -372,6 +391,7 @@ Feature: Building transient fields afresh on every get
       | type_macro_holding_an_impl_trait_transient_received_by_an_async_transient | 10   | 1     |
       | type_macro_holding_an_impl_trait_transient_received_by_a_sync_transient   | 10   | 1     |
       | type_macro_naming_an_impl_trait_transient                                 | 3    | 2     |
+      | type_macro_naming_an_impl_trait_transient_depended_on                     | 3    | 6     |
 
   @v0_5_0 @regression
   Scenario: A transient typed as a trait object is received as the field's type, not as its implementation
