@@ -100,7 +100,11 @@ fn a_context_in_brackets_is_refused_as_after_an_equals_sign_when_it_reads_as_one
 ) {
     let expected: Vec<String> = std::iter::once(brackets)
         .chain(read)
-        .map(|message| format!("field 'report': {message}"))
+        .map(about_the_field)
         .collect();
     assert_eq!(messages(settings), expected);
+}
+
+fn about_the_field(message: &str) -> String {
+    format!("field 'report': {message}")
 }

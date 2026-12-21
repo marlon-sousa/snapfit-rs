@@ -29,4 +29,8 @@ pub struct App {
     other_report: Report,
     #[singleton(implementation(Postgres))]
     third_report: Arc<Report>,
+    #[singleton(deps(disk = config))]
+    fourth_cache: Arc<Cache>,
+    #[singleton(deps[parent(config)])]
+    fifth_cache: Arc<Cache>,
 }

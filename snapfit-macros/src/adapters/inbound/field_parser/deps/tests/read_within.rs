@@ -7,7 +7,7 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::super::super::darling_models::DependencyAttrMeta;
-use super::super::{DependencyName, Prerequisite, read_deps};
+use super::super::{DependencyName, Prerequisite, SetterName, read_deps};
 use super::errors;
 use crate::domain::Lifecycle;
 use crate::test_support::through_a_macro;
@@ -99,9 +99,7 @@ fn each_entry_in_brackets_that_names_no_field_is_refused_after_the_brackets(
     #[case] entries: &[&str],
 ) {
     let brackets = format!("field 'exporter': '{written}' {ASKED_FOR_ONE_LIST}");
-    let entries = entries
-        .iter()
-        .map(|entry| format!("field 'exporter': {entry}"));
+    let entries = entries.iter().copied().map(about_the_field);
     assert_eq!(
         errors(attr),
         std::iter::once(brackets).chain(entries).collect::<Vec<_>>()
@@ -114,4 +112,27 @@ fn a_path_in_brackets_is_kept_for_the_container_to_refuse_as_in_a_list() {
         read(parse_quote!(#[singleton(deps(a::b))])).0,
         [sibling("a::b")]
     );
+}
+
+fn about_the_field(message: &str) -> String {
+    format!("field 'exporter': {message}")
+}
+
+#[test]
+fn a_label_and_a_parent_in_brackets_are_kept_for_the_container_to_check() {
+    let meta = DependencyAttrMeta::from_attribute(
+        Lifecycle::Singleton,
+        &parse_quote!(#[singleton(deps(disk = config, parent(audit)))]),
+    )
+    .unwrap()
+    .settings;
+    let deps = read_deps(&DependencyName::new("exporter").unwrap(), meta.deps)
+        .unwrap()
+        .into_value();
+    let disk = Prerequisite {
+        field: DependencyName::new("config").unwrap(),
+        label: Some(SetterName::new("disk".to_owned()).unwrap()),
+    };
+    assert_eq!(deps.siblings, [disk]);
+    assert_eq!(deps.parents, [DependencyName::new("audit").unwrap()]);
 }

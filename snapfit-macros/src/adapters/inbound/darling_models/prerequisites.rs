@@ -2,14 +2,17 @@
 
 use darling::FromMeta;
 use itertools::Itertools;
-use quote::{ToTokens, quote};
+use quote::ToTokens;
 use syn::ext::IdentExt;
 
 use super::super::type_inspector::{compact_value_tokens, quoted_expr, quoted_path};
 use super::expressions::{single_word, ungrouped};
-use crate::adapters::inbound::brackets::{enclosure, entries_to_list, field_entries};
 use crate::adapters::syntax::is_word;
-use crate::domain::{ArgumentProblem, Enclosed, EnclosedList, ListEntries};
+use crate::domain::{ArgumentProblem, EnclosedList};
+
+mod enclosed;
+
+use enclosed::enclosed;
 
 /// Each entry of `deps = [...]` in the order written, or what is wrong with
 /// it, then the brackets written right after `deps` instead, whose entries
@@ -45,7 +48,7 @@ impl FromMeta for PrerequisiteList {
     fn from_meta(meta: &syn::Meta) -> darling::Result<Self> {
         Ok(match meta {
             syn::Meta::Path(_) => Self::refusing("deps"),
-            syn::Meta::List(list) => Self::enclosed(list),
+            syn::Meta::List(list) => enclosed(list),
             syn::Meta::NameValue(pair) => Self::from_value(&pair.value),
         })
     }
@@ -59,37 +62,12 @@ impl PrerequisiteList {
         }
     }
 
-    /// The entries brackets right after `deps` hold, read as those of
-    /// `deps = [...]` when they read as its entries, with the brackets;
-    /// brackets holding lists that make no one list, an array's contents,
-    /// or what reads as no entries, are only refused.
-    fn enclosed(list: &syn::MetaList) -> Self {
-        let written = Enclosed {
-            enclosure: enclosure(&list.delimiter),
-            value: written(&list.tokens),
-        };
-        match (
-            field_entries(&list.tokens),
-            listed_entries(entries_to_list(&list.tokens)),
-        ) {
-            (entries @ ListEntries::Written(_), Some(read)) => {
-                Self(read, Some(EnclosedList { written, entries }))
-            }
-            (ListEntries::Written(_), None) => {
-                Self::refused(enclosed_refusal(written, ListEntries::Untaken))
-            }
-            (entries @ (ListEntries::Nested | ListEntries::Array | ListEntries::Untaken), _) => {
-                Self::refused(enclosed_refusal(written, entries))
-            }
-        }
-    }
-
     fn refusing(written: &str) -> Self {
         Self::refused(ArgumentProblem::DepsNotAList(written.to_string()))
     }
 
     /// `deps` with no entry to read, only `problem`.
-    fn refused(problem: ArgumentProblem) -> Self {
+    pub(super) fn refused(problem: ArgumentProblem) -> Self {
         Self(vec![Err(problem)], None)
     }
 }
@@ -170,24 +148,11 @@ fn parent_entry(call: &syn::ExprCall) -> PrerequisiteEntry {
     }
 }
 
-fn enclosed_refusal(written: Enclosed, entries: ListEntries) -> ArgumentProblem {
-    ArgumentProblem::DepsEnclosed(Box::new(EnclosedList { written, entries }))
-}
-
-/// The entries of `deps = [...]` that `listed` would be between its square
-/// brackets, or none when they read as no list.
-fn listed_entries(listed: proc_macro2::TokenStream) -> Option<Vec<PrerequisiteEntry>> {
-    syn::parse2::<syn::ExprArray>(quote!([#listed]))
-        .ok()
-        .as_ref()
-        .map(entries_of)
-}
-
-fn entries_of(array: &syn::ExprArray) -> Vec<PrerequisiteEntry> {
+pub(super) fn entries_of(array: &syn::ExprArray) -> Vec<PrerequisiteEntry> {
     array.elems.iter().map(entry_of_expr).collect()
 }
 
 /// The tokens of a value as the user wrote them, for a message.
-fn written(tokens: impl ToTokens) -> String {
+pub(super) fn written(tokens: impl ToTokens) -> String {
     compact_value_tokens(tokens.to_token_stream())
 }

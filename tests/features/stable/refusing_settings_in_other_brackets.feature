@@ -86,7 +86,11 @@ Feature: Refusing settings written in square brackets or braces
     And the error at line 28 of the fixture should say "field 'other_report' names an error type but cannot fail"
     And the error at line 30 of the fixture should say "field 'third_report': 'implementation(Postgres)' writes its type in parentheses; write it after an equals sign: implementation = Postgres"
     And the error at line 30 of the fixture should say "field 'third_report' names an implementation, but its type holds no trait object"
-    And the compiler should report 14 errors
+    And the error at line 32 of the fixture should say "field 'fourth_cache': 'deps(disk = config)' writes its fields in parentheses; write them in square brackets: deps = [disk = config]"
+    And the error at line 32 of the fixture should say "the dependency 'disk = config' of field 'fourth_cache' has a label, which names a builder setter"
+    And the error at line 34 of the fixture should say "field 'fifth_cache': 'deps[parent(config)]' leaves out the equals sign before its square brackets; write deps = [parent(config)]"
+    And the error at line 34 of the fixture should say "parent dependency 'parent(config)' on dependency 'fifth_cache' is planned for a future version of snapfit"
+    And the compiler should report 18 errors
 
   @v0_5_0
   Scenario: Each entry or type in brackets right after a setting's word that the setting refuses is refused as it would be after an equals sign, beside the refusal of the brackets
@@ -104,3 +108,21 @@ Feature: Refusing settings written in square brackets or braces
     And the error at line 21 of the fixture should say "writes its type in braces; write its type after an equals sign, such as error = OpenFailed"
     And the error at line 21 of the fixture should say "field 'report': error takes a type, not a string; write it unquoted: error = io"
     And the compiler should report 11 errors
+
+  @v0_5_0
+  Scenario: Brackets right after a setting's word whose contents a value after an equals sign would not read are only refused, and nothing they hold is checked
+    Given an invalid container fixture "bracket_contents_only_refused"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "field 'store': 'implementations([])' lists no type; write the types the field's factory may return after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the compiler output should not mention "holds no implementation"
+    And the error at line 19 of the fixture should say "holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the compiler output should not mention "not strings"
+    And the error at line 25 of the fixture should say "field 'report': 'context(impl Fn(); 4)' writes its type in parentheses; write its type after an equals sign, such as context = &ReportRequest"
+    And the error at line 31 of the fixture should say "field 'report': 'error(Foo Bar; 4)' writes its type in parentheses; write its type after an equals sign, such as error = OpenFailed"
+    And the compiler output should not mention "is not a type the container can name"
+    And the error at line 37 of the fixture should say "field 'store': 'implementations[[u8; 4]]' leaves out the equals sign before its square brackets; write implementations = [[u8; 4]]"
+    And the error at line 37 of the fixture should say "field 'store' names implementations, which only a field of a dispatched type built by build = factory takes"
+    And the error at line 43 of the fixture should say "field 'report': 'implementation([u8; 4])' writes an array in parentheses, and implementation takes one type the container builds"
+    And the error at line 49 of the fixture should say "field 'report': 'implementation([Postgres])' writes a list in parentheses, and implementation takes one type"
+    And the compiler output should not mention "holds no trait object"
+    And the compiler should report 8 errors

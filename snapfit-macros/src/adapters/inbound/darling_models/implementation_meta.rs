@@ -115,10 +115,15 @@ fn one_value(input: ParseStream<'_>) -> syn::Result<ImplementationValue> {
     })
 }
 
-/// What brackets hold, read as the entries of a list after `=`, none
-/// when they hold nothing, which `implementations = []` refuses as no
-/// list, or what reads as no list.
+/// What brackets hold, read as `listed` reads them.
 fn listed_in_brackets(BracketedValue { tokens, .. }: BracketedValue) -> Option<Vec<TypeEntry>> {
+    listed(tokens)
+}
+
+/// `tokens` read as the entries of a list after `=`, none when they read
+/// as no list or as one with no entry, which `implementations = []`
+/// refuses.
+fn listed(tokens: TokenStream) -> Option<Vec<TypeEntry>> {
     read_entries(tokens).and_then(holding_some)
 }
 

@@ -60,6 +60,20 @@ fn a_value_with_no_refusal_before_it_is_read_as_itself() {
 }
 
 #[test]
+fn a_value_read_is_kept_as_some_with_its_refusals() {
+    let read = Accepted::transposed(Some(Accepted::new(3, vec![first()])));
+    assert_eq!(read, Accepted::new(Some(3), vec![first()]));
+}
+
+#[test]
+fn nothing_read_is_kept_as_none_with_no_refusal() {
+    assert_eq!(
+        Accepted::<Option<u8>>::transposed(None),
+        Accepted::new(None, Vec::new())
+    );
+}
+
+#[test]
 fn a_value_with_nothing_refused_finishes_as_itself() {
     assert_eq!(Accepted::new(3, Vec::new()).finish(), Ok(3));
 }
