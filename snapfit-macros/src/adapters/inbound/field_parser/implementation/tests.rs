@@ -7,6 +7,7 @@ use super::super::tests::{messages_of, parsed_field};
 use crate::domain::TypeShape;
 use crate::test_support::through_a_macro;
 
+mod blank_entry;
 mod brackets;
 mod lists;
 mod one_list;
