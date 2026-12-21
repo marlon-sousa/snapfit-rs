@@ -55,14 +55,9 @@ fn assigned(declaration: &TokenStream, local: &TokenStream, at: Span) -> TokenSt
     })
 }
 
-/// The declaration of `__snapfit_checked`, spanned `at` the call, with no
-/// type written, followed by a branch that never runs, which passes the
-/// container's hidden function a reference to a value of the type its
-/// signature writes, assigns that value to the local and returns it from
-/// the closure the check runs in. The local's type is then known before the
-/// assignment that checks the value, written once, in the function's
-/// signature, with every lifetime inferred as it would be for the type
-/// written here, and the local is still assigned once on the path that runs.
+/// The untyped `__snapfit_checked`, spanned `at` the call, typed by a
+/// branch that never runs, which passes the container's hidden function a
+/// reference to a value of the local's type.
 fn typed_through_hidden_function(
     step: &Step<&FieldSyntax>,
     at: Span,
