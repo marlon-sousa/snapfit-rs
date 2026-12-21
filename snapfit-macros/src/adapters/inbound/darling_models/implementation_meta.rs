@@ -37,7 +37,12 @@ pub(in crate::adapters::inbound) enum ImplementationKey {
 pub(in crate::adapters::inbound) enum ImplementationValue {
     One(TypeEntry),
     List(Vec<TypeEntry>),
-    EnclosedList(EnclosedList),
+    EnclosedList {
+        list: EnclosedList,
+        /// The entries of the one list the brackets hold, read as those
+        /// of a list after `=`, when they hold one.
+        listed: Option<Vec<TypeEntry>>,
+    },
 }
 
 impl ImplementationMeta {
@@ -50,7 +55,7 @@ impl ImplementationMeta {
                 list_value(input)?
             }
             false => match enclosed_list(input)? {
-                Some(list) => ImplementationValue::EnclosedList(list),
+                Some(value) => value,
                 None => ImplementationValue::One(one_type(input, is_buildable)?),
             },
         };
@@ -60,8 +65,9 @@ impl ImplementationMeta {
 
 /// Lists in square brackets, or an array's contents, written in brackets
 /// right after the word, with the entries of the one list, if that is
-/// what follows; otherwise nothing is read.
-fn enclosed_list(input: ParseStream<'_>) -> syn::Result<Option<EnclosedList>> {
+/// what follows, also read as those of a list after `=`; otherwise
+/// nothing is read.
+fn enclosed_list(input: ParseStream<'_>) -> syn::Result<Option<ImplementationValue>> {
     let ahead = input.fork();
     let Some(BracketedValue { enclosure, tokens }) = value_in_brackets(&ahead)? else {
         return Ok(None);
@@ -69,20 +75,29 @@ fn enclosed_list(input: ParseStream<'_>) -> syn::Result<Option<EnclosedList>> {
     let Some(entries) = listed_within(&tokens) else {
         return Ok(None);
     };
-    let entries = match (entries, one_list(&tokens)) {
+    let one_list = one_list(&tokens);
+    let listed = one_list.clone().and_then(read_entries);
+    let entries = match (entries, one_list) {
         (ListEntries::Written(_), Some(listed)) if !lists_buildable_types(listed.clone()) => {
             ListEntries::Untaken
         }
         (entries, _) => entries,
     };
     input.advance_to(&ahead);
-    Ok(Some(EnclosedList {
-        written: Enclosed {
-            enclosure,
-            value: compact_type_tokens(tokens),
-        },
-        entries,
+    let written = Enclosed {
+        enclosure,
+        value: compact_type_tokens(tokens),
+    };
+    Ok(Some(ImplementationValue::EnclosedList {
+        list: EnclosedList { written, entries },
+        listed,
     }))
+}
+
+/// `listed` read as the entries of a list after `=`, or none when they
+/// read as no list.
+fn read_entries(listed: TokenStream) -> Option<Vec<TypeEntry>> {
+    listed_entries.parse2(listed).ok()
 }
 
 /// Whether `listed` reads as types between commas, each of which the
@@ -100,8 +115,12 @@ fn holds_only_buildable_types(types: Punctuated<syn::Type, syn::Token![,]>) -> b
 fn list_value(input: ParseStream<'_>) -> syn::Result<ImplementationValue> {
     let inner;
     syn::bracketed!(inner in input);
-    let entries = inner.parse_terminated(listed_entry, syn::Token![,])?;
-    Ok(ImplementationValue::List(entries.into_iter().collect()))
+    Ok(ImplementationValue::List(listed_entries(&inner)?))
+}
+
+fn listed_entries(input: ParseStream<'_>) -> syn::Result<Vec<TypeEntry>> {
+    let entries = input.parse_terminated(listed_entry, syn::Token![,])?;
+    Ok(entries.into_iter().collect())
 }
 
 fn listed_entry(input: ParseStream<'_>) -> syn::Result<TypeEntry> {

@@ -128,18 +128,6 @@ fn in_braces_through_a_macro(list: TokenStream) -> TokenStream {
 #[case::an_array_s_contents_through_a_macro_given_to_implementation(array_through_a_macro(quote!(implementation)),
     "field 'reader': 'implementation{u8; 4}' writes an array in braces, and implementation takes one type the container builds; write it after an equals sign, such as implementation = StripeGateway"
 )]
-#[case::no_type_in_one_list(quote!(implementations([dyn Reader])),
-    "field 'reader': 'implementations([dyn Reader])' holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
-)]
-#[case::no_type_in_braces(quote!(implementations{dyn Reader}),
-    "field 'reader': 'implementations{dyn Reader}' holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
-)]
-#[case::no_type_in_square_brackets(quote!(implementations[impl Reader]),
-    "field 'reader': 'implementations[impl Reader]' holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
-)]
-#[case::an_expression_beside_a_type(quote!(implementations{[Postgres, 1 + 2]}),
-    "field 'reader': 'implementations{[Postgres, 1 + 2]}' holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
-)]
 #[case::no_type_in_one_list_given_to_implementation(quote!(implementation([dyn Reader])),
     "field 'reader': 'implementation([dyn Reader])' writes a list in parentheses holding an entry that is no type the container can build, and implementation takes one type; write the one type the container builds after an equals sign, such as implementation = StripeGateway"
 )]
@@ -166,6 +154,31 @@ fn lists_or_an_array_in_brackets_are_told_what_to_write_instead(
     #[case] expected: &str,
 ) {
     assert_eq!(messages(settings), [expected]);
+}
+
+/// The entries are read as those of a list after `=`, so that each one
+/// that is no type the container can build is refused as it is there.
+#[rstest]
+#[case::no_type_in_one_list(quote!(implementations([dyn Reader])), "implementations([dyn Reader])", "dyn Reader")]
+#[case::no_type_in_braces(quote!(implementations{dyn Reader}), "implementations{dyn Reader}", "dyn Reader")]
+#[case::no_type_in_square_brackets(quote!(implementations[impl Reader]), "implementations[impl Reader]", "impl Reader")]
+#[case::an_expression_beside_a_type(quote!(implementations{[Postgres, 1 + 2]}), "implementations{[Postgres, 1 + 2]}", "1 + 2")]
+fn entries_in_brackets_that_are_no_type_are_refused_after_the_brackets(
+    #[case] settings: TokenStream,
+    #[case] written: &str,
+    #[case] entry: &str,
+) {
+    assert_eq!(
+        messages(settings),
+        [
+            format!(
+                "field 'reader': '{written}' holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+            ),
+            format!(
+                "field 'reader': '{entry}' is not a type the container can build; write each type in full, such as implementations = [Postgres, Sqlite]"
+            ),
+        ]
+    );
 }
 
 #[test]

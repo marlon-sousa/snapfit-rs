@@ -46,7 +46,7 @@ pub(super) use parent_meta::ParentTypeMeta;
 pub(super) use prerequisites::{PrerequisiteEntry, PrerequisiteList, PrerequisiteMeta};
 pub(super) use repeats::{Repeats, without_repeats};
 pub(super) use runtime_meta::RuntimeMeta;
-pub(super) use type_entry::TypeEntry;
+pub(super) use type_entry::{EnclosedEntry, TypeEntry};
 pub(super) use unreadable_attribute::{
     Place, Placed, ReadAttribute, UnreadableAttribute, WrittenSetting, read_alone,
 };

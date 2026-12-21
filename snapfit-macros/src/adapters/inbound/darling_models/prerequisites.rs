@@ -11,10 +11,13 @@ use crate::adapters::inbound::brackets::{enclosure, entries_to_list, field_entri
 use crate::adapters::syntax::is_word;
 use crate::domain::{ArgumentProblem, Enclosed, EnclosedList, ListEntries};
 
-/// Each entry of `deps = [...]` in the order written, or what is wrong with it.
+/// Each entry of `deps = [...]` in the order written, or what is wrong with
+/// it, then the brackets written right after `deps` instead, whose entries
+/// were read as those of `deps = [...]`.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(in crate::adapters::inbound) struct PrerequisiteList(
     pub(in crate::adapters::inbound) Vec<PrerequisiteEntry>,
+    pub(in crate::adapters::inbound) Option<EnclosedList>,
 );
 
 /// One entry of `deps = [...]`.
@@ -50,31 +53,43 @@ impl FromMeta for PrerequisiteList {
 impl PrerequisiteList {
     fn from_value(expr: &syn::Expr) -> Self {
         match ungrouped(expr) {
-            syn::Expr::Array(array) => Self(array.elems.iter().map(entry_of_expr).collect()),
+            syn::Expr::Array(array) => Self(entries_of(array), None),
             other => Self::refusing(&format!("deps = {}", quoted_expr(other))),
         }
     }
 
+    /// The entries brackets right after `deps` hold, read as those of
+    /// `deps = [...]` when they read as its entries, with the brackets;
+    /// brackets holding lists that make no one list, an array's contents,
+    /// or what reads as no entries, are only refused.
     fn enclosed(list: &syn::MetaList) -> Self {
-        let enclosed = EnclosedList {
-            written: Enclosed {
-                enclosure: enclosure(&list.delimiter),
-                value: written(&list.tokens),
-            },
-            entries: match field_entries(&list.tokens) {
-                ListEntries::Written(_) if !reads_as_entries(entries_to_list(&list.tokens)) => {
-                    ListEntries::Untaken
-                }
-                entries => entries,
-            },
+        let written = Enclosed {
+            enclosure: enclosure(&list.delimiter),
+            value: written(&list.tokens),
         };
-        Self(vec![Err(ArgumentProblem::DepsEnclosed(Box::new(enclosed)))])
+        match (
+            field_entries(&list.tokens),
+            listed_entries(entries_to_list(&list.tokens)),
+        ) {
+            (entries @ ListEntries::Written(_), Some(read)) => {
+                Self(read, Some(EnclosedList { written, entries }))
+            }
+            (ListEntries::Written(_), None) => {
+                Self::refused(enclosed_refusal(written, ListEntries::Untaken))
+            }
+            (entries @ (ListEntries::Nested | ListEntries::Array | ListEntries::Untaken), _) => {
+                Self::refused(enclosed_refusal(written, entries))
+            }
+        }
     }
 
     fn refusing(written: &str) -> Self {
-        Self(vec![Err(ArgumentProblem::DepsNotAList(
-            written.to_string(),
-        ))])
+        Self::refused(ArgumentProblem::DepsNotAList(written.to_string()))
+    }
+
+    /// `deps` with no entry to read, only `problem`.
+    fn refused(problem: ArgumentProblem) -> Self {
+        Self(vec![Err(problem)], None)
     }
 }
 
@@ -154,18 +169,21 @@ fn parent_entry(call: &syn::ExprCall) -> PrerequisiteEntry {
     }
 }
 
-/// Whether `listed` reads as `deps = [...]` would read its entries, each
-/// another field's name, a label or a parent's, with no problem.
-fn reads_as_entries(listed: proc_macro2::TokenStream) -> bool {
-    syn::parse2::<syn::ExprArray>(quote!([#listed])).is_ok_and(holds_only_entries)
+fn enclosed_refusal(written: Enclosed, entries: ListEntries) -> ArgumentProblem {
+    ArgumentProblem::DepsEnclosed(Box::new(EnclosedList { written, entries }))
 }
 
-fn holds_only_entries(array: syn::ExprArray) -> bool {
-    array
-        .elems
-        .iter()
-        .map(entry_of_expr)
-        .all(|entry| entry.is_ok())
+/// The entries of `deps = [...]` that `listed` would be between its square
+/// brackets, or none when they read as no list.
+fn listed_entries(listed: proc_macro2::TokenStream) -> Option<Vec<PrerequisiteEntry>> {
+    syn::parse2::<syn::ExprArray>(quote!([#listed]))
+        .ok()
+        .as_ref()
+        .map(entries_of)
+}
+
+fn entries_of(array: &syn::ExprArray) -> Vec<PrerequisiteEntry> {
+    array.elems.iter().map(entry_of_expr).collect()
 }
 
 /// The tokens of a value as the user wrote them, for a message.

@@ -22,6 +22,7 @@ mod rules;
 mod settings;
 #[cfg(test)]
 mod tests;
+mod unenclosed;
 mod worded;
 mod written;
 

@@ -75,7 +75,9 @@ fn read_field_deps(
     attribute: &FieldAttribute<'_>,
     settings: &mut Settings,
 ) -> Result<(), DomainErrors> {
-    settings.deps = read_deps(attribute.name, attribute.meta.deps.clone())?;
+    let (deps, refused) = read_deps(attribute.name, attribute.meta.deps.clone())?.into_parts();
+    settings.deps = deps;
+    settings.refused.extend(refused);
     Ok(())
 }
 

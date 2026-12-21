@@ -3,13 +3,14 @@
 use itertools::Itertools;
 
 use super::super::darling_models::{
-    ImplementationKey, ImplementationMeta, ImplementationValue, TypeEntry,
+    EnclosedEntry, ImplementationKey, ImplementationMeta, ImplementationValue, TypeEntry,
 };
 use super::first_written::first_written;
 use super::rules::attribute_error;
+use super::unenclosed::read_unenclosed;
 use crate::domain::{
     Accepted, ArgumentProblem, DependencyName, DomainErrors, Enclosed, EnclosedList, EnclosedType,
-    Enclosure, ListEntries, SuggestedType,
+    Enclosure, ListEntries,
 };
 
 #[cfg(test)]
@@ -59,44 +60,55 @@ fn is_one(meta: &ImplementationMeta) -> bool {
     meta.key.is_one()
 }
 
-/// What one setting names, or its problems, about the field.
+/// What one setting names, with the refusal of brackets right after its
+/// word whose types were read nonetheless, or its problems, about the
+/// field.
 fn written_implementation(
     name: &DependencyName,
     meta: ImplementationMeta,
-) -> Result<WrittenImplementation, DomainErrors> {
+) -> Result<Accepted<WrittenImplementation>, DomainErrors> {
     let refused = match (meta.key, meta.value) {
         (ImplementationKey::One, ImplementationValue::One(entry)) => {
-            return Ok(WrittenImplementation::One(
-                implementation_type(entry).map_err(|problem| attribute_error(name, problem))?,
-            ));
+            let read = |entry| one_implementation(name, entry);
+            return read_unenclosed(name, entry, ArgumentProblem::ImplementationEnclosed, read);
         }
         (ImplementationKey::One, ImplementationValue::List(_)) => {
             ArgumentProblem::ListInImplementation
         }
         (
             ImplementationKey::Several,
-            ImplementationValue::One(TypeEntry::Enclosed(EnclosedType {
+            ImplementationValue::One(TypeEntry::Enclosed(EnclosedEntry {
                 written:
-                    written @ Enclosed {
-                        enclosure: Enclosure::Brackets(_),
+                    EnclosedType {
+                        written:
+                            written @ Enclosed {
+                                enclosure: Enclosure::Brackets(_),
+                                ..
+                            },
                         ..
                     },
-                suggested,
+                listed,
+                ..
             })),
-        ) => ArgumentProblem::ImplementationsEnclosed(Box::new(EnclosedList {
-            entries: match suggested {
-                SuggestedType::NoType if !written.value.is_empty() => ListEntries::Untaken,
-                SuggestedType::NoType
-                | SuggestedType::One(_)
-                | SuggestedType::Several(_)
-                | SuggestedType::Array(_) => ListEntries::Written(written.value.clone()),
+        ) => {
+            let entries = ListEntries::Written(written.value.clone());
+            let list = EnclosedList { written, entries };
+            match listed {
+                Some(listed) => return enclosed_types(name, list, listed),
+                None => ArgumentProblem::ImplementationsEnclosed(Box::new(list)),
+            }
+        }
+        (
+            ImplementationKey::Several,
+            ImplementationValue::EnclosedList {
+                list,
+                listed: Some(listed),
             },
-            written,
-        })),
-        (ImplementationKey::Several, ImplementationValue::EnclosedList(list)) => {
+        ) => return enclosed_types(name, list, listed),
+        (ImplementationKey::Several, ImplementationValue::EnclosedList { list, listed: None }) => {
             ArgumentProblem::ImplementationsEnclosed(Box::new(list))
         }
-        (ImplementationKey::One, ImplementationValue::EnclosedList(list)) => {
+        (ImplementationKey::One, ImplementationValue::EnclosedList { list, .. }) => {
             ArgumentProblem::ImplementationEnclosedList(Box::new(list))
         }
         (ImplementationKey::Several, ImplementationValue::One(_)) => {
@@ -106,10 +118,45 @@ fn written_implementation(
             ArgumentProblem::EmptyImplementationList
         }
         (ImplementationKey::Several, ImplementationValue::List(entries)) => {
-            return listed_types(name, entries).map(WrittenImplementation::List);
+            return Accepted::after(
+                None,
+                listed_types(name, entries).map(WrittenImplementation::List),
+            );
         }
     };
     Err(attribute_error(name, refused))?
+}
+
+fn one_implementation(
+    name: &DependencyName,
+    entry: TypeEntry,
+) -> Result<WrittenImplementation, DomainErrors> {
+    let ty = implementation_type(entry).map_err(|problem| attribute_error(name, problem))?;
+    Ok(WrittenImplementation::One(ty))
+}
+
+/// The types `implementations` lists in brackets right after its word,
+/// read as those of a list after `=`, beside the refusal of the brackets
+/// `list` was written in, which is told to copy them only when each is a
+/// type it takes.
+fn enclosed_types(
+    name: &DependencyName,
+    list: EnclosedList,
+    listed: Vec<TypeEntry>,
+) -> Result<Accepted<WrittenImplementation>, DomainErrors> {
+    let read = listed_types(name, listed).map(WrittenImplementation::List);
+    let list = match read {
+        Ok(_) => list,
+        Err(_) => EnclosedList {
+            entries: ListEntries::Untaken,
+            ..list
+        },
+    };
+    let refusal = attribute_error(
+        name,
+        ArgumentProblem::ImplementationsEnclosed(Box::new(list)),
+    );
+    Accepted::after(Some(refusal), read)
 }
 
 /// Every type of the list, or the problem of each entry that is none.
@@ -140,7 +187,7 @@ fn implementation_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
     match entry.empty_as_bare() {
         TypeEntry::Type(ty) => Ok(ty),
         TypeEntry::Bare => Err(ArgumentProblem::BareImplementation),
-        TypeEntry::Enclosed(written) => {
+        TypeEntry::Enclosed(EnclosedEntry { written, .. }) => {
             Err(ArgumentProblem::ImplementationEnclosed(Box::new(written)))
         }
         TypeEntry::Quoted(text) => Err(ArgumentProblem::QuotedImplementation(text)),

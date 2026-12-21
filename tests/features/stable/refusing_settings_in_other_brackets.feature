@@ -67,3 +67,34 @@ Feature: Refusing settings written in square brackets or braces
     Then the error at line 8 of the fixture should say "concurrent_build takes its value after '=', not in braces; write concurrent_build = true, or concurrent_build = false"
     And the error at line 9 of the fixture should say "async takes its value after '=', not in square brackets; write async = true, or async = false"
     And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: What brackets right after deps or implementations hold is read as their list, so that the container checks it beside the refusal of the brackets
+    Given an invalid container fixture "bracket_contents_read_by_the_container"
+    When the fixture is compiled
+    Then the error at line 16 of the fixture should say "field 'cache': 'deps(cnfig)' writes its fields in parentheses; write them in square brackets: deps = [cnfig]"
+    And the error at line 16 of the fixture should say "unknown dependency 'cnfig' on field 'cache'"
+    And the error at line 18 of the fixture should say "field 'other_cache': 'deps[config, config]' leaves out the equals sign before its square brackets; write deps = [config, config]"
+    And the error at line 18 of the fixture should say "field 'other_cache' lists 'config' in deps more than once; list each dependency once"
+    And the error at line 20 of the fixture should say "field 'third_cache': 'deps{a::b}' writes its fields in braces; write them in square brackets: deps = [a::b]"
+    And the error at line 20 of the fixture should say "unknown dependency 'a::b' on field 'third_cache'"
+    And the error at line 22 of the fixture should say "field 'store': 'implementations{Postgres}' writes its types in braces; write them in square brackets: implementations = [Postgres]"
+    And the error at line 22 of the fixture should say "field 'store' names implementations, which only a field of a dispatched type built by build = factory takes"
+    And the compiler should report 8 errors
+
+  @v0_5_0
+  Scenario: Each entry or type in brackets right after a setting's word that the setting refuses is refused as it would be after an equals sign, beside the refusal of the brackets
+    Given an invalid container fixture "bracket_contents_refused_as_after_an_equals_sign"
+    When the fixture is compiled
+    Then the error at line 15 of the fixture should say "field 'cache': 'deps(config + 1, parent())' holds an entry that is no field; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
+    And the error at line 15 of the fixture should say "field 'cache': the deps entry 'config + 1' is not the name of a field; write another field's name, such as config"
+    And the error at line 15 of the fixture should say "field 'cache': the deps entry 'parent()' names no single dependency; parent(...) is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 17 of the fixture should say "field 'store': 'implementation[dyn Store]' writes its type in square brackets; write its type after an equals sign, such as implementation = StripeGateway"
+    And the error at line 17 of the fixture should say "field 'store': 'dyn Store' is not a type the container can build; write the type in full, such as implementation = StripeGateway"
+    And the error at line 19 of the fixture should say "field 'other_store': 'implementations{Postgres, impl Store}' holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the error at line 19 of the fixture should say "field 'other_store': 'impl Store' is not a type the container can build; write each type in full, such as implementations = [Postgres, Sqlite]"
+    And the error at line 21 of the fixture should say "field 'report': 'context(impl Fn())' writes its type in parentheses; write its type after an equals sign, such as context = &ReportRequest"
+    And the error at line 21 of the fixture should say "field 'report': 'impl Fn()' is not a type the container can name; write the type in full, such as context = &ReportRequest"
+    And the error at line 21 of the fixture should say "writes its type in braces; write its type after an equals sign, such as error = OpenFailed"
+    And the error at line 21 of the fixture should say "field 'report': error takes a type, not a string; write it unquoted: error = io"
+    And the compiler should report 11 errors

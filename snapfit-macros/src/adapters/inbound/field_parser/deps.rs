@@ -8,7 +8,8 @@ use super::super::darling_models::{PrerequisiteEntry, PrerequisiteList, Prerequi
 use super::rules::attribute_error;
 use crate::adapters::syntax::borrowed_name;
 use crate::domain::{
-    ArgumentProblem, DependencyName, DomainError, DomainErrors, Prerequisite, SetterName,
+    Accepted, ArgumentProblem, DependencyName, DomainError, DomainErrors, EnclosedList,
+    ListEntries, Prerequisite, SetterName,
 };
 
 #[cfg(test)]
@@ -28,12 +29,37 @@ pub(super) struct Deps {
     pub(super) setters: Vec<syn::Ident>,
 }
 
+/// The field's `deps`, with the refusal of brackets written right after
+/// the word, whose entries are read nonetheless, or every problem, that
+/// refusal first.
 pub(super) fn read_deps(
     name: &DependencyName,
-    list: PrerequisiteList,
+    PrerequisiteList(entries, enclosed): PrerequisiteList,
+) -> Result<Accepted<Deps>, DomainErrors> {
+    let read = listed_deps(name, entries);
+    let refusal = enclosed.map(|list| attribute_error(name, enclosed_refusal(list, &read)));
+    Accepted::after(refusal, read)
+}
+
+/// The refusal of the brackets `list` was written in, told to copy its
+/// entries only when each reads.
+fn enclosed_refusal(list: EnclosedList, read: &Result<Deps, DomainErrors>) -> ArgumentProblem {
+    let list = match read {
+        Ok(_) => list,
+        Err(_) => EnclosedList {
+            entries: ListEntries::Untaken,
+            ..list
+        },
+    };
+    ArgumentProblem::DepsEnclosed(Box::new(list))
+}
+
+fn listed_deps(
+    name: &DependencyName,
+    entries: Vec<PrerequisiteEntry>,
 ) -> Result<Deps, DomainErrors> {
-    let setters = list.0.iter().filter_map(written_setter).collect();
-    let read = DomainErrors::collect(list.0.into_iter().map(|entry| read_entry(name, entry)))?;
+    let setters = entries.iter().filter_map(written_setter).collect();
+    let read = DomainErrors::collect(entries.into_iter().map(|entry| read_entry(name, entry)))?;
     let (siblings, parents) = read.into_iter().partition_map(Read::into_either);
     Ok(Deps {
         siblings,
