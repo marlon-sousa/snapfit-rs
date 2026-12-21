@@ -9,6 +9,7 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::super::parse_field;
+use super::super::super::tests::about;
 use super::{field, messages};
 use crate::adapters::syntax::{FieldDeclaration, unwrapped};
 use crate::domain::Implementation;
@@ -141,7 +142,11 @@ fn names_with_no_comma_between_read_as_after_an_equals_sign(
     #[case] settings: TokenStream,
     #[case] expected: &[&str],
 ) {
-    let expected: Vec<String> = expected.iter().copied().map(about_the_field).collect();
+    let expected: Vec<String> = expected
+        .iter()
+        .copied()
+        .map(|message| about("reader", message))
+        .collect();
     assert_eq!(messages(settings), expected);
 }
 
@@ -154,8 +159,4 @@ fn a_quoted_blank_implementation_in_brackets_is_refused_as_after_an_equals_sign(
             "field 'reader': implementation needs a type; write the type the container builds for the field, such as implementation = StripeGateway",
         ]
     );
-}
-
-fn about_the_field(message: &str) -> String {
-    format!("field 'reader': {message}")
 }

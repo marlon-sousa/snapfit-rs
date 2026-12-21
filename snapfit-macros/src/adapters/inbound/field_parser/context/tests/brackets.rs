@@ -7,6 +7,7 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::super::parse_field;
+use super::super::super::tests::about;
 use super::{field, messages};
 use crate::adapters::syntax::unwrapped;
 use crate::test_support::through_a_macro;
@@ -100,11 +101,7 @@ fn a_context_in_brackets_is_refused_as_after_an_equals_sign_when_it_reads_as_one
 ) {
     let expected: Vec<String> = std::iter::once(brackets)
         .chain(read)
-        .map(about_the_field)
+        .map(|message| about("report", message))
         .collect();
     assert_eq!(messages(settings), expected);
-}
-
-fn about_the_field(message: &str) -> String {
-    format!("field 'report': {message}")
 }

@@ -7,6 +7,7 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::super::super::super::darling_models::DependencyAttrMeta;
+use super::super::super::tests::about;
 use super::super::{DependencyName, Prerequisite, SetterName, read_deps};
 use super::errors;
 use crate::domain::Lifecycle;
@@ -99,7 +100,10 @@ fn each_entry_in_brackets_that_names_no_field_is_refused_after_the_brackets(
     #[case] entries: &[&str],
 ) {
     let brackets = format!("field 'exporter': '{written}' {ASKED_FOR_ONE_LIST}");
-    let entries = entries.iter().copied().map(about_the_field);
+    let entries = entries
+        .iter()
+        .copied()
+        .map(|message| about("exporter", message));
     assert_eq!(
         errors(attr),
         std::iter::once(brackets).chain(entries).collect::<Vec<_>>()
@@ -112,10 +116,6 @@ fn a_path_in_brackets_is_kept_for_the_container_to_refuse_as_in_a_list() {
         read(parse_quote!(#[singleton(deps(a::b))])).0,
         [sibling("a::b")]
     );
-}
-
-fn about_the_field(message: &str) -> String {
-    format!("field 'exporter': {message}")
 }
 
 #[test]

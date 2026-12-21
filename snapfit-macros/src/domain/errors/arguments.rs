@@ -4,18 +4,19 @@ use derive_more::Display;
 
 use crate::domain::Lifecycle;
 
+mod blank_entry;
 mod boolean;
 mod enclosure;
 mod list_setting;
 mod shape;
 mod type_setting;
 
+pub(crate) use blank_entry::BlankEntry;
 pub(crate) use boolean::BooleanProblem;
 use enclosure::in_parentheses;
 pub(crate) use enclosure::{
     Brackets, Enclosed, EnclosedList, EnclosedType, Enclosure, ListEntries, SuggestedType,
 };
-pub(crate) use list_setting::BlankEntry;
 use list_setting::ListSetting;
 pub(crate) use shape::{BracedWord, BuildSetting, ListedSetting, SettingList, ShapeProblem};
 use type_setting::{TypeSetting, list_in_implementation};

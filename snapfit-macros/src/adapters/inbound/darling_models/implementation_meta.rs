@@ -84,10 +84,7 @@ fn enclosed_list(input: ParseStream<'_>) -> syn::Result<Option<ImplementationVal
         return Ok(None);
     };
     let one_list = one_list(&tokens);
-    let listed = one_list
-        .clone()
-        .and_then(read_entries)
-        .and_then(holding_some);
+    let listed = one_list.clone().and_then(listed);
     let entries = match (entries, one_list) {
         (ListEntries::Written(_), Some(listed)) if !lists_buildable_types(listed.clone()) => {
             ListEntries::Untaken

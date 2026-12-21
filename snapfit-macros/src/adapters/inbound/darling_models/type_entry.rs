@@ -30,7 +30,7 @@ pub(in crate::adapters::inbound) enum TypeEntry {
     Enclosed(EnclosedEntry),
     /// A quoted value, with the string's own text.
     Quoted(String),
-    /// A quoted value with nothing but spaces in it, such as `""`, which
+    /// A quoted value with nothing but whitespace in it, such as `""`, which
     /// a setting that takes one type reads as no type.
     BlankQuote,
     /// A value that is no type the setting takes, as written.
