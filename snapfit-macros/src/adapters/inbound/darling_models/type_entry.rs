@@ -30,6 +30,9 @@ pub(in crate::adapters::inbound) enum TypeEntry {
     Enclosed(EnclosedEntry),
     /// A quoted value, with the string's own text.
     Quoted(String),
+    /// A quoted value with nothing but spaces in it, such as `""`, which
+    /// a setting that takes one type reads as no type.
+    BlankQuote,
     /// A value that is no type the setting takes, as written.
     NotAType(String),
 }
@@ -80,7 +83,7 @@ fn enclosed(BracketedValue { enclosure, tokens }: BracketedValue, accepts: Accep
 pub(super) fn entry_value(input: ParseStream<'_>, accepts: Accepts) -> syn::Result<TypeEntry> {
     if let Some(quoted) = input.parse::<Option<syn::LitStr>>()? {
         return Ok(match quoted.value() {
-            text if text.trim().is_empty() => TypeEntry::Bare,
+            text if text.trim().is_empty() => TypeEntry::BlankQuote,
             text => TypeEntry::Quoted(text),
         });
     }

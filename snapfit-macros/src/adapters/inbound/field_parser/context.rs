@@ -51,7 +51,7 @@ fn declared(ty: syn::Type) -> Result<(syn::Type, Context), DomainError> {
 fn context_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
     match entry {
         TypeEntry::Type(ty) => without_type_macro(ty),
-        TypeEntry::Bare => Err(ArgumentProblem::BareContext),
+        TypeEntry::Bare | TypeEntry::BlankQuote => Err(ArgumentProblem::BareContext),
         TypeEntry::Enclosed(EnclosedEntry { written, .. }) => {
             Err(ArgumentProblem::ContextEnclosed(Box::new(written)))
         }

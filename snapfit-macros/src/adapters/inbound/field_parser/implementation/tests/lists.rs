@@ -139,3 +139,14 @@ fn each_word_refuses_the_other_s_value_and_both_words_or_a_repeated_one_are_refu
 ) {
     assert_eq!(messages(settings), expected);
 }
+
+#[rstest]
+#[case::empty(quote!(implementations = [Postgres, ""]))]
+#[case::spaces(quote!(implementations = ["  "]))]
+#[case::in_one_list_in_braces(quote!(implementations{[Postgres, ""]}))]
+fn a_quoted_blank_entry_is_told_it_holds_no_type_not_that_a_comma_is_extra(
+    #[case] settings: TokenStream,
+) {
+    let blank = "field 'db': implementations has a quoted entry with no type in it; write each type unquoted, such as implementations = [Postgres, Sqlite]";
+    assert!(messages(settings).contains(&blank.to_owned()));
+}

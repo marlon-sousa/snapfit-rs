@@ -15,6 +15,7 @@ use enclosure::in_parentheses;
 pub(crate) use enclosure::{
     Brackets, Enclosed, EnclosedList, EnclosedType, Enclosure, ListEntries, SuggestedType,
 };
+pub(crate) use list_setting::BlankEntry;
 use list_setting::ListSetting;
 pub(crate) use shape::{BracedWord, BuildSetting, ListedSetting, SettingList, ShapeProblem};
 use type_setting::{TypeSetting, list_in_implementation};
@@ -113,10 +114,8 @@ pub(crate) enum ArgumentProblem {
         "'{_0}' is not a type the container can build; write the type in full, such as implementation = StripeGateway"
     )]
     NotAnImplementationType(String),
-    #[display(
-        "implementations has an entry with no type between two commas; remove the extra comma, or write the type"
-    )]
-    BareListedImplementation,
+    #[display("{_0}")]
+    BareListedImplementation(BlankEntry),
     /// The string's own text, written as an entry of `implementations`.
     #[display(
         "implementations takes types, not strings; write each unquoted, such as implementations = [{_0}]"

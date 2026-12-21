@@ -34,7 +34,7 @@ fn written_error(
 fn error_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
     match entry {
         TypeEntry::Type(ty) => Ok(ty),
-        TypeEntry::Bare => Err(ArgumentProblem::BareError),
+        TypeEntry::Bare | TypeEntry::BlankQuote => Err(ArgumentProblem::BareError),
         TypeEntry::Enclosed(EnclosedEntry { written, .. }) => {
             Err(ArgumentProblem::ErrorEnclosed(Box::new(written)))
         }

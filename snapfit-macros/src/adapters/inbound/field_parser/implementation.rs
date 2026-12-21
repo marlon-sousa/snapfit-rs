@@ -8,7 +8,9 @@ use super::super::darling_models::{
 use super::first_written::first_written;
 use super::rules::attribute_error;
 use super::unenclosed::read_unenclosed;
-use crate::domain::{Accepted, ArgumentProblem, DependencyName, DomainErrors, SuggestedType};
+use crate::domain::{
+    Accepted, ArgumentProblem, BlankEntry, DependencyName, DomainErrors, SuggestedType,
+};
 
 mod enclosed;
 #[cfg(test)]
@@ -76,7 +78,7 @@ fn written_implementation(
         }
         (ImplementationKey::One, ImplementationValue::EnclosedTypes { entry, .. }) => {
             let read = |entry| one_implementation(name, entry);
-            let enclosed = TypeEntry::Enclosed(read_as_list_after_equals(entry));
+            let enclosed = TypeEntry::Enclosed(as_read_after_equals(entry));
             return read_unenclosed(
                 name,
                 enclosed,
@@ -126,7 +128,7 @@ fn one_implementation(
 
 /// An array in the brackets right after `implementation` left unread,
 /// since `implementation = [u8; 4]` reads it as a list, which it refuses.
-fn read_as_list_after_equals(entry: EnclosedEntry) -> EnclosedEntry {
+fn as_read_after_equals(entry: EnclosedEntry) -> EnclosedEntry {
     match entry.written.suggested {
         SuggestedType::Array(_) => entry.unread(),
         SuggestedType::One(_) | SuggestedType::Several(_) | SuggestedType::NoType => entry,
@@ -150,7 +152,12 @@ fn listed_types(
 /// An entry of `implementations`, whose problem shows the list it belongs in.
 fn listed_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
     match entry {
-        TypeEntry::Bare => Err(ArgumentProblem::BareListedImplementation),
+        TypeEntry::Bare => Err(ArgumentProblem::BareListedImplementation(
+            BlankEntry::BetweenCommas,
+        )),
+        TypeEntry::BlankQuote => Err(ArgumentProblem::BareListedImplementation(
+            BlankEntry::Quoted,
+        )),
         TypeEntry::Quoted(text) => Err(ArgumentProblem::QuotedListedImplementation(text)),
         TypeEntry::NotAType(written) => Err(ArgumentProblem::NotAListedImplementationType(written)),
         other => implementation_type(other),
@@ -160,7 +167,7 @@ fn listed_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
 fn implementation_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
     match entry {
         TypeEntry::Type(ty) => Ok(ty),
-        TypeEntry::Bare => Err(ArgumentProblem::BareImplementation),
+        TypeEntry::Bare | TypeEntry::BlankQuote => Err(ArgumentProblem::BareImplementation),
         TypeEntry::Enclosed(EnclosedEntry { written, .. }) => {
             Err(ArgumentProblem::ImplementationEnclosed(Box::new(written)))
         }
