@@ -9,7 +9,8 @@
 //! through a macro, a container named with a leading underscore in that
 //! module, deprecated only under such a `cfg_attr`, a deprecated transient,
 //! whose attribute is dropped, so that calling its getter does not warn,
-//! and a field of a dispatched trait with a supertrait and a method
+//! transients typed through a type macro, one no getter is called for and
+//! one deprecated, and a field of a dispatched trait with a supertrait and a method
 //! deprecated only under such a `cfg_attr` too.
 
 #![forbid(dead_code, non_snake_case, non_camel_case_types, deprecated)]
@@ -84,6 +85,12 @@ pub struct Cache;
 #[derive(Default)]
 pub struct Bag;
 
+macro_rules! plain_type {
+    () => {
+        Plain
+    };
+}
+
 #[snapfit::container(field_defaults(leaf_build = default))]
 #[static_dispatch_for(Named as Names)]
 pub struct Shop {
@@ -104,6 +111,9 @@ pub struct Shop {
 
     #[transient(build = factory)]
     _bag: Bag,
+
+    #[transient(build = constructor(new))]
+    _plain: plain_type!(),
 }
 
 impl ShopFactories for Shop {
@@ -179,6 +189,10 @@ pub struct Pantry {
     #[transient]
     #[deprecated = "use the basket"]
     cache: Cache,
+
+    #[transient(build = constructor(new))]
+    #[deprecated = "use the basket"]
+    plain: plain_type!(),
 }
 
 /// Opens a session, after building the containers whose getters nobody calls.
@@ -187,5 +201,6 @@ pub fn open() -> bool {
     let _counter = Counter::new();
     let _till = Till_::new();
     let _cache = Pantry::new().get_cache();
+    let _plain = Pantry::new().get_plain();
     Shop::new().try_get_session().is_ok()
 }

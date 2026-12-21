@@ -2,8 +2,6 @@ use std::marker::PhantomData;
 use snapfit::container;
 pub struct Tag<T>(PhantomData<T>);
 impl<T> Tag<T> { pub fn new() -> Self { Self(PhantomData) } }
-impl<T> Clone for Tag<T> { fn clone(&self) -> Self { Self(PhantomData) } }
-pub fn make_tag<T>() -> Tag<T> { Tag(PhantomData) }
 pub struct Card;
 impl Card { pub fn new<T>(_t: Tag<T>) -> Self { Self } }
 macro_rules! tag_type { () => { Tag<Self> }; }

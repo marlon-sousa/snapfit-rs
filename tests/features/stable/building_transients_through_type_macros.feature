@@ -75,6 +75,8 @@ Feature: Building transients whose types are type macros
       | type_macro_transient_of_a_deprecated_container_new_returning_another_type_depended_on      | 12   |
       | type_macro_transient_with_two_left_out_lifetimes_new_returning_another_type_depended_on    | 10   |
       | type_macro_transient_built_by_a_constructor_returning_another_type_depended_on             | 10   |
+      | type_macro_transient_builder_without_finish_building_another_type_depended_on              | 11   |
+      | type_macro_transient_named_through_a_macro_new_returning_another_type_depended_on          | 12   |
 
   @v0_5_0
   Scenario Outline: An async transient whose type is a type macro is one error, with a context or under a concurrent build
@@ -122,10 +124,10 @@ Feature: Building transients whose types are type macros
   Scenario: A transient built by a constructor whose type macro writes Self in its own definition is refused at the field, once for each provider that builds it, and at the container
     Given an invalid container fixture "type_macro_writing_self_in_its_definition_transient_built_by_a_constructor_depended_on"
     When the fixture is compiled
-    Then the error at line 13 of the fixture should say "mismatched types"
+    Then the error at line 11 of the fixture should say "mismatched types"
     And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopTagProvider>`"
     And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopCardProvider>`"
-    And the error at line 10 of the fixture should say "mismatched types"
+    And the error at line 8 of the fixture should say "mismatched types"
     And the compiler should report 3 errors
 
   @v0_5_0
@@ -205,6 +207,14 @@ Feature: Building transients whose types are type macros
     Then the error at line 11 of the fixture should say "mismatched types"
     And every error should point at line 11 of the fixture
     And the compiler should report 1 errors
+
+  @v0_5_0 @regression
+  Scenario: Two transients typed by the same type macro are one error each, at their own types, however many transients receive both
+    Given an invalid container fixture "one_type_macro_on_two_transients_new_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 10 of the fixture should say "mismatched types"
+    And the error at line 12 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
 
   @v0_5_0 @regression
   Scenario: Two transients whose types are type macros are one error each, at their own types, when a transient receives both

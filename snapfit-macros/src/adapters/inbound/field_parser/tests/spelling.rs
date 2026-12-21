@@ -5,47 +5,46 @@ use rstest::rstest;
 use syn::parse_quote;
 
 use super::parsed_field;
-use crate::domain::TypeSpelling;
+use crate::domain::{Implementation, TypeSpelling};
 
 #[rstest]
 #[case::its_own_type_written_out(
     parse_quote! { #[transient] session: Session },
     TypeSpelling::Written,
-    TypeSpelling::Written
+    None
 )]
 #[case::its_own_type_through_a_macro(
     parse_quote! { #[transient] session: session_type!() },
     TypeSpelling::ThroughMacro,
-    TypeSpelling::ThroughMacro
+    None
 )]
 #[case::an_implementation_through_a_macro(
     parse_quote! { #[transient(implementation = remote!())] vault: Arc<dyn Vault> },
     TypeSpelling::Written,
-    TypeSpelling::ThroughMacro
+    Some(TypeSpelling::ThroughMacro)
 )]
 #[case::an_implementation_written_out_for_a_type_through_a_macro(
     parse_quote! { #[transient(implementation = RemoteVault)] vault: vault_type!() },
     TypeSpelling::ThroughMacro,
-    TypeSpelling::Written
+    Some(TypeSpelling::Written)
 )]
 #[case::an_implementation_through_a_macro_for_an_impl_trait(
     parse_quote! { #[transient(implementation = remote!())] vault: Arc<impl Vault> },
     TypeSpelling::Unnameable,
-    TypeSpelling::ThroughMacro
+    Some(TypeSpelling::ThroughMacro)
 )]
-fn the_field_s_type_and_its_implementation_are_read_for_a_type_macro_apart_and_the_built_type_is_the_implementation(
+fn the_field_s_type_and_its_implementation_are_each_read_for_a_type_macro(
     #[case] field: syn::Field,
     #[case] spelling: TypeSpelling,
-    #[case] built_spelling: TypeSpelling,
+    #[case] implementation_spelling: Option<TypeSpelling>,
 ) {
     let dependency = parsed_field(&field).unwrap();
+    let named = match dependency.implementation {
+        Implementation::Named { spelling, .. } => Some(spelling),
+        Implementation::OfField | Implementation::Listed(_) => None,
+    };
     assert_eq!(
-        (
-            dependency.spelling,
-            dependency
-                .implementation
-                .built_spelling(dependency.spelling)
-        ),
-        (spelling, built_spelling)
+        (dependency.spelling, named),
+        (spelling, implementation_spelling)
     );
 }
