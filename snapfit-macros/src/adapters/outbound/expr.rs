@@ -23,6 +23,7 @@ mod wrapping;
 
 use argument::argument;
 pub(super) use argument::place;
+pub(super) use called::built_type;
 use called::{Called, called};
 use checked::checked;
 pub(super) use cloned::cloned;

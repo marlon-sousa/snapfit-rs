@@ -131,6 +131,10 @@ pub(crate) struct DependencyDeclaration<F, T = ()> {
     pub(crate) written_type: WrittenType,
     #[new(default)]
     pub(crate) spelling: TypeSpelling,
+    /// How the type its call builds is written: the type `implementation`
+    /// names, or else the field's own.
+    #[new(default)]
+    pub(crate) built_spelling: TypeSpelling,
     #[new(default)]
     pub(crate) implementation: Implementation<T>,
     /// `context = <Type>`, absent when the field writes none.

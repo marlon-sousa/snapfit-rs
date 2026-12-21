@@ -29,6 +29,18 @@ pub(crate) enum Check {
     AssignedInClosure,
 }
 
+/// How a check names the type the call builds.
+#[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum CheckedType {
+    /// As written, at every place that checks the value.
+    #[default]
+    Written,
+    /// Through the container's hidden function `__snapfit_<field>`, whose
+    /// signature writes the type once, so that a type macro in it is
+    /// expanded once rather than at every place that builds a transient.
+    ThroughHiddenFunction,
+}
+
 impl<F> Step<F> {
     /// How a value of this step, built in code that is `body`, is checked:
     /// as the step says for that code.

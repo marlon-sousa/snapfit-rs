@@ -13,7 +13,7 @@ use super::error_report::error_report;
 use super::walk::Resolved;
 use crate::domain::{Call, DependencyDeclaration, Dispatch, Lifecycle, Step};
 use binding::binding;
-use check::{async_check, sync_check};
+use check::{async_check, checked_type, sync_check};
 use gathering::{gathered, value_gathering};
 use held::held_by;
 use value_execution::value_execution;
@@ -42,6 +42,7 @@ pub(super) fn step_of<F, T>(
         context,
         error,
         spelling,
+        built_spelling,
         implementation,
         ..
     } = declaration;
@@ -54,6 +55,7 @@ pub(super) fn step_of<F, T>(
     step.binding = binding;
     step.sync_check = sync_check;
     step.async_check = async_check;
+    step.checked_type = checked_type(lifecycle, built_spelling, async_check);
     step.dispatch = dispatch;
     step.context = context.map(|context| context.borrowing);
     step.value_execution = value_execution(execution, &step.prerequisites);

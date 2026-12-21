@@ -1,7 +1,7 @@
 use rstest::rstest;
 
 use super::*;
-use crate::domain::{Constructor, TypeSpelling, Wrapping};
+use crate::domain::{Constructor, Lifecycle, TypeSpelling, Wrapping};
 use crate::test_support::variant;
 
 fn constructor() -> Call {
@@ -146,4 +146,50 @@ fn an_async_value_is_assigned_in_a_closure_unless_its_call_types_it_or_it_would_
     #[case] expected: Check,
 ) {
     assert_eq!(async_check(&call, spelling, &implementation), expected);
+}
+
+#[rstest]
+#[case::a_transient_through_a_type_macro(
+    Lifecycle::Transient,
+    TypeSpelling::ThroughMacro,
+    Check::AssignedInClosure,
+    CheckedType::ThroughHiddenFunction
+)]
+#[case::a_transient_written_out(
+    Lifecycle::Transient,
+    TypeSpelling::Written,
+    Check::AssignedInClosure,
+    CheckedType::Written
+)]
+#[case::an_unchecked_transient_through_a_type_macro(
+    Lifecycle::Transient,
+    TypeSpelling::ThroughMacro,
+    Check::Nothing,
+    CheckedType::Written
+)]
+#[case::a_transient_holding_an_impl_trait(
+    Lifecycle::Transient,
+    TypeSpelling::Unnameable,
+    Check::AssignedInClosure,
+    CheckedType::Written
+)]
+#[case::a_singleton_through_a_type_macro(
+    Lifecycle::Singleton,
+    TypeSpelling::ThroughMacro,
+    Check::Assigned,
+    CheckedType::Written
+)]
+#[case::an_async_singleton_through_a_type_macro(
+    Lifecycle::Singleton,
+    TypeSpelling::ThroughMacro,
+    Check::AssignedInClosure,
+    CheckedType::Written
+)]
+fn only_a_checked_transient_whose_built_type_holds_a_type_macro_names_it_through_the_hidden_function(
+    #[case] lifecycle: Lifecycle,
+    #[case] spelling: TypeSpelling,
+    #[case] check: Check,
+    #[case] expected: CheckedType,
+) {
+    assert_eq!(checked_type(lifecycle, spelling, check), expected);
 }
