@@ -24,10 +24,11 @@ pub(super) fn checked(
     };
     let local = quote_spanned!(at=> __snapfit_unchecked);
     let checked = quote_spanned!(at=> __snapfit_checked);
+    let declared = quote!(let #checked: #built_type;);
     let typed = match step.check(site.body) {
-        Check::Assigned => assigned(&quote!(let #checked: #built_type;), &checked, &local),
+        Check::Assigned => assigned(&declared, &checked, &local),
         Check::AssignedInClosure => {
-            let assigned = assigned(&quote!(let #checked: #built_type;), &checked, &local);
+            let assigned = assigned(&declared, &checked, &local);
             quote!((|| #assigned)())
         }
         Check::AssignedThroughHiddenFunction => {
