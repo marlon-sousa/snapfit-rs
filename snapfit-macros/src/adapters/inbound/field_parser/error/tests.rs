@@ -7,6 +7,8 @@ use super::super::tests::{messages_of, parsed_field};
 use crate::domain::VariantNaming;
 use crate::test_support::through_a_macro;
 
+mod brackets;
+
 /// The field `session` with `settings` in its `#[transient(...)]`.
 fn field(settings: TokenStream) -> syn::Field {
     parse_quote!(#[transient(#settings)] session: Session)

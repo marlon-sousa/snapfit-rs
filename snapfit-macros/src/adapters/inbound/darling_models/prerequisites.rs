@@ -2,19 +2,25 @@
 
 use darling::FromMeta;
 use itertools::Itertools;
-use quote::{ToTokens, quote};
+use quote::ToTokens;
 use syn::ext::IdentExt;
 
 use super::super::type_inspector::{compact_value_tokens, quoted_expr, quoted_path};
 use super::expressions::{single_word, ungrouped};
-use crate::adapters::inbound::brackets::{enclosure, entries_to_list, field_entries};
 use crate::adapters::syntax::is_word;
-use crate::domain::{ArgumentProblem, Enclosed, EnclosedList, ListEntries};
+use crate::domain::{ArgumentProblem, EnclosedList};
 
-/// Each entry of `deps = [...]` in the order written, or what is wrong with it.
+mod enclosed;
+
+use enclosed::enclosed;
+
+/// Each entry of `deps = [...]` in the order written, or what is wrong with
+/// it, then the brackets written right after `deps` instead, whose entries
+/// were read as those of `deps = [...]`.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(in crate::adapters::inbound) struct PrerequisiteList(
     pub(in crate::adapters::inbound) Vec<PrerequisiteEntry>,
+    pub(in crate::adapters::inbound) Option<EnclosedList>,
 );
 
 /// One entry of `deps = [...]`.
@@ -36,12 +42,13 @@ pub(in crate::adapters::inbound) enum PrerequisiteMeta {
 pub(in crate::adapters::inbound) type PrerequisiteEntry = Result<PrerequisiteMeta, ArgumentProblem>;
 
 impl FromMeta for PrerequisiteList {
-    /// The entries of `deps = [...]`, or the refusal of any other form,
-    /// `deps(...)`, `deps[...]` and `deps{...}` whatever their brackets hold.
+    /// The entries of `deps = [...]`; the entries `deps(...)`, `deps[...]`
+    /// and `deps{...}` hold, when they read as those of `deps = [...]`,
+    /// with their brackets; or the refusal of any other form.
     fn from_meta(meta: &syn::Meta) -> darling::Result<Self> {
         Ok(match meta {
             syn::Meta::Path(_) => Self::refusing("deps"),
-            syn::Meta::List(list) => Self::enclosed(list),
+            syn::Meta::List(list) => enclosed(list),
             syn::Meta::NameValue(pair) => Self::from_value(&pair.value),
         })
     }
@@ -50,31 +57,18 @@ impl FromMeta for PrerequisiteList {
 impl PrerequisiteList {
     fn from_value(expr: &syn::Expr) -> Self {
         match ungrouped(expr) {
-            syn::Expr::Array(array) => Self(array.elems.iter().map(entry_of_expr).collect()),
+            syn::Expr::Array(array) => Self(entries_of(array), None),
             other => Self::refusing(&format!("deps = {}", quoted_expr(other))),
         }
     }
 
-    fn enclosed(list: &syn::MetaList) -> Self {
-        let enclosed = EnclosedList {
-            written: Enclosed {
-                enclosure: enclosure(&list.delimiter),
-                value: written(&list.tokens),
-            },
-            entries: match field_entries(&list.tokens) {
-                ListEntries::Written(_) if !reads_as_entries(entries_to_list(&list.tokens)) => {
-                    ListEntries::Untaken
-                }
-                entries => entries,
-            },
-        };
-        Self(vec![Err(ArgumentProblem::DepsEnclosed(Box::new(enclosed)))])
+    fn refusing(written: &str) -> Self {
+        Self::refused(ArgumentProblem::DepsNotAList(written.to_string()))
     }
 
-    fn refusing(written: &str) -> Self {
-        Self(vec![Err(ArgumentProblem::DepsNotAList(
-            written.to_string(),
-        ))])
+    /// `deps` with no entry to read, only `problem`.
+    pub(super) fn refused(problem: ArgumentProblem) -> Self {
+        Self(vec![Err(problem)], None)
     }
 }
 
@@ -154,21 +148,11 @@ fn parent_entry(call: &syn::ExprCall) -> PrerequisiteEntry {
     }
 }
 
-/// Whether `listed` reads as `deps = [...]` would read its entries, each
-/// another field's name, a label or a parent's, with no problem.
-fn reads_as_entries(listed: proc_macro2::TokenStream) -> bool {
-    syn::parse2::<syn::ExprArray>(quote!([#listed])).is_ok_and(holds_only_entries)
-}
-
-fn holds_only_entries(array: syn::ExprArray) -> bool {
-    array
-        .elems
-        .iter()
-        .map(entry_of_expr)
-        .all(|entry| entry.is_ok())
+pub(super) fn entries_of(array: &syn::ExprArray) -> Vec<PrerequisiteEntry> {
+    array.elems.iter().map(entry_of_expr).collect()
 }
 
 /// The tokens of a value as the user wrote them, for a message.
-fn written(tokens: impl ToTokens) -> String {
+pub(super) fn written(tokens: impl ToTokens) -> String {
     compact_value_tokens(tokens.to_token_stream())
 }

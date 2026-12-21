@@ -27,6 +27,21 @@ impl<T> Accepted<T> {
         }
     }
 
+    /// The value of `result`, with `refusal`, or every error: `refusal`,
+    /// such as of the brackets the value was written in, then the result's.
+    pub(crate) fn after(
+        refusal: Option<DomainError>,
+        result: Result<T, DomainErrors>,
+    ) -> Result<Self, DomainErrors> {
+        match (refusal, result) {
+            (refusal, Ok(value)) => Ok(Self::new(value, refusal.into_iter().collect())),
+            (None, Err(errors)) => Err(errors),
+            (Some(refusal), Err(errors)) => {
+                Err(DomainErrors::new(refusal, errors.into_iter().collect()))
+            }
+        }
+    }
+
     /// `make` given both values, with the refusals of both, or every error
     /// and refusal of both, the first's before the second's.
     pub(crate) fn join<A, B>(
@@ -89,6 +104,16 @@ impl<T> Accepted<T> {
     pub(crate) fn finish(self) -> Result<T, DomainErrors> {
         DomainErrors::check(self.refused)?;
         Ok(self.value)
+    }
+}
+
+impl<T> Accepted<Option<T>> {
+    /// The value read, if any, with its refusals, or none with none.
+    pub(crate) fn transposed(read: Option<Accepted<T>>) -> Self {
+        match read {
+            Some(Accepted { value, refused }) => Self::new(Some(value), refused),
+            None => Self::new(None, Vec::new()),
+        }
     }
 }
 

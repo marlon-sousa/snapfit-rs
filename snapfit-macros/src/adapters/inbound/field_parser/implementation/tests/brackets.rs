@@ -28,10 +28,6 @@ use crate::test_support::through_a_macro;
     quote!(implementation{DiskReader,}),
     "field 'reader': 'implementation{DiskReader,}' writes its type in braces; write it after an equals sign: implementation = DiskReader".to_owned()
 )]
-#[case::a_type_the_container_cannot_build(
-    quote!(implementation[dyn Reader]),
-    "field 'reader': 'implementation[dyn Reader]' writes its type in square brackets; write its type after an equals sign, such as implementation = StripeGateway".to_owned()
-)]
 #[case::empty_square_brackets(quote!(implementation[]), needs_a_type())]
 #[case::empty_braces(quote!(implementation{}), needs_a_type())]
 #[case::in_parentheses_through_a_macro(
@@ -53,6 +49,17 @@ fn an_implementation_in_brackets_is_refused_naming_the_brackets_written(
     #[case] expected: String,
 ) {
     assert_eq!(messages(settings), [expected]);
+}
+
+#[test]
+fn a_type_the_container_cannot_build_in_brackets_is_refused_as_after_an_equals_sign() {
+    assert_eq!(
+        messages(quote!(implementation[dyn Reader])),
+        [
+            "field 'reader': 'implementation[dyn Reader]' writes its type in square brackets; write its type after an equals sign, such as implementation = StripeGateway",
+            "field 'reader': 'dyn Reader' is not a type the container can build; write the type in full, such as implementation = StripeGateway",
+        ]
+    );
 }
 
 #[test]

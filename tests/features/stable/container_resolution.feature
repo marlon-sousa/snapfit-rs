@@ -194,9 +194,10 @@ Feature: Container Dependency Resolution
     And the error at line 17 of the fixture should say "field 'third_cache': 'deps(config; 4)' writes an array in parentheses; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
     And the compiler output should not mention "[[config]"
     And the error at line 19 of the fixture should say "field 'fourth_cache': 'deps(config + 1)' holds an entry that is no field; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
+    And the error at line 19 of the fixture should say "field 'fourth_cache': the deps entry 'config + 1' is not the name of a field; write another field's name, such as config"
     And the compiler output should not mention "deps = [config; 4]"
     And the compiler output should not mention "deps = [config + 1]"
-    And the compiler should report 4 errors
+    And the compiler should report 5 errors
 
   @v0_5_0 @regression
   Scenario: implementation given a list in parentheses is pointed to implementations, and given an array is asked for its type
@@ -220,9 +221,10 @@ Feature: Container Dependency Resolution
     And the error at line 16 of the fixture should say "field 'fifth': 'implementations{Postgres; Sqlite; Mysql}' writes an array in braces; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
     And the compiler output should not mention "= [["
     And the error at line 18 of the fixture should say "field 'sixth': 'implementations{dyn Store}' holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the error at line 18 of the fixture should say "field 'sixth': 'dyn Store' is not a type the container can build; write each type in full, such as implementations = [Postgres, Sqlite]"
     And the compiler output should not mention "implementations = [u8; 4]"
     And the compiler output should not mention "= [dyn Store]"
-    And the compiler should report 6 errors
+    And the compiler should report 7 errors
 
   @v0_5_0
   Scenario: implementations given a list, or an array's contents, in parentheses is told to write one list
@@ -231,9 +233,10 @@ Feature: Container Dependency Resolution
     Then the error at line 8 of the fixture should say "field 'first': 'implementations([Postgres])' writes its types in parentheses; write them in square brackets: implementations = [Postgres]"
     And the error at line 10 of the fixture should say "field 'second': 'implementations(Postgres; 4)' writes an array in parentheses; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
     And the error at line 12 of the fixture should say "field 'third': 'implementations([dyn Store])' holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the error at line 12 of the fixture should say "field 'third': 'dyn Store' is not a type the container can build; write each type in full, such as implementations = [Postgres, Sqlite]"
     And the compiler output should not mention "= [["
     And the compiler output should not mention "= [dyn Store]"
-    And the compiler should report 3 errors
+    And the compiler should report 4 errors
 
   @v0_5_0
   Scenario: implementation given an array in brackets is asked for the type the container builds

@@ -29,6 +29,51 @@ fn a_value_that_does_not_read_is_refused_before_the_refusals_found_beside_it() {
 }
 
 #[test]
+fn a_value_read_after_a_refusal_keeps_it_for_later() {
+    let accepted = Accepted::after(Some(first()), Ok(3));
+    assert_eq!(accepted, Ok(Accepted::new(3, vec![first()])));
+}
+
+#[test]
+fn a_value_that_does_not_read_after_a_refusal_gives_the_refusal_first() {
+    let refused = Accepted::<u8>::after(
+        Some(first()),
+        Err(DomainErrors::new(second(), vec![third()])),
+    );
+    assert_eq!(
+        refused,
+        Err(DomainErrors::new(first(), vec![second(), third()]))
+    );
+}
+
+#[test]
+fn a_value_with_no_refusal_before_it_is_read_as_itself() {
+    assert_eq!(
+        Accepted::after(None, Ok(3)),
+        Ok(Accepted::new(3, Vec::new()))
+    );
+    let errors = DomainErrors::from(second());
+    assert_eq!(
+        Accepted::<u8>::after(None, Err(errors.clone())),
+        Err(errors)
+    );
+}
+
+#[test]
+fn a_value_read_is_kept_as_some_with_its_refusals() {
+    let read = Accepted::transposed(Some(Accepted::new(3, vec![first()])));
+    assert_eq!(read, Accepted::new(Some(3), vec![first()]));
+}
+
+#[test]
+fn nothing_read_is_kept_as_none_with_no_refusal() {
+    assert_eq!(
+        Accepted::<Option<u8>>::transposed(None),
+        Accepted::new(None, Vec::new())
+    );
+}
+
+#[test]
 fn a_value_with_nothing_refused_finishes_as_itself() {
     assert_eq!(Accepted::new(3, Vec::new()).finish(), Ok(3));
 }

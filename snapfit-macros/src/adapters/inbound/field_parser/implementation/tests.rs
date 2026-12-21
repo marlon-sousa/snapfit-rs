@@ -7,9 +7,11 @@ use super::super::tests::{messages_of, parsed_field};
 use crate::domain::TypeShape;
 use crate::test_support::through_a_macro;
 
+mod blank_entry;
 mod brackets;
 mod lists;
 mod one_list;
+mod read_within;
 mod untaken;
 
 /// The field `reader` with `settings` in its `#[singleton(...)]`.
@@ -19,6 +21,15 @@ fn field(settings: TokenStream) -> syn::Field {
 
 fn messages(settings: TokenStream) -> Vec<String> {
     messages_of(&field(settings))
+}
+
+/// The factory-built field `db` with `settings` in its `#[singleton(...)]`.
+fn factory_field(settings: TokenStream) -> syn::Field {
+    parse_quote!(#[singleton(build = factory, #settings)] db: Arc<Db>)
+}
+
+fn factory_messages(settings: TokenStream) -> Vec<String> {
+    messages_of(&factory_field(settings))
 }
 
 fn implementation(settings: TokenStream) -> Option<syn::Type> {
