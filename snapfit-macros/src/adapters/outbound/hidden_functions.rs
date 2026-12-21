@@ -36,10 +36,9 @@ pub(super) fn emit_hidden_functions(plan: &Plan<'_>) -> TokenStream {
     }
 }
 
-/// `__snapfit_type_<field>`, which takes a reference to a value of the type
-/// the step's call builds and does nothing, absent for a factory's call,
-/// which its trait types. It returns nothing, so that a type with several
-/// lifetimes left out needs none named.
+/// `__snapfit_type_<field>`, taking a reference to the type the step's call
+/// builds and returning nothing, so that no left-out lifetime needs a name,
+/// or `None` for a factory's call, which its trait types.
 fn hidden_function(step: &Rc<Step<&FieldSyntax>>) -> Option<TokenStream> {
     let built_type = built_type(step)?;
     let function = hidden_function_ident(&step.syntax.ident);
