@@ -7,9 +7,6 @@ use syn::parse_quote;
 use super::parsed_field;
 use crate::domain::TypeSpelling;
 
-/// A field's type and the type its `implementation` names are each read
-/// for a type macro on their own, and the type its call builds is written
-/// as its implementation, when it names one.
 #[rstest]
 #[case::its_own_type_written_out(
     parse_quote! { #[transient] session: Session },

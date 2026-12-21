@@ -5,6 +5,9 @@ use strum::EnumIs;
 
 use crate::domain::dispatched_type::Variant;
 
+#[cfg(test)]
+mod tests;
+
 /// What the field's type is, as far as building it goes.
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum TypeShape {
