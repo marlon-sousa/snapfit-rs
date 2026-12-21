@@ -125,7 +125,8 @@ fn then_kiosk_builds_fresh_values(world: &mut ContainerWorld) {
             kiosk.get_vault().name(),
             kiosk.get_vault_provider().get().name(),
             kiosk.get_visit().vault.name(),
+            kiosk.get_visit_provider().get().vault.name(),
         ],
-        ["remote"; 3]
+        ["remote"; 4]
     );
 }

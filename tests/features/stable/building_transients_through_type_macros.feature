@@ -78,6 +78,7 @@ Feature: Building transients whose types are type macros
       | type_macro_transient_builder_without_finish_building_another_type_depended_on              | 11   |
       | type_macro_transient_named_through_a_macro_new_returning_another_type_depended_on          | 12   |
       | type_macro_transient_passed_to_two_setters_new_returning_another_type                      | 16   |
+      | type_macro_transient_new_returning_another_type_received_by_a_factory_and_a_transient     | 11   |
 
   @v0_5_0
   Scenario Outline: An async transient whose type is a type macro is one error, with a context or under a concurrent build
@@ -155,6 +156,80 @@ Feature: Building transients whose types are type macros
     Then the error at line 11 of the fixture should say "mismatched types"
     And every error should point at line 11 of the fixture
     And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: A sync fallible transient with a typed error whose type is a type macro is one error at the field's type, however many transients receive it
+    Given an invalid container fixture "type_macro_fallible_transient_with_a_typed_error_new_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "mismatched types"
+    And every error should point at line 13 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: A fallible transient whose type macro writes Self in its own definition is refused at the field and at the container
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_fallible_transient"
+    When the fixture is compiled
+    Then the error at line 12 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopTagProvider>`"
+    And the error at line 9 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: A transient whose type macro writes Self in its own definition, received by a singleton through its provider, is refused at the field and at the container
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_transient_received_by_a_singleton_through_its_provider"
+    When the fixture is compiled
+    Then the error at line 12 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopTagProvider>`"
+    And the error at line 9 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: A transient built by a builder without a finish, whose type macro writes Self in its own definition, is refused at the builder word and at the container
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_transient_built_by_a_builder_without_finish"
+    When the fixture is compiled
+    Then the error at line 10 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopTagProvider>`"
+    And the error at line 8 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: A transient built by default whose type macro writes Self in its own definition is refused at the field when a transient receives it as the container's type
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_transient_built_by_default_depended_on"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopCardProvider>`"
+    And every error should point at line 11 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: A transient built by default whose type macro writes Self in its own definition is refused in rustc's words when only the container's type has a default
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_transient_built_by_default_for_the_container_only"
+    When the fixture is compiled
+    Then the error at line 5 of the fixture should say "the trait bound `Tag<ShopTagProvider>: Default` is not satisfied"
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: A trait-object transient whose type macro writes Self in its own definition is refused in rustc's words when its implementation implements the trait for the container's type only
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_trait_object_transient_implemented_for_the_container_only"
+    When the fixture is compiled
+    Then the error at line 14 of the fixture should say "the trait bound `Plain: Named<Tag<ShopTagProvider>>` is not satisfied"
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: A transient whose type macro projects through Self in its own definition is refused in rustc's words
+    Given an invalid container fixture "type_macro_writing_a_projection_of_self_in_its_definition_transient"
+    When the fixture is compiled
+    Then the error at line 5 of the fixture should say "the trait bound `ShopTagProvider: HasTag` is not satisfied"
+    And the compiler output should mention "found for type `_`"
+
+  @v0_5_0
+  Scenario: A singleton whose type macro writes Self in its own definition is refused at the field for each transient that receives it
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_singleton_depended_on"
+    When the fixture is compiled
+    Then the error at line 12 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopCardProvider>`"
+    And every error should point at line 12 of the fixture
+    And the compiler should report 2 errors
 
   @v0_5_0
   Scenario: A transient built by a constructor whose type macro writes Self in its own definition is refused at the field, once for each provider that builds it, and at the container
