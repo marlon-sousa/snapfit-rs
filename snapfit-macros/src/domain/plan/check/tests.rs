@@ -33,3 +33,23 @@ fn a_value_is_checked_as_its_step_says_for_the_code_it_is_built_in(
         expected
     );
 }
+
+#[rstest]
+#[case::in_neither(Check::Assigned, Check::AssignedInClosure, false)]
+#[case::in_sync_code(Check::AssignedThroughHiddenFunction, Check::AssignedInClosure, true)]
+#[case::in_async_code(Check::Nothing, Check::AssignedThroughHiddenFunction, true)]
+#[case::in_both(
+    Check::AssignedThroughHiddenFunction,
+    Check::AssignedThroughHiddenFunction,
+    true
+)]
+fn a_step_needs_its_hidden_function_when_either_of_its_checks_goes_through_it(
+    #[case] sync_check: Check,
+    #[case] async_check: Check,
+    #[case] expected: bool,
+) {
+    assert_eq!(
+        step(sync_check, async_check).checks_through_hidden_function(),
+        expected
+    );
+}

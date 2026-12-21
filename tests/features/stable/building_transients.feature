@@ -331,6 +331,14 @@ Feature: Building transient fields afresh on every get
     And the error at line 8 of the fixture should say "mismatched types"
     And the compiler should report 3 errors
 
+  @v0_5_0
+  Scenario: A transient whose type macro writes a placeholder is refused in rustc's words, never as a type snapfit cannot infer
+    Given an invalid container fixture "type_macro_writing_a_placeholder_transient_depended_on"
+    When the fixture is compiled
+    Then the error at line 4 of the fixture should say "is not allowed within types on item signatures"
+    And the compiler output should not mention "type annotations needed"
+    And the compiler should report 3 errors
+
   @v0_5_0 @regression
   Scenario: A transient whose type macro is given Self is one error at the field's type, however many transients receive it
     Given an invalid container fixture "type_macro_given_self_transient_new_returning_another_type_depended_on"

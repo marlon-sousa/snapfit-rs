@@ -66,7 +66,7 @@ fn default() -> Call {
     TypeSpelling::Unnameable,
     Check::Nothing
 )]
-fn a_sync_value_is_assigned_for_a_singleton_and_in_a_closure_for_a_transient_unless_its_call_types_it_or_it_would_name_an_impl_trait(
+fn a_sync_value_is_assigned_for_a_singleton_and_in_a_closure_for_a_transient_through_the_hidden_function_for_a_type_macro_unless_its_call_types_it_or_it_would_name_an_impl_trait(
     #[case] call: Call,
     #[case] binding: Binding,
     #[case] built: TypeSpelling,
