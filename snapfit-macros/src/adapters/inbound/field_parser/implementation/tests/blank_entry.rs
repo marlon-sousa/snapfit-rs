@@ -1,17 +1,13 @@
 //! Tests: a quoted entry of `implementations` with no type in it, however
-//! written, is told it holds no type, never that a comma is extra (#339).
+//! written, is told it holds no type, never that a comma is extra.
 
 use proc_macro2::TokenStream;
 use quote::quote;
 use rstest::rstest;
-use syn::parse_quote;
 
-use super::super::super::tests::{about, messages_of};
+use super::super::super::tests::about;
+use super::factory_messages as messages;
 use crate::test_support::through_a_macro;
-
-fn messages(settings: TokenStream) -> Vec<String> {
-    messages_of(&parse_quote!(#[singleton(build = factory, #settings)] db: Arc<Db>))
-}
 
 fn blank() -> String {
     about(
@@ -51,6 +47,24 @@ fn through_a_macro_in_one_list_in_braces() -> TokenStream {
 #[case::raw(quote!(implementations = [Postgres, r"", r#" "#]), vec![blank(), blank()])]
 #[case::through_a_macro(blank_through_a_macro(), vec![blank()])]
 #[case::whole_list_through_a_macro(whole_list_through_a_macro(), vec![blank()])]
+#[case::ideographic_space(quote!(implementations = [Postgres, "\u{3000}"]), vec![blank()])]
+#[case::repeated_setting(
+    quote!(implementations = [""], implementations = [""]),
+    vec![
+        blank(),
+        blank(),
+        about("db", "implementations is given more than once; list every type in one implementations setting"),
+    ]
+)]
+#[case::beside_other_mistakes(
+    quote!(implementations = ["", "Sqlite", impl Db, ,]),
+    vec![
+        blank(),
+        about("db", "implementations takes types, not strings; write each unquoted, such as implementations = [Sqlite]"),
+        about("db", "'impl Db' is not a type the container can build; write each type in full, such as implementations = [Postgres, Sqlite]"),
+        about("db", "implementations has an entry with no type between two commas; remove the extra comma, or write the type"),
+    ]
+)]
 #[case::beside_an_extra_comma(
     quote!(implementations = ["", "  ", Postgres,,]),
     vec![
@@ -86,13 +100,17 @@ fn a_quoted_blank_entry_is_told_it_holds_no_type_not_that_a_comma_is_extra(
     assert_eq!(messages(settings), expected);
 }
 
-#[test]
-fn an_empty_byte_string_is_no_type() {
+#[rstest]
+#[case::byte_string(quote!(b""), "'b\"\"'")]
+#[case::c_string(quote!(c""), "'c\"\"'")]
+fn an_empty_byte_or_c_string_is_no_type(#[case] entry: TokenStream, #[case] written: &str) {
     assert_eq!(
-        messages(quote!(implementations = [Postgres, b""])),
+        messages(quote!(implementations = [Postgres, #entry])),
         [about(
             "db",
-            "'b\"\"' is not a type the container can build; write each type in full, such as implementations = [Postgres, Sqlite]"
+            &format!(
+                "{written} is not a type the container can build; write each type in full, such as implementations = [Postgres, Sqlite]"
+            )
         )]
     );
 }

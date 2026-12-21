@@ -23,6 +23,15 @@ fn messages(settings: TokenStream) -> Vec<String> {
     messages_of(&field(settings))
 }
 
+/// The factory-built field `db` with `settings` in its `#[singleton(...)]`.
+fn factory_field(settings: TokenStream) -> syn::Field {
+    parse_quote!(#[singleton(build = factory, #settings)] db: Arc<Db>)
+}
+
+fn factory_messages(settings: TokenStream) -> Vec<String> {
+    messages_of(&factory_field(settings))
+}
+
 fn implementation(settings: TokenStream) -> Option<syn::Type> {
     parsed_field(&field(settings))
         .unwrap()
