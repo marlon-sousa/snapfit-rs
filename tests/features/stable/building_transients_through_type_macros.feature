@@ -77,6 +77,7 @@ Feature: Building transients whose types are type macros
       | type_macro_transient_built_by_a_constructor_returning_another_type_depended_on             | 10   |
       | type_macro_transient_builder_without_finish_building_another_type_depended_on              | 11   |
       | type_macro_transient_named_through_a_macro_new_returning_another_type_depended_on          | 12   |
+      | type_macro_transient_passed_to_two_setters_new_returning_another_type                      | 16   |
 
   @v0_5_0
   Scenario Outline: An async transient whose type is a type macro is one error, with a context or under a concurrent build
@@ -119,6 +120,41 @@ Feature: Building transients whose types are type macros
     And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopCardProvider>`"
     And the error at line 8 of the fixture should say "mismatched types"
     And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: An async transient whose type macro writes Self in its own definition is refused at the field and at the container
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_async_transient"
+    When the fixture is compiled
+    Then the error at line 9 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Tag<Shop>`, found `Tag<ShopTagProvider>`"
+    And the error at line 6 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: A transient whose type holds a type macro writing Self in its own definition inside another type is refused at the field and at the container
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_inside_another_type_transient"
+    When the fixture is compiled
+    Then the error at line 10 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `Wrapper<Tag<Shop>>`, found `Wrapper<Tag<ShopTagProvider>>`"
+    And the error at line 7 of the fixture should say "mismatched types"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: A trait-object transient naming its implementation, whose type macro writes Self in its own definition, still builds, its provider handing out a type named after the provider
+    Given an invalid container fixture "type_macro_writing_self_in_its_definition_trait_object_transient_naming_its_implementation"
+    When the fixture is compiled
+    Then the error at line 15 of the fixture should say "mismatched types"
+    And the compiler output should mention "dyn Named<Tag<ShopTagProvider>>"
+    And every error should point at line 15 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: A transient whose Arc holds a type macro is one error at the field's type, however many transients receive it
+    Given an invalid container fixture "type_macro_inside_an_arc_transient_new_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "mismatched types"
+    And every error should point at line 11 of the fixture
+    And the compiler should report 1 errors
 
   @v0_5_0
   Scenario: A transient built by a constructor whose type macro writes Self in its own definition is refused at the field, once for each provider that builds it, and at the container
@@ -298,3 +334,8 @@ Feature: Building transients whose types are type macros
     Given a container fixture "type_macro_transients_typed_where_they_are_built" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning
+
+  @v0_5_0
+  Scenario: Transients typed through type macros are built afresh at every place that builds them
+    When the kiosk whose transients are typed through type macros is opened
+    Then every pass, from its getter, its provider or a visit, should be a new one, and every vault the remote one
