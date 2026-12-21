@@ -74,7 +74,7 @@ fn typed_through_hidden_function(
     let never = quote_spanned!(Span::mixed_site()=> __snapfit_never);
     quote!(
         let #checked;
-        if let ::core::option::Option::Some(#never) = ::core::option::Option::None {
+        if let ::std::option::Option::Some(#never) = ::std::option::Option::None {
             #container::#function(&#never);
             #checked = #never;
             return #checked;

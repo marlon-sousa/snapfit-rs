@@ -13,9 +13,9 @@ mod tests;
 /// the type the call builds.
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum Check {
-    /// Not checked: a factory's value, which its trait types, or that of a
-    /// transient that names no implementation and whose type, as written,
-    /// holds an `impl Trait`, which no `let` may name.
+    /// Not checked: a factory's value, which its trait types,
+    /// `Default::default()`'s, or one whose call builds a type that, as
+    /// written, holds an `impl Trait`, which no `let` may name.
     #[default]
     Nothing,
     /// By a destructuring assignment to a local of the type, for which

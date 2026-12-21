@@ -23,7 +23,7 @@ fn a_transient_whose_type_holds_a_type_macro_is_left_unbound_and_checked_through
 
     assert_eq!(
         built(item, "cart", ValueSource::ContainerFields),
-        "{let__snapfit_received_0={let__snapfit_unchecked=<session_type!()>::new();(||{let__snapfit_checked;iflet::core::option::Option::Some(__snapfit_never)=::core::option::Option::None{App::__snapfit_type_session(&__snapfit_never);__snapfit_checked=__snapfit_never;return__snapfit_checked;}(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()};{let__snapfit_unchecked=<Vec<cart_type!()>>::new(__snapfit_received_0);(||{let__snapfit_checked;iflet::core::option::Option::Some(__snapfit_never)=::core::option::Option::None{App::__snapfit_type_cart(&__snapfit_never);__snapfit_checked=__snapfit_never;return__snapfit_checked;}(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()}}"
+        "{let__snapfit_received_0={let__snapfit_unchecked=<session_type!()>::new();(||{let__snapfit_checked;iflet::std::option::Option::Some(__snapfit_never)=::std::option::Option::None{App::__snapfit_type_session(&__snapfit_never);__snapfit_checked=__snapfit_never;return__snapfit_checked;}(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()};{let__snapfit_unchecked=<Vec<cart_type!()>>::new(__snapfit_received_0);(||{let__snapfit_checked;iflet::std::option::Option::Some(__snapfit_never)=::std::option::Option::None{App::__snapfit_type_cart(&__snapfit_never);__snapfit_checked=__snapfit_never;return__snapfit_checked;}(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()}}"
     );
 }
 
@@ -40,6 +40,6 @@ fn a_transient_whose_implementation_is_a_type_macro_is_checked_through_its_hidde
 
     assert_eq!(
         built(item, "vault", ValueSource::ContainerFields),
-        "{let__snapfit_transient:Arc<dynVault>={let__snapfit_implementation=::std::sync::Arc::new({let__snapfit_unchecked=<remote!()>::new();(||{let__snapfit_checked;iflet::core::option::Option::Some(__snapfit_never)=::core::option::Option::None{App::__snapfit_type_vault(&__snapfit_never);__snapfit_checked=__snapfit_never;return__snapfit_checked;}(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()});__snapfit_implementation};__snapfit_transient}"
+        "{let__snapfit_transient:Arc<dynVault>={let__snapfit_implementation=::std::sync::Arc::new({let__snapfit_unchecked=<remote!()>::new();(||{let__snapfit_checked;iflet::std::option::Option::Some(__snapfit_never)=::std::option::Option::None{App::__snapfit_type_vault(&__snapfit_never);__snapfit_checked=__snapfit_never;return__snapfit_checked;}(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()});__snapfit_implementation};__snapfit_transient}"
     );
 }

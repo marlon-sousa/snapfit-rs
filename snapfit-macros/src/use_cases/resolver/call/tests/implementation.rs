@@ -1,10 +1,14 @@
 use rstest::rstest;
 
 use super::*;
+use crate::domain::TypeSpelling;
 
 fn named(shape: TypeShape, construction: Option<Construction>) -> DependencyDeclaration<()> {
     let mut dependency = dependency(shape, construction);
-    dependency.implementation = Implementation::Named(variant("Stripe"));
+    dependency.implementation = Implementation::Named {
+        variant: variant("Stripe"),
+        spelling: TypeSpelling::Written,
+    };
     dependency
 }
 

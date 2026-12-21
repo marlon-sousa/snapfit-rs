@@ -6,16 +6,6 @@ use crate::domain::{Binding, Call, Check, Constructor, TypeSpelling};
 #[cfg(test)]
 mod tests;
 
-/// How the type a field's call builds is written: as the type its
-/// `implementation` names, written as `implementation`, when it names one,
-/// and else as its own, written as `spelling`.
-pub(super) fn built_spelling(
-    spelling: TypeSpelling,
-    implementation: Option<TypeSpelling>,
-) -> TypeSpelling {
-    implementation.unwrap_or(spelling)
-}
-
 /// How a value built by `call`, which every place binds as `binding` says,
 /// whose call builds a type written as `built`, is checked in sync code: by
 /// an assignment for a singleton whose call does not type it already, and

@@ -109,13 +109,15 @@ fn declaration(
     // The type is kept exactly when one is named: the generated code builds it.
     let (named, implementation) = match implementation {
         Some(WrittenImplementation::One(ty)) => (
-            Implementation::Named(implementation_variant(ty.clone())?),
+            Implementation::Named {
+                variant: implementation_variant(ty.clone())?,
+                spelling: type_spelling(&ty),
+            },
             Some(ty),
         ),
         Some(WrittenImplementation::List(types)) => (implementation_list(types)?, None),
         None => (Implementation::OfField, None),
     };
-    let implementation_spelling = implementation.as_ref().map(type_spelling);
     let written = WrittenField {
         constructor,
         builder,
@@ -140,7 +142,6 @@ fn declaration(
     dependency.shape = type_shape(&field.field.ty);
     dependency.written_type = written_type(&field.field.ty);
     dependency.spelling = type_spelling(&field.field.ty);
-    dependency.implementation_spelling = implementation_spelling;
     dependency.prerequisites = siblings;
     dependency.parent_prerequisites = parents;
     Ok(dependency)

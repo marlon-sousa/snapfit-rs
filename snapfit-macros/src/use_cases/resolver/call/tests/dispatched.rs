@@ -1,7 +1,7 @@
 use rstest::rstest;
 
 use super::*;
-use crate::domain::{StaticDispatchProblem, TypeName};
+use crate::domain::{StaticDispatchProblem, TypeName, TypeSpelling};
 
 #[rstest]
 #[case::arc(TypeShape::Arc, Wrapping::ArcOfVariant)]
@@ -12,7 +12,10 @@ fn a_dispatched_field_wraps_its_implementation_in_its_variant_and_in_its_arc(
 ) {
     let db = TypeName::new("Db").unwrap();
     let mut dispatched = dependency(shape, None);
-    dispatched.implementation = Implementation::Named(variant("MySql"));
+    dispatched.implementation = Implementation::Named {
+        variant: variant("MySql"),
+        spelling: TypeSpelling::Written,
+    };
     let call = call_for(&dispatched, &Constructor::New, Some(&db));
     assert_eq!(call, Ok(constructor(wrapping)));
 }
@@ -52,7 +55,10 @@ fn a_dispatched_factory_field_lists_the_variants_it_returns_and_names_no_single_
         Ok(Call::Factory)
     );
 
-    factory.implementation = Implementation::Named(variant("MySql"));
+    factory.implementation = Implementation::Named {
+        variant: variant("MySql"),
+        spelling: TypeSpelling::Written,
+    };
     assert_eq!(
         call_for(&factory, &Constructor::New, Some(&db)),
         Err(DomainError::StaticDispatch(
