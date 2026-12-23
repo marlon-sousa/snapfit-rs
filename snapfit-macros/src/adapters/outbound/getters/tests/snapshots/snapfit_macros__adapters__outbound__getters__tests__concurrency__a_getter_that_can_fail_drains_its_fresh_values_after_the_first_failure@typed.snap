@@ -111,9 +111,9 @@ impl Agency {
     pub async fn try_get_booking(
         &self,
     ) -> ::std::result::Result<Booking, AgencyBookingError> {
-        let __snapfit_draining = ::snapfit::__private::Draining::<
+        let __snapfit_draining = <::snapfit::__private::Draining<
             AgencyBookingError,
-        >::default();
+        > as ::std::default::Default>::default();
         let __snapfit_stop = &__snapfit_draining;
         let __snapfit_assembled = async {
             ::std::result::Result::Ok({

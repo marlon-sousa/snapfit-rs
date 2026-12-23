@@ -42,7 +42,7 @@ pub(super) fn concurrent_body(plan: &Plan<'_>) -> TokenStream {
             #assembled
         },
         Fallibility::Fallible => quote! {
-            let #draining = #runtime::__private::Draining::<#runtime::BuildError>::default();
+            let #draining = <#runtime::__private::Draining<#runtime::BuildError> as ::std::default::Default>::default();
             let #stop = &#draining;
             #joined
             let __snapfit_assembled = async {
