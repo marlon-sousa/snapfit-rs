@@ -4,8 +4,7 @@
 use std::rc::Rc;
 
 use crate::domain::{
-    AsyncProblem, Concurrency, ContainerDeclaration, DependencyDeclaration, DomainError,
-    SettingPlace, Step,
+    AsyncProblem, Concurrency, ContainerDeclaration, DependencyDeclaration, DomainError, Step,
 };
 
 #[cfg(test)]
@@ -27,10 +26,7 @@ pub(crate) fn container_concurrency<C, F, S, T>(
             let refusal = DomainError::from(AsyncProblem::NothingToBuildConcurrently(
                 container.name.clone(),
             ));
-            Err(match setting.position {
-                Some(position) => refusal.at_setting(SettingPlace::Container(position)),
-                None => refusal,
-            })
+            Err(refusal.at_container_setting(setting.position))
         }
         concurrency => Ok(concurrency),
     }
