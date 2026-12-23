@@ -9,122 +9,143 @@ impl Shop {
             ::snapfit::BuildError,
         >::default();
         let __snapfit_stop = &__snapfit_draining;
-        let __snapfit_build_config = {
-            ::snapfit::__private::FutureExt::shared(async move {
-                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
-                    .stopped()
-                {
-                    return ::std::result::Result::Err(__snapfit_stopped);
+        let (__snapfit_build_config, __snapfit_handle_config) = ::snapfit::__private::FutureExt::remote_handle(
+            ::std::boxed::Box::pin({
+                async move {
+                    if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                        .stopped()
+                    {
+                        return ::std::result::Result::Err(__snapfit_stopped);
+                    }
+                    let __snapfit_value: Arc<Config> = ::std::sync::Arc::new({
+                        let __snapfit_unchecked = <Config>::new();
+                        (|| {
+                            let __snapfit_checked: Config;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
+                    });
+                    ::std::result::Result::Ok(::std::sync::Arc::new(__snapfit_value))
                 }
-                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new({
-                    let __snapfit_unchecked = <Config>::new();
-                    (|| {
-                        let __snapfit_checked: Config;
-                        (__snapfit_checked,) = (__snapfit_unchecked,);
-                        __snapfit_checked
-                    })()
-                });
-                ::std::result::Result::Ok(::std::sync::Arc::new(__snapfit_value))
-            })
-        };
-        let __snapfit_build_db = {
-            let __snapfit_build_config = ::std::clone::Clone::clone(
-                &__snapfit_build_config,
-            );
-            ::snapfit::__private::FutureExt::shared(async move {
-                let __snapfit_config = __snapfit_build_config.await?;
-                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
-                    .stopped()
-                {
-                    return ::std::result::Result::Err(__snapfit_stopped);
+            }),
+        );
+        let __snapfit_handle_config = ::snapfit::__private::FutureExt::shared(
+            __snapfit_handle_config,
+        );
+        let (__snapfit_build_db, __snapfit_handle_db) = ::snapfit::__private::FutureExt::remote_handle(
+            ::std::boxed::Box::pin({
+                let __snapfit_handle_config = ::std::clone::Clone::clone(
+                    &__snapfit_handle_config,
+                );
+                async move {
+                    let __snapfit_config = __snapfit_handle_config.await?;
+                    if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                        .stopped()
+                    {
+                        return ::std::result::Result::Err(__snapfit_stopped);
+                    }
+                    let __snapfit_value: Arc<Database> = ::std::sync::Arc::new({
+                        let __snapfit_unchecked = match <Database>::connect(
+                            <Arc<
+                                Config,
+                            > as ::std::clone::Clone>::clone(&__snapfit_config),
+                        ) {
+                            __snapfit_called => {
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            }
+                        };
+                        (|| {
+                            let __snapfit_checked: Database;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
+                    });
+                    ::std::result::Result::Ok(::std::sync::Arc::new(__snapfit_value))
                 }
-                let __snapfit_value: Arc<Database> = ::std::sync::Arc::new({
-                    let __snapfit_unchecked = match <Database>::connect(
-                        <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_config),
-                    ) {
-                        __snapfit_called => {
-                            ::std::future::IntoFuture::into_future(__snapfit_called)
-                                .await
-                        }
-                    };
-                    (|| {
-                        let __snapfit_checked: Database;
-                        (__snapfit_checked,) = (__snapfit_unchecked,);
-                        __snapfit_checked
-                    })()
-                });
-                ::std::result::Result::Ok(::std::sync::Arc::new(__snapfit_value))
-            })
-        };
-        let __snapfit_build_cache = {
-            let __snapfit_build_config = ::std::clone::Clone::clone(
-                &__snapfit_build_config,
-            );
-            ::snapfit::__private::FutureExt::shared(async move {
-                let __snapfit_config = __snapfit_build_config.await?;
-                if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
-                    .stopped()
-                {
-                    return ::std::result::Result::Err(__snapfit_stopped);
-                }
-                let __snapfit_building = async {
-                    ::std::result::Result::<
-                        Arc<Cache>,
-                        ::snapfit::BuildError,
-                    >::Ok(
-                        ::std::sync::Arc::new({
-                            let __snapfit_unchecked = match {
-                                let __snapfit_built = match <Cache>::new(
-                                    <Arc<
-                                        Config,
-                                    > as ::std::clone::Clone>::clone(&__snapfit_config),
-                                ) {
-                                    __snapfit_called => {
-                                        ::std::future::IntoFuture::into_future(__snapfit_called)
-                                            .await
+            }),
+        );
+        let __snapfit_handle_db = ::snapfit::__private::FutureExt::shared(
+            __snapfit_handle_db,
+        );
+        let (__snapfit_build_cache, __snapfit_handle_cache) = ::snapfit::__private::FutureExt::remote_handle(
+            ::std::boxed::Box::pin({
+                let __snapfit_handle_config = ::std::clone::Clone::clone(
+                    &__snapfit_handle_config,
+                );
+                async move {
+                    let __snapfit_config = __snapfit_handle_config.await?;
+                    if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
+                        .stopped()
+                    {
+                        return ::std::result::Result::Err(__snapfit_stopped);
+                    }
+                    let __snapfit_building = async {
+                        ::std::result::Result::<
+                            Arc<Cache>,
+                            ::snapfit::BuildError,
+                        >::Ok(
+                            ::std::sync::Arc::new({
+                                let __snapfit_unchecked = match {
+                                    let __snapfit_built = match <Cache>::new(
+                                        <Arc<
+                                            Config,
+                                        > as ::std::clone::Clone>::clone(&__snapfit_config),
+                                    ) {
+                                        __snapfit_called => {
+                                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                                .await
+                                        }
+                                    };
+                                    ::snapfit::__private::BuildResult::into_build_result(
+                                        __snapfit_built,
+                                        "Shop",
+                                        "cache",
+                                    )
+                                } {
+                                    ::std::result::Result::Ok(__snapfit_value) => {
+                                        __snapfit_value
+                                    }
+                                    ::std::result::Result::Err(__snapfit_error) => {
+                                        return ::std::result::Result::Err(
+                                            ::std::convert::From::from(__snapfit_error),
+                                        );
                                     }
                                 };
-                                ::snapfit::__private::BuildResult::into_build_result(
-                                    __snapfit_built,
-                                    "Shop",
-                                    "cache",
-                                )
-                            } {
-                                ::std::result::Result::Ok(__snapfit_value) => {
-                                    __snapfit_value
-                                }
-                                ::std::result::Result::Err(__snapfit_error) => {
-                                    return ::std::result::Result::Err(
-                                        ::std::convert::From::from(__snapfit_error),
-                                    );
-                                }
-                            };
-                            (|| {
-                                let __snapfit_checked: Cache;
-                                (__snapfit_checked,) = (__snapfit_unchecked,);
-                                __snapfit_checked
-                            })()
-                        }),
-                    )
-                };
-                match __snapfit_building.await {
-                    ::std::result::Result::Ok(__snapfit_value) => {
-                        ::std::result::Result::Ok(::std::sync::Arc::new(__snapfit_value))
-                    }
-                    ::std::result::Result::Err(__snapfit_error) => {
-                        ::std::result::Result::Err(__snapfit_stop.fail(__snapfit_error))
+                                (|| {
+                                    let __snapfit_checked: Cache;
+                                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                                    __snapfit_checked
+                                })()
+                            }),
+                        )
+                    };
+                    match __snapfit_building.await {
+                        ::std::result::Result::Ok(__snapfit_value) => {
+                            ::std::result::Result::Ok(
+                                ::std::sync::Arc::new(__snapfit_value),
+                            )
+                        }
+                        ::std::result::Result::Err(__snapfit_error) => {
+                            ::std::result::Result::Err(
+                                __snapfit_stop.fail(__snapfit_error),
+                            )
+                        }
                     }
                 }
-            })
-        };
+            }),
+        );
+        let __snapfit_handle_cache = ::snapfit::__private::FutureExt::shared(
+            __snapfit_handle_cache,
+        );
         let __snapfit_build_service = {
-            let __snapfit_build_db = ::std::clone::Clone::clone(&__snapfit_build_db);
-            let __snapfit_build_cache = ::std::clone::Clone::clone(
-                &__snapfit_build_cache,
+            let __snapfit_handle_db = ::std::clone::Clone::clone(&__snapfit_handle_db);
+            let __snapfit_handle_cache = ::std::clone::Clone::clone(
+                &__snapfit_handle_cache,
             );
             async move {
-                let __snapfit_db = __snapfit_build_db.await?;
-                let __snapfit_cache = __snapfit_build_cache.await?;
+                let __snapfit_db = __snapfit_handle_db.await?;
+                let __snapfit_cache = __snapfit_handle_cache.await?;
                 if let ::std::option::Option::Some(__snapfit_stopped) = __snapfit_stop
                     .stopped()
                 {
@@ -144,8 +165,17 @@ impl Shop {
                 ::std::result::Result::Ok(__snapfit_value)
             }
         };
-        let (__snapfit_config, __snapfit_db, __snapfit_cache, __snapfit_service) = ::snapfit::__private::join!(
-            __snapfit_build_config, __snapfit_build_db, __snapfit_build_cache,
+        let (
+            (),
+            __snapfit_config,
+            (),
+            __snapfit_db,
+            (),
+            __snapfit_cache,
+            __snapfit_service,
+        ) = ::snapfit::__private::join!(
+            __snapfit_build_config, __snapfit_handle_config, __snapfit_build_db,
+            __snapfit_handle_db, __snapfit_build_cache, __snapfit_handle_cache,
             __snapfit_build_service
         );
         let __snapfit_assembled = async {

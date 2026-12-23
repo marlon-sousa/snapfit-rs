@@ -47,6 +47,38 @@ Feature: Building an async container's singletons concurrently
     Then the notifier should start as soon as the inbox finishes, while the archive is still opening
 
   @v0_5_0
+  Scenario: A deep container compiles and builds in a task, however many singletons need one another
+    When the warehouse, 30 pallets that each rest on the one below, is built by a task
+    Then its top pallet should be 30 pallets high
+
+  @v0_5_0
+  Scenario: A singleton held by value is cloned only for the singletons that need it
+    When the kiosks, whose two tills each need its price list, are built concurrently
+    Then the price list should have been cloned twice, once for each till
+
+  @v0_5_0
+  Scenario: The future of new does not hold the shared builds, which would grow the caller's stack
+    When the library, whose two catalogues each load a large page, starts to be built
+    Then the future of its new should be smaller than one page
+
+  @v0_5_0
+  Scenario: A running build finishes whole when the only build that needs it has given up
+    When the cafe whose grinder fails while its boiler is still heating is built
+    Then try_new should return the grinder's failure
+    And the boiler should finish heating and be dropped, and the barista should never start
+
+  @v0_5_0
+  Scenario: A panic in what builds a singleton reaches the caller, and the running builds are dropped
+    When the cafe whose grinder panics while its boiler is still heating is built
+    Then the caller of new should meet the grinder's own panic
+    And the boiler should stop heating, and the barista should never start
+
+  @v0_5_0
+  Scenario: Dropping the future of new stops the running builds and starts no other
+    When the future of new is dropped while the boiler of a cafe is still heating
+    Then the boiler should stop heating, and the barista should never start
+
+  @v0_5_0
   Scenario: A container with nothing async accepts concurrent_build = false
     When the counter, which has nothing async and says concurrent_build = false, is built
     Then it should be built by its synchronous new, holding its settings

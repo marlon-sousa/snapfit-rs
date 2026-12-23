@@ -1,19 +1,21 @@
 //! Adapter: the body of an async container's `new()` or `try_new()` under
-//! `concurrent_build = true`: one future per singleton, sharing each one
-//! another reads, all joined. Plays the role of its parent.
+//! `concurrent_build = true`: one future per singleton, all joined, and
+//! a handle on the value of each one another reads. Plays the role of its parent.
 
-use proc_macro2::{Span, TokenStream};
-use quote::{format_ident, quote};
-use syn::ext::IdentExt;
+use proc_macro2::TokenStream;
+use quote::quote;
 
 use super::super::deprecation::assembled;
 use super::super::draining::{draining_ident, stop_check, stop_ident};
-use super::super::expr::{ErrorTarget, Site, ValueSource, cloned, construct, local_ident};
+use super::super::expr::{ErrorTarget, Site, ValueSource, cloned, construct};
 use crate::adapters::syntax::{FieldSyntax, Plan};
 use crate::domain::{Execution, Fallibility, FreshValues, Sharing, Step};
 
+mod joined;
 #[cfg(test)]
 mod tests;
+
+use joined::{build_ident, handle_ident, joined_futures, joined_outputs, local};
 
 /// Every singleton's build, joined. When one can fail, the first failure
 /// stops every build that has not started, and is returned once the running
@@ -21,8 +23,8 @@ mod tests;
 pub(super) fn concurrent_body(plan: &Plan<'_>) -> TokenStream {
     let runtime = &plan.syntax.runtime;
     let builds = plan.singletons().map(|step| build(plan, step));
-    let futures = plan.singletons().map(build_ident);
-    let locals = plan.singletons().map(local);
+    let futures = plan.singletons().map(|step| joined_futures(plan, step));
+    let outputs = plan.singletons().map(|step| joined_outputs(plan, step));
     let field_inits: Vec<_> = plan
         .singletons()
         .map(|step| field_init(plan, step))
@@ -32,7 +34,7 @@ pub(super) fn concurrent_body(plan: &Plan<'_>) -> TokenStream {
     let stop = stop_ident();
     let joined = quote! {
         #(#builds)*
-        let (#(#locals,)*) = #runtime::__private::join!(#(#futures),*);
+        let (#(#outputs,)*) = #runtime::__private::join!(#(#futures),*);
     };
     match plan.fallibility {
         Fallibility::Infallible => quote! {
@@ -52,12 +54,16 @@ pub(super) fn concurrent_body(plan: &Plan<'_>) -> TokenStream {
 }
 
 /// `let __snapfit_build_db = { ... };`: the future that awaits the
-/// singletons `step` reads, then builds it, shared when another singleton
-/// reads it.
+/// singletons `step` reads, then builds it. When another singleton reads
+/// it, the future comes with a handle that gives its value, and it is the
+/// handle that is shared: its type names the value alone, while sharing the
+/// future would nest each build's type in those of the builds that read it,
+/// as deep as the container goes. The build is boxed, or the future of
+/// `new()` would hold every shared build inline, on the caller's stack.
 fn build(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> TokenStream {
     let runtime = &plan.syntax.runtime;
     let future = build_ident(step);
-    let read_futures: Vec<_> = step.read.iter().map(|read| build_ident(read)).collect();
+    let read_handles: Vec<_> = step.read.iter().map(|read| handle_ident(read)).collect();
     let read_locals = step.read.iter().map(|read| local(read));
     let awaited = match plan.fallibility {
         Fallibility::Infallible => quote!(.await),
@@ -66,19 +72,23 @@ fn build(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> TokenStream {
     let built = built(plan, step);
     let body = quote! {
         async move {
-            #(let #read_locals = #read_futures #awaited;)*
+            #(let #read_locals = #read_handles #awaited;)*
             #built
         }
     };
-    let body = match plan.sharing(step) {
-        Sharing::Shared => quote!(#runtime::__private::FutureExt::shared(#body)),
-        Sharing::Alone => body,
-    };
-    quote! {
-        let #future = {
-            #(let #read_futures = ::std::clone::Clone::clone(&#read_futures);)*
-            #body
-        };
+    let body = quote! {{
+        #(let #read_handles = ::std::clone::Clone::clone(&#read_handles);)*
+        #body
+    }};
+    match plan.sharing(step) {
+        Sharing::Shared => {
+            let handle = handle_ident(step);
+            quote! {
+                let (#future, #handle) = #runtime::__private::FutureExt::remote_handle(::std::boxed::Box::pin(#body));
+                let #handle = #runtime::__private::FutureExt::shared(#handle);
+            }
+        }
+        Sharing::Alone => quote!(let #future = #body;),
     }
 }
 
@@ -150,19 +160,4 @@ fn field_init(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> TokenStream {
         Sharing::Alone => value,
     };
     quote!(#ident: #value)
-}
-
-/// The local a singleton is bound to once built, as a sequential build binds it.
-fn local(step: &Step<&FieldSyntax>) -> syn::Ident {
-    local_ident(&step.syntax.ident)
-}
-
-/// The future that builds a singleton. Its name has the macro's own
-/// hygiene, so that it never clashes with a local named after a field.
-fn build_ident(step: &Step<&FieldSyntax>) -> syn::Ident {
-    format_ident!(
-        "__snapfit_build_{}",
-        step.syntax.ident.unraw(),
-        span = Span::mixed_site()
-    )
 }
