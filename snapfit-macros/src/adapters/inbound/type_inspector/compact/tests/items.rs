@@ -3,6 +3,7 @@ use quote::quote;
 use rstest::rstest;
 
 use super::super::*;
+use crate::test_support::through_a_macro;
 
 #[rstest]
 #[case::a_let_with_a_type(quote!([u8; { let x: Vec<u8> = v; 1 }]), "[u8; { let x: Vec<u8> = v; 1 }]")]
@@ -75,10 +76,40 @@ fn a_value_quoted_where_a_type_is_expected_is_written_as_a_value(
 #[rstest]
 #[case::settings_one_comparing(quote!(implementation = Foo<u8>, fallible = a < b), "implementation = Foo<u8>, fallible = a < b")]
 #[case::a_comparison_after_a_type_in_brackets(quote!(context[Foo<u8>] = a < b), "context[Foo<u8>] = a < b")]
-#[case::an_empty_setting(quote!(a = 1,, b = 2), "a = 1,, b = 2")]
 #[case::settings_one_after_a_type(quote!(fallible = a < b, implementation = Foo<u8, u16>), "fallible = a < b, implementation = Foo<u8, u16>")]
-fn settings_are_quoted_each_on_its_own(#[case] tokens: TokenStream, #[case] written: &str) {
-    assert_eq!(quoted_settings(&tokens), written);
+fn settings_to_write_are_each_written_on_their_own(
+    #[case] tokens: TokenStream,
+    #[case] written: &str,
+) {
+    assert_eq!(settings_to_write(&tokens), written);
+}
+
+#[rstest]
+#[case::between_two_settings(quote!(a = 1,, b = 2), "a = 1, b = 2")]
+#[case::several_in_a_row(quote!(a = 1,,,, b = 2), "a = 1, b = 2")]
+#[case::before_the_first(quote!(, a = 1), "a = 1")]
+#[case::after_the_last(quote!(a = 1,,), "a = 1")]
+#[case::nothing_else(quote!(,,), "")]
+#[case::in_a_list(quote!(deps = [, a,, b,,]), "deps = [a, b,]")]
+#[case::in_a_call(quote!(build = builder(start = new,, finish = done)), "build = builder(start = new, finish = done)")]
+#[case::in_a_list_in_a_list(quote!(deps = [parent(a,, b),, c]), "deps = [parent(a, b), c]")]
+#[case::among_generic_arguments(quote!(implementation = Foo<u8,, u16>), "implementation = Foo<u8, u16>")]
+#[case::in_a_macro_call_that_keeps_its_own(quote!(implementation = cache!(a,, b),, deps = []), "implementation = cache!(a,, b), deps = []")]
+#[case::after_a_fragment_that_matched_nothing({ let nothing = through_a_macro(quote!()); quote!(#nothing, a = 1) }, "a = 1")]
+#[case::in_a_list_a_macro_passed({ let list = through_a_macro(quote!([a,, b])); quote!(deps = #list) }, "deps = [a, b]")]
+#[case::in_a_call_of_a_macro_a_macro_passed({ let path = through_a_macro(quote!(my::cache)); quote!(implementation = #path!(a,, b)) }, "implementation = my::cache!(a,, b)")]
+#[case::in_a_call_of_a_macro_by_its_path_kept(quote!(implementation = my::cache!(a,, b)), "implementation = my::cache!(a,, b)")]
+#[case::after_a_not_kept(quote!(fallible = !(a,, b)), "fallible = !(a,, b)")]
+#[case::after_a_not_equal(quote!(fallible = a != (b,, c)), "fallible = a != (b, c)")]
+#[case::in_an_attribute_kept(quote!(context = fn(#[my::attr(a,, b)] u8,, u8)), "context = fn(#[my::attr(a,, b)] u8, u8)")]
+#[case::in_braces_kept(quote!(implementation = [N<{ m(a,, b) }>,, c]), "implementation = [N<{ m(a,, b) }>, c]")]
+#[case::a_comma_after_a_comparison_kept(quote!(fallible = a <, deps = [b]), "fallible = a <, deps = [b]")]
+#[case::a_comma_after_an_angle_bracket_kept(quote!(implementation = Foo<, u8>), "implementation = Foo <, u8 >")]
+fn empty_entries_are_left_out_of_the_settings_to_write(
+    #[case] tokens: TokenStream,
+    #[case] written: &str,
+) {
+    assert_eq!(settings_to_write(&tokens), written);
 }
 
 #[rstest]

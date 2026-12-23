@@ -18,7 +18,7 @@ mod type_macro;
 
 pub(super) use compact::{
     compact_type_tokens, compact_value_tokens, quoted_entries, quoted_expr, quoted_fields,
-    quoted_path, quoted_settings, quoted_type, quoted_values,
+    quoted_path, quoted_type, quoted_values, settings_to_write,
 };
 pub(super) use spelling::type_spelling;
 pub(super) use type_macro::type_macro_in;
