@@ -255,9 +255,35 @@ Feature: Container Dependency Resolution
 
     Examples:
       | fixture                  | line | expected_error                          |
-      | planned_parent_container | 7    | #[container(parent = ...)]              |
-      | planned_introspection    | 7    | #[container(introspection = true)]      |
+      | planned_parent_container | 6    | #[container(parent = ...)]              |
+      | planned_introspection    | 6    | #[container(introspection = true)]      |
       | generic_container        | 4    | generic parameters on container 'Repo'  |
+
+  @v0_5_0 @regression
+  Scenario: Each planned setting of the container is refused at the setting, beside the container's other problems
+    Given an invalid container fixture "planned_settings_beside_others"
+    When the fixture is compiled
+    Then the error at line 10 of the fixture should say "#[container(introspection = true)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 11 of the fixture should say "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 12 of the fixture should say "the setting 'parent' is written more than once; keep one"
+    And the error at line 15 of the fixture should say "unknown dependency 'confog'"
+    And the error at line 29 of the fixture should say "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 33 of the fixture should say "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 43 of the fixture should say "#[container(introspection = true)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 43 of the fixture should say "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 44 of the fixture should say "generic parameters on container 'Generic' is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 50 of the fixture should say "#[container(introspection = true)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 51 of the fixture should say "the setting 'introspection' is written more than once; keep one"
+    And the error at line 60 of the fixture should say "the setting 'introspection' is written more than once; keep one"
+    And the compiler should report 12 errors
+
+  @v0_5_0
+  Scenario: Planned settings beside others that cannot be counted one way leave their errors at the container's name
+    Given an invalid container fixture "planned_settings_counted_apart"
+    When the fixture is compiled
+    Then the error at line 15 of the fixture should say "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 15 of the fixture should say "#[container(introspection = true)] is planned for a future version of snapfit and is not implemented yet"
+    And every error should point at line 15 of the fixture
 
   @v0_3_0 @regression
   Scenario Outline: A singleton whose type is not Clone is rustc's own error at the type its field declares
