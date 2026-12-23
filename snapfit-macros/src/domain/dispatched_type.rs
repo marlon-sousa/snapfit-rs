@@ -40,9 +40,9 @@ pub(crate) struct DispatchExtension<T> {
     pub(crate) variants: Vec<Variant<T>>,
 }
 
-/// An implementation written two ways that a dispatched type holds once,
-/// such as `Mock` and `self::Mock`: the spelling it holds, and the other,
-/// which the generated code checks is the same type.
+/// An implementation named twice that a dispatched type holds once: the
+/// naming it holds, and the other, spelled otherwise, such as `self::Mock`
+/// beside `Mock`, or the same.
 #[derive(new, Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Respelling<T> {
     pub(crate) kept: T,
@@ -50,14 +50,21 @@ pub(crate) struct Respelling<T> {
 }
 
 /// A dispatched type and every implementation it holds, in order, each once,
-/// with every other spelling of one of them.
+/// with every other naming of one of them.
 #[derive(new, Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DispatchedTypePlan<S, T> {
     pub(crate) syntax: S,
     pub(crate) first: Variant<T>,
     pub(crate) rest: Vec<Variant<T>>,
+    /// Each implementation named again, spelled otherwise, which the generated
+    /// code checks is the same type.
     #[new(default)]
     pub(crate) respelled: Vec<Respelling<T>>,
+    /// Each implementation named again as it is held, which needs no check of
+    /// its type, though what names it may set it apart in its syntax, such as
+    /// the allows of its field.
+    #[new(default)]
+    pub(crate) repeated: Vec<Respelling<T>>,
 }
 
 /// How the type a field's value has, once the field's own `Arc` is set

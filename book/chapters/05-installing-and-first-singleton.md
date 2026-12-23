@@ -4,7 +4,7 @@ Time to write a container of our own. We'll start as small as possible: one comp
 
 ## Adding Snapfit
 
-`snapfit` is one crate. Add `snapfit = "0.5"` under `[dependencies]` in your `Cargo.toml`. It gives you the `#[container]` attribute and the `Container` trait. You need Rust `1.85.0` or newer; your own crate can use any edition from 2018 on.
+`snapfit` is one crate. Add `snapfit = "0.5"` under `[dependencies]` in your `Cargo.toml`. It gives you the `#[container]` attribute and the `Container` trait. You need Rust `1.85.0` or newer; your own crate can use edition 2021 or 2024.
 
 ## A configuration to share
 
@@ -52,6 +52,6 @@ The same allocation, both times. Think of the one printer in an office: everyone
 
 ## Remember
 
-1. `snapfit` needs Rust `1.85.0` or newer, and your crate can use any edition from 2018 on.
+1. `snapfit` needs Rust `1.85.0` or newer, and your crate can use edition 2021 or 2024.
 2. A `#[singleton]` field with no `deps` needs nothing, so `ShopContainer::new()` builds it when it reaches the field, or earlier if a field declared before it needs it.
 3. For an `Arc<T>` field, your constructor returns `T`, and `snapfit` wraps it in `Arc::new(...)` for you.

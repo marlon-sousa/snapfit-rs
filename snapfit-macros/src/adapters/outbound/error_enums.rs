@@ -9,6 +9,7 @@ use syn::ext::IdentExt;
 use self::sources::{error_into_ident, error_source_ident, error_sources};
 use super::deprecation::container_name;
 use super::expr::variant_ident;
+use super::user_allows::user_allows;
 use crate::adapters::syntax::located_at;
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::{ErrorReport, Step};
@@ -130,8 +131,10 @@ fn declared_variant(variant: &Variant<'_>) -> TokenStream {
         "`{}` failed to build, with this error.",
         variant.field.ident.unraw()
     );
+    let allows = user_allows(variant.field);
     quote! {
         #[doc = #doc]
+        #allows
         #ident(#ty),
     }
 }

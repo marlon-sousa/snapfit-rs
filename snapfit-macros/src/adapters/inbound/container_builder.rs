@@ -8,7 +8,7 @@ use super::dispatch_declarations::DispatchDeclarations;
 use crate::adapters::syntax::{ContainerSyntax, Declaration, FieldDeclaration, is_user_attribute};
 use crate::domain::{
     Accepted, ConcurrencySetting, ContainerDeclaration, ContainerName, DomainError, DomainErrors,
-    SettingPosition, TypeParameters,
+    PlannedPositions, SettingPosition, TypeParameters,
 };
 
 /// The container's struct, with the parts each step has read.
@@ -20,6 +20,8 @@ pub(super) struct ContainerBuilder<'a> {
     /// Where `concurrent_build` is written, when it is and can be found.
     #[new(default)]
     pub(super) concurrency_position: Option<SettingPosition>,
+    #[new(default)]
+    pub(super) planned_positions: PlannedPositions,
     #[new(default)]
     pub(super) dispatch: DispatchDeclarations,
     #[new(default)]
@@ -57,6 +59,7 @@ impl ContainerBuilder<'_> {
         container.type_parameters = type_parameters(&self.item.generics);
         container.parent = parent;
         container.introspection = introspection;
+        container.planned_positions = self.planned_positions;
         container.field_defaults = field_defaults.defaults;
         container.concurrency = ConcurrencySetting::new(concurrency, self.concurrency_position);
         container.dispatched_types = self.dispatch.declarations;

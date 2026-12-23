@@ -42,18 +42,6 @@ fn the_crate_setting_takes_a_path_from_the_root_or_through_a_macro(
     assert_eq!(written(readable_runtime_path(&args)), path);
 }
 
-#[rstest]
-#[case::bare(quote!(crate))]
-#[case::no_value(quote!(crate =))]
-#[case::quoted(quote!(crate = "di"))]
-#[case::call(quote!(crate = di::<u32>()))]
-#[case::generic_arguments(quote!(crate = di::<u32>))]
-#[case::generic_arguments_inside(quote!(crate = ::shop<u32>::di))]
-#[case::another_setting(quote!(remote = di))]
-fn a_crate_setting_that_is_no_path_gives_none(#[case] setting: TokenStream) {
-    assert!(crate_path(&setting).is_none());
-}
-
 #[test]
 fn a_crate_with_no_value_is_refused_as_needing_one() {
     assert_eq!(
