@@ -20,7 +20,8 @@ use crate::domain::Respelling;
 /// which rustc reports at the type where a field or a list names it. Each
 /// other spelling of an implementation must be the type it holds; when it
 /// is not, snapfit's own message reports it there. In the checks' own
-/// items `Self` would not name the container.
+/// items `Self` would not name the container. The trait is bound in a `where`
+/// clause, since rustc suggests a type parameter after a bound written inline.
 pub(super) fn emit_checks(
     container: &ContainerSyntax,
     planned: &DispatchedTypeSyntax,
@@ -42,7 +43,11 @@ pub(super) fn emit_checks(
     quote! {
         const _: () = {
             #dispatches
-            fn __snapfit_implements<__SnapfitDispatched: ?::core::marker::Sized + #trait_path>() {}
+            fn __snapfit_implements<__SnapfitDispatched: ?::core::marker::Sized>()
+            where
+                __SnapfitDispatched: #trait_path,
+            {
+            }
             #(#implementations)*
             #(#respellings)*
             #(#repeated)*

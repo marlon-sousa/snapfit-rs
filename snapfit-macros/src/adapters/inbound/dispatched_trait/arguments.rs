@@ -8,20 +8,15 @@ use syn::ext::IdentExt;
 use syn::parse::{ParseStream, Parser};
 
 use super::super::darling_models::RuntimeMeta;
-use super::super::runtime_path::{crate_path, default_runtime_path};
+use super::super::runtime_path::readable_runtime_path;
 use crate::adapters::syntax::{is_word, settings};
 use crate::domain::{DispatchArguments, DispatchSetting, RuntimeValue};
 
 /// Every setting `args` holds, and the path of its first readable
 /// `crate = <path>`, or `::snapfit`.
 pub(super) fn arguments(args: &TokenStream) -> (DispatchArguments, syn::Path) {
-    let settings = settings(args);
-    let runtime = settings
-        .iter()
-        .find_map(crate_path)
-        .unwrap_or_else(default_runtime_path);
-    let arguments = DispatchArguments::new(settings.iter().map(setting).collect());
-    (arguments, runtime)
+    let arguments = DispatchArguments::new(settings(args).iter().map(setting).collect());
+    (arguments, readable_runtime_path(args))
 }
 
 fn setting(tokens: &TokenStream) -> DispatchSetting {

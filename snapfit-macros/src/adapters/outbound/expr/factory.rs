@@ -13,7 +13,8 @@ use crate::domain::{Link, Step};
 /// `<App as AppFactories>::build_auth(AppAuthInputs { config: ..., db: ... })`, at
 /// the field, where a missing implementation of the trait is reported. The
 /// container is named, at the field's span, since inside a provider's `get`
-/// `Self` is the provider.
+/// `Self` is the provider. The method has the field's span too, or
+/// rustc reports the missing trait of an `async fn` twice.
 pub(super) fn factory_call(
     step: &Step<&FieldSyntax>,
     site: Site<'_>,
@@ -23,7 +24,8 @@ pub(super) fn factory_call(
     let mut container = container_name(site.container);
     container.set_span(field.span());
     let factories_trait = trait_ident(&site.container.ident);
-    let method = method_ident(field);
+    let mut method = method_ident(field);
+    method.set_span(field.span());
     let inputs = inputs_ident(&site.container.ident, field);
     let fields = step
         .prerequisites

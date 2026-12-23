@@ -37,3 +37,18 @@ fn a_private_struct_stays_private() {
 
     insta::assert_snapshot!(pretty(emit_struct_definition(&plan)));
 }
+
+/// The snapshots, laid out through syn, leave the empty generics out.
+#[test]
+fn the_struct_is_written_with_empty_generics_so_that_rustc_suggests_no_type_parameter() {
+    let plan = plan_for(parse_quote! {
+        struct Shop {
+            #[singleton]
+            config: Arc<Config>,
+        }
+    });
+
+    let tokens = emit_struct_definition(&plan).to_string();
+
+    assert!(tokens.starts_with("struct Shop < > {"), "{tokens}");
+}

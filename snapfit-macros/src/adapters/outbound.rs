@@ -8,6 +8,7 @@ mod diagnostics;
 mod dispatch_impls;
 mod dispatched_types;
 mod draining;
+mod empty_generics;
 mod error_enums;
 mod expr;
 mod factories;
@@ -40,26 +41,22 @@ use user_allows::under_container_allows;
 /// statically, and adds its impls, each under the allows the user
 /// writes on the container.
 pub(crate) fn emit_container(plan: &Plan<'_>) -> TokenStream {
+    let allowed = |items| under_container_allows(&plan.syntax.attrs, items);
     let struct_def = struct_def::emit_struct_definition(plan);
-    let uses = uses::emit_uses(plan);
+    let uses = allowed(uses::emit_uses(plan));
     let dispatched_types = dispatched_types::emit_dispatched_types(
         plan.syntax,
         &plan.dispatched_types,
         &plan.syntax.vis,
         &plan.syntax.runtime,
     );
-    let impls = emit_impls(plan);
-
-    let written = quote! {
-        #uses
-        #dispatched_types
-        #impls
-    };
-    let written = under_container_allows(&plan.syntax.attrs, written);
+    let impls = allowed(emit_impls(plan));
 
     quote! {
         #struct_def
-        #written
+        #uses
+        #dispatched_types
+        #impls
     }
 }
 
