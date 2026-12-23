@@ -9,7 +9,7 @@ use super::super::{compile_errors, container_attribute};
 use crate::test_support::through_a_macro;
 
 const UNKNOWN: &str = "unknown dependency 'confog' on field 'db'. You must choose between the dependencies the container can wire: [config]";
-const BOGUS: &str = "Unknown field: `bogus`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`";
+const BOGUS: &str = "the container has no setting 'bogus'; its settings are crate, concurrent_build and field_defaults";
 const CRATE_AGAIN: &str = "the setting 'crate' is written more than once; keep one";
 const BUILD_AGAIN: &str = "field 'config': the setting 'build' is written more than once; keep one";
 const SECOND: &str = "multiple #[container] attributes are not allowed";
@@ -111,7 +111,7 @@ fn a_setting_written_again_is_refused_beside_every_other_mistake(
         }
     },
     &[
-        "field 'config': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`",
+        "field 'config': #[singleton] has no setting 'bogus'; its settings are deps, build, implementation, implementations, async and fallible",
         CRATE_AGAIN,
         "field 'db': the setting 'build' is written more than once; keep one",
     ],

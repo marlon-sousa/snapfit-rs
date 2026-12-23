@@ -11,9 +11,9 @@ fn messages(settings: proc_macro2::TokenStream) -> Vec<String> {
     messages_of(&field)
 }
 
-const UNKNOWN_OTHER: &str = "field 'cache': Unknown field: `other`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`";
+const UNKNOWN_OTHER: &str = "field 'cache': #[singleton] has no setting 'other'; its settings are deps, build, implementation, implementations, async and fallible";
 
-const UNKNOWN_BOGUS: &str = "field 'cache': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`";
+const UNKNOWN_BOGUS: &str = "field 'cache': #[singleton] has no setting 'bogus'; its settings are deps, build, implementation, implementations, async and fallible";
 
 fn unknown_build(word: &str) -> String {
     format!(
@@ -130,7 +130,14 @@ fn every_unknown_setting_is_reported_beside_a_repeated_implementation() {
     quote!(#bogus, #other)
 })]
 #[case::raw(quote!(r#bogus, r#other = 3))]
-#[case::raw_and_plain_repeated(quote!(r#bogus, bogus, r#other = 3))]
 fn every_unknown_setting_is_reported_on_its_own_by_its_plain_name(#[case] settings: TokenStream) {
     assert_eq!(messages(settings), [UNKNOWN_BOGUS, UNKNOWN_OTHER]);
+}
+
+#[test]
+fn an_unknown_setting_written_raw_and_plain_is_refused_each_time() {
+    assert_eq!(
+        messages(quote!(r#bogus, bogus, r#other = 3)),
+        [UNKNOWN_BOGUS, UNKNOWN_OTHER, UNKNOWN_BOGUS]
+    );
 }

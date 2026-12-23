@@ -41,6 +41,11 @@ def run_command(cmd: list[str], env: dict[str, str] | None = None) -> bool:
 
 Step = Callable[[], bool]
 
+# With incremental compilation, the default of a debug build, rustc 1.97 counts
+# an error once for each place that writes it, so every fixture, the book's too,
+# is compiled without it, as the scenarios that count errors expect.
+FIXTURES_ENV = {"CARGO_INCREMENTAL": "0"}
+
 
 def command(cmd: list[str], env: dict[str, str] | None = None) -> Step:
     """A step running `cmd` with `env` added to the environment."""
@@ -60,11 +65,11 @@ def checks() -> dict[str, list[Step]]:
         ],
         "arch": [lambda: architecture.check(get_repo_root())],
         "test": [
-            command(["cargo", "test", "--workspace", "--all-targets", "--locked"]),
+            command(["cargo", "test", "--workspace", "--all-targets", "--locked"], FIXTURES_ENV),
             # `--all-targets` leaves doctests out, such as the README's example.
-            command(["cargo", "test", "--workspace", "--doc", "--locked"]),
+            command(["cargo", "test", "--workspace", "--doc", "--locked"], FIXTURES_ENV),
             command([sys.executable, "-m", "unittest", "discover", "-s", "scripts", "-q"]),
-            command(["cargo", "test", "-p", "snapfit_bdd", "--features", "unstable", "--locked"]),
+            command(["cargo", "test", "-p", "snapfit_bdd", "--features", "unstable", "--locked"], FIXTURES_ENV),
         ],
         # The default build is what docs.rs documents; the unstable build must document cleanly too.
         "doc": [
@@ -81,7 +86,7 @@ def checks() -> dict[str, list[Step]]:
 
 def book_steps() -> list[Step]:
     """Every example, recorded output and compiler message of The Snapfit Book."""
-    return [command(["cargo", "test", "-p", "snapfit_book", "--all-targets", "--locked"])]
+    return [command(["cargo", "test", "-p", "snapfit_book", "--all-targets", "--locked"], FIXTURES_ENV)]
 
 
 ALIASES = {"fmt-check": "fmt", "arch-check": "arch", "book-check": "book"}

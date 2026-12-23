@@ -152,7 +152,7 @@ Feature: Building async singletons
     And on rustc 1.97 or newer, the compiler output should not mention ".await"
     And the compiler should report 1 errors
 
-  @v0_5_0 @regression
+  @v0_5_0
   Scenario Outline: An async fn building a field that does not say async = true where the generated code around it is async is the compiler's error at the field, with no .await to add inside the user's type
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
@@ -188,7 +188,7 @@ Feature: Building async singletons
       | async_new_building_a_dispatched_singleton_not_async | 20   |
       | async_new_building_a_dispatched_transient_not_async | 19   |
 
-  @v0_5_0 @regression
+  @v0_5_0
   Scenario: Several fields of an async container built by the wrong call are each one error, at their own field, with no .await to add
     Given an invalid container fixture "async_container_with_several_fields_built_by_the_wrong_call"
     When the fixture is compiled
@@ -201,7 +201,7 @@ Feature: Building async singletons
     And the compiler output should not mention "not one of the implementations"
     And the compiler should report 4 errors
 
-  @v0_5_0 @regression
+  @v0_5_0
   Scenario: Several fields built by the wrong call in a concurrent build and in a getter async through a dependency are each one error, at their own field, with no .await to add
     Given an invalid container fixture "async_concurrent_container_with_several_fields_built_by_the_wrong_call"
     When the fixture is compiled
@@ -213,7 +213,7 @@ Feature: Building async singletons
     And the compiler output should not mention "not one of the implementations"
     And the compiler should report 3 errors
 
-  @v0_5_0 @regression
+  @v0_5_0
   Scenario: An async container written by a macro reports each field built by the wrong call once, at the field, with no .await to add
     Given an invalid container fixture "async_container_through_a_macro_building_fields_not_async"
     When the fixture is compiled
@@ -223,7 +223,7 @@ Feature: Building async singletons
     And the compiler output should not mention "cannot be known at compilation time"
     And the compiler should report 2 errors
 
-  @v0_5_0 @regression
+  @v0_5_0
   Scenario: A concurrent build written by a macro reports each implementation built by an async fn once, at its token in the macro's call, with no .await to add
     Given an invalid container fixture "async_concurrent_container_through_a_macro_building_implementations_not_async"
     When the fixture is compiled

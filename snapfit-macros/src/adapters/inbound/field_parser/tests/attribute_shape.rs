@@ -85,8 +85,8 @@ fn settings_in_other_brackets_point_at_themselves_when_another_setting_does_not_
         refusals,
         [
             (
-                "field 'db': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`".to_owned(),
-                None
+                "field 'db': #[singleton] has no setting 'bogus'; its settings are deps, build, implementation, implementations, async and fallible".to_owned(),
+                at(1)
             ),
             (
                 "field 'db': fallible takes its value after '=', not in braces; write fallible = true, or fallible = false".to_owned(),
