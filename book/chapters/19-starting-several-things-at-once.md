@@ -98,13 +98,15 @@ Here's what happened, in order:
 4. **Everything built was dropped whole.** The database connected, and its connection was closed properly, because the shop wasn't going to open.
 5. **`try_new()` returned the first failure,** a `BuildError` naming `payments`, with Stripe's own error kept whole, as in [Chapter 15](15-when-building-can-fail.md).
 
-Why let the database finish instead of stopping it at once? Stopping a future in the middle of its `.await` drops it right there, halfway through whatever it was doing, such as a handshake with a server. `snapfit` never does that to a build. Every build either runs to its end or never starts, so each service only ever sees the two cases it was written for. The price is time: a shop that fails takes as long to give up as the slowest build that was already running.
+Why let the database finish instead of stopping it at once? Stopping a future in the middle of its `.await` drops it right there, halfway through whatever it was doing, such as a handshake with a server. After a failure, `snapfit` never does that to a build. Every build then either runs to its end or never starts, so a failure next door never leaves a service half open. The price is time: a shop that fails takes as long to give up as the slowest build that was already running.
+
+Two things still stop a build in the middle. If another build panics, the panic reaches whoever called `new()` or `try_new()`, and the builds still running are dropped. And if the caller gives up waiting, for example because a timeout ran out, every running build stops at the `.await` it was waiting on, as in [Chapter 18](18-waiting-while-the-shop-starts.md).
 
 ## What sharing asks for
 
 When builds run one after another, each singleton is handed to the next build and that's that. When they run at once, the builds that need the same singleton share it while they all wait. Here, three builds share `config`.
 
-That matters when you hand the future of `new()` to a `spawn`, which may move it to another thread, as Chapter 18 described. A future that may move between threads must be `Send`. Under `concurrent_build = true`, that also needs every singleton that another singleton depends on to be `Sync`, which means it can be read from several threads at once. Most types are, including every type in our shop. The compiler checks it at the `spawn`, and names the type that isn't.
+That matters when you hand the future of `new()` to a `spawn`, which may move it to another thread, as Chapter 18 described. A future that may move between threads must be `Send`. Under `concurrent_build = true`, that also needs every singleton that another singleton depends on, directly or through a transient's provider, to be `Sync`, which means it can be read from several threads at once. Most types are, including every type in our shop. The compiler checks it at the `spawn`, and names the type that isn't.
 
 ## What the compiler checks
 
