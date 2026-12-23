@@ -10,8 +10,10 @@
 /// its generated getter, which stays synchronous.
 ///
 /// The future `new()` returns is not promised to be `Send`: it is `Send`
-/// when every singleton's build is and every singleton is, which rustc
-/// checks wherever the code names the container.
+/// when every singleton's build is and every singleton is, and, under
+/// `concurrent_build = true`, every singleton another singleton needs,
+/// itself or through a transient's provider, is also `Sync`. rustc checks
+/// this wherever the code names the container.
 #[allow(async_fn_in_trait)]
 pub trait AsyncContainer: Sized {
     /// Builds every singleton in dependency order, awaiting those built
