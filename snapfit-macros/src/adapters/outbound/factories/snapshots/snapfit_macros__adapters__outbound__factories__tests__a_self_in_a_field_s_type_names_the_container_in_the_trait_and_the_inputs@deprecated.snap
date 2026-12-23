@@ -1,0 +1,18 @@
+---
+source: snapfit-macros/src/adapters/outbound/factories/tests.rs
+expression: pretty(emit_factories(&plan_for(item)))
+---
+///The factories of `Shop`, one for each field marked `build = factory`, which you implement on `Shop`.
+pub trait ShopFactories {
+    ///Builds `registry` from its inputs.
+    fn build_registry(inputs: ShopRegistryInputs) -> Arc<Tag<__SnapfitShop>>;
+    ///Builds `tag` from its inputs.
+    fn build_tag(inputs: ShopTagInputs) -> Tag<__SnapfitShop>;
+}
+///The dependencies `registry` is built from, by name, passed to `ShopFactories::build_registry`.
+pub struct ShopRegistryInputs {}
+///The dependencies `tag` is built from, by name, passed to `ShopFactories::build_tag`.
+pub struct ShopTagInputs {
+    ///The container's `registry`.
+    pub registry: Arc<Tag<__SnapfitShop>>,
+}

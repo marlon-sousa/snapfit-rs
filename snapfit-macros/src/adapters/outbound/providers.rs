@@ -8,6 +8,8 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
+use super::container_self::container_self;
+use super::deprecation::container_name;
 use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
 use super::getters::private_interfaces;
 use super::transient_value::{TransientValue, transient_value};
@@ -93,7 +95,7 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         unused,
     } = transient_value(step, site, plan.concurrency);
 
-    quote! {
+    let provider_items = quote! {
         #[doc = #doc]
         #vis struct #provider {
             #(#fields,)*
@@ -104,7 +106,7 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         // derive would add one at its name for each provider that holds it.
         impl ::std::clone::Clone for #provider {
             #[inline]
-            fn clone(&self) -> Self {
+            fn clone(&self) -> #provider {
                 #value
             }
         }
@@ -123,5 +125,6 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
                 #body
             }
         }
-    }
+    };
+    container_self(provider_items, &container_name(site.container))
 }

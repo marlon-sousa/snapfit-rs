@@ -53,6 +53,6 @@ fn refused(
     let fallback = fallback_struct(item);
     let parts = read_readable_parts(item);
     let types = fallback_dispatched_types(&parts.declarations, &parts.extensions, &parts.fields);
-    let aliases = emit_fallback_aliases(&types, &item.vis, runtime);
+    let aliases = emit_fallback_aliases(item, &types, runtime);
     quote!(#errors #fallback #aliases)
 }

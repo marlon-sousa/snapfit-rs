@@ -5,6 +5,8 @@ use quote::{ToTokens, format_ident, quote};
 use syn::ext::IdentExt;
 
 use super::asyncness::asyncness;
+use super::container_self::container_self;
+use super::deprecation::container_name;
 use super::getters::private_interfaces;
 use super::providers::provider_ident;
 use crate::adapters::syntax::located_at;
@@ -38,14 +40,15 @@ pub(super) fn emit_factories(plan: &Plan<'_>) -> TokenStream {
         .iter()
         .map(|step| inputs_struct(container, vis, step));
 
-    quote! {
+    let factories_items = quote! {
         #[doc = #trait_doc]
         #vis trait #factories_trait {
             #(#methods)*
         }
 
         #(#inputs)*
-    }
+    };
+    container_self(factories_items, &container_name(plan.syntax))
 }
 
 /// `<Container>Factories`, shown at the container but with the macro's own
