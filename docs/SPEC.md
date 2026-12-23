@@ -117,7 +117,7 @@ Most dependency injection frameworks in Rust fall into two undesirable extremes:
 * **Zero-Cost Direct Getters:** Direct, compile-time checked getters (`get_<dep>()`) for fast production code — singletons are cloned on read, and transients are freshly constructed on every call with zero `dyn Any` overhead.
 * **First-Class Static Polymorphism:** One generated type stands for a closed list of a trait's implementations, called through a `match` with no vtable, so backends swap and tests build a mock variant without `Arc<dyn Trait>` (§7).
 * **Eager Async Boot with Synchronous Getters:** All async connections (databases, external APIs) are resolved while `AppContainer::new().await` builds the container, with no runtime assumed, while the getters of its singletons remain **100% synchronous, non-blocking, and instant** for web request handlers (§8).
-* **Child Containers & Testing Overrides:** Fluent `.builder().with_*(mock)` overrides for testing, and macro-driven child containers that copy parent singletons for request-scoped workflows.
+* **Child Containers & Testing Overrides (planned, §9 and §10):** Fluent `.builder().with_*(mock)` overrides for testing, and macro-driven child containers that copy parent singletons for request-scoped workflows.
 
 ---
 
@@ -163,11 +163,11 @@ pub struct AppContainer {
 
 | Setting | Options | Default | Description |
 | :--- | :--- | :--- | :--- |
-| **`parent`** | Type Identifier | None | Marks this container as a Child Scope copying/inheriting singletons from a parent container. |
+| **`parent`** | Type Identifier | None | (Planned) Marks this container as a Child Scope copying/inheriting singletons from a parent container. |
 | **`field_defaults`** | `field_defaults(leaf_build = ..., async = ..., fallible = ...)`, each setting optional, at least one written (below) | None | How the container's fields are built when they do not say: `leaf_build` for every field with no `deps` and no `build` of its own (§5), `async` and `fallible` for every field, singleton or transient, that does not write its own (below). |
 | **`concurrent_build`** | `true`, `false` | `false` | Whether the singletons of an async container, and the fresh values of an async transient, are built concurrently, each as soon as what it needs is built, or one after another (§8). |
-| **`introspection`** | `true`, `false`, also in quotes (`"true"`), or the bare word for `true` | `false` | When `true`, generates `.dependency_graph()` and runtime inspection methods for BDD testing or runtime visualization. |
-| **`crate`** | A path, unquoted | `::snapfit` | The path the generated code reaches snapfit's runtime crate through, for a crate that depends on snapfit under another name, such as `di = { package = "snapfit", version = "0.4" }`, or reaches it through another crate that re-exports it: `#[container(crate = di)]` ([#162](https://github.com/marlon-sousa/snapfit-rs/issues/162)). |
+| **`introspection`** | `true`, `false`, also in quotes (`"true"`), or the bare word for `true` | `false` | (Planned) When `true`, generates `.dependency_graph()` and runtime inspection methods for BDD testing or runtime visualization. |
+| **`crate`** | A path, unquoted | `::snapfit` | The path the generated code reaches snapfit's runtime crate through, for a crate that depends on snapfit under another name, such as `di = { package = "snapfit", version = "0.5" }`, or reaches it through another crate that re-exports it: `#[container(crate = di)]` ([#162](https://github.com/marlon-sousa/snapfit-rs/issues/162)). |
 
 `crate` takes a path written as Rust writes one, such as `di`, `::di` or `my_app::di`, and every path the generated code writes to snapfit, such as `::snapfit::Container`, then starts from it instead. A quoted value, such as `crate = "di"`, is refused, asking for it unquoted, and so is a value that is not a path, such as `crate = 3`. A crate that renames snapfit writes the macros through the name it gives, such as `#[di::container(crate = di)]`.
 
@@ -263,7 +263,7 @@ The `#[container]` attribute macro actively shapes the memory layout of the gene
 | **Singleton** | `#[singleton]` or `#[singleton(deps = [...])]` | **Stored in struct.** | Constructed once during `new()` or `try_new()`, awaited when the container is async (§8). Returned by `.clone()`. |
 | **Transient** | `#[transient]` or `#[transient(deps = [...])]` | **Stripped from struct memory.** | **Zero struct bytes allocated.** Reconstructed on every `get_<name>()` call, or by its provider (§4.A to §4.E). |
 | **Static Dispatch** | `#[static_dispatch_for(Trait as Name)]` on the container, fields typed `Name` or `Arc<Name>` | **Stored in struct as declared.** | Calls go through a `match` over the implementations, with no vtable (§7). |
-| **Scoped** | `#[container(parent = ...)]` | Inherited / Scope-local. | Clones/borrows parent singletons and instantiates request-local instances. |
+| **Scoped (planned, §10)** | `#[container(parent = ...)]` | Inherited / Scope-local. | Clones/borrows parent singletons and instantiates request-local instances. |
 
 ### A. Transients (`#[transient]`)
 
@@ -837,7 +837,7 @@ let users = app.get_user_service();
 * **The names stay:** an async container builds with `pub async fn new() -> Self`, or, when one of its singletons is fallible, `pub async fn try_new() -> Result<Self, snapfit::BuildError>`. Rust's convention keeps an async function's plain name, and a caller that forgets `.await` meets rustc's own error, which suggests adding it. Making one singleton async turns `AppContainer::new()` into `AppContainer::new().await`, and every caller is told.
 * **No `Default`:** `Default::default()` cannot be awaited, so an async container implements no `Default`, and neither `Container` nor `FallibleContainer`.
 * **The traits:** an async container implements `snapfit::AsyncContainer`, whose `async fn new() -> Self` calls its own, or, when it can fail, `snapfit::AsyncFallibleContainer`, whose `async fn try_new() -> Result<Self, BuildError>` does. They mirror `Container` and `FallibleContainer`, with Rust's own `async fn` in a trait.
-* **`Send` is not promised:** the future of `AppContainer::new()` is `Send` when every singleton's build is and every singleton is `Send`, since each one built is held while the next is awaited; under `concurrent_build = true`, every singleton another singleton needs must also be `Sync`, since the builds that need it share it; rustc checks this wherever the code names the container, such as a `spawn` of it. The traits make no such promise, so that every async container implements its trait whatever its fields hold; code generic over them cannot ask for `Send` until Rust stabilises a way to, such as `C: AsyncContainer<new(..): Send>`, which is still experimental. A later version may add, without breaking anyone, a setting that asks a container for a second trait whose future is `Send`.
+* **`Send` is not promised:** the future of `AppContainer::new()` is `Send` when every singleton's build is and every singleton is `Send`, since each one built is held while the next is awaited; under `concurrent_build = true`, every singleton another singleton needs, itself or through a transient's provider, must also be `Sync`, since the builds that need it share it; rustc checks this wherever the code names the container, such as a `spawn` of it. The traits make no such promise, so that every async container implements its trait whatever its fields hold; code generic over them cannot ask for `Send` until Rust stabilises a way to, such as `C: AsyncContainer<new(..): Send>`, which is still experimental. A later version may add, without breaking anyone, a setting that asks a container for a second trait whose future is `Send`.
 * **Cancelling:** the caller may drop the future of `new()` before it completes, by a timeout or a `select!`, as with any async function; the singletons already built are dropped, and each one being built stops at the `.await` it was waiting on.
 
 ### Concurrent builds (`concurrent_build`)
@@ -874,7 +874,9 @@ impl snapfit::AsyncContainer for AppContainer {
 
 ---
 
-## 9. Testing Overrides via Generated Builders
+## 9. Testing Overrides via Generated Builders (planned)
+
+> Not implemented yet: the macro generates no `builder()` and no `with_*()` (see [§0](#0-what-ships-in-each-version)).
 
 A sketch written before 0.5.0: the name of the builder's finish, here `init()`, is still to be decided, on [#42](https://github.com/marlon-sousa/snapfit-rs/issues/42).
 
@@ -900,7 +902,9 @@ async fn test_controller_with_mock_db() {
 
 ---
 
-## 10. Request-Scoped Child Containers
+## 10. Request-Scoped Child Containers (planned)
+
+> Not implemented yet: `parent = ...` on the container and `parent(dep)` in `deps` are compile errors (see [§0](#0-what-ships-in-each-version)).
 
 Child containers allow request-scoped dependencies (e.g. `UserSession`, `RequestId`) to borrow application singletons without re-creating them. A provider (§4.B) that a parent's singleton holds never holds a request-scoped value, since nothing built once captures what lives shorter than it; the rest of their interplay is designed with child containers ([#43](https://github.com/marlon-sousa/snapfit-rs/issues/43)):
 
@@ -942,7 +946,7 @@ How the crates and the macro's code are organised, and the rules the code follow
 
 ## 12. Container Introspection (planned)
 
-> Not implemented in 0.1.0: `introspection = true` is a compile error and the descriptor types were removed from the runtime crate (see [§0](#0-what-ships-in-each-version)).
+> Not implemented yet: `introspection = true` is a compile error and the descriptor types were removed from the runtime crate (see [§0](#0-what-ships-in-each-version)).
 
 Users can request a description of the container's graph in the container settings:
 

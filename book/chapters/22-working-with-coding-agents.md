@@ -52,6 +52,7 @@ You can copy this section into your project's `AGENTS.md`:
 3. **Named Edges Over Wrapper Types:** When wiring multiple instances of the same type (such as `read_db` and `write_db`), declare separate named fields on the container rather than creating wrapper newtypes.
 4. **Same-Typed Dependencies by Name:** When a constructor takes two or more dependencies of the same type, build the field with `build = builder` or `build = factory`, never with positional `deps`, so the order of `deps` no longer decides who gets what. Prefer a builder, where the compiler checks every setter's name; in a factory, name every input where it is passed.
 5. **Logic Where It Belongs:** Logic about what a type is stays in its constructor or builder; logic about how the application is wired, such as choosing an implementation from configuration, goes in a factory next to the container.
+6. **Settings That Match the Code:** Write `fallible = true` on a field when what builds it returns a `Result`, and `async = true` when what builds it is awaited; when most fields share one, say it once with `#[container(field_defaults(...))]`, and let the others say `false`. A singleton that lists a `#[transient]` in its `deps` receives its provider, not a value, so that it can ask for a fresh value whenever it needs one. A service that must not name the container's types, such as one in another crate, takes a plain function that makes the value instead, which a factory builds from the provider.
 ```
 
 ## Which problem this solves
