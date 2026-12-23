@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
 macro_rules! store {
-    ($name:ident, $row:ty) => {
+    ($item:ident, $row:ty, $name:ident) => {
         #[snapfit::static_dispatch]
-        pub trait $name<T> {
-            fn put(&self, item: T, row: $row);
+        pub trait $name<$item> {
+            fn put(&self, item: $item, row: $row);
         }
     };
 }
 
-store!(Store, Arc<Ordr>);
+store!(Item, Arc<Ordr>, Store);

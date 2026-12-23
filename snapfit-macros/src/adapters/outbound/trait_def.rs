@@ -26,9 +26,7 @@ pub(crate) fn emit_trait_definition(syntax: &TraitSyntax) -> TokenStream {
         items,
         ..
     } = &syntax.item;
-    let (outer, inner): (Vec<_>, Vec<_>) = attrs
-        .iter()
-        .partition(|attr| matches!(attr.style, syn::AttrStyle::Outer));
+    let (outer, inner): (Vec<_>, Vec<_>) = attrs.iter().partition(is_outer);
     let parameters = if generics.params.is_empty() {
         empty_generics(ident)
     } else {
@@ -43,4 +41,8 @@ pub(crate) fn emit_trait_definition(syntax: &TraitSyntax) -> TokenStream {
         quote!(#(#inner)* #(#items)*).to_tokens(body);
     });
     definition
+}
+
+fn is_outer(attr: &&syn::Attribute) -> bool {
+    matches!(attr.style, syn::AttrStyle::Outer)
 }

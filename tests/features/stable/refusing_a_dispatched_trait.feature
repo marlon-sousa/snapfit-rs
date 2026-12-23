@@ -265,8 +265,10 @@ Feature: Refusing a trait that static dispatch cannot follow
 
     Examples:
       | fixture                                                             | line | expected_error                           |
-      | misspelt_constant_in_a_dispatched_trait                             | 5    | cannot find value `LENGHT` in this scope |
-      | undeclared_type_parameter_in_a_dispatched_trait                     | 5    | cannot find type `T` in this scope       |
+      | misspelt_constant_in_a_dispatched_trait                             | 7    | cannot find value `LENGHT` in this scope |
+      | undeclared_type_parameter_in_a_supertrait                           | 4    | cannot find type `T` in this scope       |
+      | misspelt_constant_in_a_supertrait                                   | 6    | cannot find value `LENGHT` in this scope |
+      | misspelt_type_in_a_dispatched_trait_with_empty_brackets             | 5    | cannot find type `Ordr` in this scope    |
       | misspelt_type_in_a_dispatched_trait_through_a_macro                 | 12   | cannot find type `Ordr` in this scope    |
       | misspelt_type_in_a_dispatched_trait_with_parameters_through_a_macro | 12   | cannot find type `Ordr` in this scope    |
 
@@ -276,4 +278,50 @@ Feature: Refusing a trait that static dispatch cannot follow
     When the fixture is compiled
     Then the error at line 12 of the fixture should say "cannot find type `Ordr` in this scope"
     And every error should point at line 12 of the fixture
+    And the compiler should report 2 errors
+
+  @v0_5_0 @regression
+  Scenario: Misspelt types in a supertrait and in the where clause of one trait are one error at each word, with no type parameter suggested
+    Given an invalid dispatched trait fixture "misspelt_types_in_a_supertrait_and_a_where_clause"
+    When the fixture is compiled
+    Then the error at line 6 of the fixture should say "cannot find type `Ordr` in this scope"
+    And the error at line 8 of the fixture should say "cannot find type `Rw` in this scope"
+    And the error at line 14 of the fixture should say "cannot find type `Itm` in this scope"
+    And the error at line 16 of the fixture should say "cannot find type `Bx` in this scope"
+    And the compiler output should not mention "you might be missing a"
+    And the compiler should report 4 errors
+
+  @v0_5_0 @regression
+  Scenario: A dispatched trait whose type macro names an unknown type is refused in rustc's words, once for each place that writes the type, with no type parameter suggested
+    Given an invalid dispatched trait fixture "misspelt_type_named_by_a_type_macro_in_a_dispatched_trait"
+    When the fixture is compiled
+    Then the error at line 5 of the fixture should say "cannot find type `Ordr` in this scope"
+    And the compiler output should not mention "you might be missing a type parameter"
+    And every error should point at line 5 of the fixture
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: A dispatched trait with parameters whose type macro names an unknown type is still suggested a type parameter
+    Given an invalid dispatched trait fixture "misspelt_type_named_by_a_type_macro_in_a_dispatched_trait_with_parameters"
+    When the fixture is compiled
+    Then the error at line 5 of the fixture should say "cannot find type `Ordr` in this scope"
+    And the compiler output should mention "you might be missing a type parameter"
+    And every error should point at line 5 of the fixture
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: An undeclared lifetime in a dispatched trait with parameters is one error, which suggests declaring it on the trait
+    Given an invalid dispatched trait fixture "undeclared_lifetime_in_a_trait_dispatched_with_parameters"
+    When the fixture is compiled
+    Then the error at line 5 of the fixture should say "use of undeclared lifetime name `'a`"
+    And the compiler output should mention "pub trait Store<'a, T>"
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: An undeclared lifetime in a dispatched trait without parameters is two errors at that place, which suggest declaring it on the method
+    Given an invalid dispatched trait fixture "undeclared_lifetime_in_a_trait_dispatched_without_parameters"
+    When the fixture is compiled
+    Then the error at line 5 of the fixture should say "use of undeclared lifetime name `'a`"
+    And the compiler output should mention "consider introducing lifetime `'a` here"
+    And every error should point at line 5 of the fixture
     And the compiler should report 2 errors
