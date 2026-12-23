@@ -149,10 +149,3 @@ fn variant(
 pub(super) fn local_ident(field: &syn::Ident) -> syn::Ident {
     format_ident!("__snapfit_{}", field.unraw(), span = field.span())
 }
-
-/// The macro's own span, shown at `user`: rustc reports there, and still
-/// takes the tokens for generated code, so that rustc 1.97 suggests no edit
-/// inside the user's tokens and clippy lints none of them as the user's.
-fn located_at(user: Span) -> Span {
-    Span::call_site().located_at(user)
-}

@@ -1,18 +1,19 @@
 //! Adapter: reads `build = builder` and `build = builder(start = ..., finish = ...)`.
 
+use quote::format_ident;
 use strum::EnumString;
 
 use super::super::darling_models::single_word;
 use super::written::written_settings;
-use crate::adapters::syntax::{BuilderSyntax, ident_word};
+use crate::adapters::syntax::{BuilderSyntax, ident_word, located_at};
 use crate::domain::{BuilderMethods, BuilderProblem, DependencyName, DomainError, FunctionName};
 
 #[cfg(test)]
 mod tests;
 
 /// The functions the builder chain starts and finishes with: the ones the
-/// settings name, and `builder` and `build`, spelt at the `builder` word, for
-/// the ones they leave out. Every setting that is not `start` or `finish`
+/// settings name, and `builder` and `build`, borrowing the `builder` word,
+/// for the ones they leave out. Every setting that is not `start` or `finish`
 /// with a function's name, once each, is refused, all in one error.
 pub(super) fn methods(
     dependency: &DependencyName,
@@ -29,10 +30,10 @@ pub(super) fn methods(
     let syntax = BuilderSyntax {
         start: read
             .start
-            .unwrap_or_else(|| syn::Ident::new("builder", word.span())),
+            .unwrap_or_else(|| format_ident!("builder", span = located_at(word.span()))),
         finish: read
             .finish
-            .unwrap_or_else(|| syn::Ident::new("build", word.span())),
+            .unwrap_or_else(|| format_ident!("build", span = located_at(word.span()))),
     };
     let methods = BuilderMethods::new(
         FunctionName::new(syntax.start.to_string())?,
