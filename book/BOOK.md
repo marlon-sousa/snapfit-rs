@@ -53,7 +53,7 @@ The book does not open with `snapfit`. Part 1 follows the shop without it: servi
 
 ### Limits, honestly
 
-Each edition teaches only what its release does, and never tells what an earlier version did or what changed since: the changelog does. Where an experienced reader would ask for something the release does not do, the book says so in one sentence, and may say that it could come in a later version, without promising what or when.
+Each edition teaches only what its release does, and never tells what an earlier version of `snapfit` did or what changed since: the changelog does. Where an experienced reader would ask for something the release does not do, the book says so in one sentence, and may say that it could come in a later version, without promising what or when.
 
 ## Contents (`0.5`)
 

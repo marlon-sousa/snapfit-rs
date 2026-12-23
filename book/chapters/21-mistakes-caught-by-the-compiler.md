@@ -38,7 +38,7 @@ name: ch21_quoted_constructor
 
 ## A setting in the wrong place
 
-`leaf_build` says how a container builds its leaves, the fields that need nothing and say nothing about how they are built, so it is one of the defaults of a container's fields, and it goes inside `field_defaults(...)`, as `field_defaults(leaf_build = default)`, which [Chapter 7](07-wiring-dependencies-and-constructors.md) shows. Written straight on `#[container]`, it is refused at the setting itself, because the container has no setting of that name:
+`leaf_build` is about the whole container, so it's tempting to write it straight on `#[container]`. But it's one of the defaults of a container's fields: it says how the container builds its leaves, the fields that need nothing and say nothing about how they are built. So it goes inside `field_defaults(...)`, as `field_defaults(leaf_build = default)`, which [Chapter 7](07-wiring-dependencies-and-constructors.md) shows. Written on `#[container]` itself, it is refused at the setting, because the container has no setting of that name:
 
 ```compile-error
 name: ch21_leaf_build_on_the_container
