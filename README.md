@@ -48,7 +48,7 @@ Most Rust applications eventually face three unsatisfying choices for wiring com
 <!-- snapfit:releases -->
 
 <!-- github-only -->
-* **Current Version:** `0.4.0`. Read the book sources in [`book/chapters/`](https://github.com/marlon-sousa/snapfit-rs/blob/main/book/chapters/README.md) or run every book example with `cargo xtask book-check`.
+* **Current Version:** `0.5.0`. Read the book sources in [`book/chapters/`](https://github.com/marlon-sousa/snapfit-rs/blob/main/book/chapters/README.md) or run every book example with `cargo xtask book-check`.
 <!-- end github-only -->
 
 ---
@@ -59,7 +59,7 @@ Add snapfit to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-snapfit = "0.4"
+snapfit = "0.5"
 ```
 
 Then declare the container:

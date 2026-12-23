@@ -1494,7 +1494,7 @@ checksum = "e8e2fb0f499abb4d162f2bedad68f5ef91a1682b5a03596ddb67efd37768d100"
 
 [[package]]
 name = "snapfit"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "futures-util",
  "rstest",
@@ -1504,7 +1504,7 @@ dependencies = [
 
 [[package]]
 name = "snapfit-macros"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "darling",
  "derive-new",
@@ -1525,7 +1525,7 @@ dependencies = [
 
 [[package]]
 name = "snapfit_bdd"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "bon",
  "compile-outcomes",
@@ -1541,7 +1541,7 @@ dependencies = [
 
 [[package]]
 name = "snapfit_book"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "bon",
  "compile-outcomes",
@@ -2110,7 +2110,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xtask"
-version = "0.4.0"
+version = "0.5.0"
 
 [[package]]
 name = "yoke"

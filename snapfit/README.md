@@ -50,7 +50,7 @@ Add snapfit to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-snapfit = "0.4"
+snapfit = "0.5"
 ```
 
 Then declare the container:
