@@ -32,8 +32,8 @@ pub(crate) use errors::{
     DomainError, DomainErrors, Enclosed, EnclosedList, EnclosedType, Enclosure, Feature,
     FeatureProblem, FieldDefaultsProblem, GraphProblem, ItemProblem, LifecyclePosition,
     ListEntries, ListedSetting, Pipeline, SettingList, SettingPlace, SettingProblem, SettingSource,
-    ShapeProblem, StaticDispatchProblem, SuggestedType, Suggestion, TraitObjectProblem,
-    TypedErrorProblem, UnknownSetting, Unreadability,
+    SeveralLifecycles, ShapeProblem, StaticDispatchProblem, SuggestedType, Suggestion,
+    TraitObjectProblem, TypedErrorProblem, UnknownSetting, Unreadability,
 };
 pub(crate) use names::{
     ConstantName, ContainerName, DependencyName, FunctionName, MacroName, MethodName, SetterName,

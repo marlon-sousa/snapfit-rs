@@ -43,7 +43,7 @@ Feature: Container Dependency Resolution
       | unknown_dependency         | 13   | unknown dependency 'confog' on field 'db'. You must choose between the dependencies the container can wire: [config, user_service] |
       | dependency_cycle           | 9    | dependency cycle: service_a depends on service_b, which depends on service_a                                                       |
       | self_dependency_cycle      | 8    | dependency cycle: service_a depends on itself                                                                                      |
-      | conflicting_lifecycle      | 8    | field 'config' cannot declare multiple lifecycle attributes                                                                        |
+      | conflicting_lifecycle      | 8    | field 'config' has both #[singleton] and #[transient]; keep one                                                                    |
       | tuple_struct_container     | 7    | tuple structs are not supported by #[container]; use named fields                                                                  |
       | second_container_attribute | 8    | multiple #[container] attributes are not allowed                                                                                   |
 
