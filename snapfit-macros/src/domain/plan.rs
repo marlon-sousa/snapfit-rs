@@ -12,6 +12,7 @@ use crate::domain::dispatched_type::{Dispatch, DispatchedTypePlan};
 use crate::domain::names::DependencyName;
 
 mod binding;
+mod capturing;
 mod check;
 mod error_report;
 mod fresh_values;
@@ -19,6 +20,7 @@ mod fresh_values;
 mod tests;
 
 pub(crate) use binding::Binding;
+pub(crate) use capturing::Capturing;
 pub(crate) use check::Check;
 pub(crate) use error_report::ErrorReport;
 pub(crate) use fresh_values::{FreshValues, Gathering};
@@ -79,6 +81,8 @@ pub(crate) struct Step<F> {
     pub(crate) value_gathering: Gathering,
     #[new(default)]
     pub(crate) binding: Binding,
+    #[new(default)]
+    pub(crate) capturing: Capturing,
     /// How a value of this step, built by a sync call in sync code, is
     /// checked to be the type its call builds.
     #[new(default)]
