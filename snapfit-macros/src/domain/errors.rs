@@ -26,8 +26,8 @@ use crate::domain::names::DependencyName;
 
 pub(crate) use accumulated::{Accepted, DomainErrors, Pipeline};
 pub(crate) use arguments::{
-    ArgumentProblem, BooleanProblem, Brackets, Enclosed, EnclosedList, EnclosedType, Enclosure,
-    ListEntries, SuggestedType,
+    ArgumentProblem, BooleanProblem, BracedWord, Brackets, BuildSetting, Enclosed, EnclosedList,
+    EnclosedType, Enclosure, ListEntries, ListedSetting, SettingList, ShapeProblem, SuggestedType,
 };
 pub(crate) use asynchrony::AsyncProblem;
 pub(crate) use attribute::AttributeProblem;

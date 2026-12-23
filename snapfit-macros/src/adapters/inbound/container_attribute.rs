@@ -7,12 +7,13 @@ use proc_macro2::TokenStream;
 
 use super::container_settings::{ContainerSettings, container_problem, container_settings};
 use super::darling_models::{
-    ContainerAttrMeta, Placed, ReadAttribute, Repeats, UnreadableAttribute, WrittenSetting,
-    read_alone, without_repeats, written_settings,
+    ContainerAttrMeta, Placed, ReadAttribute, Repeats, UnreadableAttribute, Written,
+    WrittenSetting, read_alone, without_repeats, written_settings,
 };
 use crate::adapters::syntax::is_container_attribute;
 use crate::domain::{
-    Accepted, ArgumentProblem, DeclarationProblem, DomainError, DomainErrors, SettingPlace,
+    Accepted, ArgumentProblem, DeclarationProblem, DomainError, DomainErrors, SettingList,
+    SettingPlace,
 };
 
 /// The settings, with the problems that leave them readable, such as a
@@ -23,8 +24,10 @@ pub(super) fn read_container_settings(
     args: TokenStream,
     attrs: &[syn::Attribute],
 ) -> Result<Accepted<ContainerSettings>, DomainErrors> {
-    let written = written_settings(args.clone()).unwrap_or_default();
-    let Repeats { kept, again } = without_repeats(&written);
+    let Written {
+        settings, shapes, ..
+    } = written_settings(args.clone(), SettingList::Container).unwrap_or_default();
+    let Repeats { kept, again, .. } = without_repeats(&settings, &shapes);
     let (alone, mut refused) = problems_alone(&kept);
     let (meta, repeated) = container_meta(args);
     refused.extend(repeated);

@@ -7,6 +7,7 @@ use crate::domain::Lifecycle;
 mod boolean;
 mod enclosure;
 mod list_setting;
+mod shape;
 mod type_setting;
 
 pub(crate) use boolean::BooleanProblem;
@@ -15,6 +16,7 @@ pub(crate) use enclosure::{
     Brackets, Enclosed, EnclosedList, EnclosedType, Enclosure, ListEntries, SuggestedType,
 };
 use list_setting::ListSetting;
+pub(crate) use shape::{BracedWord, BuildSetting, ListedSetting, SettingList, ShapeProblem};
 use type_setting::{TypeSetting, list_in_implementation};
 
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
@@ -25,6 +27,9 @@ pub(crate) enum ArgumentProblem {
     /// A setting that takes `true` or `false`, written another way.
     #[display("{_0}")]
     Boolean(BooleanProblem),
+    /// A setting's value written in a shape the setting does not take.
+    #[display("{_0}")]
+    Shape(Box<ShapeProblem>),
     #[display("a name in the attribute cannot be blank")]
     BlankName,
     #[display("snapfit's attributes take their settings in parentheses, not after '='")]

@@ -18,9 +18,11 @@ fn the_container_attribute_reads_every_setting() {
 
     assert_eq!(
         meta.parent,
-        Some(ParentTypeMeta::Named("AppContainer".to_string()))
+        Some(Enclosable::Value(ParentTypeMeta::Named(
+            "AppContainer".to_string()
+        )))
     );
-    assert!(meta.introspection);
+    assert_eq!(meta.introspection, Some(Enclosable::Value(true)));
     assert_eq!(
         meta.concurrent_build,
         Some(BooleanMeta::True(quote::format_ident!("concurrent_build")))
@@ -29,7 +31,10 @@ fn the_container_attribute_reads_every_setting() {
         meta.field_defaults,
         Some(FieldDefaultsMeta::List(_))
     ));
-    assert_eq!(meta.runtime, Some(RuntimeMeta::Path(syn::parse_quote!(di))));
+    assert_eq!(
+        meta.runtime,
+        Some(Enclosable::Value(RuntimeMeta::Path(syn::parse_quote!(di))))
+    );
 }
 
 #[test]
@@ -42,6 +47,8 @@ fn the_container_attribute_reads_a_quoted_parent_and_no_settings() {
         .settings;
     assert_eq!(
         meta.parent,
-        Some(ParentTypeMeta::Named("ParentScope".to_string()))
+        Some(Enclosable::Value(ParentTypeMeta::Named(
+            "ParentScope".to_string()
+        )))
     );
 }

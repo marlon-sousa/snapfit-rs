@@ -6,8 +6,10 @@ use crate::domain::Lifecycle;
 
 mod bare;
 mod container;
+mod container_macro_input;
 mod macro_input;
 mod raw_words;
+mod shapes;
 mod unreadable;
 
 fn sibling(name: &str) -> PrerequisiteEntry {

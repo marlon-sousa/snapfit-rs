@@ -3,6 +3,7 @@ use quote::{ToTokens, quote};
 use rstest::rstest;
 
 use super::*;
+use crate::adapters::inbound::darling_models::ContainerAttrMeta;
 use crate::test_support::through_a_macro;
 
 fn written(path: syn::Path) -> String {
@@ -56,9 +57,34 @@ fn a_crate_setting_that_is_no_path_gives_none(#[case] setting: TokenStream) {
 #[test]
 fn a_crate_with_no_value_is_refused_as_needing_one() {
     assert_eq!(
-        runtime_path(Some(RuntimeMeta::Bare))
+        runtime_path(Some(Enclosable::Value(RuntimeMeta::Bare)))
             .unwrap_err()
             .to_string(),
         "the setting 'crate' needs a value, such as crate = snapfit"
+    );
+}
+
+#[rstest]
+#[case::path_in_parentheses(quote!(crate(di)), "parentheses", "crate = di")]
+#[case::long_path_in_square_brackets(
+    quote!(crate[::shop::di]),
+    "square brackets",
+    "crate = ::shop::di"
+)]
+#[case::empty_braces(quote!(crate{}), "braces", "it after an equals sign, such as crate = snapfit")]
+#[case::raw_path(quote!(crate(r#snapfit)), "parentheses", "crate = r#snapfit")]
+#[case::quoted(quote!(crate("di")), "parentheses", "it after an equals sign, such as crate = snapfit")]
+#[case::two_paths(quote!(crate(di, snapfit)), "parentheses", "it after an equals sign, such as crate = snapfit")]
+fn a_crate_in_brackets_is_told_to_write_its_path_after_an_equals_sign(
+    #[case] args: TokenStream,
+    #[case] brackets: &str,
+    #[case] write: &str,
+) {
+    let meta = ContainerAttrMeta::from_tokens(args).unwrap();
+    assert_eq!(
+        runtime_path(meta.settings.runtime).unwrap_err().to_string(),
+        format!(
+            "crate takes the path snapfit is reached through after '=', not in {brackets}; write {write}"
+        )
     );
 }

@@ -35,7 +35,9 @@ use derive_new::new;
 use itertools::Itertools;
 
 use crate::adapters::syntax::{Declaration, FieldDeclaration, ReadableParts};
-use crate::domain::{Accepted, DeclarationProblem, DomainErrors, Pipeline, SettingPosition};
+use crate::domain::{
+    Accepted, DeclarationProblem, DomainErrors, Pipeline, SettingList, SettingPosition,
+};
 use container_attribute::read_container_settings;
 use container_builder::ContainerBuilder;
 use darling_models::{ContainerAttrMeta, Placed, read_alone, written_settings};
@@ -80,8 +82,9 @@ fn read_settings(
 /// Where `concurrent_build` is written among the settings, when they can be
 /// counted, for a policy's refusal of it to point at.
 fn concurrency_position(args: TokenStream) -> Option<SettingPosition> {
-    let written = written_settings(args).ok()?;
+    let written = written_settings(args, SettingList::Container).ok()?;
     written
+        .settings
         .iter()
         .filter_map(read_alone::<ContainerAttrMeta>)
         .find(writes_concurrency)?
