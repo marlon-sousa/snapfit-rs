@@ -3,7 +3,7 @@
 use darling::FromMeta;
 use proc_macro2::TokenStream;
 
-use super::type_inspector::quoted_settings;
+use super::type_inspector::settings_to_write;
 use crate::adapters::inbound::brackets::list_in_parentheses;
 use crate::domain::{ArgumentProblem, Lifecycle, SettingList};
 
@@ -110,7 +110,7 @@ impl DependencyAttrMeta {
                 Err(brackets) => Err(UnreadableAttribute::whole(ArgumentProblem::InBrackets {
                     lifecycle,
                     brackets,
-                    value: quoted_settings(&list.tokens),
+                    value: settings_to_write(&list.tokens),
                 })),
             },
             syn::Meta::NameValue(_) => Err(UnreadableAttribute::whole(ArgumentProblem::Assigned)),

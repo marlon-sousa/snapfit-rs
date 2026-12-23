@@ -25,6 +25,16 @@ Feature: Refusing settings written in square brackets or braces
     And the error at line 17 of the fixture should say "extend_static_dispatch cannot be read: it takes its settings in parentheses, not in braces; write it as extend_static_dispatch(Db, [Postgres])"
     And the compiler should report 2 errors
 
+  @v0_5_0
+  Scenario: What to write instead of settings in other brackets leaves out their empty entries
+    Given an invalid container fixture "empty_entries_in_other_brackets"
+    When the fixture is compiled
+    Then the error at line 14 of the fixture should say "static_dispatch_for cannot be read: it takes its settings in parentheses, not in braces; write it as static_dispatch_for(Database as Db)"
+    And the error at line 15 of the fixture should say "extend_static_dispatch cannot be read: it takes its settings in parentheses, not in square brackets; write it as extend_static_dispatch(Db, [Postgres, Sqlite])"
+    And the error at line 19 of the fixture should say "field 'cache': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(build = default, deps = [config])]"
+    And the error at line 21 of the fixture should say "field 'pool': snapfit's attributes take their settings in parentheses, not in braces; write #[singleton(deps = [config, cache])]"
+    And the compiler should report 4 errors
+
   @v0_5_0 @regression
   Scenario: Settings in square brackets or braces written through a macro are refused as when written by hand
     Given an invalid container fixture "settings_in_other_brackets_through_a_macro"

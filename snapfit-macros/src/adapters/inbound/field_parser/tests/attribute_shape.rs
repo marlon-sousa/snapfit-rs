@@ -33,6 +33,14 @@ use crate::test_support::{message_and_place, through_a_macro};
     parse_quote!(#[singleton[build = builder(start = new, finish = done), deps = [a], async = true]] db: Arc<Database>),
     "field 'db': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(build = builder(start = new, finish = done), deps = [a], async = true)]"
 )]
+#[case::empty_entries(
+    parse_quote!(#[singleton[fallible = true,, deps = [config,, disk]]] db: Arc<Database>),
+    "field 'db': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(fallible = true, deps = [config, disk])]"
+)]
+#[case::only_empty_entries(
+    parse_quote!(#[transient{,,}] db: Database),
+    "field 'db': snapfit's attributes take their settings in parentheses, not in braces; write #[transient]"
+)]
 #[case::a_path_and_a_parent_entry(
     parse_quote!(#[singleton[build = constructor(Self::open), deps = [parent(db)]]] db: Arc<Database>),
     "field 'db': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(build = constructor(Self::open), deps = [parent(db)])]"

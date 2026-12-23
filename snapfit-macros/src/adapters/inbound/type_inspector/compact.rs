@@ -1,7 +1,8 @@
-//! Adapter: a type or a value as written, for a message to quote. Plays
-//! the role of its parent.
+//! Adapter: a type or a value as written, for a message to quote, and the
+//! settings a message says to write. Plays the role of its parent.
 
 mod atoms;
+mod empty_entries;
 mod operator;
 mod printer;
 mod written_order;
@@ -11,6 +12,7 @@ use quote::ToTokens;
 use syn::punctuated::Punctuated;
 use syn::visit_mut::VisitMut;
 
+use empty_entries::without_empty_entries;
 use written_order::InWrittenOrder;
 
 use crate::adapters::syntax::{entries, settings};
@@ -22,16 +24,17 @@ pub(in crate::adapters::inbound) fn compact_type_tokens(tokens: TokenStream) -> 
     printer::written_type(tokens)
 }
 
-/// The settings of `tokens` as the user would write them, each quoted on
+/// The settings of `tokens` for the user to write, without their empty
+/// entries, such as the second comma of `a = 1,, b = 2`, each written on
 /// its own, so that a comparison in one, as in `fallible = a < b`, leaves
 /// the generic arguments of another, as in `implementation = Foo<u8>`,
 /// written as a type.
-pub(in crate::adapters::inbound) fn quoted_settings(tokens: &TokenStream) -> String {
-    printer::written_one_by_one(settings(tokens))
+pub(in crate::adapters::inbound) fn settings_to_write(tokens: &TokenStream) -> String {
+    printer::written_one_by_one(settings(&without_empty_entries(tokens.clone())))
 }
 
 /// The entries of a list as the user would write them, each quoted on its
-/// own, as [`quoted_settings`] quotes settings.
+/// own, as [`settings_to_write`] writes settings.
 pub(in crate::adapters::inbound) fn quoted_entries(tokens: &TokenStream) -> String {
     printer::written_one_by_one(entries(tokens))
 }

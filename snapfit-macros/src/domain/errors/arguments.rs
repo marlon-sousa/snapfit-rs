@@ -44,7 +44,7 @@ pub(crate) enum ArgumentProblem {
     #[display("snapfit's attributes take their settings in parentheses, not after '='")]
     Assigned,
     /// The attribute's lifecycle, the brackets its settings are written in
-    /// instead, and the settings as written.
+    /// instead, and the settings to write in parentheses.
     #[display(
         "snapfit's attributes take their settings in parentheses, not in {brackets}; write {}",
         in_parentheses(*lifecycle, value)

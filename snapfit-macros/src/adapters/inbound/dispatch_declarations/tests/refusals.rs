@@ -28,6 +28,14 @@ use super::*;
     { let tr = crate::test_support::through_a_macro(quote::quote!(Database)); parse_quote!(#[static_dispatch_for[#tr as Db]]) },
     "static_dispatch_for cannot be read: it takes its settings in parentheses, not in square brackets; write it as static_dispatch_for(Database as Db)"
 )]
+#[case::empty_entries_in_square_brackets(
+    parse_quote!(#[extend_static_dispatch[Db,, [A,, B]]]),
+    "extend_static_dispatch cannot be read: it takes its settings in parentheses, not in square brackets; write it as extend_static_dispatch(Db, [A, B])"
+)]
+#[case::only_empty_entries_in_braces(
+    parse_quote!(#[static_dispatch_for{,,}]),
+    "static_dispatch_for cannot be read: it takes its settings in parentheses, not in braces; write it as static_dispatch_for(Database as Db)"
+)]
 #[case::empty_square_brackets(
     parse_quote!(#[static_dispatch_for[]]),
     "static_dispatch_for cannot be read: it takes its settings in parentheses, not in square brackets; write it as static_dispatch_for(Database as Db)"
