@@ -5,6 +5,7 @@ use crate::adapters::outbound::test_support::{plan_for, step};
 use crate::domain::FreshValues;
 use crate::test_support::compact;
 
+mod assignment;
 mod asynchronous;
 mod checked;
 mod dispatched;
@@ -15,14 +16,6 @@ mod implementation;
 fn wrapped(built: &str, field: &str) -> String {
     format!(
         "match{{let__snapfit_built={built};::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"App\",\"{field}\")}}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}}}"
-    )
-}
-
-/// `value`, checked by a `let` to be `ty`, as a function that is no
-/// `async fn` checks the value of a field that names its `implementation`.
-fn let_checked(value: &str, ty: &str) -> String {
-    format!(
-        "{{let__snapfit_unchecked={value};{{let__snapfit_checked:{ty}=__snapfit_unchecked;__snapfit_checked}}}}"
     )
 }
 
