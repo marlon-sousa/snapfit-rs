@@ -53,10 +53,10 @@ impl FromMeta for BuildMeta {
     fn from_expr(expr: &syn::Expr) -> darling::Result<Self> {
         let expr = ungrouped(expr);
         Ok(match expr {
-            syn::Expr::Path(_) => single_word(expr).map_or_else(
-                || Self::Invalid(quote!(#expr).to_string()),
-                Self::from_written,
-            ),
+            syn::Expr::Path(_) => match single_word(expr) {
+                Some(written) => Self::from_written(written),
+                None => Self::Invalid(quote!(#expr).to_string()),
+            },
             syn::Expr::Call(call) => Self::from_call(call),
             syn::Expr::Lit(syn::ExprLit {
                 lit: syn::Lit::Str(text),
@@ -69,13 +69,13 @@ impl FromMeta for BuildMeta {
 
 impl BuildMeta {
     fn from_written(written: &syn::Ident) -> Self {
-        word_of(written).map_or_else(
-            || Self::UnknownWord(written.clone()),
-            |word| Self::Word {
+        match word_of(written) {
+            Some(word) => Self::Word {
                 word,
                 written: written.clone(),
             },
-        )
+            None => Self::UnknownWord(written.clone()),
+        }
     }
 
     /// `constructor(...)` or `builder(...)`; any other call is not a build.
@@ -122,10 +122,10 @@ impl FunctionNameMeta {
     fn from_argument(expr: &syn::Expr) -> Self {
         let expr = ungrouped(expr);
         match expr {
-            syn::Expr::Path(_) => single_word(expr).map_or_else(
-                || Self::Invalid(quote!(#expr).to_string()),
-                |word| Self::Bare(word.clone()),
-            ),
+            syn::Expr::Path(_) => match single_word(expr) {
+                Some(word) => Self::Bare(word.clone()),
+                None => Self::Invalid(quote!(#expr).to_string()),
+            },
             syn::Expr::Lit(syn::ExprLit {
                 lit: syn::Lit::Str(text),
                 ..
