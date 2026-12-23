@@ -2,7 +2,6 @@
 //! to, and the declaration it builds. Plays the role of its parent.
 
 use derive_new::new;
-use quote::quote;
 
 use super::super::build_setting::WrittenBuild;
 use super::super::darling_models::DependencyAttrMeta;
@@ -157,7 +156,7 @@ fn unannotated(name: &DependencyName) -> DomainError {
 /// A type `implementation` names, by how it is written.
 fn implementation_variant(ty: syn::Type) -> Result<Variant<syn::Type>, DomainError> {
     let name = TypeName::new(quoted_type(&ty))?;
-    Ok(Variant::new(name, type_key(quote!(#ty)), ty))
+    Ok(Variant::new(name, type_key(&ty), ty))
 }
 
 fn implementation_list(types: Vec<syn::Type>) -> Result<Implementation<syn::Type>, DomainError> {

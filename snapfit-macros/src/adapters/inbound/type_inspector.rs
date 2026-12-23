@@ -6,7 +6,7 @@ use quote::quote;
 use syn::ext::IdentExt;
 use syn::visit::Visit;
 
-use crate::adapters::syntax::is_word;
+use crate::adapters::syntax::{is_word, unwrapped};
 use crate::domain::{TypeName, TypeShape, WrittenType};
 
 use trait_objects::{Depth, trait_object_depth};
@@ -43,11 +43,10 @@ pub(super) fn type_shape(ty: &syn::Type) -> TypeShape {
 }
 
 /// `T` when `ty` is `Arc<T>`, `std::sync::Arc<T>`, `::std::sync::Arc<T>` or
-/// `alloc::sync::Arc<T>`, also when a macro wraps it.
+/// `alloc::sync::Arc<T>`, also when a macro or parentheses wrap it.
 pub(super) fn arc_inner_type(ty: &syn::Type) -> Option<&syn::Type> {
-    match ty {
+    match unwrapped(ty) {
         syn::Type::Path(type_path) => arc_path_inner_type(type_path),
-        syn::Type::Group(group) => arc_inner_type(&group.elem),
         _ => None,
     }
 }
@@ -74,15 +73,10 @@ fn arc_path_inner_type(type_path: &syn::TypePath) -> Option<&syn::Type> {
 }
 
 /// How the type of the field's value, once its own `Arc` is set aside, is
-/// written, also when a macro wraps it.
+/// written, also when a macro or parentheses wrap it.
 pub(super) fn written_type(ty: &syn::Type) -> WrittenType {
-    written_value(arc_inner_type(ty).unwrap_or(ty))
-}
-
-fn written_value(ty: &syn::Type) -> WrittenType {
-    match ty {
+    match unwrapped(arc_inner_type(ty).unwrap_or(ty)) {
         syn::Type::Path(type_path) => written_path(type_path),
-        syn::Type::Group(group) => written_value(&group.elem),
         _ => WrittenType::Other,
     }
 }
