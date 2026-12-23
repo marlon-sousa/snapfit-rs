@@ -9,7 +9,7 @@ use super::darling_models::{
     read_one_by_one,
 };
 use crate::domain::{
-    ArgumentProblem, BooleanProblem, DomainError, DomainErrors, Execution, Fallibility,
+    Accepted, ArgumentProblem, BooleanProblem, DomainError, DomainErrors, Execution, Fallibility,
     FieldDefaults, Pipeline, SettingPlace, SettingPosition,
 };
 
@@ -25,13 +25,14 @@ pub(super) struct WrittenFieldDefaults {
 }
 
 /// The container's field defaults, none when it writes no `field_defaults`,
-/// or every problem they have.
+/// with the problems that leave them readable, such as a setting written
+/// again inside them, or every problem they have.
 pub(super) fn field_defaults(
     meta: Option<&FieldDefaultsMeta>,
-) -> Result<WrittenFieldDefaults, DomainErrors> {
+) -> Result<Accepted<WrittenFieldDefaults>, DomainErrors> {
     let problem = match meta {
-        None => return Ok(WrittenFieldDefaults::default()),
-        Some(FieldDefaultsMeta::List(list)) => return read_list(list).map(written),
+        None => return Ok(Accepted::new(WrittenFieldDefaults::default(), Vec::new())),
+        Some(FieldDefaultsMeta::List(list)) => return read_list(list),
         Some(FieldDefaultsMeta::Bare) => ArgumentProblem::BareFieldDefaults,
         Some(FieldDefaultsMeta::Assigned) => ArgumentProblem::AssignedFieldDefaults,
         Some(FieldDefaultsMeta::InBrackets(brackets)) => {
@@ -50,20 +51,34 @@ struct Settings {
     fallibility: Option<Fallibility>,
 }
 
-/// Every setting, each checked alone, copies written again included; the
-/// first of each name gives its value. A list with nothing written in it is
-/// refused.
-fn read_list(list: &syn::MetaList) -> Result<Settings, DomainErrors> {
+/// Every setting, each checked alone; the first of each name gives its
+/// value, and a copy written again is refused, with its own problems,
+/// beside it. A list with nothing written in it is refused.
+fn read_list(list: &syn::MetaList) -> Result<Accepted<WrittenFieldDefaults>, DomainErrors> {
     if list.tokens.is_empty() {
         Err(container_problem(ArgumentProblem::EmptyFieldDefaults))?;
     }
-    let OneByOne { read, refused } =
-        read_one_by_one::<FieldDefaultSettingsMeta>(list.tokens.clone())
-            .map_err(container_problem)?;
+    let OneByOne {
+        read,
+        refused,
+        copies,
+        repeated,
+    } = read_one_by_one::<FieldDefaultSettingsMeta>(list.tokens.clone())
+        .map_err(container_problem)?;
     let read = DomainErrors::collect(read.iter().map(checked));
     let refused = DomainErrors::check(refused.into_iter().map(refusal).collect());
-    let read = DomainErrors::join(read, refused, |read, ()| read)?;
-    Ok(read.into_iter().fold(Settings::default(), first_of_each))
+    let read = DomainErrors::join(read, refused, |read, ()| read);
+    let repeated = repeated.into_iter().map(refusal);
+    let copies = copies.iter().map(checked).filter_map(Result::err).flatten();
+    Accepted::of(
+        read.map(first_of_each_name),
+        repeated.chain(copies).collect(),
+    )
+}
+
+/// The defaults the first setting of each name gives.
+fn first_of_each_name(read: Vec<Settings>) -> WrittenFieldDefaults {
+    written(read.into_iter().fold(Settings::default(), first_of_each))
 }
 
 fn first_of_each(first: Settings, next: Settings) -> Settings {

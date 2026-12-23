@@ -4,7 +4,7 @@ use quote::quote;
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::{message, parse_field};
+use super::{message, parsed_field};
 use crate::domain::{SettingPlace, SettingPosition};
 use crate::test_support::{message_and_place, through_a_macro};
 
@@ -66,7 +66,7 @@ fn an_attribute_with_its_settings_outside_parentheses_is_refused_naming_what_was
 fn settings_in_other_brackets_point_at_themselves_when_another_setting_does_not_read() {
     let field: syn::Field = parse_quote!(#[singleton(fallible{true}, bogus = 1, deps[], async{true})] db: Arc<Database>);
 
-    let refusals: Vec<_> = parse_field(&field)
+    let refusals: Vec<_> = parsed_field(&field)
         .unwrap_err()
         .iter()
         .map(message_and_place)

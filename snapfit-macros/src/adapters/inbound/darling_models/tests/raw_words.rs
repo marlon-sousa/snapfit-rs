@@ -12,7 +12,9 @@ fn a_dependency_attribute_reads_raw_setting_names_and_a_raw_parent_as_the_plain_
     let attr: syn::Attribute = parse_quote!(
         #[singleton(r#deps = [r#parent(db), session], r#async = true, r#build = r#factory)]
     );
-    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap();
+    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr)
+        .unwrap()
+        .settings;
 
     assert_eq!(
         meta.deps.0,
@@ -40,7 +42,8 @@ fn the_container_attribute_reads_raw_setting_names_as_the_plain_words() {
         r#field_defaults(leaf_build = default),
         r#concurrent_build = true
     ))
-    .unwrap();
+    .unwrap()
+    .settings;
 
     assert!(matches!(
         meta.field_defaults,
@@ -51,7 +54,7 @@ fn the_container_attribute_reads_raw_setting_names_as_the_plain_words() {
 
 #[test]
 fn the_settings_of_field_defaults_read_raw_names_as_the_plain_words() {
-    let OneByOne { read, refused } = read_one_by_one::<FieldDefaultSettingsMeta>(quote!(
+    let OneByOne { read, refused, .. } = read_one_by_one::<FieldDefaultSettingsMeta>(quote!(
         r#leaf_build = r#default,
         r#async = true,
         r#fallible = false
@@ -80,11 +83,13 @@ fn the_settings_of_field_defaults_read_raw_names_as_the_plain_words() {
 fn a_setting_written_raw_and_plain_is_written_twice() {
     let attr: syn::Attribute = parse_quote!(#[singleton(deps = [], r#deps = [])]);
 
-    let refused = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap_err();
+    let read = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap();
 
-    assert!(refused.further.is_empty());
+    let [repeated] = read.repeated.as_slice() else {
+        panic!("one refusal: {:?}", read.repeated);
+    };
     assert_eq!(
-        refused.problem.value.to_string(),
+        repeated.value.to_string(),
         "the setting 'deps' is written more than once; keep one"
     );
 }

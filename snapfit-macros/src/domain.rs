@@ -26,8 +26,8 @@ pub(crate) use dispatched_type::{
     DispatchedTypeFallback, DispatchedTypePlan, Respelling, Variant, WrittenType,
 };
 pub(crate) use errors::{
-    ArgumentProblem, AsyncProblem, AttributeProblem, BooleanProblem, Brackets, BuildProblem,
-    BuilderProblem, ContextFlaw, ContextProblem, DeclarationProblem, DefaultBuild,
+    Accepted, ArgumentProblem, AsyncProblem, AttributeProblem, BooleanProblem, Brackets,
+    BuildProblem, BuilderProblem, ContextFlaw, ContextProblem, DeclarationProblem, DefaultBuild,
     DispatchAttributeKind, DispatchProblem, DispatchSubject, DomainError, DomainErrors, Enclosed,
     EnclosedType, Enclosure, Feature, FeatureProblem, GraphProblem, ItemProblem, Pipeline,
     SettingPlace, SettingProblem, SettingSource, StaticDispatchProblem, SuggestedType, Suggestion,

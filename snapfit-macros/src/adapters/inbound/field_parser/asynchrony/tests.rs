@@ -3,7 +3,7 @@ use quote::{format_ident, quote};
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::parse_field;
+use super::super::tests::parsed_field;
 use crate::domain::{Execution, FieldSetting, SettingPlace, SettingPosition};
 use crate::test_support::{message_and_place, through_a_macro};
 
@@ -13,7 +13,7 @@ fn field(settings: TokenStream) -> syn::Field {
 }
 
 fn messages(settings: TokenStream) -> Vec<String> {
-    parse_field(&field(settings))
+    parsed_field(&field(settings))
         .unwrap_err()
         .into_iter()
         .map(|error| error.to_string())
@@ -37,7 +37,7 @@ fn async_is_read_as_the_boolean_it_is_given_and_unwritten_when_left_out(
     #[case] settings: TokenStream,
     #[case] expected: FieldSetting<Execution>,
 ) {
-    let dependency = parse_field(&field(settings)).unwrap();
+    let dependency = parsed_field(&field(settings)).unwrap();
 
     assert_eq!(dependency.execution, expected);
 }
@@ -90,7 +90,7 @@ fn only_an_async_field_keeps_its_async_word_for_the_span_of_its_await(
     #[case] settings: TokenStream,
     #[case] expected: Option<syn::Ident>,
 ) {
-    let dependency = parse_field(&field(settings)).unwrap();
+    let dependency = parsed_field(&field(settings)).unwrap();
 
     assert_eq!(dependency.syntax.asynchrony, expected);
 }
@@ -121,7 +121,7 @@ fn a_bare_async_is_reported_with_the_field_s_other_problems() {
 
 #[test]
 fn async_written_again_in_other_brackets_is_refused_at_the_copy_beside_each_copy_s_brackets() {
-    let refusals: Vec<_> = parse_field(&field(quote!(async[true], async{true})))
+    let refusals: Vec<_> = parsed_field(&field(quote!(async[true], async{true})))
         .unwrap_err()
         .iter()
         .map(message_and_place)
@@ -136,11 +136,11 @@ fn async_written_again_in_other_brackets_is_refused_at_the_copy_beside_each_copy
     assert_eq!(
         refusals,
         [
+            (in_brackets("square brackets"), None),
             (
                 "field 'db': the setting 'async' is written more than once; keep one".to_owned(),
                 copy
             ),
-            (in_brackets("square brackets"), None),
             (in_brackets("braces"), copy),
         ]
     );

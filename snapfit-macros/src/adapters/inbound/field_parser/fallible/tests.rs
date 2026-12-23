@@ -3,7 +3,7 @@ use quote::{format_ident, quote};
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::parse_field;
+use super::super::tests::parsed_field;
 use crate::domain::{Fallibility, FieldSetting, SettingPlace, SettingPosition};
 use crate::test_support::{message_and_place, through_a_macro};
 
@@ -13,7 +13,7 @@ fn field(settings: TokenStream) -> syn::Field {
 }
 
 fn messages(settings: TokenStream) -> Vec<String> {
-    parse_field(&field(settings))
+    parsed_field(&field(settings))
         .unwrap_err()
         .into_iter()
         .map(|error| error.to_string())
@@ -36,14 +36,14 @@ fn fallible_is_read_as_the_boolean_it_is_given_and_unwritten_when_left_out(
     #[case] settings: TokenStream,
     #[case] expected: FieldSetting<Fallibility>,
 ) {
-    let dependency = parse_field(&field(settings)).unwrap();
+    let dependency = parsed_field(&field(settings)).unwrap();
     assert_eq!(dependency.fallibility, expected);
 }
 
 #[test]
 fn only_a_fallible_field_keeps_its_fallible_word_for_the_span_of_its_wrapping() {
-    let fallible = parse_field(&field(quote!(fallible = true))).unwrap();
-    let infallible = parse_field(&field(quote!(fallible = false))).unwrap();
+    let fallible = parsed_field(&field(quote!(fallible = true))).unwrap();
+    let infallible = parsed_field(&field(quote!(fallible = false))).unwrap();
 
     assert_eq!(fallible.syntax.fallible, Some(format_ident!("fallible")));
     assert_eq!(infallible.syntax.fallible, None);
@@ -110,7 +110,7 @@ fn a_bare_fallible_is_reported_with_the_field_s_other_problems() {
 
 #[test]
 fn fallible_repeated_in_other_brackets_is_refused_at_the_copy_beside_each_copy_s_brackets() {
-    let refusals: Vec<_> = parse_field(&field(quote!(fallible[true], fallible{true})))
+    let refusals: Vec<_> = parsed_field(&field(quote!(fallible[true], fallible{true})))
         .unwrap_err()
         .iter()
         .map(message_and_place)
@@ -125,11 +125,11 @@ fn fallible_repeated_in_other_brackets_is_refused_at_the_copy_beside_each_copy_s
     assert_eq!(
         refusals,
         [
+            (in_brackets("square brackets"), None),
             (
                 "field 'db': the setting 'fallible' is written more than once; keep one".to_owned(),
                 copy
             ),
-            (in_brackets("square brackets"), None),
             (in_brackets("braces"), copy),
         ]
     );

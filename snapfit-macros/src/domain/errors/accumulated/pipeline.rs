@@ -30,7 +30,14 @@ impl<Input: ?Sized, Model> Pipeline<Input, Model> {
     /// `model` with every step's part, or every error of every step, in the
     /// order of the steps.
     pub(crate) fn process(&self, input: &Input, mut model: Model) -> Result<Model, DomainErrors> {
-        DomainErrors::collect(self.steps.iter().map(|step| step(input, &mut model)))?;
+        self.run(input, &mut model)?;
         Ok(model)
+    }
+
+    /// Every step run on `model`, which keeps each step's part even when
+    /// another fails, or every error of every step, in the order of the steps.
+    pub(crate) fn run(&self, input: &Input, model: &mut Model) -> Result<(), DomainErrors> {
+        DomainErrors::collect(self.steps.iter().map(|step| step(input, model)))?;
+        Ok(())
     }
 }

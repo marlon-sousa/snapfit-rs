@@ -3,7 +3,7 @@ use quote::{format_ident, quote};
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::parse_attribute;
+use crate::adapters::parsed_attribute;
 use crate::domain::{
     Constructor, DomainErrors, Execution, Fallibility, FieldDefaults, FunctionName,
 };
@@ -19,11 +19,11 @@ fn item() -> syn::ItemStruct {
 }
 
 fn field_defaults_of(args: TokenStream) -> FieldDefaults {
-    parse_attribute(args, &item()).unwrap().field_defaults
+    parsed_attribute(args, &item()).unwrap().field_defaults
 }
 
 fn errors_of(args: TokenStream) -> DomainErrors {
-    parse_attribute(args, &item()).unwrap_err()
+    parsed_attribute(args, &item()).unwrap_err()
 }
 
 fn messages(args: TokenStream) -> Vec<String> {
@@ -88,7 +88,7 @@ fn field_defaults_reads_each_of_its_settings(
 
 #[test]
 fn the_function_leaf_build_names_is_kept_as_written() {
-    let declaration = parse_attribute(
+    let declaration = parsed_attribute(
         quote!(field_defaults(leaf_build = constructor(open))),
         &item(),
     )
