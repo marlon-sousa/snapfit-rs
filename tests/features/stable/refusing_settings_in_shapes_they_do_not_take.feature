@@ -24,7 +24,7 @@ Feature: Refusing settings written in shapes they do not take
     And the error at line 48 of the fixture should say "field 'other': 'build = factory{x}' is not a way of building; write build = default, build = factory, build = builder, or build = constructor(connect)"
     And the error at line 50 of the fixture should say "field 'third': 'fallible{true} =' writes its value in braces and nothing after its equals sign; write the value after the equals sign"
     And the error at line 52 of the fixture should say "field 'fourth': a field's attribute takes no setting leaf_build; leave it out"
-    And the error at line 54 of the fixture should say "field 'fifth': Unknown field: `leaf_build`."
+    And the error at line 54 of the fixture should say "field 'fifth': #[singleton] has no setting 'leaf_build'; its settings are deps, build, implementation, implementations, async and fallible"
     And the error at line 56 of the fixture should say "field 'sixth': 'deps(a::<b>)' writes its fields in parentheses; write them in square brackets: deps = [a::<b>]"
     And the error at line 61 of the fixture should say "'crate(snapfit) = snapfit' writes its value both in parentheses and after an equals sign; write it once, after the equals sign"
     And the error at line 62 of the fixture should say "the setting 'crate' is written more than once; keep one"

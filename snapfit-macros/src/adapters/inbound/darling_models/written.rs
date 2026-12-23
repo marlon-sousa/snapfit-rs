@@ -7,7 +7,7 @@ use proc_macro2::TokenStream;
 
 use super::macro_groups::without_macro_groups;
 use super::plain_names::{plain_named, plain_path};
-use super::unreadable;
+use super::refusals::unreadable;
 use super::unreadable_attribute::{Place, Placed, WrittenSetting};
 use crate::adapters::syntax::{setting_path, settings};
 use crate::domain::{ArgumentProblem, SettingList};

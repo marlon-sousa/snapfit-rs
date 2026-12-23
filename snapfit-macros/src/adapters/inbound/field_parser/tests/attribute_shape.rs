@@ -33,6 +33,14 @@ use crate::test_support::{message_and_place, through_a_macro};
     parse_quote!(#[singleton[build = builder(start = new, finish = done), deps = [a], async = true]] db: Arc<Database>),
     "field 'db': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(build = builder(start = new, finish = done), deps = [a], async = true)]"
 )]
+#[case::empty_entries(
+    parse_quote!(#[singleton[fallible = true,, deps = [config,, disk]]] db: Arc<Database>),
+    "field 'db': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(fallible = true, deps = [config, disk])]"
+)]
+#[case::only_empty_entries(
+    parse_quote!(#[transient{,,}] db: Database),
+    "field 'db': snapfit's attributes take their settings in parentheses, not in braces; write #[transient]"
+)]
 #[case::a_path_and_a_parent_entry(
     parse_quote!(#[singleton[build = constructor(Self::open), deps = [parent(db)]]] db: Arc<Database>),
     "field 'db': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(build = constructor(Self::open), deps = [parent(db)])]"
@@ -77,8 +85,8 @@ fn settings_in_other_brackets_point_at_themselves_when_another_setting_does_not_
         refusals,
         [
             (
-                "field 'db': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`".to_owned(),
-                None
+                "field 'db': #[singleton] has no setting 'bogus'; its settings are deps, build, implementation, implementations, async and fallible".to_owned(),
+                at(1)
             ),
             (
                 "field 'db': fallible takes its value after '=', not in braces; write fallible = true, or fallible = false".to_owned(),

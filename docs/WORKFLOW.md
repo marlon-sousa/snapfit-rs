@@ -95,7 +95,7 @@ A slice is only ready for human merge when:
 - [ ] **Clean Compilation:** `cargo check --workspace --all-targets` passes with 0 errors.
 - [ ] **Zero Warnings:** `cargo clippy --workspace --all-targets -- -D warnings` passes with 0 warnings.
 - [ ] **Properly Formatted:** `cargo fmt --check` succeeds.
-- [ ] **100% Tests Pass:** All unit and BDD tests pass in `cargo test`.
+- [ ] **100% Tests Pass:** All unit and BDD tests pass in `cargo xtask test`.
 - [ ] **Zero Compiler Leaks:** `cargo xtask arch-check` confirms zero `syn`, `quote`, or `darling` imports in `domain/` or `use_cases/`.
 - [ ] **Rules Followed:** every behaviour has its scenario or fixture, and every fixed problem its test that fails without the fix, as [AGENTS.md](../AGENTS.md), "Rules", asks.
 - [ ] **Green CI:** every check of the CI and pull request workflows passes, and of the release checks workflow when it runs, including the tests on Linux, macOS and Windows and on the minimum supported Rust.
@@ -117,10 +117,12 @@ To eliminate environmental drift between local development and CI, all quality c
 | `fmt` | rustfmt compliance. |
 | `clippy` | clippy with every warning an error, on the default and the `unstable` builds. |
 | `arch` | no compiler type in `domain/` or `use_cases/`, no `mod.rs`, and files under about 200 lines. |
-| `test` | every unit test and Gherkin scenario, on the default and the `unstable` builds, every doctest, such as the README's example, and the tests of the gate's own scripts. Some scenarios lint a fixture with clippy, so a toolchain that runs them needs the clippy component, which the CI jobs on the minimum Rust version and on beta install. |
+| `test` | every unit test and Gherkin scenario, on the default and the `unstable` builds, every doctest, such as the README's example, and the tests of the gate's own scripts. Some scenarios lint a fixture with clippy, so a toolchain that runs them needs the clippy component, which the CI jobs on the minimum Rust version and on beta install. It turns incremental compilation off, as below. |
 | `doc` | the documentation of both builds, with every warning an error; docs.rs documents the default build only, the stable API. It also checks that `snapfit/README.md`, the crate's documentation, is what the root README gives, as `cargo xtask crate-readme` writes it. |
 | `deny` | the licences, advisories and sources of the dependencies, as `deny.toml` allows them. It needs cargo-deny, installed with `cargo install cargo-deny --version 0.20.2 --locked`. |
 | `package` | snapfit and snapfit-macros built from their packages alone, as crates.io receives them, with `cargo publish --workspace --dry-run`. |
+
+The `test` mode and `cargo xtask book-check` set `CARGO_INCREMENTAL=0`, whatever the environment says, because with incremental compilation, the default of a debug build, rustc counts an error once for each place that writes it, and the scenarios count each fixture's errors; the book's tests, which compile fixtures too, use the same setting. A plain `cargo test` that runs those scenarios needs the same, such as `CARGO_INCREMENTAL=0 cargo test -p snapfit_bdd`.
 
 `cargo xtask crate-readme` writes `snapfit/README.md`, which crates.io and docs.rs show, from the root README, as the site sees it: without the `<!-- github-only -->` blocks, with the `<!-- site-only` blocks shown, and with a link to the site in place of `<!-- snapfit:releases -->`. Run it after changing the root README, and commit the file it writes. It is not a mode of `cargo xtask ci`, whose `doc` mode checks that the file is up to date.
 

@@ -13,9 +13,12 @@ use crate::test_support::through_a_macro;
 fn a_build_passed_through_a_macro_is_read_as_if_written_by_hand() {
     let how = through_a_macro(quote!(default));
     let entry = through_a_macro(quote!(config));
-    let meta = DependencyAttrMeta::from_tokens(quote!(deps = [#entry], build = #how))
-        .unwrap()
-        .settings;
+    let meta = DependencyAttrMeta::from_tokens(
+        Lifecycle::Singleton,
+        quote!(deps = [#entry], build = #how),
+    )
+    .unwrap()
+    .settings;
 
     assert_eq!(meta.deps.0, vec![sibling("config")]);
     assert_eq!(
@@ -36,10 +39,13 @@ fn every_part_of_a_value_passed_through_a_macro_is_read_as_if_written_by_hand() 
     let function = through_a_macro(quote!(connect));
     let label = through_a_macro(quote!(disk));
     let field = through_a_macro(quote!(folder_files));
-    let dependency = DependencyAttrMeta::from_tokens(quote!(
-        deps = [#label = #field],
-        build = constructor(#function)
-    ))
+    let dependency = DependencyAttrMeta::from_tokens(
+        Lifecycle::Singleton,
+        quote!(
+            deps = [#label = #field],
+            build = constructor(#function)
+        ),
+    )
     .unwrap()
     .settings;
 
@@ -67,9 +73,10 @@ fn every_part_of_a_value_passed_through_a_macro_is_read_as_if_written_by_hand() 
 #[test]
 fn builder_settings_passed_through_a_macro_are_read_as_if_written_by_hand() {
     let setting = through_a_macro(quote!(start = draft));
-    let meta = DependencyAttrMeta::from_tokens(quote!(build = builder(#setting)))
-        .unwrap()
-        .settings;
+    let meta =
+        DependencyAttrMeta::from_tokens(Lifecycle::Singleton, quote!(build = builder(#setting)))
+            .unwrap()
+            .settings;
 
     assert_eq!(
         meta.build,
@@ -83,9 +90,10 @@ fn builder_settings_passed_through_a_macro_are_read_as_if_written_by_hand() {
 #[test]
 fn a_parent_dependency_passed_through_a_macro_is_read_as_if_written_by_hand() {
     let parent = through_a_macro(quote!(db));
-    let meta = DependencyAttrMeta::from_tokens(quote!(deps = [parent(#parent)]))
-        .unwrap()
-        .settings;
+    let meta =
+        DependencyAttrMeta::from_tokens(Lifecycle::Singleton, quote!(deps = [parent(#parent)]))
+            .unwrap()
+            .settings;
 
     assert_eq!(meta.deps.0, vec![Ok(PrerequisiteMeta::Parent("db".into()))]);
 }
@@ -101,7 +109,7 @@ fn field_through_a_macro_and_by_hand(
 }
 
 fn read_field(tokens: TokenStream) -> Result<DependencyAttrMeta, String> {
-    DependencyAttrMeta::from_tokens(tokens)
+    DependencyAttrMeta::from_tokens(Lifecycle::Singleton, tokens)
         .map(|read| read.settings)
         .map_err(|unreadable| format!("{unreadable:?}"))
 }

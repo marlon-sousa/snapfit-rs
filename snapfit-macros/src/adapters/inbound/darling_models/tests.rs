@@ -167,15 +167,10 @@ fn a_dependency_attribute_knows_async_by_its_own_name_only() {
     let unknown: syn::Attribute = parse_quote!(#[singleton(bogus = connect)]);
 
     assert!(DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &hidden).is_err());
-    assert!(matches!(
-        DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &unknown),
-        Err(UnreadableAttribute {
-            problem: Placed {
-                value: ArgumentProblem::Unreadable(message),
-                ..
-            },
-            ..
-        })
-            if message.contains("`async`") && !message.contains("is_async")
-    ));
+    let unreadable = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &unknown);
+    let words = unreadable.unwrap_err().problem.value.to_string();
+    assert!(
+        words.contains(" async ") && !words.contains("is_async"),
+        "{words}"
+    );
 }

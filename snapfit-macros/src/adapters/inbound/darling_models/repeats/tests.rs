@@ -3,7 +3,7 @@ use quote::quote;
 use super::*;
 use crate::adapters::inbound::darling_models::written::written_settings;
 use crate::adapters::inbound::darling_models::{ContainerAttrMeta, Place};
-use crate::domain::SettingList;
+use crate::domain::{SettingList, UnknownSetting};
 
 fn nested(tokens: proc_macro2::TokenStream) -> Vec<WrittenSetting> {
     written_settings(tokens, SettingList::Container)
@@ -21,13 +21,13 @@ fn split(tokens: proc_macro2::TokenStream) -> Repeats {
 fn names(kept: &[WrittenSetting]) -> Vec<String> {
     kept.iter()
         .map(|setting| &setting.value)
-        .filter_map(name)
+        .filter_map(setting_name)
         .collect()
 }
 
 fn copy_problems(copy: proc_macro2::TokenStream) -> Vec<ArgumentProblem> {
     let copy = nested(copy).remove(0);
-    let refusals = copy_refusals::<ContainerAttrMeta>(&copy);
+    let refusals = copy_refusals::<ContainerAttrMeta>(&copy, SettingList::Container);
     assert!(refusals.iter().all(|refusal| refusal.place == Place::at(0)));
     refusals.into_iter().map(|refusal| refusal.value).collect()
 }
@@ -97,7 +97,7 @@ struct DarlingRead {
 #[test]
 fn a_copy_whose_value_does_not_read_is_refused_for_its_value_too() {
     let copy = nested(quote!(_flag = 3)).remove(0);
-    let problems: Vec<_> = copy_refusals::<DarlingRead>(&copy)
+    let problems: Vec<_> = copy_refusals::<DarlingRead>(&copy, SettingList::Container)
         .into_iter()
         .map(|refusal| refusal.value)
         .collect();
@@ -110,8 +110,14 @@ fn a_copy_whose_value_does_not_read_is_refused_for_its_value_too() {
 }
 
 #[test]
-fn a_copy_of_a_setting_the_attribute_does_not_know_is_left_to_the_first() {
-    assert_eq!(copy_problems(quote!(bogus)), []);
+fn a_copy_of_a_setting_the_attribute_does_not_know_is_refused_as_unknown_not_as_written_again() {
+    assert_eq!(
+        copy_problems(quote!(bogus)),
+        [ArgumentProblem::Unknown(UnknownSetting::new(
+            "bogus",
+            SettingList::Container
+        ))]
+    );
 }
 
 fn shape_names(shapes: &[Placed<syn::Path>]) -> Vec<String> {
