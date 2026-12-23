@@ -1,13 +1,17 @@
-//! Adapter: what snapfit writes from a deprecated container or singleton,
-//! so that only the user's own code that uses them warns: a hidden alias
-//! through which its items name a deprecated container, and the statements
-//! that write or read a deprecated singleton, each under `allow(deprecated)`.
+//! Adapter: what snapfit writes from a deprecated container or field, so
+//! that only the user's own code that uses them warns: a hidden alias
+//! through which its items name a deprecated container, the `deprecated` of
+//! a deprecated field's getters, and the statements that write or read a
+//! deprecated singleton or name such a getter, each under
+//! `allow(deprecated)`.
 
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 
-use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, Plan, deprecation_allows, located_at};
+use crate::adapters::syntax::{
+    ContainerSyntax, FieldSyntax, Plan, deprecation_allows, is_deprecated, located_at,
+};
 
 #[cfg(test)]
 mod tests;
@@ -70,6 +74,19 @@ pub(super) fn stored(container: &ContainerSyntax, field: &FieldSyntax) -> TokenS
     let ident = &field.ident;
     let allows = field_allows(container, [field]);
     quote!(#allows let _ = &self.#ident;)
+}
+
+/// `let _ = Self::get_cart;`, under the allows of its transient, whose
+/// `deprecated` the getter carries.
+pub(super) fn named(getter: &syn::Ident, field: &FieldSyntax) -> TokenStream {
+    let allows = deprecation_allows(&field.attrs);
+    quote!(#(#[#allows])* let _ = Self::#getter;)
+}
+
+/// Each `deprecated` of a field, as written, which its getters carry.
+pub(super) fn getter_deprecations(field: &FieldSyntax) -> TokenStream {
+    let deprecations = field.attrs.iter().filter(|attr| is_deprecated(attr));
+    quote!(#(#deprecations)*)
 }
 
 /// `Self { config: __snapfit_config, ... }`, assembled in a statement of its

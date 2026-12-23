@@ -1,13 +1,13 @@
 //! Adapter: one getter per dependency, which clones a singleton or builds a
 //! transient, returning the first error of a transient whose value can fail,
 //! with what a transient returns, which its provider's `get` shares, and the
-//! getter of each transient's provider.
+//! getter of each transient's provider, each deprecated when its field is.
 
 use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
-use super::deprecation::container_name;
+use super::deprecation::{container_name, getter_deprecations};
 use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
 use super::providers::{provider_ident, provider_value};
 use super::transient_value::{TransientValue, transient_value};
@@ -78,6 +78,7 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>, concurrency: Concurren
             }
         }
     };
+    let deprecations = getter_deprecations(step.syntax);
     let allow = private_interfaces(step);
     let provider_getter = match step.lifecycle {
         Lifecycle::Singleton => TokenStream::new(),
@@ -86,6 +87,7 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>, concurrency: Concurren
 
     quote! {
         #[doc = #doc]
+        #deprecations
         #allow
         pub #signature {
             #body
@@ -104,9 +106,11 @@ fn emit_provider_getter(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStrea
         "Returns a provider that makes a new `{}` whenever it is asked.",
         ident.unraw()
     );
+    let deprecations = getter_deprecations(step.syntax);
     let value = provider_value(step, site);
     quote! {
         #[doc = #doc]
+        #deprecations
         pub fn #getter(&self) -> #provider {
             #value
         }
