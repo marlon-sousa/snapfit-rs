@@ -9,6 +9,7 @@ use quote::quote;
 use syn::ext::IdentExt;
 use syn::visit::Visit;
 
+use super::user_allows;
 use crate::adapters::syntax::FieldSyntax;
 use crate::domain::{Borrowing, Step};
 
@@ -33,6 +34,7 @@ pub(super) fn context_input(step: &Step<&FieldSyntax>) -> Option<ContextInput> {
         "The context the caller passed to build `{}` with.",
         step.syntax.ident.unraw()
     );
+    let allows = user_allows(step.syntax);
     let (lifetime, ty) = match step.context {
         Some(Borrowing::Shared) => {
             let lifetime = free_lifetime(written);
@@ -44,6 +46,7 @@ pub(super) fn context_input(step: &Step<&FieldSyntax>) -> Option<ContextInput> {
         lifetime,
         field: quote! {
             #[doc = #doc]
+            #allows
             pub context: #ty,
         },
     })

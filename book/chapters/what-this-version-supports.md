@@ -1,6 +1,6 @@
 # What this version supports
 
-This edition of **The Snapfit Book** covers the **`0.5`** releases of `snapfit`. It needs Rust **`1.85.0`** or newer, and your own crate can use any edition from 2018 on.
+This edition of **The Snapfit Book** covers the **`0.5`** releases of `snapfit`. It needs Rust **`1.85.0`** or newer, and your own crate can use edition 2021 or 2024.
 
 ## Who 0.5 is for
 

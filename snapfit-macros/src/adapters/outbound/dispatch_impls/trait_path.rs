@@ -17,8 +17,8 @@ pub(super) struct TraitPath {
 impl TraitPath {
     pub(super) fn of(syntax: &TraitSyntax) -> Self {
         Self {
-            ident: syntax.ident.clone(),
-            arguments: syntax.generics.params.iter().map(argument).collect(),
+            ident: syntax.item.ident.clone(),
+            arguments: syntax.item.generics.params.iter().map(argument).collect(),
             runtime: syntax.runtime.clone(),
         }
     }

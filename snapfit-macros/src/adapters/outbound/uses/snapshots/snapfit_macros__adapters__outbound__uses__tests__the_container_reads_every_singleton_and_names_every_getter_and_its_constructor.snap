@@ -1,11 +1,7 @@
 ---
-source: snapfit-macros/src/adapters/outbound/struct_def/tests.rs
-expression: pretty(emit_struct_definition(&plan))
+source: snapfit-macros/src/adapters/outbound/uses/tests.rs
+expression: pretty(emit_uses(&plan))
 ---
-struct Shop {
-    _config: Arc<Config>,
-    r#type: Arc<Kind>,
-}
 #[doc(hidden)]
 impl ::snapfit::__private::Stored for Shop {
     fn stored(&self) {

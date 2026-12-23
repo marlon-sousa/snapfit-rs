@@ -25,6 +25,7 @@ mod tests;
 
 use proc_macro2::TokenStream;
 
+pub(crate) use container_attribute::{OtherContainer, other_containers};
 pub(crate) use dispatched_trait::read_dispatch_attribute;
 pub(crate) use runtime_path::readable_runtime_path;
 #[cfg(test)]
@@ -36,7 +37,8 @@ use itertools::Itertools;
 
 use crate::adapters::syntax::{Declaration, FieldDeclaration, ReadableParts};
 use crate::domain::{
-    Accepted, DeclarationProblem, DomainErrors, Pipeline, SettingList, SettingPosition,
+    Accepted, DeclarationProblem, DomainErrors, Pipeline, PlannedPositions, SettingList,
+    SettingPosition,
 };
 use container_attribute::read_container_settings;
 use container_builder::ContainerBuilder;
@@ -75,25 +77,33 @@ fn read_settings(
         read_container_settings(written.args.clone(), &written.item.attrs)?.into_parts();
     builder.settings = settings;
     builder.refused.extend(refused);
-    builder.concurrency_position = concurrency_position(written.args.clone());
+    let alone = settings_alone(written.args.clone());
+    builder.concurrency_position =
+        position_of(&alone, |setting| setting.concurrent_build.is_some());
+    builder.planned_positions = PlannedPositions::new(
+        position_of(&alone, |setting| setting.parent.is_some()),
+        position_of(&alone, |setting| setting.introspection.is_some()),
+    );
     Ok(())
 }
 
-/// Where `concurrent_build` is written among the settings, when they can be
-/// counted, for a policy's refusal of it to point at.
-fn concurrency_position(args: TokenStream) -> Option<SettingPosition> {
-    let written = written_settings(args, SettingList::Container).ok()?;
-    written
-        .settings
-        .iter()
-        .filter_map(read_alone::<ContainerAttrMeta>)
-        .find(writes_concurrency)?
-        .place
-        .position()
+/// Each setting that reads, alone and at its place.
+fn settings_alone(args: TokenStream) -> Vec<Placed<ContainerAttrMeta>> {
+    let written = written_settings(args, SettingList::Container).unwrap_or_default();
+    written.settings.iter().filter_map(read_alone).collect()
 }
 
-fn writes_concurrency(setting: &Placed<ContainerAttrMeta>) -> bool {
-    setting.value.concurrent_build.is_some()
+/// Where the setting that `writes` finds is written among the settings,
+/// when they can be counted, for a policy's refusal of it to point at.
+fn position_of(
+    settings: &[Placed<ContainerAttrMeta>],
+    writes: fn(&ContainerAttrMeta) -> bool,
+) -> Option<SettingPosition> {
+    settings
+        .iter()
+        .find(|setting| writes(&setting.value))?
+        .place
+        .position()
 }
 
 fn read_dispatch(

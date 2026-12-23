@@ -3,7 +3,7 @@ use quote::quote;
 use rstest::rstest;
 
 use super::*;
-use crate::domain::{SettingPlace, SettingPosition};
+use crate::domain::{PlannedPositions, SettingPlace, SettingPosition};
 use crate::test_support::{message_and_place, through_a_macro};
 
 #[rstest]
@@ -96,5 +96,31 @@ fn a_planned_setting_written_twice_with_a_value_it_does_not_take_is_refused_for_
             ),
             (message.to_owned(), at(1)),
         ]
+    );
+}
+
+#[rstest]
+#[case::left_out(quote!(crate = snapfit), None, None)]
+#[case::beside_other_settings(
+    quote!(crate = snapfit, introspection = true, concurrent_build = false, parent = Shop),
+    Some(3),
+    Some(1)
+)]
+#[case::with_no_value_and_in_brackets(quote!(parent, introspection[true]), Some(0), Some(1))]
+#[case::through_a_macro(through_a_macro(quote!(parent = Shop)), Some(0), None)]
+#[case::as_raw_names(quote!(r#parent = Shop, r#introspection = true), Some(0), Some(1))]
+fn a_planned_setting_is_read_with_where_it_is_written(
+    #[case] args: TokenStream,
+    #[case] parent: Option<usize>,
+    #[case] introspection: Option<usize>,
+) {
+    let container = parsed_attribute(args, &app_container()).unwrap();
+
+    assert_eq!(
+        container.planned_positions,
+        PlannedPositions::new(
+            parent.map(SettingPosition::new),
+            introspection.map(SettingPosition::new)
+        )
     );
 }

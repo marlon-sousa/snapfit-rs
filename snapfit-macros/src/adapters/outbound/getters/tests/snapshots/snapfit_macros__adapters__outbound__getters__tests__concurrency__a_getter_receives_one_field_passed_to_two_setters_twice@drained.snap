@@ -49,9 +49,9 @@ impl Market {
     pub async fn try_get_pair(
         &self,
     ) -> ::std::result::Result<Pair, ::snapfit::BuildError> {
-        let __snapfit_draining = ::snapfit::__private::Draining::<
+        let __snapfit_draining = <::snapfit::__private::Draining<
             ::snapfit::BuildError,
-        >::default();
+        > as ::std::default::Default>::default();
         let __snapfit_stop = &__snapfit_draining;
         let __snapfit_assembled = async {
             ::std::result::Result::Ok({

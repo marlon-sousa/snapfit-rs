@@ -8,16 +8,53 @@ use syn::spanned::Spanned;
 use super::{Site, ValueSource, cloned, construct, local_ident};
 use crate::adapters::outbound::deprecation::container_field;
 use crate::adapters::outbound::providers::provider_value;
+use crate::adapters::outbound::user_allows::user_allows;
 use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, located_at, unwrapped};
 use crate::domain::{ContextPassing, Delivery, Lifecycle, Link, Step};
 
-/// A singleton is cloned from where it already lives; a transient is passed
+/// A value a call receives, and the allows of the field it is of, which its
+/// dependent's code keeps around that value alone.
+pub(super) struct Argument {
+    pub(super) allows: TokenStream,
+    pub(super) value: TokenStream,
+}
+
+impl Argument {
+    /// `#[allow(...)] value`, as a call takes it: a block of its own would
+    /// lose rustc's label at the dependent that does not take the value.
+    pub(super) fn in_call(self) -> TokenStream {
+        let Self { allows, value } = self;
+        quote!(#allows #value)
+    }
+}
+
+/// The value of a link, with the allows of the field it is of. A singleton
+/// is cloned from where it already lives; a transient is passed
 /// as its provider, or built fresh for every argument it is passed to, with
 /// the dependent's own `context` when the link passes it on, the same
 /// reference or the owned value itself, or, in a block of its own, a clone
 /// of the owned value, spanned at the dependent's context type so that a
 /// context that is not `Clone` is reported there.
 pub(super) fn argument(
+    link: &Link<&FieldSyntax>,
+    dependent: &FieldSyntax,
+    site: Site<'_>,
+) -> Argument {
+    Argument {
+        allows: argument_allows(link),
+        value: argument_value(link, dependent, site),
+    }
+}
+
+/// The allows of the field a link is of; a provider's fields carry their own.
+pub(super) fn argument_allows(link: &Link<&FieldSyntax>) -> TokenStream {
+    match link.delivery {
+        Delivery::Provider => TokenStream::new(),
+        Delivery::Value | Delivery::WithContext(_) => user_allows(link.step.syntax),
+    }
+}
+
+fn argument_value(
     link: &Link<&FieldSyntax>,
     dependent: &FieldSyntax,
     site: Site<'_>,

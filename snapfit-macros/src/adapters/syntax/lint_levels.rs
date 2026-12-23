@@ -30,7 +30,7 @@ enum LintAttribute {
 /// marks, spanned at `deprecated`, where a crate's `forbid(deprecated)`
 /// refuses it, and a `cfg_attr` writing any of them under its own condition.
 pub(crate) fn kept_allows(attrs: &[syn::Attribute]) -> Vec<syn::Meta> {
-    kept(attrs, Kept::LintLevels)
+    kept(attrs, Kept::Every)
 }
 
 /// The `allow(deprecated)` an item snapfit writes from a deprecated item of
@@ -40,6 +40,14 @@ pub(crate) fn deprecation_allows(attrs: &[syn::Attribute]) -> Vec<syn::Meta> {
     kept(attrs, Kept::Deprecation)
 }
 
+/// The allows the user writes on a container or a field, for what snapfit
+/// writes from it: each `allow` as written and each `expect` as an `allow`,
+/// as `kept_allows` keeps them. A `deprecated` is left to
+/// `deprecation_allows`, since being deprecated quiets nothing the user names.
+pub(crate) fn written_allows(attrs: &[syn::Attribute]) -> Vec<syn::Meta> {
+    kept(attrs, Kept::Written)
+}
+
 /// `#[deprecated]`, which a getter of a deprecated field carries whole, so
 /// that what rustc says of it points at the user's own attribute. A field
 /// under a `cfg_attr` is refused, so none writes it here.
@@ -47,13 +55,15 @@ pub(crate) fn is_deprecated(attr: &syn::Attribute) -> bool {
     attribute_word(attr) == Some(LintAttribute::Deprecated)
 }
 
-/// Which of an item's lint levels a copy keeps.
+/// Which of the allows an item gives rise to are kept.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kept {
-    /// Its `allow`s, `expect`s and `deprecated`.
-    LintLevels,
-    /// Its `deprecated` alone.
+    /// Those of its `allow`s, `expect`s and `deprecated`.
+    Every,
+    /// That of its `deprecated` alone.
     Deprecation,
+    /// Those of its `allow`s and `expect`s alone.
+    Written,
 }
 
 fn kept(attrs: &[syn::Attribute], which: Kept) -> Vec<syn::Meta> {
@@ -66,11 +76,14 @@ fn kept(attrs: &[syn::Attribute], which: Kept) -> Vec<syn::Meta> {
 fn kept_allow(meta: &syn::Meta, which: Kept) -> Option<syn::Meta> {
     match ident_word(meta.path().get_ident()?)? {
         LintAttribute::Allow | LintAttribute::Expect if which == Kept::Deprecation => None,
-        LintAttribute::Allow => Some(meta.clone()),
+        // One that is no list is not copied: rustc reports it on the struct,
+        // and one on a transient, which the struct drops, is reported nowhere.
+        LintAttribute::Allow => meta.require_list().is_ok().then(|| meta.clone()),
         LintAttribute::Expect => {
             let lints = &meta.require_list().ok()?.tokens;
             Some(parse_quote!(allow(#lints)))
         }
+        LintAttribute::Deprecated if which == Kept::Written => None,
         LintAttribute::Deprecated => {
             let span = meta.path().span();
             Some(parse_quote_spanned!(span=> allow(deprecated)))

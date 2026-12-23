@@ -103,9 +103,15 @@ const _: () = {
         fn __snapfit_holds() {}
     }
     #[diagnostic::do_not_recommend]
-    impl<__SnapfitHolder: ?::core::marker::Sized + Bulb> __SnapfitLampSupertrait0Bulb
-    for __SnapfitHolder {}
-    fn __snapfit_supertrait<__SnapfitLast: Lamp>() {
+    impl<__SnapfitHolder: ?::core::marker::Sized> __SnapfitLampSupertrait0Bulb
+    for __SnapfitHolder
+    where
+        __SnapfitHolder: Bulb,
+    {}
+    fn __snapfit_supertrait<__SnapfitLast>()
+    where
+        __SnapfitLast: Lamp,
+    {
         <::snapfit::__private::Only<
             __SnapfitLast,
         > as __SnapfitLampSupertrait0Bulb>::__snapfit_holds();

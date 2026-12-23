@@ -94,6 +94,8 @@ fn self_anywhere_in_the_context_is_seen(
     quote!(&#name)
 })]
 #[case::raw(quote!(&r#ReportRequest))]
+#[case::in_parentheses(quote!((&'_ ReportRequest)))]
+#[case::name_in_parentheses(quote!(&(ReportRequest)))]
 #[case::raw_through_a_macro(through_a_macro(quote!(&'_ r#ReportRequest)))]
 fn two_spellings_read_the_same_way_compare_equal(#[case] written: TokenStream) {
     assert_eq!(
@@ -130,11 +132,11 @@ fn a_type_a_macro_passes_is_compared_as_typed_by_hand_wherever_it_is(
 }
 
 #[test]
-fn a_type_that_does_not_read_once_ungrouped_drops_its_outer_placeholder() {
+fn a_trait_object_with_several_bounds_a_macro_passes_is_compared_as_typed_by_hand() {
     let object = through_a_macro(quote!(dyn Lookup + Send));
     assert_eq!(
         read(quote!(&'_ #object)).compared,
-        read(quote!(&#object)).compared
+        read(quote!(&(dyn Lookup + Send))).compared
     );
 }
 

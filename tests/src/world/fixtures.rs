@@ -3,7 +3,9 @@
 use compile_outcomes::Outcome;
 
 use super::ContainerWorld;
-use crate::fixture_outcomes::{fixture_outcome, lint_outcome, renamed_outcome};
+use crate::fixture_outcomes::{
+    CrateEdition, edition_outcome, fixture_outcome, lint_outcome, renamed_outcome,
+};
 
 impl ContainerWorld {
     pub fn select_fixture(&mut self, fixture_name: String) {
@@ -20,6 +22,10 @@ impl ContainerWorld {
 
     pub fn lint_selected_renamed_fixture(&mut self) {
         self.compile_outcome = Some(renamed_outcome(self.selected_fixture()));
+    }
+
+    pub fn lint_selected_fixture_in_edition(&mut self, edition: CrateEdition) {
+        self.compile_outcome = Some(edition_outcome(self.selected_fixture(), edition));
     }
 
     pub fn compiled_fixture(&self) -> (&str, &'static Outcome) {

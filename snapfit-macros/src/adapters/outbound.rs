@@ -2,12 +2,14 @@
 //! problems found, as Rust tokens through quote.
 
 mod asyncness;
+mod captured;
 mod container_self;
 mod deprecation;
 mod diagnostics;
 mod dispatch_impls;
 mod dispatched_types;
 mod draining;
+mod empty_generics;
 mod error_enums;
 mod expr;
 mod factories;
@@ -17,7 +19,10 @@ mod init_constructor;
 mod providers;
 mod spanned;
 mod struct_def;
+mod trait_def;
 mod transient_value;
+mod user_allows;
+mod uses;
 
 #[cfg(test)]
 mod test_support;
@@ -32,21 +37,27 @@ use crate::adapters::syntax::Plan;
 pub(crate) use diagnostics::{Origins, TraitOrigins, fallback_struct};
 pub(crate) use dispatch_impls::emit_dispatch_impls;
 pub(crate) use dispatched_types::emit_fallback_aliases;
+pub(crate) use trait_def::emit_trait_definition;
+use user_allows::under_container_allows;
 
 /// `#[container]` rewrites the struct, declares the types it dispatches
-/// statically, and adds its impls.
+/// statically, and adds its impls, each under the allows the user
+/// writes on the container.
 pub(crate) fn emit_container(plan: &Plan<'_>) -> TokenStream {
+    let allowed = |items| under_container_allows(&plan.syntax.attrs, items);
     let struct_def = struct_def::emit_struct_definition(plan);
+    let uses = allowed(uses::emit_uses(plan));
     let dispatched_types = dispatched_types::emit_dispatched_types(
         plan.syntax,
         &plan.dispatched_types,
         &plan.syntax.vis,
         &plan.syntax.runtime,
     );
-    let impls = emit_impls(plan);
+    let impls = allowed(emit_impls(plan));
 
     quote! {
         #struct_def
+        #uses
         #dispatched_types
         #impls
     }

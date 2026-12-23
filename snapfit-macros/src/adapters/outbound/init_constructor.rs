@@ -7,6 +7,7 @@ use syn::ext::IdentExt;
 
 use super::deprecation::{assembled, container_name};
 use super::expr::{ErrorTarget, Site, ValueSource, construct, local_ident};
+use super::user_allows::user_allows;
 use crate::adapters::syntax::{FieldSyntax, Plan};
 use crate::domain::{Concurrency, Execution, Fallibility, FreshValues, Step};
 
@@ -168,7 +169,8 @@ fn binding(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let local = local_ident(&step.syntax.ident);
     let ty = &step.syntax.ty;
     let value = construct(step, site);
-    quote!(let #local: #ty = #value;)
+    let allows = user_allows(step.syntax);
+    quote!(#allows let #local: #ty = #value;)
 }
 
 /// `db: __snapfit_db`

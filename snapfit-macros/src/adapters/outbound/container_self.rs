@@ -1,7 +1,7 @@
 //! Adapter: items written outside the container's `impl`, such as a
 //! provider, the factories trait and its inputs structs, or a dispatched
-//! type's alias, with every `Self` the user wrote naming the container, as
-//! it does in the container's own getters.
+//! type's alias and checks, with every `Self` the user wrote naming the
+//! container, as it does in the container's own getters.
 
 use proc_macro2::{Group, Ident, TokenStream, TokenTree};
 use quote::ToTokens;
@@ -29,6 +29,14 @@ pub(super) fn path_naming_container(path: &syn::Path, container: &Ident) -> syn:
     let mut path = path.clone();
     ContainerSelf(container).visit_path_mut(&mut path);
     path
+}
+
+/// `ty`, each `Self` in it replaced by `container`, for a type written into
+/// an item that `container_self` does not read.
+pub(super) fn type_naming_container(ty: &syn::Type, container: &Ident) -> syn::Type {
+    let mut ty = ty.clone();
+    ContainerSelf(container).visit_type_mut(&mut ty);
+    ty
 }
 
 /// Renames `Self` in the items it is given, but not in the items nested in

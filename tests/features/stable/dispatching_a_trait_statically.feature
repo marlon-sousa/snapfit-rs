@@ -87,6 +87,12 @@ Feature: Dispatching a trait statically
     When the fixture is linted with clippy
     Then clippy should report no warning
 
+  @v0_5_0
+  Scenario: Clippy still lints the parameters of a dispatched trait
+    Given a dispatched trait fixture "dispatched_trait_with_a_repeated_bound" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report one warning, at line 5, saying "has already been used as a bound predicate"
+
   @v0_3_0
   Scenario Outline: A value of a type that is not on the list is refused where it is wrapped, also on a list of one
     Given an invalid dispatched trait fixture "<fixture>"

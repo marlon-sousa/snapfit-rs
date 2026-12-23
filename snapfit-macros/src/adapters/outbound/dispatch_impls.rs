@@ -36,11 +36,12 @@ pub(crate) fn emit_dispatch_impls(plan: &TraitPlan<'_>) -> TokenStream {
 fn emit_impl(plan: &TraitPlan<'_>, target: Target) -> TokenStream {
     let path = TraitPath::of(plan.syntax);
     let associated: Vec<_> = plan.items.iter().filter_map(associated_type).collect();
-    let mut generics = plan.syntax.generics.clone();
+    let mut generics = plan.syntax.item.generics.clone();
     generics.params.extend(target.parameters());
     let (impl_generics, _, _) = generics.split_for_impl();
     let predicates = plan
         .syntax
+        .item
         .generics
         .where_clause
         .iter()

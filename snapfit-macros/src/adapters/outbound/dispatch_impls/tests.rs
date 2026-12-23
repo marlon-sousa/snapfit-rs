@@ -119,7 +119,7 @@ fn a_cfg_on_an_item_is_kept_on_its_forwarding_item() {
     insta::assert_snapshot!(pretty(tokens));
 }
 
-/// The impls and the supertrait check keep the trait's lint levels, the
+/// The impls and the supertrait check keep the trait's lint allows, the
 /// impls those of each associated type too, which their bounds name, and
 /// each forwarding item its item's, a deprecation as `allow(deprecated)`
 /// under its `cfg_attr`'s condition; a method that sets none allows nothing.
