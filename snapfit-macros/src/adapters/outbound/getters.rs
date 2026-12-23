@@ -11,6 +11,7 @@ use super::deprecation::{container_name, getter_deprecations};
 use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
 use super::providers::{provider_ident, provider_value};
 use super::transient_value::{TransientValue, transient_value};
+use super::user_allows::user_allows;
 use crate::adapters::syntax::{FieldSyntax, Plan};
 use crate::domain::{Concurrency, Execution, Fallibility, FreshValues, Lifecycle, Step};
 
@@ -79,6 +80,7 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>, concurrency: Concurren
         }
     };
     let deprecations = getter_deprecations(step.syntax);
+    let allows = user_allows(step.syntax);
     let allow = private_interfaces(step);
     let provider_getter = match step.lifecycle {
         Lifecycle::Singleton => TokenStream::new(),
@@ -88,6 +90,7 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>, concurrency: Concurren
     quote! {
         #[doc = #doc]
         #deprecations
+        #allows
         #allow
         pub #signature {
             #body

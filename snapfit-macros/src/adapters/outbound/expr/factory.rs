@@ -6,7 +6,7 @@ use quote::{quote, quote_spanned};
 
 use super::super::deprecation::container_name;
 use super::super::factories::{inputs_ident, method_ident, trait_ident};
-use super::Site;
+use super::{Argument, Site};
 use crate::adapters::syntax::FieldSyntax;
 use crate::domain::{Link, Step};
 
@@ -17,7 +17,7 @@ use crate::domain::{Link, Step};
 pub(super) fn factory_call(
     step: &Step<&FieldSyntax>,
     site: Site<'_>,
-    args: impl Iterator<Item = TokenStream>,
+    args: impl Iterator<Item = Argument>,
 ) -> TokenStream {
     let field = &step.syntax.ident;
     let mut container = container_name(site.container);
@@ -35,9 +35,9 @@ pub(super) fn factory_call(
     quote_spanned!(field.span()=> <#container as #factories_trait>::#method(#inputs { #(#fields),* }))
 }
 
-/// `config: <its value>`, a field of the inputs struct.
-fn input((name, value): (&syn::Ident, TokenStream)) -> TokenStream {
-    quote!(#name: #value)
+/// `#[allow(...)] config: <its value>`, a field of the inputs struct.
+fn input((name, Argument { allows, value }): (&syn::Ident, Argument)) -> TokenStream {
+    quote!(#allows #name: #value)
 }
 
 /// `context`, the field the getter's own context fills.

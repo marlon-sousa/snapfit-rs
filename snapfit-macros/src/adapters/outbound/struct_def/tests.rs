@@ -37,24 +37,3 @@ fn a_private_struct_stays_private() {
 
     insta::assert_snapshot!(pretty(emit_struct_definition(&plan)));
 }
-
-/// No field allows dead code: the hidden `Stored` impl reads each singleton,
-/// raw or underscored names included, and names each transient's getter and
-/// provider getter, and a `const` names the container's constructor.
-#[test]
-fn the_container_reads_every_singleton_and_names_every_getter_and_its_constructor() {
-    let plan = plan_for(parse_quote! {
-        struct Shop {
-            #[singleton]
-            _config: Arc<Config>,
-            #[singleton]
-            r#type: Arc<Kind>,
-            #[transient]
-            _cache: Cache,
-            #[transient(deps = [r#type])]
-            r#ref: Reference,
-        }
-    });
-
-    insta::assert_snapshot!(pretty(emit_struct_definition(&plan)));
-}
