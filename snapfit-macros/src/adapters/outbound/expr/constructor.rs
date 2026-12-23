@@ -6,7 +6,7 @@ use quote::{format_ident, quote, quote_spanned};
 use syn::spanned::Spanned;
 
 use super::Site;
-use crate::adapters::syntax::{FieldSyntax, located_at, unwrapped};
+use crate::adapters::syntax::{FieldSyntax, located_at, located_name, unwrapped};
 use crate::domain::{Constructor, FunctionName};
 
 /// `<T>::new(...)`, `<T as Default>::default()`, or `<T>::connect(...)` with
@@ -22,7 +22,8 @@ pub(super) fn constructor_call(
     site: Site<'_>,
     args: impl Iterator<Item = TokenStream>,
 ) -> TokenStream {
-    let span = located_at(unwrapped(target).span());
+    let at = unwrapped(target).span();
+    let span = located_at(at);
     match constructor {
         Constructor::New => quote_spanned!(span=> <#target>::new(#(#args),*)),
         Constructor::Default => quote!(<#target as ::std::default::Default>::default()),
@@ -30,7 +31,7 @@ pub(super) fn constructor_call(
             let function = field
                 .constructor
                 .clone()
-                .unwrap_or_else(|| leaf_function(site, function, span));
+                .unwrap_or_else(|| leaf_function(site, function, at));
             quote_spanned!(span=> <#target>::#function(#(#args),*))
         }
     }
@@ -38,14 +39,13 @@ pub(super) fn constructor_call(
 
 /// The function `leaf_build` names, or `function`, located at the leaf's
 /// type rather than at the user's token in `leaf_build`.
-fn leaf_function(site: Site<'_>, function: &FunctionName, span: Span) -> syn::Ident {
-    let mut leaf = site
+fn leaf_function(site: Site<'_>, function: &FunctionName, at: Span) -> syn::Ident {
+    let leaf = site
         .container
         .leaf_constructor
         .clone()
         .unwrap_or_else(|| function_ident(function));
-    leaf.set_span(span);
-    leaf
+    located_name(&leaf, at)
 }
 
 pub(super) fn function_ident(function: &FunctionName) -> syn::Ident {

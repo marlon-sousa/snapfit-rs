@@ -7,7 +7,7 @@ use quote::ToTokens;
 use syn::token::Paren;
 use syn::visit_mut::{self, VisitMut};
 
-use crate::adapters::syntax::{FieldSyntax, located_at};
+use crate::adapters::syntax::{FieldSyntax, located_at, located_name};
 use crate::domain::{Capturing, Step};
 
 #[cfg(test)]
@@ -69,7 +69,10 @@ fn end_located(bound: &mut syn::TypeParamBound) {
     let end = located_at(last.span());
     match bound {
         syn::TypeParamBound::Trait(named) => named.paren_token = Some(Paren(end)),
-        syn::TypeParamBound::Lifetime(lifetime) => lifetime.set_span(end),
+        syn::TypeParamBound::Lifetime(lifetime) => {
+            lifetime.apostrophe = end;
+            lifetime.ident = located_name(&lifetime.ident, last.span());
+        }
         syn::TypeParamBound::PreciseCapture(capture) => capture.gt_token.span = end,
         _ => {}
     }
