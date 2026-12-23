@@ -86,6 +86,15 @@ impl DomainError {
         Self::Placed(PlacedProblem { place, problem })
     }
 
+    /// The error, about the container's setting at `position`, or about the
+    /// container when the place of the setting is not known.
+    pub(crate) fn at_container_setting(self, position: Option<SettingPosition>) -> Self {
+        match position {
+            Some(position) => self.at_setting(SettingPlace::Container(position)),
+            None => self,
+        }
+    }
+
     /// The error, about the field's lifecycle attribute at `attribute`: at
     /// the setting of that attribute it was about, if any, or at the whole
     /// attribute.

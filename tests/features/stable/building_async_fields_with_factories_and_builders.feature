@@ -56,6 +56,48 @@ Feature: Building an async field with a factory or a builder
     And the compiler should report 1 errors
 
   @v0_5_0
+  Scenario Outline: An async factory field whose trait is not implemented is one error at the field, as a sync one is
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then compilation should fail with "the trait bound `<container>: <container>Factories` is not satisfied"
+    And the error should point at line <line> of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                             | container   | line |
+      | async_factory_not_implemented                                       | Kitchen     | 9    |
+      | async_factory_of_a_transient_not_implemented_depended_on            | Shop        | 16   |
+      | async_fallible_factory_with_a_context_not_implemented               | Switchboard | 8    |
+      | async_factory_not_implemented_through_a_macro                       | Kitchen     | 16   |
+      | async_factory_of_a_transient_a_diamond_depends_on_not_implemented   | Shop        | 26   |
+      | async_factory_of_an_impl_trait_transient_not_implemented            | Shop        | 8    |
+      | async_factory_of_a_type_macro_transient_not_implemented_depended_on | Shop        | 25   |
+      | async_factory_of_a_dispatched_singleton_not_implemented             | Shop        | 16   |
+
+  @v0_5_0
+  Scenario Outline: Two factory fields whose trait is not implemented are one error at each field, however many places build them
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <first> of the fixture should say "the trait bound `Shop: ShopFactories` is not satisfied"
+    And the error at line <second> of the fixture should say "the trait bound `Shop: ShopFactories` is not satisfied"
+    And the compiler should report 2 errors
+
+    Examples:
+      | fixture                                                   | first | second |
+      | async_factories_of_a_deprecated_container_not_implemented | 12    | 14     |
+      | sync_factories_of_transients_not_implemented_depended_on  | 18    | 24     |
+
+  @v0_5_0
+  Scenario: Several factory fields built concurrently, whose trait is not implemented, are one error at each field
+    Given an invalid container fixture "async_factories_not_implemented_built_concurrently"
+    When the fixture is compiled
+    Then the error at line 14 of the fixture should say "the trait bound `Kitchen: KitchenFactories` is not satisfied"
+    And the error at line 17 of the fixture should say "the trait bound `Kitchen: KitchenFactories` is not satisfied"
+    And the error at line 20 of the fixture should say "the trait bound `Kitchen: KitchenFactories` is not satisfied"
+    And the error at line 23 of the fixture should say "the trait bound `Kitchen: KitchenFactories` is not satisfied"
+    And the compiler should report 4 errors
+
+  @v0_5_0
   Scenario: An async field whose builder's finish is not async is the compiler's error at its async setting
     Given an invalid container fixture "async_builder_sync_finish"
     When the fixture is compiled

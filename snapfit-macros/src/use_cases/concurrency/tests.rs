@@ -1,7 +1,9 @@
 use rstest::rstest;
 
 use super::*;
-use crate::domain::{ConcurrencySetting, ContainerName, Execution, Lifecycle, SettingPosition};
+use crate::domain::{
+    ConcurrencySetting, ContainerName, Execution, Lifecycle, SettingPlace, SettingPosition,
+};
 use crate::test_support;
 
 /// `config` and `db`, with `db` declared `async_lifecycle` and async when

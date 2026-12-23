@@ -11,7 +11,7 @@ use super::deps::Deps;
 use super::implementation::WrittenImplementation;
 use super::settings::{Settings, read_settings};
 use super::written::{WrittenField, field_syntax};
-use crate::adapters::syntax::{FieldDeclaration, pascal_case};
+use crate::adapters::syntax::{FieldDeclaration, NamedType, pascal_case, written_allows};
 use crate::domain::{
     Accepted, AttributeProblem, DependencyDeclaration, DependencyName, DomainError, DomainErrors,
     Implementation, Lifecycle, TypeName, Variant, VariantNaming,
@@ -109,14 +109,17 @@ fn declaration(
     let (named, implementation) = match implementation {
         Some(WrittenImplementation::One(ty)) => (
             Implementation::Named {
-                variant: implementation_variant(ty.clone())?,
+                variant: implementation_variant(ty.clone(), field.field)?,
                 spelling: type_spelling(&ty),
             },
             Some(ty),
         ),
-        Some(WrittenImplementation::List(types)) => (implementation_list(types)?, None),
+        Some(WrittenImplementation::List(types)) => {
+            (implementation_list(types, field.field)?, None)
+        }
         None => (Implementation::OfField, None),
     };
+    let error_type = error.clone().map(|ty| named_type(ty, field.field));
     let written = WrittenField {
         constructor,
         builder,
@@ -125,7 +128,7 @@ fn declaration(
         asynchrony: asynchrony.word(),
         implementation,
         context: context_type,
-        error: error.clone(),
+        error,
     };
     let naming = variant_naming(&field.ident);
     let syntax = field_syntax(field.field, field.ident.clone(), written);
@@ -135,7 +138,7 @@ fn declaration(
     dependency.fallibility = fallible.into_setting();
     dependency.implementation = named;
     dependency.context = context;
-    dependency.error = error;
+    dependency.error = error_type;
     dependency.variant_naming = naming;
     dependency.construction = construction;
     dependency.shape = type_shape(&field.field.ty);
@@ -154,17 +157,32 @@ fn unannotated(name: &DependencyName) -> DomainError {
 }
 
 /// A type `implementation` names, by how it is written.
-fn implementation_variant(ty: syn::Type) -> Result<Variant<syn::Type>, DomainError> {
+fn implementation_variant(
+    ty: syn::Type,
+    field: &syn::Field,
+) -> Result<Variant<NamedType>, DomainError> {
     let name = TypeName::new(quoted_type(&ty))?;
-    Ok(Variant::new(name, type_key(&ty), ty))
+    let key = type_key(&ty);
+    Ok(Variant::new(name, key, named_type(ty, field)))
 }
 
-fn implementation_list(types: Vec<syn::Type>) -> Result<Implementation<syn::Type>, DomainError> {
+fn implementation_list(
+    types: Vec<syn::Type>,
+    field: &syn::Field,
+) -> Result<Implementation<NamedType>, DomainError> {
     let variants = types
         .into_iter()
-        .map(implementation_variant)
+        .map(|ty| implementation_variant(ty, field))
         .collect::<Result<_, _>>();
     Ok(Implementation::Listed(variants?))
+}
+
+/// `ty`, which `field` names, with the field's allows.
+fn named_type(ty: syn::Type, field: &syn::Field) -> NamedType {
+    NamedType {
+        ty,
+        allows: written_allows(&field.attrs),
+    }
 }
 
 /// Whether the field's name in PascalCase can name a variant of an error enum.
