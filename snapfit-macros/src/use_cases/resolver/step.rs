@@ -48,8 +48,9 @@ pub(super) fn step_of<F, T>(
     let fallibility = fallibility.value();
     let execution = execution.value();
     let binding = binding(lifecycle, &call, spelling);
-    let sync_check = sync_check(&call, binding, spelling, &implementation);
-    let async_check = async_check(&call, spelling, &implementation);
+    let built = implementation.built_spelling(spelling);
+    let sync_check = sync_check(&call, binding, built);
+    let async_check = async_check(&call, binding, built);
     let mut step = Step::new(name, syntax, lifecycle, execution, fallibility, call, links);
     step.binding = binding;
     step.sync_check = sync_check;

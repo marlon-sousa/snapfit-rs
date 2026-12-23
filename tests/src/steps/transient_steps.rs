@@ -1,6 +1,7 @@
 //! Steps that open the containers with transient fields and check that each
 //! get builds a new value.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use cucumber::{then, when};
@@ -96,4 +97,36 @@ fn then_teller_is_fresh(world: &mut ContainerWorld, field: TellerField, kind: Te
         "Expected a new {field:?} teller on every get"
     );
     assert_eq!([first_kind, second_kind], [kind; 2]);
+}
+
+#[when("the kiosk whose transients are typed through type macros is opened")]
+fn when_kiosk_opened(world: &mut ContainerWorld) {
+    world.built.transients.open_kiosk();
+}
+
+#[then(
+    "every pass, from its getter, its provider or a visit, should be a new one, and every vault the remote one"
+)]
+fn then_kiosk_builds_fresh_values(world: &mut ContainerWorld) {
+    let kiosk = world.built.transients.kiosk();
+    let numbers = [
+        kiosk.get_pass().number,
+        kiosk.get_pass_provider().get().number,
+        kiosk.get_visit().pass.number,
+        kiosk.get_visit_provider().get().pass.number,
+    ];
+    assert_eq!(
+        numbers.iter().collect::<BTreeSet<_>>().len(),
+        numbers.len(),
+        "Expected a new pass at every place, got {numbers:?}"
+    );
+    assert_eq!(
+        [
+            kiosk.get_vault().name(),
+            kiosk.get_vault_provider().get().name(),
+            kiosk.get_visit().vault.name(),
+            kiosk.get_visit_provider().get().vault.name(),
+        ],
+        ["remote"; 4]
+    );
 }

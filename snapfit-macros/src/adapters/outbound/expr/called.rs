@@ -53,6 +53,17 @@ pub(super) fn called<'a>(
     }
 }
 
+/// The type `step`'s call should build, absent for a factory's call, which
+/// its trait types.
+pub(in super::super) fn built_type<'a>(step: &Step<&'a FieldSyntax>) -> Option<&'a syn::Type> {
+    match &step.call {
+        Call::Constructor { wrapping, .. } | Call::Builder { wrapping, .. } => {
+            Some(target(step.syntax, *wrapping))
+        }
+        Call::Factory => None,
+    }
+}
+
 /// The type whose function builds the value: the type `implementation`
 /// names, or `T` when the field holds `Arc<T>`. A variant is built only
 /// from the implementation a field names.

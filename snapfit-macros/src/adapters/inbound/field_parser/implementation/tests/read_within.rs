@@ -39,7 +39,7 @@ fn an_implementation_in_brackets_is_kept_beside_their_refusal() {
     assert_eq!(kept, Some(&disk));
     assert!(matches!(
         declaration.implementation,
-        Implementation::Named(_)
+        Implementation::Named { .. }
     ));
     assert_eq!(
         refused,

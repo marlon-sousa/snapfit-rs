@@ -109,7 +109,10 @@ fn declaration(
     // The type is kept exactly when one is named: the generated code builds it.
     let (named, implementation) = match implementation {
         Some(WrittenImplementation::One(ty)) => (
-            Implementation::Named(implementation_variant(ty.clone())?),
+            Implementation::Named {
+                variant: implementation_variant(ty.clone())?,
+                spelling: type_spelling(&ty),
+            },
             Some(ty),
         ),
         Some(WrittenImplementation::List(types)) => (implementation_list(types)?, None),

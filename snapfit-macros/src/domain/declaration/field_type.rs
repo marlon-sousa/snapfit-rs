@@ -5,6 +5,9 @@ use strum::EnumIs;
 
 use crate::domain::dispatched_type::Variant;
 
+#[cfg(test)]
+mod tests;
+
 /// What the field's type is, as far as building it goes.
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum TypeShape {
@@ -47,19 +50,32 @@ pub(crate) enum Implementation<T> {
     #[default]
     OfField,
     /// The type of `implementation = ...`, whose value the field's trait
-    /// object, or its dispatched type, holds.
-    Named(Variant<T>),
+    /// object, or its dispatched type, holds, and how that type is written.
+    Named {
+        variant: Variant<T>,
+        spelling: TypeSpelling,
+    },
     /// The types of `implementations = [...]`, which a factory may return as
     /// the field's dispatched type.
     Listed(Vec<Variant<T>>),
 }
 
 impl<T> Implementation<T> {
+    /// How the type the field's call builds is written: as the type
+    /// `implementation` names, when it names one, and else as the field's
+    /// own type, written as `own`.
+    pub(crate) fn built_spelling(&self, own: TypeSpelling) -> TypeSpelling {
+        match self {
+            Self::Named { spelling, .. } => *spelling,
+            Self::OfField | Self::Listed(_) => own,
+        }
+    }
+
     /// The types the field names, which its dispatched type holds.
     pub(crate) fn variants(&self) -> &[Variant<T>] {
         match self {
             Self::OfField => &[],
-            Self::Named(variant) => std::slice::from_ref(variant),
+            Self::Named { variant, .. } => std::slice::from_ref(variant),
             Self::Listed(variants) => variants,
         }
     }

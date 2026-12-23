@@ -202,18 +202,41 @@ Feature: Swapping a field for another implementation of its trait
       | async_fallible_implementation_transient_with_a_typed_error_not_a_result  | 11   | the field is fallible, so what builds it must return a `Result`, not `RemoteVault` | not `RemoteVault`                                          |
       | async_fallible_implementation_transient_with_another_error_and_value     | 17   | mismatched types                                                                   | found `Result<LocalVault, OtherError>`                     |
 
-  @v0_5_0
-  Scenario Outline: A transient whose implementation is written through a type macro is still reported at every place that builds it
-    Given an invalid container fixture "<fixture>"
+  @v0_5_0 @regression
+  Scenario: A transient whose implementation is written through a type macro is one error at its implementation, however many transients receive it
+    Given an invalid container fixture "type_macro_implementation_transient_returning_another_type_depended_on"
     When the fixture is compiled
     Then the error at line 14 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `RemoteVault`, found `LocalVault`"
     And every error should point at line 14 of the fixture
-    And the compiler should report 4 errors
+    And the compiler should report 1 errors
 
-    Examples:
-      | fixture                                                                      |
-      | type_macro_implementation_transient_returning_another_type_depended_on       |
-      | type_macro_implementation_async_transient_returning_another_type_depended_on |
+  @v0_5_0
+  Scenario: An async transient whose implementation is written through a type macro is one error at its implementation, however many transients receive it
+    Given an invalid container fixture "type_macro_implementation_async_transient_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 14 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `RemoteVault`, found `LocalVault`"
+    And every error should point at line 14 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_5_0 @regression
+  Scenario: A dispatched transient whose implementation is written through a type macro is one error at its implementation, however many transients receive it
+    Given an invalid container fixture "type_macro_implementation_of_a_dispatched_transient_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 16 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `RemoteVault`, found `LocalVault`"
+    And every error should point at line 16 of the fixture
+    And the compiler should report 1 errors
+
+  @v0_5_0 @regression
+  Scenario: A transient whose implementation a macro_rules! passes as a type macro is one error at that type macro, however many transients receive it
+    Given an invalid container fixture "type_macro_implementation_passed_by_macro_rules_returning_another_type_depended_on"
+    When the fixture is compiled
+    Then the error at line 27 of the fixture should say "mismatched types"
+    And the compiler output should mention "expected `RemoteVault`, found `LocalVault`"
+    And every error should point at line 27 of the fixture
+    And the compiler should report 1 errors
 
   @v0_5_0
   Scenario Outline: Several async fields whose functions return another type than their implementations are one compile error each, at their own implementation

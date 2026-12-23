@@ -41,7 +41,7 @@ fn factory_call<F, T>(
         (Implementation::OfField, _) | (Implementation::Listed(_), Some(_)) => {
             return Ok(Call::Factory);
         }
-        (Implementation::Named(variant), Some(name)) => {
+        (Implementation::Named { variant, .. }, Some(name)) => {
             return Err(StaticDispatchProblem::ImplementationWithFactory {
                 dependency: dependency.name.clone(),
                 name: name.clone(),
@@ -49,7 +49,7 @@ fn factory_call<F, T>(
             }
             .into());
         }
-        (Implementation::Named(_), None) => TraitObjectProblem::ImplementationWithFactory,
+        (Implementation::Named { .. }, None) => TraitObjectProblem::ImplementationWithFactory,
         (Implementation::Listed(_), None) => TraitObjectProblem::ImplementationList,
     };
     Err(trait_object(dependency, problem))
@@ -68,20 +68,20 @@ fn wrapping_of<F, T>(
             return Ok(Wrapping::None);
         }
         (TypeShape::Arc | TypeShape::ArcKeepsTraitObject, Implementation::OfField)
-        | (TypeShape::ArcTraitObject, Implementation::Named(_)) => return Ok(Wrapping::Arc),
+        | (TypeShape::ArcTraitObject, Implementation::Named { .. }) => return Ok(Wrapping::Arc),
         (TypeShape::ArcTraitObject, Implementation::OfField) => {
             TraitObjectProblem::WithoutImplementation
         }
         (TypeShape::TraitObject, Implementation::OfField) => TraitObjectProblem::WithoutFactory,
-        (TypeShape::TraitObject, Implementation::Named(_)) => {
+        (TypeShape::TraitObject, Implementation::Named { .. }) => {
             TraitObjectProblem::ImplementationOutsideArc
         }
-        (TypeShape::Value | TypeShape::Arc, Implementation::Named(_)) => {
+        (TypeShape::Value | TypeShape::Arc, Implementation::Named { .. }) => {
             TraitObjectProblem::ImplementationWithoutTraitObject
         }
         (
             TypeShape::KeepsTraitObject | TypeShape::ArcKeepsTraitObject,
-            Implementation::Named(_),
+            Implementation::Named { .. },
         ) => TraitObjectProblem::ImplementationKeptInside,
     };
     Err(trait_object(dependency, problem))
@@ -94,8 +94,8 @@ fn variant_wrapping<F, T>(
     name: &TypeName,
 ) -> Result<Wrapping, DomainError> {
     match (dependency.shape, &dependency.implementation) {
-        (TypeShape::Arc, Implementation::Named(_)) => Ok(Wrapping::ArcOfVariant),
-        (_, Implementation::Named(_)) => Ok(Wrapping::Variant),
+        (TypeShape::Arc, Implementation::Named { .. }) => Ok(Wrapping::ArcOfVariant),
+        (_, Implementation::Named { .. }) => Ok(Wrapping::Variant),
         (_, Implementation::Listed(_)) => Err(StaticDispatchProblem::ListWithoutFactory {
             dependency: dependency.name.clone(),
             name: name.clone(),

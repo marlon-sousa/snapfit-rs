@@ -12,6 +12,7 @@ use crate::test_support::{labelled, prerequisites};
 mod attribute_shape;
 mod lifecycles;
 mod read_within_brackets;
+mod spelling;
 mod support;
 
 use support::message;

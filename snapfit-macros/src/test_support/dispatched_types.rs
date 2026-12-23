@@ -4,8 +4,8 @@
 
 use crate::domain::{
     AttributePosition, ContainerDeclaration, ContainerName, DependencyDeclaration, DependencyName,
-    DispatchExtension, DispatchedTypeDeclaration, Implementation, TypeKey, TypeName, Variant,
-    WrittenType,
+    DispatchExtension, DispatchedTypeDeclaration, Implementation, TypeKey, TypeName, TypeSpelling,
+    Variant, WrittenType,
 };
 
 pub(crate) type Container = ContainerDeclaration<(), (), &'static str, &'static str>;
@@ -45,9 +45,11 @@ pub(crate) fn dispatched_field(
 ) -> DependencyDeclaration<(), &'static str> {
     let mut dependency = DependencyDeclaration::new(DependencyName::new(field).unwrap(), ());
     dependency.written_type = written;
-    dependency.implementation = implementation.map_or(Implementation::OfField, |text| {
-        Implementation::Named(variant(text))
-    });
+    dependency.implementation =
+        implementation.map_or(Implementation::OfField, |text| Implementation::Named {
+            variant: variant(text),
+            spelling: TypeSpelling::Written,
+        });
     dependency
 }
 

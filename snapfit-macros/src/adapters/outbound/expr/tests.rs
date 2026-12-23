@@ -11,6 +11,7 @@ mod checked;
 mod dispatched;
 mod expected;
 mod fallible;
+mod hidden_function;
 mod implementation;
 
 use expected::{assignment_checked, wrapped};
@@ -139,24 +140,6 @@ fn a_transient_built_by_its_factory_is_left_unbound_since_the_trait_types_it() {
     assert_eq!(
         built(item, "search", ValueSource::ContainerFields),
         "{let__snapfit_transient:Search={let__snapfit_received_0=<AppasAppFactories>::build_ranking(AppRankingInputs{});{let__snapfit_unchecked=<Search>::new(__snapfit_received_0);(||{let__snapfit_checked:Search;(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()}};__snapfit_transient}"
-    );
-}
-
-#[test]
-fn a_transient_whose_type_holds_a_type_macro_is_left_unbound_since_each_copy_expands_it_but_checked_where_it_is_built()
- {
-    let item: syn::ItemStruct = parse_quote! {
-        struct App {
-            #[transient]
-            session: session_type!(),
-            #[transient(deps = [session])]
-            cart: Vec<cart_type!()>,
-        }
-    };
-
-    assert_eq!(
-        built(item, "cart", ValueSource::ContainerFields),
-        "{let__snapfit_received_0={let__snapfit_unchecked=<session_type!()>::new();(||{let__snapfit_checked:session_type!();(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()};{let__snapfit_unchecked=<Vec<cart_type!()>>::new(__snapfit_received_0);(||{let__snapfit_checked:Vec<cart_type!()>;(__snapfit_checked,)=(__snapfit_unchecked,);__snapfit_checked})()}}"
     );
 }
 

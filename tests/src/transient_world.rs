@@ -6,6 +6,7 @@ use strum::EnumString;
 
 use crate::transient_containers::shop::{CartShop, SessionShop};
 use crate::transient_containers::tellers::{Bank, Teller, TellerKind};
+use crate::transient_containers::through_macros::Kiosk;
 use crate::transient_containers::tickets::{LeafDesk, Ticket, TicketDesk};
 
 /// A transient ticket field of the ticket desks, as a scenario names it.
@@ -52,6 +53,7 @@ pub struct TransientRuns {
     session_shop: Option<SessionShop>,
     ticket_desks: Option<(TicketDesk, LeafDesk)>,
     bank: Option<Bank>,
+    kiosk: Option<Kiosk>,
 }
 
 impl TransientRuns {
@@ -111,5 +113,15 @@ impl TransientRuns {
                 .as_ref()
                 .expect("the bank must be opened before Then assertions"),
         )
+    }
+
+    pub fn open_kiosk(&mut self) {
+        self.kiosk = Some(Kiosk::new());
+    }
+
+    pub fn kiosk(&self) -> &Kiosk {
+        self.kiosk
+            .as_ref()
+            .expect("the kiosk must be opened before Then assertions")
     }
 }

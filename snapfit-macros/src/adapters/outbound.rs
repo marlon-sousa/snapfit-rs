@@ -12,6 +12,7 @@ mod error_enums;
 mod expr;
 mod factories;
 mod getters;
+mod hidden_functions;
 mod init_constructor;
 mod providers;
 mod spanned;
@@ -52,10 +53,12 @@ pub(crate) fn emit_container(plan: &Plan<'_>) -> TokenStream {
 }
 
 /// The constructor, the `Default` and `Container` impls, the getters, the
-/// factories trait with its inputs structs, the error enums and the providers.
+/// hidden functions that type transients, the factories trait with its
+/// inputs structs, the error enums and the providers.
 fn emit_impls(plan: &Plan<'_>) -> TokenStream {
     let init_impl = init_constructor::emit_init_impl(plan);
     let getters = getters::emit_getters_impl(plan);
+    let hidden_functions = hidden_functions::emit_hidden_functions(plan);
     let factories = factories::emit_factories(plan);
     let error_enums = error_enums::emit_error_enums(plan);
     let providers = providers::emit_providers(plan);
@@ -63,6 +66,7 @@ fn emit_impls(plan: &Plan<'_>) -> TokenStream {
     quote! {
         #init_impl
         #getters
+        #hidden_functions
         #factories
         #error_enums
         #providers
