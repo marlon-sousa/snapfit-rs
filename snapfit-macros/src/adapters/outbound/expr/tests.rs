@@ -5,30 +5,29 @@ use crate::adapters::outbound::test_support::{plan_for, step};
 use crate::domain::FreshValues;
 use crate::test_support::compact;
 
-mod assignment;
 mod asynchronous;
 mod checked;
 mod dispatched;
+mod expected;
 mod fallible;
 mod implementation;
 
-/// `built`, the code that builds `field` of `App`, wrapped into a `BuildError`.
-fn wrapped(built: &str, field: &str) -> String {
-    format!(
-        "match{{let__snapfit_built={built};::snapfit::__private::BuildResult::into_build_result(__snapfit_built,\"App\",\"{field}\")}}{{::std::result::Result::Ok(__snapfit_value)=>__snapfit_value,::std::result::Result::Err(__snapfit_error)=>{{return::std::result::Result::Err(::std::convert::From::from(__snapfit_error))}}}}"
-    )
-}
+use expected::{closure_checked, wrapped};
 
+/// The code that builds `name` of `item`, in an `async fn` when building it
+/// is awaited, as every place that builds it is.
 fn built(item: syn::ItemStruct, name: &str, source: ValueSource) -> String {
     let plan = plan_for(item);
+    let step = step(&plan, name);
+    let body = step.value_execution;
     compact(construct(
-        step(&plan, name),
+        step,
         Site {
             container: plan.syntax,
             source,
             errors: ErrorTarget::Boxed,
             fresh: FreshValues::OneAfterAnother,
-            body: Execution::Sync,
+            body,
         },
     ))
 }
@@ -83,7 +82,11 @@ fn a_nested_transient_is_received_bound_to_its_type_and_a_singleton_gets_its_pro
     );
     assert_eq!(
         built(item, "checkout", ValueSource::SelfFields),
-        "{let__snapfit_transient:Checkout={let__snapfit_received_0={let__snapfit_transient:Pricing={let__snapfit_received_0=<Arc<Config>as::std::clone::Clone>::clone(&self.config);{let__snapfit_unchecked=<Pricing>::new(__snapfit_received_0);(||->Pricing{__snapfit_unchecked})()}};__snapfit_transient};{let__snapfit_unchecked=<Checkout>::new(__snapfit_received_0);(||->Checkout{__snapfit_unchecked})()}};__snapfit_transient}"
+        format!(
+            "{{let__snapfit_transient:Checkout={{let__snapfit_received_0={{let__snapfit_transient:Pricing={{let__snapfit_received_0=<Arc<Config>as::std::clone::Clone>::clone(&self.config);{}}};__snapfit_transient}};{}}};__snapfit_transient}}",
+            closure_checked("<Pricing>::new(__snapfit_received_0)", "Pricing"),
+            closure_checked("<Checkout>::new(__snapfit_received_0)", "Checkout")
+        )
     );
 }
 
@@ -123,7 +126,10 @@ fn a_transient_built_by_its_factory_is_left_unbound_since_the_trait_types_it() {
 
     assert_eq!(
         built(item, "search", ValueSource::SelfFields),
-        "{let__snapfit_transient:Search={let__snapfit_received_0=<AppasAppFactories>::build_ranking(AppRankingInputs{});{let__snapfit_unchecked=<Search>::new(__snapfit_received_0);(||->Search{__snapfit_unchecked})()}};__snapfit_transient}"
+        format!(
+            "{{let__snapfit_transient:Search={{let__snapfit_received_0=<AppasAppFactories>::build_ranking(AppRankingInputs{{}});{}}};__snapfit_transient}}",
+            closure_checked("<Search>::new(__snapfit_received_0)", "Search")
+        )
     );
 }
 

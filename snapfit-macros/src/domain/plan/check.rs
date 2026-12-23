@@ -1,5 +1,5 @@
-//! Entity: how a value a sync call builds is checked to be the type the call
-//! builds. Plays the role of its parent.
+//! Entity: how a value a call builds, or awaits, is checked to be the type
+//! the call builds. Plays the role of its parent.
 
 use strum::EnumIs;
 
@@ -9,7 +9,8 @@ use crate::domain::declaration::Execution;
 #[cfg(test)]
 mod tests;
 
-/// How a value a sync call builds is checked to be the type the call builds.
+/// How a value a call builds, or awaits, is checked to be the type the call
+/// builds.
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum Check {
     /// Not checked: a factory's value, which its trait types, a value

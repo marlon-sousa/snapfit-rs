@@ -1,7 +1,8 @@
-//! Policy: how a value a sync call builds is checked to be the type its call
-//! builds, in sync code and in async code. Plays the role of its parent.
+//! Policy: how a value is checked to be the type its call builds, in sync
+//! code and in async code, where the call may be awaited. Plays the role of
+//! its parent.
 
-use crate::domain::{Binding, Call, Check, Implementation, TypeSpelling};
+use crate::domain::{Binding, Call, Check, Execution, Implementation, TypeSpelling};
 
 #[cfg(test)]
 mod tests;
@@ -30,19 +31,21 @@ pub(super) fn sync_check<T>(
     }
 }
 
-/// How a value built by `call`, of a field whose type is written as
-/// `spelling` and that names `implementation`, is checked in async code: in
-/// a closure, so that rustc 1.97 suggests no `.await` inside the user's tokens,
-/// by an assignment inside it when the field names its implementation,
-/// unless a factory builds it, whose trait types it, or the closure would
-/// return the field's own type and that type holds an `impl Trait`, which
-/// no closure may return.
+/// How a value built by `call`, which is `execution`, of a field written as
+/// `spelling` that names `implementation`, is checked in async code: in a
+/// closure, so that rustc 1.97 suggests no `.await` inside the user's
+/// tokens, by an assignment inside it when the field names its
+/// implementation, unless a factory's trait types it, or the field names no
+/// implementation and either holds an `impl Trait`, which no closure may
+/// return, or is awaited, when its type pins what the call awaits.
 pub(super) fn async_check<T>(
     call: &Call,
+    execution: Execution,
     spelling: TypeSpelling,
     implementation: &Implementation<T>,
 ) -> Check {
-    if call.is_factory() || (spelling.is_unnameable() && !implementation.is_named()) {
+    let own_type_unchecked = spelling.is_unnameable() || execution.is_async();
+    if call.is_factory() || (own_type_unchecked && !implementation.is_named()) {
         Check::Nothing
     } else if implementation.is_named() {
         Check::AssignedInClosure
