@@ -7,7 +7,8 @@ use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 
-use super::expr::{ErrorTarget, Site, ValueSource, cloned};
+use super::deprecation::container_name;
+use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
 use super::providers::{provider_ident, provider_value};
 use super::transient_value::{TransientValue, transient_value};
 use crate::adapters::syntax::{FieldSyntax, Plan};
@@ -17,10 +18,10 @@ use crate::domain::{Concurrency, Execution, Fallibility, FreshValues, Lifecycle,
 mod tests;
 
 pub(super) fn emit_getters_impl(plan: &Plan<'_>) -> TokenStream {
-    let container_ident = &plan.syntax.ident;
+    let container_ident = container_name(plan.syntax);
     let site = Site {
         container: plan.syntax,
-        source: ValueSource::SelfFields,
+        source: ValueSource::ContainerFields,
         errors: ErrorTarget::Boxed,
         fresh: FreshValues::OneAfterAnother,
         body: Execution::Sync,
@@ -56,7 +57,7 @@ fn emit_getter(step: &Step<&FieldSyntax>, site: Site<'_>, concurrency: Concurren
             let getter = format_ident!("get_{field}");
             Getter {
                 signature: quote!(fn #getter(&self) -> #ty),
-                body: cloned(ty, quote!(self.#ident)),
+                body: cloned(ty, place(site.container, step.syntax, site.source)),
                 doc: format!("Returns a clone of `{field}`, built once with the container."),
             }
         }

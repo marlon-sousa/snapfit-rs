@@ -81,7 +81,7 @@ fn a_nested_transient_is_received_bound_to_its_type_and_a_singleton_gets_its_pro
         "::std::sync::Arc::new(<Orders>::new(AppCheckoutProvider{config:<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)},<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)))"
     );
     assert_eq!(
-        built(item, "checkout", ValueSource::SelfFields),
+        built(item, "checkout", ValueSource::ContainerFields),
         format!(
             "{{let__snapfit_transient:Checkout={{let__snapfit_received_0={{let__snapfit_transient:Pricing={{let__snapfit_received_0=<Arc<Config>as::std::clone::Clone>::clone(&self.config);{}}};__snapfit_transient}};{}}};__snapfit_transient}}",
             closure_checked("<Pricing>::new(__snapfit_received_0)", "Pricing"),
@@ -108,7 +108,7 @@ fn a_factory_is_called_through_its_trait_with_its_inputs_by_name() {
         "<ShopasShopFactories>::build_orders(ShopOrdersInputs{clock:ShopClockProvider{},read_db:<Arc<Database>as::std::clone::Clone>::clone(&__snapfit_read_db)})"
     );
     assert_eq!(
-        built(item, "orders", ValueSource::SelfFields),
+        built(item, "orders", ValueSource::ContainerFields),
         "<ShopasShopFactories>::build_orders(ShopOrdersInputs{clock:ShopClockProvider{},read_db:<Arc<Database>as::std::clone::Clone>::clone(&self.read_db)})"
     );
 }
@@ -125,7 +125,7 @@ fn a_transient_built_by_its_factory_is_left_unbound_since_the_trait_types_it() {
     };
 
     assert_eq!(
-        built(item, "search", ValueSource::SelfFields),
+        built(item, "search", ValueSource::ContainerFields),
         format!(
             "{{let__snapfit_transient:Search={{let__snapfit_received_0=<AppasAppFactories>::build_ranking(AppRankingInputs{{}});{}}};__snapfit_transient}}",
             closure_checked("<Search>::new(__snapfit_received_0)", "Search")
@@ -145,7 +145,7 @@ fn a_transient_whose_type_holds_a_type_macro_is_left_unbound_since_each_copy_exp
     };
 
     assert_eq!(
-        built(item, "cart", ValueSource::SelfFields),
+        built(item, "cart", ValueSource::ContainerFields),
         "{let__snapfit_received_0=<session_type!()>::new();<Vec<cart_type!()>>::new(__snapfit_received_0)}"
     );
 }
@@ -191,7 +191,7 @@ fn a_builder_passes_each_dependency_to_its_setter_and_finishes_the_chain() {
         "::std::sync::Arc::new((<SiteWriter>::builder()).memory(<Arc<MemoryFiles>as::std::clone::Clone>::clone(&__snapfit_memory_files)).disk(<Arc<FolderFiles>as::std::clone::Clone>::clone(&__snapfit_folder_files)).build())"
     );
     assert_eq!(
-        built(item, "reader", ValueSource::SelfFields),
+        built(item, "reader", ValueSource::ContainerFields),
         "(<Reader>::make()).folder_files(<Arc<FolderFiles>as::std::clone::Clone>::clone(&self.folder_files)).done()"
     );
 }

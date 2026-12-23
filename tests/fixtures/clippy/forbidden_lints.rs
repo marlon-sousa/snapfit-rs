@@ -3,10 +3,14 @@
 //! error, a singleton, a transient and a factory transient named with a
 //! leading underscore, a container whose name ends with an underscore, so
 //! that the provider, error enum, factories trait and inputs struct named
-//! after it hold one inside, singletons no getter is called for in a private
-//! module and in a container written through a macro, and a field of a
-//! dispatched trait with a supertrait and a method deprecated only when a
-//! `cfg_attr`'s condition holds, which here it does not.
+//! after it hold one inside, and which is deprecated only when a
+//! `cfg_attr`'s condition holds, which here it does not, singletons no
+//! getter is called for in a private module and in a container written
+//! through a macro, a container named with a leading underscore in that
+//! module, deprecated only under such a `cfg_attr`, a deprecated transient,
+//! whose attribute is dropped, so that calling its getter does not warn,
+//! and a field of a dispatched trait with a supertrait and a method
+//! deprecated only under such a `cfg_attr` too.
 
 #![forbid(dead_code, non_snake_case, non_camel_case_types, deprecated)]
 
@@ -109,6 +113,7 @@ impl ShopFactories for Shop {
 }
 
 #[snapfit::container(field_defaults(leaf_build = default))]
+#[cfg_attr(any(), deprecated = "never in this build")]
 pub struct Till_ {
     #[singleton]
     config: Arc<Config>,
@@ -130,6 +135,13 @@ mod private {
     use std::sync::Arc;
 
     use super::{Cache, Config};
+
+    #[snapfit::container(field_defaults(leaf_build = default))]
+    #[cfg_attr(any(), deprecated = "never in this build")]
+    pub(super) struct _Shop {
+        #[singleton]
+        config: Arc<Config>,
+    }
 
     #[snapfit::container(field_defaults(leaf_build = default))]
     pub(super) struct Stockroom {
@@ -159,10 +171,21 @@ macro_rules! counter {
 
 counter!(Counter, _till);
 
+#[snapfit::container(field_defaults(leaf_build = default))]
+pub struct Pantry {
+    #[singleton]
+    config: Arc<Config>,
+
+    #[transient]
+    #[deprecated = "use the basket"]
+    cache: Cache,
+}
+
 /// Opens a session, after building the containers whose getters nobody calls.
 pub fn open() -> bool {
     let _stockroom = private::Stockroom::new();
     let _counter = Counter::new();
     let _till = Till_::new();
+    let _cache = Pantry::new().get_cache();
     Shop::new().try_get_session().is_ok()
 }

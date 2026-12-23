@@ -4,6 +4,7 @@
 use proc_macro2::TokenStream;
 use quote::{quote, quote_spanned};
 
+use super::super::deprecation::container_name;
 use super::super::factories::{inputs_ident, method_ident, trait_ident};
 use super::Site;
 use crate::adapters::syntax::FieldSyntax;
@@ -19,7 +20,7 @@ pub(super) fn factory_call(
     args: impl Iterator<Item = TokenStream>,
 ) -> TokenStream {
     let field = &step.syntax.ident;
-    let mut container = site.container.ident.clone();
+    let mut container = container_name(site.container);
     container.set_span(field.span());
     let factories_trait = trait_ident(&site.container.ident);
     let method = method_ident(field);
