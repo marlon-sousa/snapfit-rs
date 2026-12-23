@@ -3,7 +3,9 @@
 use darling::FromMeta;
 use proc_macro2::TokenStream;
 
-use crate::domain::ArgumentProblem;
+use super::type_inspector::compact_type_tokens;
+use crate::adapters::inbound::brackets::list_in_parentheses;
+use crate::domain::{ArgumentProblem, Lifecycle};
 
 mod boolean_meta;
 mod build_meta;
@@ -98,10 +100,20 @@ pub(super) struct DependencyAttrMeta {
 }
 
 impl DependencyAttrMeta {
-    pub(super) fn from_attribute(attr: &syn::Attribute) -> Result<Self, UnreadableAttribute<Self>> {
+    pub(super) fn from_attribute(
+        lifecycle: Lifecycle,
+        attr: &syn::Attribute,
+    ) -> Result<Self, UnreadableAttribute<Self>> {
         match &attr.meta {
             syn::Meta::Path(_) => Ok(Self::default()),
-            syn::Meta::List(list) => Self::from_tokens(list.tokens.clone()),
+            syn::Meta::List(list) => match list_in_parentheses(list) {
+                Ok(tokens) => Self::from_tokens(tokens.clone()),
+                Err(brackets) => Err(UnreadableAttribute::whole(ArgumentProblem::InBrackets {
+                    lifecycle,
+                    brackets,
+                    value: compact_type_tokens(list.tokens.clone()),
+                })),
+            },
             syn::Meta::NameValue(_) => Err(UnreadableAttribute::whole(ArgumentProblem::Assigned)),
         }
     }

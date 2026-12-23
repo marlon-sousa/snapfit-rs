@@ -5,13 +5,14 @@ use quote::quote;
 use syn::parse_quote;
 
 use super::super::*;
+use crate::domain::Lifecycle;
 
 #[test]
 fn a_dependency_attribute_reads_raw_setting_names_and_a_raw_parent_as_the_plain_words() {
     let attr: syn::Attribute = parse_quote!(
         #[singleton(r#deps = [r#parent(db), session], r#async = true, r#build = r#factory)]
     );
-    let meta = DependencyAttrMeta::from_attribute(&attr).unwrap();
+    let meta = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap();
 
     assert_eq!(
         meta.deps.0,
@@ -79,7 +80,7 @@ fn the_settings_of_field_defaults_read_raw_names_as_the_plain_words() {
 fn a_setting_written_raw_and_plain_is_written_twice() {
     let attr: syn::Attribute = parse_quote!(#[singleton(deps = [], r#deps = [])]);
 
-    let refused = DependencyAttrMeta::from_attribute(&attr).unwrap_err();
+    let refused = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap_err();
 
     assert!(refused.further.is_empty());
     assert_eq!(

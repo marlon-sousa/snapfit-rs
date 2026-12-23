@@ -43,10 +43,10 @@ fn declared(ty: syn::Type) -> Result<(syn::Type, Context), DomainError> {
 }
 
 fn context_type(ContextMeta(entry): ContextMeta) -> Result<syn::Type, ArgumentProblem> {
-    match entry {
+    match entry.empty_as_bare() {
         TypeEntry::Type(ty) => without_type_macro(ty),
         TypeEntry::Bare => Err(ArgumentProblem::BareContext),
-        TypeEntry::InParentheses(written) => Err(ArgumentProblem::ContextInParentheses(written)),
+        TypeEntry::Enclosed(written) => Err(ArgumentProblem::ContextEnclosed(Box::new(written))),
         TypeEntry::Quoted(text) => Err(ArgumentProblem::QuotedContext(text)),
         TypeEntry::NotAType(written) => Err(ArgumentProblem::NotAContextType(written)),
     }

@@ -7,7 +7,7 @@ use rstest::rstest;
 
 use super::{errors_of, messages};
 use crate::domain::{SettingPlace, SettingPosition};
-use crate::test_support::message_and_place;
+use crate::test_support::{message_and_place, through_a_macro};
 
 #[rstest]
 #[case::bare(
@@ -24,11 +24,11 @@ use crate::test_support::message_and_place;
 )]
 #[case::in_brackets(
     quote!(field_defaults[async = true]),
-    "field_defaults takes its settings in parentheses, not in square brackets or braces, such as field_defaults(async = true)"
+    "field_defaults takes its settings in parentheses, not in square brackets, such as field_defaults(async = true)"
 )]
 #[case::in_braces(
     quote!(field_defaults{async = true}),
-    "field_defaults takes its settings in parentheses, not in square brackets or braces, such as field_defaults(async = true)"
+    "field_defaults takes its settings in parentheses, not in braces, such as field_defaults(async = true)"
 )]
 #[case::bare_async(
     quote!(field_defaults(async)),
@@ -45,6 +45,21 @@ use crate::test_support::message_and_place;
 #[case::async_in_parentheses(
     quote!(field_defaults(async(true))),
     "async takes its value after '=', not in parentheses; write async = true, or async = false"
+)]
+#[case::async_in_square_brackets(
+    quote!(field_defaults(async[true])),
+    "async takes its value after '=', not in square brackets; write async = true, or async = false"
+)]
+#[case::fallible_in_braces(
+    quote!(field_defaults(fallible{true})),
+    "fallible takes its value after '=', not in braces; write fallible = true, or fallible = false"
+)]
+#[case::fallible_in_square_brackets_through_a_macro(
+    {
+        let setting = through_a_macro(quote!(fallible[true]));
+        quote!(field_defaults(#setting))
+    },
+    "fallible takes its value after '=', not in square brackets; write fallible = true, or fallible = false"
 )]
 #[case::leaf_build_factory(
     quote!(field_defaults(leaf_build = factory)),
@@ -144,6 +159,39 @@ fn a_field_defaults_written_twice_is_refused_at_the_copy_and_its_value_still_che
             (
                 "fallible in field_defaults needs a value; write fallible = true to have the container return the error of each field that does not say, or leave fallible out".to_string(),
                 inside(1, 0)
+            ),
+        ]
+    );
+}
+
+#[test]
+fn settings_in_other_brackets_and_one_written_again_are_each_refused_at_their_setting() {
+    let refusals: Vec<_> = errors_of(quote!(field_defaults(
+        async[true],
+        fallible{true},
+        async(true)
+    )))
+    .iter()
+    .map(message_and_place)
+    .collect();
+
+    let async_in = |brackets| {
+        format!(
+            "async takes its value after '=', not in {brackets}; write async = true, or async = false"
+        )
+    };
+    assert_eq!(
+        refusals,
+        [
+            (async_in("square brackets"), inside(0, 0)),
+            (
+                "fallible takes its value after '=', not in braces; write fallible = true, or fallible = false".to_owned(),
+                inside(0, 1)
+            ),
+            (async_in("parentheses"), inside(0, 2)),
+            (
+                "the setting 'async' is written more than once; keep one".to_owned(),
+                inside(0, 2)
             ),
         ]
     );

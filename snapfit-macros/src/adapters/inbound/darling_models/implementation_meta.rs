@@ -33,7 +33,7 @@ pub(in crate::adapters::inbound) enum ImplementationValue {
 }
 
 impl ImplementationMeta {
-    /// The value after the word `key` was read with: in parentheses, after
+    /// The value after the word `key` was read with: in brackets, after
     /// `=`, a list when it is one pair of square brackets, or none.
     pub(super) fn parse_value(key: ImplementationKey, input: ParseStream<'_>) -> syn::Result<Self> {
         let value = match input.peek(syn::Token![=]) && is_a_list(input) {

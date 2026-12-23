@@ -9,6 +9,8 @@ use crate::domain::{
 };
 use crate::test_support::{labelled, prerequisites};
 
+mod attribute_shape;
+
 fn message(field: &syn::Field) -> String {
     let errors: Vec<_> = parse_field(field).unwrap_err().into_iter().collect();
     assert_eq!(errors.len(), 1, "{errors:?}");
