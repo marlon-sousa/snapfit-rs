@@ -7,9 +7,11 @@ use crate::domain::Lifecycle;
 mod blank_entry;
 mod boolean;
 mod enclosure;
+mod field_defaults;
 mod list_setting;
 mod shape;
 mod type_setting;
+mod unknown_setting;
 
 pub(crate) use blank_entry::BlankEntry;
 pub(crate) use boolean::BooleanProblem;
@@ -17,15 +19,20 @@ use enclosure::in_parentheses;
 pub(crate) use enclosure::{
     Brackets, Enclosed, EnclosedList, EnclosedType, Enclosure, ListEntries, SuggestedType,
 };
+pub(crate) use field_defaults::FieldDefaultsProblem;
 use list_setting::ListSetting;
 pub(crate) use shape::{BracedWord, BuildSetting, ListedSetting, SettingList, ShapeProblem};
 use type_setting::{TypeSetting, list_in_implementation};
+pub(crate) use unknown_setting::UnknownSetting;
 
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
 pub(crate) enum ArgumentProblem {
     /// The words of darling or syn, which read the arguments.
     #[display("{_0}")]
     Unreadable(String),
+    /// A setting the list it is written in does not have.
+    #[display("{_0}")]
+    Unknown(UnknownSetting),
     /// A setting that takes `true` or `false`, written another way.
     #[display("{_0}")]
     Boolean(BooleanProblem),
@@ -66,22 +73,10 @@ pub(crate) enum ArgumentProblem {
         "the deps entry '{_0}' names no single dependency; parent(...) is planned for a future version of snapfit and is not implemented yet"
     )]
     NotAParentDependency(String),
-    #[display(
-        "the setting 'field_defaults' needs a value, such as field_defaults(leaf_build = default)"
-    )]
-    BareFieldDefaults,
-    #[display(
-        "field_defaults takes its settings in parentheses, not after '=', such as field_defaults(async = true)"
-    )]
-    AssignedFieldDefaults,
-    #[display(
-        "field_defaults takes its settings in parentheses, not in {_0}, such as field_defaults(async = true)"
-    )]
-    FieldDefaultsInBrackets(Brackets),
-    #[display(
-        "field_defaults() is empty, so it sets no default; a container can leave field_defaults out, or name a default in it, such as field_defaults(async = true)"
-    )]
-    EmptyFieldDefaults,
+    /// `field_defaults` written another way than with settings in
+    /// parentheses.
+    #[display("{_0}")]
+    FieldDefaults(FieldDefaultsProblem),
     /// The string's own text, such as `di`.
     #[display(
         "crate takes the path snapfit is reached through, not a string; write it unquoted: crate = {_0}"

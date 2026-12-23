@@ -1,4 +1,4 @@
-//! Tests: a setting written again beside a setting darling cannot read.
+//! Tests: a setting written again beside a setting the attribute does not have.
 
 use quote::quote;
 
@@ -10,14 +10,14 @@ fn placed<T>(place: Place, value: T) -> Placed<T> {
 }
 
 #[test]
-fn a_setting_written_again_is_refused_beside_darlings_problem() {
+fn a_setting_written_again_is_refused_beside_an_unknown_one() {
     let unreadable =
         ContainerAttrMeta::from_tokens(quote!(bogus, introspection = true, introspection = 3))
             .unwrap_err();
 
     assert!(matches!(
         unreadable.problem.value,
-        ArgumentProblem::Unreadable(_)
+        ArgumentProblem::Unknown(_)
     ));
     assert_eq!(
         unreadable.further,
