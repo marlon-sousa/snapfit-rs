@@ -59,6 +59,7 @@ fn linted_in(edition: Edition) -> Outcomes {
     let compilation = Compilation::new(edition, work_dir)
         .snippets_in(from_manifest_dir("fixtures/every_edition"))
         .dependency(snapfit())
+        .dependency(bon())
         .lockfile(from_manifest_dir("../Cargo.lock"))
         .clippy(Clippy::new());
     compile(&compilation).unwrap_or_else(|errors| {
@@ -99,7 +100,7 @@ fn compilation(folder: &str) -> Compilation {
     Compilation::new(Edition::E2024, work_dir(folder))
         .snippets_in(from_manifest_dir("fixtures").join(folder))
         .dependency(snapfit())
-        .dependency(Dependency::version("bon", "=3.9.3"))
+        .dependency(bon())
         .dependency(Dependency::version("typed-builder", "=0.22.0"))
         .lockfile(from_manifest_dir("../Cargo.lock"))
 }
@@ -117,6 +118,10 @@ fn snapfit() -> Dependency {
     } else {
         snapfit
     }
+}
+
+fn bon() -> Dependency {
+    Dependency::version("bon", "=3.9.3")
 }
 
 fn from_manifest_dir(path: &str) -> PathBuf {

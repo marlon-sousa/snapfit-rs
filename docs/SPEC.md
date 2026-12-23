@@ -45,6 +45,10 @@ snapfit = { version = "0.5", features = ["unstable"] }
 
 From 0.5.0, which stabilises async, the `unstable` feature enables nothing. It stays, so that a `Cargo.toml` that asks for it keeps building, and so that the next API whose shape is not settled has a place ([#37](https://github.com/marlon-sousa/snapfit-rs/issues/37)).
 
+### Supported Rust version and editions
+
+snapfit needs Rust 1.85.0 or newer. The crate that uses it can be of edition 2021 or 2024, and every stable capability works in both, except where this document names an edition; nothing is promised for a crate of an edition before 2021 ([#373](https://github.com/marlon-sousa/snapfit-rs/issues/373)).
+
 ### Removed from the 0.1.0 runtime crate (to restore later)
 
 These items existed before 0.1.0 but nothing generated or used them, so they were removed rather than shipped as unused public API. Each one comes back with the feature that needs it:
