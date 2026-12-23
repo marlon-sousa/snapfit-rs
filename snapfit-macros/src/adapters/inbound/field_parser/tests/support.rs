@@ -27,3 +27,8 @@ pub(super) fn message(field: &syn::Field) -> String {
     assert_eq!(errors.len(), 1, "{errors:?}");
     errors[0].to_string()
 }
+
+/// `message` as the field `field` reports it.
+pub(in crate::adapters::inbound::field_parser) fn about(field: &str, message: &str) -> String {
+    format!("field '{field}': {message}")
+}

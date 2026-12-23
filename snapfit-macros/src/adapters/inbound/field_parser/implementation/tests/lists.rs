@@ -1,19 +1,14 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 use rstest::rstest;
-use syn::parse_quote;
 
 use super::super::super::tests::parsed_field;
-use super::messages_of;
+use super::{factory_field, factory_messages as messages};
 use crate::domain::Implementation;
 use crate::test_support::through_a_macro;
 
-fn field(settings: TokenStream) -> syn::Field {
-    parse_quote!(#[singleton(build = factory, #settings)] db: Arc<Db>)
-}
-
 fn listed(settings: TokenStream) -> Vec<String> {
-    let dependency = parsed_field(&field(settings)).unwrap();
+    let dependency = parsed_field(&factory_field(settings)).unwrap();
     assert_eq!(dependency.syntax.implementation, None);
     let Implementation::Listed(variants) = dependency.implementation else {
         panic!("a list");
@@ -22,10 +17,6 @@ fn listed(settings: TokenStream) -> Vec<String> {
         .iter()
         .map(|variant| variant.name.as_str().to_owned())
         .collect()
-}
-
-fn messages(settings: TokenStream) -> Vec<String> {
-    messages_of(&field(settings))
 }
 
 #[rstest]

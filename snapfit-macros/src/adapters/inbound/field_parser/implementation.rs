@@ -3,17 +3,20 @@
 use itertools::Itertools;
 
 use super::super::darling_models::{
-    ImplementationKey, ImplementationMeta, ImplementationValue, TypeEntry,
+    EnclosedEntry, ImplementationKey, ImplementationMeta, ImplementationValue, TypeEntry,
 };
 use super::first_written::first_written;
 use super::rules::attribute_error;
+use super::unenclosed::read_unenclosed;
 use crate::domain::{
-    Accepted, ArgumentProblem, DependencyName, DomainErrors, Enclosed, EnclosedList, EnclosedType,
-    Enclosure, ListEntries, SuggestedType,
+    Accepted, ArgumentProblem, BlankEntry, DependencyName, DomainErrors, SuggestedType,
 };
 
+mod enclosed;
 #[cfg(test)]
 mod tests;
+
+use enclosed::{enclosed_types, listed_in};
 
 /// What a field names: one type with `implementation`, or a list of them with `implementations`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,44 +62,44 @@ fn is_one(meta: &ImplementationMeta) -> bool {
     meta.key.is_one()
 }
 
-/// What one setting names, or its problems, about the field.
+/// What one setting names, with the refusal of brackets right after its
+/// word whose types were read nonetheless, or its problems, about the
+/// field.
 fn written_implementation(
     name: &DependencyName,
     meta: ImplementationMeta,
-) -> Result<WrittenImplementation, DomainErrors> {
+) -> Result<Accepted<WrittenImplementation>, DomainErrors> {
     let refused = match (meta.key, meta.value) {
         (ImplementationKey::One, ImplementationValue::One(entry)) => {
-            return Ok(WrittenImplementation::One(
-                implementation_type(entry).map_err(|problem| attribute_error(name, problem))?,
-            ));
+            return Accepted::after(None, one_implementation(name, entry));
         }
         (ImplementationKey::One, ImplementationValue::List(_)) => {
             ArgumentProblem::ListInImplementation
         }
+        (ImplementationKey::One, ImplementationValue::EnclosedTypes { entry, .. }) => {
+            let read = |entry| one_implementation(name, entry);
+            let enclosed = TypeEntry::Enclosed(as_read_after_equals(entry));
+            return read_unenclosed(
+                name,
+                enclosed,
+                ArgumentProblem::ImplementationEnclosed,
+                read,
+            );
+        }
+        (ImplementationKey::Several, ImplementationValue::EnclosedTypes { entry, listed }) => {
+            return enclosed_types(name, entry, listed);
+        }
         (
             ImplementationKey::Several,
-            ImplementationValue::One(TypeEntry::Enclosed(EnclosedType {
-                written:
-                    written @ Enclosed {
-                        enclosure: Enclosure::Brackets(_),
-                        ..
-                    },
-                suggested,
-            })),
-        ) => ArgumentProblem::ImplementationsEnclosed(Box::new(EnclosedList {
-            entries: match suggested {
-                SuggestedType::NoType if !written.value.is_empty() => ListEntries::Untaken,
-                SuggestedType::NoType
-                | SuggestedType::One(_)
-                | SuggestedType::Several(_)
-                | SuggestedType::Array(_) => ListEntries::Written(written.value.clone()),
+            ImplementationValue::EnclosedList {
+                list,
+                listed: Some(listed),
             },
-            written,
-        })),
-        (ImplementationKey::Several, ImplementationValue::EnclosedList(list)) => {
+        ) => return listed_in(name, list, listed),
+        (ImplementationKey::Several, ImplementationValue::EnclosedList { list, listed: None }) => {
             ArgumentProblem::ImplementationsEnclosed(Box::new(list))
         }
-        (ImplementationKey::One, ImplementationValue::EnclosedList(list)) => {
+        (ImplementationKey::One, ImplementationValue::EnclosedList { list, .. }) => {
             ArgumentProblem::ImplementationEnclosedList(Box::new(list))
         }
         (ImplementationKey::Several, ImplementationValue::One(_)) => {
@@ -106,10 +109,30 @@ fn written_implementation(
             ArgumentProblem::EmptyImplementationList
         }
         (ImplementationKey::Several, ImplementationValue::List(entries)) => {
-            return listed_types(name, entries).map(WrittenImplementation::List);
+            return Accepted::after(
+                None,
+                listed_types(name, entries).map(WrittenImplementation::List),
+            );
         }
     };
     Err(attribute_error(name, refused))?
+}
+
+fn one_implementation(
+    name: &DependencyName,
+    entry: TypeEntry,
+) -> Result<WrittenImplementation, DomainErrors> {
+    let ty = implementation_type(entry).map_err(|problem| attribute_error(name, problem))?;
+    Ok(WrittenImplementation::One(ty))
+}
+
+/// An array in the brackets right after `implementation` left unread,
+/// since `implementation = [u8; 4]` reads it as a list, which it refuses.
+fn as_read_after_equals(entry: EnclosedEntry) -> EnclosedEntry {
+    match entry.written.suggested {
+        SuggestedType::Array(_) => entry.unread(),
+        SuggestedType::One(_) | SuggestedType::Several(_) | SuggestedType::NoType => entry,
+    }
 }
 
 /// Every type of the list, or the problem of each entry that is none.
@@ -129,7 +152,12 @@ fn listed_types(
 /// An entry of `implementations`, whose problem shows the list it belongs in.
 fn listed_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
     match entry {
-        TypeEntry::Bare => Err(ArgumentProblem::BareListedImplementation),
+        TypeEntry::Bare => Err(ArgumentProblem::BareListedImplementation(
+            BlankEntry::BetweenCommas,
+        )),
+        TypeEntry::BlankQuote => Err(ArgumentProblem::BareListedImplementation(
+            BlankEntry::Quoted,
+        )),
         TypeEntry::Quoted(text) => Err(ArgumentProblem::QuotedListedImplementation(text)),
         TypeEntry::NotAType(written) => Err(ArgumentProblem::NotAListedImplementationType(written)),
         other => implementation_type(other),
@@ -137,10 +165,10 @@ fn listed_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
 }
 
 fn implementation_type(entry: TypeEntry) -> Result<syn::Type, ArgumentProblem> {
-    match entry.empty_as_bare() {
+    match entry {
         TypeEntry::Type(ty) => Ok(ty),
-        TypeEntry::Bare => Err(ArgumentProblem::BareImplementation),
-        TypeEntry::Enclosed(written) => {
+        TypeEntry::Bare | TypeEntry::BlankQuote => Err(ArgumentProblem::BareImplementation),
+        TypeEntry::Enclosed(EnclosedEntry { written, .. }) => {
             Err(ArgumentProblem::ImplementationEnclosed(Box::new(written)))
         }
         TypeEntry::Quoted(text) => Err(ArgumentProblem::QuotedImplementation(text)),

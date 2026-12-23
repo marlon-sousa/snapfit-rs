@@ -67,3 +67,62 @@ Feature: Refusing settings written in square brackets or braces
     Then the error at line 8 of the fixture should say "concurrent_build takes its value after '=', not in braces; write concurrent_build = true, or concurrent_build = false"
     And the error at line 9 of the fixture should say "async takes its value after '=', not in square brackets; write async = true, or async = false"
     And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: What brackets right after a field setting's word hold is read as its value, so that the container checks it beside the refusal of the brackets
+    Given an invalid container fixture "bracket_contents_read_by_the_container"
+    When the fixture is compiled
+    Then the error at line 18 of the fixture should say "field 'cache': 'deps(cnfig)' writes its fields in parentheses; write them in square brackets: deps = [cnfig]"
+    And the error at line 18 of the fixture should say "unknown dependency 'cnfig' on field 'cache'"
+    And the error at line 20 of the fixture should say "field 'other_cache': 'deps[config, config]' leaves out the equals sign before its square brackets; write deps = [config, config]"
+    And the error at line 20 of the fixture should say "field 'other_cache' lists 'config' in deps more than once; list each dependency once"
+    And the error at line 22 of the fixture should say "field 'third_cache': 'deps{a::b}' writes its fields in braces; write them in square brackets: deps = [a::b]"
+    And the error at line 22 of the fixture should say "unknown dependency 'a::b' on field 'third_cache'"
+    And the error at line 24 of the fixture should say "field 'store': 'implementations{Postgres}' writes its types in braces; write them in square brackets: implementations = [Postgres]"
+    And the error at line 24 of the fixture should say "field 'store' names implementations, which only a field of a dispatched type built by build = factory takes"
+    And the error at line 26 of the fixture should say "field 'report': 'context(&Config)' writes its type in parentheses; write it after an equals sign: context = &Config"
+    And the error at line 26 of the fixture should say "field 'report' is a singleton, built once with no caller to pass it a context"
+    And the error at line 28 of the fixture should say "field 'other_report': 'error(std::io::Error)' writes its type in parentheses; write it after an equals sign: error = std::io::Error"
+    And the error at line 28 of the fixture should say "field 'other_report' names an error type but cannot fail"
+    And the error at line 30 of the fixture should say "field 'third_report': 'implementation(Postgres)' writes its type in parentheses; write it after an equals sign: implementation = Postgres"
+    And the error at line 30 of the fixture should say "field 'third_report' names an implementation, but its type holds no trait object"
+    And the error at line 32 of the fixture should say "field 'fourth_cache': 'deps(disk = config)' writes its fields in parentheses; write them in square brackets: deps = [disk = config]"
+    And the error at line 32 of the fixture should say "the dependency 'disk = config' of field 'fourth_cache' has a label, which names a builder setter"
+    And the error at line 34 of the fixture should say "field 'fifth_cache': 'deps[parent(config)]' leaves out the equals sign before its square brackets; write deps = [parent(config)]"
+    And the error at line 34 of the fixture should say "parent dependency 'parent(config)' on dependency 'fifth_cache' is planned for a future version of snapfit"
+    And the compiler should report 18 errors
+
+  @v0_5_0
+  Scenario: Each entry or type in brackets right after a setting's word that the setting refuses is refused as it would be after an equals sign, beside the refusal of the brackets
+    Given an invalid container fixture "bracket_contents_refused_as_after_an_equals_sign"
+    When the fixture is compiled
+    Then the error at line 15 of the fixture should say "field 'cache': 'deps(config + 1, parent())' holds an entry that is no field; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
+    And the error at line 15 of the fixture should say "field 'cache': the deps entry 'config + 1' is not the name of a field; write another field's name, such as config"
+    And the error at line 15 of the fixture should say "field 'cache': the deps entry 'parent()' names no single dependency; parent(...) is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 17 of the fixture should say "field 'store': 'implementation[dyn Store]' writes its type in square brackets; write its type after an equals sign, such as implementation = StripeGateway"
+    And the error at line 17 of the fixture should say "field 'store': 'dyn Store' is not a type the container can build; write the type in full, such as implementation = StripeGateway"
+    And the error at line 19 of the fixture should say "field 'other_store': 'implementations{Postgres, impl Store}' holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the error at line 19 of the fixture should say "field 'other_store': 'impl Store' is not a type the container can build; write each type in full, such as implementations = [Postgres, Sqlite]"
+    And the error at line 21 of the fixture should say "field 'report': 'context(impl Fn())' writes its type in parentheses; write its type after an equals sign, such as context = &ReportRequest"
+    And the error at line 21 of the fixture should say "field 'report': 'impl Fn()' is not a type the container can name; write the type in full, such as context = &ReportRequest"
+    And the error at line 21 of the fixture should say "writes its type in braces; write its type after an equals sign, such as error = OpenFailed"
+    And the error at line 21 of the fixture should say "field 'report': error takes a type, not a string; write it unquoted: error = io"
+    And the compiler should report 11 errors
+
+  @v0_5_0
+  Scenario: Brackets right after a setting's word whose contents a value after an equals sign would not read are only refused, and nothing they hold is checked
+    Given an invalid container fixture "bracket_contents_only_refused"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "field 'store': 'implementations([])' lists no type; write the types the field's factory may return after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the compiler output should not mention "holds no implementation"
+    And the error at line 19 of the fixture should say "holds an entry that is no type the container can build; write the types in one list in square brackets after an equals sign, such as implementations = [Postgres, Sqlite]"
+    And the compiler output should not mention "not strings"
+    And the error at line 25 of the fixture should say "field 'report': 'context(impl Fn(); 4)' writes its type in parentheses; write its type after an equals sign, such as context = &ReportRequest"
+    And the error at line 31 of the fixture should say "field 'report': 'error(Foo Bar; 4)' writes its type in parentheses; write its type after an equals sign, such as error = OpenFailed"
+    And the compiler output should not mention "is not a type the container can name"
+    And the error at line 37 of the fixture should say "field 'store': 'implementations[[u8; 4]]' leaves out the equals sign before its square brackets; write implementations = [[u8; 4]]"
+    And the error at line 37 of the fixture should say "field 'store' names implementations, which only a field of a dispatched type built by build = factory takes"
+    And the error at line 43 of the fixture should say "field 'report': 'implementation([u8; 4])' writes an array in parentheses, and implementation takes one type the container builds"
+    And the error at line 49 of the fixture should say "field 'report': 'implementation([Postgres])' writes a list in parentheses, and implementation takes one type"
+    And the compiler output should not mention "holds no trait object"
+    And the compiler should report 8 errors

@@ -147,7 +147,7 @@ fn is_a_semicolon(tree: TokenTree) -> bool {
     matches!(tree, TokenTree::Punct(punct) if punct.as_char() == ';')
 }
 
-fn is_an_array(tokens: &TokenStream) -> bool {
+pub(super) fn is_an_array(tokens: &TokenStream) -> bool {
     tokens.clone().into_iter().any(is_a_semicolon)
 }
 

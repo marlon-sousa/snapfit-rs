@@ -4,12 +4,14 @@ use derive_more::Display;
 
 use crate::domain::Lifecycle;
 
+mod blank_entry;
 mod boolean;
 mod enclosure;
 mod list_setting;
 mod shape;
 mod type_setting;
 
+pub(crate) use blank_entry::BlankEntry;
 pub(crate) use boolean::BooleanProblem;
 use enclosure::in_parentheses;
 pub(crate) use enclosure::{
@@ -113,10 +115,8 @@ pub(crate) enum ArgumentProblem {
         "'{_0}' is not a type the container can build; write the type in full, such as implementation = StripeGateway"
     )]
     NotAnImplementationType(String),
-    #[display(
-        "implementations has an entry with no type between two commas; remove the extra comma, or write the type"
-    )]
-    BareListedImplementation,
+    #[display("{_0}")]
+    BareListedImplementation(BlankEntry),
     /// The string's own text, written as an entry of `implementations`.
     #[display(
         "implementations takes types, not strings; write each unquoted, such as implementations = [{_0}]"

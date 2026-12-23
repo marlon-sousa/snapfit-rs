@@ -88,6 +88,15 @@ Feature: Refusing a static dispatch declaration that cannot be followed
       | dispatched_field_through_path           | 19   | field 'replica' names the dispatched type Db through the path crate::Db; write Db as static_dispatch_for declares it                                                                                                                                |
       | static_dispatch_for_written_by_a_macro  | 22   | field 'replica' holds the dispatched type Db, whose implementations the container cannot choose between                                                                                                                                              |
 
+  @v0_5_0 @regression
+  Scenario: A quoted blank entry of implementations is told it holds no type, not that a comma is extra
+    Given an invalid container fixture "implementations_entry_blank_quote"
+    When the fixture is compiled
+    Then compilation should fail with "field 'replica': implementations has a quoted entry with no type in it; write each type unquoted, such as implementations = [Postgres, Sqlite]"
+    And the compiler output should not mention "extra comma"
+    And the error should point at line 19 of the fixture
+    And the compiler should report 1 errors
+
   @v0_3_0
   Scenario Outline: A refused container still declares its dispatched types, so that its fields and the code that uses them raise no error of their own
     Given an invalid container fixture "<fixture>"

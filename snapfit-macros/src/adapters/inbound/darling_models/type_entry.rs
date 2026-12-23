@@ -2,6 +2,7 @@
 //! `implementation` or `context`, which darling cannot read, as written.
 
 use proc_macro2::TokenStream;
+use strum::EnumIs;
 use syn::parse::ParseStream;
 
 use super::super::type_inspector::{compact_type_tokens, quoted_type};
@@ -10,22 +11,28 @@ use crate::adapters::inbound::brackets::{BracketedValue, value_in_brackets};
 use crate::adapters::syntax::{reads_to_its_end, type_value};
 use crate::domain::{Enclosed, EnclosedType};
 
+mod contents;
 mod suggestion;
 
+pub(in crate::adapters::inbound) use contents::EnclosedEntry;
 use suggestion::suggested_type;
 
 /// One type a setting names, or the shape it was written in instead.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(EnumIs, Debug, Clone, PartialEq, Eq)]
 pub(in crate::adapters::inbound) enum TypeEntry {
     Type(syn::Type),
     /// The setting with no type: bare, with an empty value after `=`, or,
     /// once read by `empty_as_bare`, with empty brackets.
     Bare,
     /// The setting's word followed by brackets, with what they hold, which
-    /// may be nothing, and the type to write after `=` instead.
-    Enclosed(EnclosedType),
+    /// may be nothing, the type to write after `=` instead, and what they
+    /// hold read as the value after `=`.
+    Enclosed(EnclosedEntry),
     /// A quoted value, with the string's own text.
     Quoted(String),
+    /// A quoted value with nothing but whitespace in it, such as `""`, which
+    /// a setting that takes one type reads as no type.
+    BlankQuote,
     /// A value that is no type the setting takes, as written.
     NotAType(String),
 }
@@ -35,7 +42,10 @@ impl TypeEntry {
     /// type they would hold.
     pub(in crate::adapters::inbound) fn empty_as_bare(self) -> Self {
         match self {
-            Self::Enclosed(EnclosedType { written, .. }) if written.value.is_empty() => Self::Bare,
+            Self::Enclosed(EnclosedEntry {
+                written: EnclosedType { written, .. },
+                ..
+            }) if written.value.is_empty() => Self::Bare,
             other => other,
         }
     }
@@ -59,20 +69,21 @@ pub(super) fn one_type(input: ParseStream<'_>, accepts: Accepts) -> syn::Result<
 /// What the brackets right after the setting's word hold, with the
 /// brackets, also when they hold nothing.
 fn enclosed(BracketedValue { enclosure, tokens }: BracketedValue, accepts: Accepts) -> TypeEntry {
-    TypeEntry::Enclosed(EnclosedType {
+    let written = EnclosedType {
         suggested: suggested_type(&tokens, accepts),
         written: Enclosed {
             enclosure,
-            value: compact_type_tokens(tokens),
+            value: compact_type_tokens(tokens.clone()),
         },
-    })
+    };
+    TypeEntry::Enclosed(EnclosedEntry::read(written, &tokens, accepts))
 }
 
 /// One type, up to the next comma.
 pub(super) fn entry_value(input: ParseStream<'_>, accepts: Accepts) -> syn::Result<TypeEntry> {
     if let Some(quoted) = input.parse::<Option<syn::LitStr>>()? {
         return Ok(match quoted.value() {
-            text if text.trim().is_empty() => TypeEntry::Bare,
+            text if text.trim().is_empty() => TypeEntry::BlankQuote,
             text => TypeEntry::Quoted(text),
         });
     }

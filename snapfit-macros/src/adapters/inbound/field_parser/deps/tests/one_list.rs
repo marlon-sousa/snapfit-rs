@@ -91,21 +91,9 @@ fn in_square_brackets_through_a_macro() -> syn::Attribute {
     array_through_a_macro(),
     "field 'exporter': 'deps{config; 4}' writes an array in braces; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
 )]
-#[case::an_expression(
-    parse_quote!(#[singleton(deps(config + 1))]),
-    "field 'exporter': 'deps(config + 1)' holds an entry that is no field; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
-)]
-#[case::an_expression_in_one_list(
-    parse_quote!(#[singleton(deps{[config, disk + 1]})]),
-    "field 'exporter': 'deps{[config, disk + 1]}' holds an entry that is no field; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
-)]
 #[case::a_label_and_a_parent(
     parse_quote!(#[singleton(deps([disk = folder_files, parent(config)]))]),
     "field 'exporter': 'deps([disk = folder_files, parent(config)])' writes its fields in parentheses; write them in square brackets: deps = [disk = folder_files, parent(config)]"
-)]
-#[case::an_index_inside_one_list(
-    parse_quote!(#[singleton(deps([config[0]]))]),
-    "field 'exporter': 'deps([config[0]])' holds an entry that is no field; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
 )]
 #[case::a_list_in_an_expression(
     parse_quote!(#[singleton(deps([config] + 1))]),
@@ -126,6 +114,32 @@ fn deps_given_lists_in_brackets_is_told_one_list_it_takes(
     assert_eq!(errors(attr), [expected]);
 }
 
+#[rstest]
+#[case::an_expression(parse_quote!(#[singleton(deps(config + 1))]), "deps(config + 1)", "config + 1")]
+#[case::an_expression_in_one_list(
+    parse_quote!(#[singleton(deps{[config, disk + 1]})]),
+    "deps{[config, disk + 1]}",
+    "disk + 1"
+)]
+#[case::an_index_inside_one_list(parse_quote!(#[singleton(deps([config[0]]))]), "deps([config[0]])", "config[0]")]
+fn deps_given_one_list_holding_no_field_is_asked_for_one_list_beside_the_entry_s_problem(
+    #[case] attr: syn::Attribute,
+    #[case] written: &str,
+    #[case] entry: &str,
+) {
+    assert_eq!(
+        errors(attr),
+        [
+            format!(
+                "field 'exporter': '{written}' holds an entry that is no field; write the fields in one list in square brackets after an equals sign, such as deps = [config]"
+            ),
+            format!(
+                "field 'exporter': the deps entry '{entry}' is not the name of a field; write another field's name, such as config"
+            ),
+        ]
+    );
+}
+
 #[test]
 fn one_list_in_brackets_is_refused_beside_every_other_mistake() {
     let field: syn::Field = parse_quote!(
@@ -135,8 +149,8 @@ fn one_list_in_brackets_is_refused_beside_every_other_mistake() {
     assert_eq!(
         messages_of(&field),
         [
-            IN_PARENTHESES,
             "field 'exporter': async takes its value after '=', not in square brackets; write async = true, or async = false",
+            IN_PARENTHESES,
             "field 'exporter': 'implementations{[Postgres]}' writes its types in braces; write them in square brackets: implementations = [Postgres]",
             "field 'exporter': the setting 'deps' is written more than once; keep one",
             "field 'exporter': 'deps{[disk]}' writes its fields in braces; write them in square brackets: deps = [disk]",
