@@ -4,12 +4,13 @@ use syn::parse_quote;
 
 use super::*;
 use crate::domain::{
-    Construction, Constructor, Execution, FunctionName, Prerequisite, TypeName, TypeShape,
-    WrittenType,
+    Construction, Constructor, Execution, FunctionName, Lifecycle, Prerequisite, TypeName,
+    TypeShape, WrittenType,
 };
 use crate::test_support::{labelled, prerequisites};
 
 mod attribute_shape;
+mod lifecycles;
 
 /// The field read with every setting it refuses as an error, as the
 /// container reports them.
