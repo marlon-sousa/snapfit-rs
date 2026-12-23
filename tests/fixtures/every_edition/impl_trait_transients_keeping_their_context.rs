@@ -1,7 +1,7 @@
 //! Transients whose type holds an `impl Trait` and whose value keeps the
 //! borrowed context a factory is given: alone, inside another type, behind a
-//! reference, awaited, failing, deprecated, joined with others in a future
-//! that is `Send`, and passed through a macro whole or in pieces.
+//! reference, awaited, failing, deprecated, under an allow, joined with others
+//! in a future that is `Send`, and passed through a macro whole or in pieces.
 #![warn(missing_docs, impl_trait_overcaptures, impl_trait_redundant_captures)]
 
 use std::fmt::Display;
@@ -109,6 +109,21 @@ pub struct OldDesk {
 #[allow(deprecated)]
 impl OldDeskFactories for OldDesk {
     fn build_greeting(inputs: OldDeskGreetingInputs<'_>) -> impl Display {
+        &inputs.context.name
+    }
+}
+
+/// A desk that allows a lint, as its transient does.
+#[container]
+#[allow(deprecated)]
+pub struct LenientDesk {
+    #[transient(context = &Guest, build = factory)]
+    #[allow(deprecated)]
+    greeting: impl Display,
+}
+
+impl LenientDeskFactories for LenientDesk {
+    fn build_greeting(inputs: LenientDeskGreetingInputs<'_>) -> impl Display {
         &inputs.context.name
     }
 }
