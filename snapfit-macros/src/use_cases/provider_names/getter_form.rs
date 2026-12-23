@@ -12,7 +12,7 @@ pub(super) struct GetterForms<'a, F, T> {
     by_name: HashMap<&'a DependencyName, &'a DependencyDeclaration<F, T>>,
 }
 
-impl<'a, F, T: PartialEq> GetterForms<'a, F, T> {
+impl<'a, F, T> GetterForms<'a, F, T> {
     pub(super) fn new(dependencies: &'a [DependencyDeclaration<F, T>]) -> Self {
         Self {
             by_name: dependencies.iter().map(by_name).collect(),

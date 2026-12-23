@@ -20,7 +20,7 @@ use crate::domain::{
     Context, DependencyDeclaration, DependencyName, DispatchArguments, DispatchAttribute,
     DomainError, Execution, FunctionName, GraphProblem, ItemPosition, Lifecycle, MethodName,
     MethodShape, PlacedItem, Prerequisite, Receiver, ReturnShape, Safety, SelfBound, SelfMention,
-    SelfUse, SetterName, TraitDeclaration, TraitItemDeclaration, TraitName, TypeName,
+    SelfUse, SetterName, TraitDeclaration, TraitItemDeclaration, TraitName, TypeKey, TypeName,
 };
 
 pub(crate) fn name(text: &str) -> DependencyName {
@@ -96,11 +96,11 @@ pub(crate) fn transient_with<F>(
     dependency
 }
 
-/// A context compared as `compared`, shown as `&Request`, with nothing
-/// a policy refuses.
-pub(crate) fn context<T>(compared: T, borrowing: Borrowing) -> Context<T> {
+/// A context compared by the key `compared`, shown as `&Request`, with
+/// nothing a policy refuses.
+pub(crate) fn context(compared: &str, borrowing: Borrowing) -> Context {
     Context::new(
-        compared,
+        TypeKey::new(compared),
         TypeName::new("&Request").unwrap(),
         borrowing,
         Vec::new(),

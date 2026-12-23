@@ -47,7 +47,7 @@ fn violations_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<DomainEr
         .collect()
 }
 
-fn flaws<T>(context: &Context<T>) -> Vec<ContextFlaw> {
+fn flaws(context: &Context) -> Vec<ContextFlaw> {
     let exclusive = context
         .borrowing
         .is_exclusive()
@@ -63,18 +63,18 @@ fn flaws<T>(context: &Context<T>) -> Vec<ContextFlaw> {
         .collect()
 }
 
-fn exclusive_flaw<T>(context: &Context<T>) -> ContextFlaw {
+fn exclusive_flaw(context: &Context) -> ContextFlaw {
     ContextFlaw::Exclusive(suggestion(context))
 }
 
-fn stray_lifetimes_flaw<T>(context: &Context<T>) -> ContextFlaw {
+fn stray_lifetimes_flaw(context: &Context) -> ContextFlaw {
     ContextFlaw::StrayLifetimes(context.stray_lifetimes.clone(), suggestion(context))
 }
 
 /// The user's own type as a plain `&`, when what it borrows leaves neither
 /// a stray lifetime nor the outer one undeclared and the context names no
 /// `Self`, or else the example.
-fn suggestion<T>(context: &Context<T>) -> Suggestion {
+fn suggestion(context: &Context) -> Suggestion {
     match &context.plain_reference {
         Some(plain) if plain.borrowed_lifetimes.is_none() && context.self_mention.is_absent() => {
             Suggestion::Written(plain.spelling.clone())
@@ -101,7 +101,7 @@ fn on_singleton(dependency: &DependencyName) -> DomainError {
     .into()
 }
 
-fn flawed<T>(dependency: &DependencyName, context: &Context<T>, flaw: ContextFlaw) -> DomainError {
+fn flawed(dependency: &DependencyName, context: &Context, flaw: ContextFlaw) -> DomainError {
     ContextProblem::Flawed {
         dependency: dependency.clone(),
         context: context.shown.clone(),

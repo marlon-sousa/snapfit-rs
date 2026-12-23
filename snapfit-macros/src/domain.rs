@@ -34,7 +34,7 @@ pub(crate) use errors::{
 };
 pub(crate) use names::{
     ConstantName, ContainerName, DependencyName, FunctionName, MacroName, MethodName, SetterName,
-    TraitName, TypeName,
+    TraitName, TypeKey, TypeName,
 };
 pub(crate) use plan::{
     Call, ConstructionPlan, ContextPassing, Delivery, ErrorReport, FreshValues, Gathering, Link,

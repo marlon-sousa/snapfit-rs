@@ -2,7 +2,7 @@ use rstest::rstest;
 
 use super::*;
 use crate::domain::{
-    Constructor, DependencyName, Execution, FunctionName, Prerequisite, TypeName, Variant,
+    Constructor, DependencyName, Execution, FunctionName, Prerequisite, TypeKey, TypeName, Variant,
 };
 use crate::test_support::{builder, builder_methods};
 
@@ -28,7 +28,7 @@ fn refusal(problem: TraitObjectProblem) -> DomainError {
 }
 
 fn variant(text: &str) -> Variant<()> {
-    Variant::new(TypeName::new(text).unwrap(), ())
+    Variant::new(TypeName::new(text).unwrap(), TypeKey::new(text), ())
 }
 
 /// The call of a field that holds no dispatched type.

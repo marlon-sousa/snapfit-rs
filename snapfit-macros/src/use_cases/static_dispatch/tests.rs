@@ -1,7 +1,7 @@
 use std::iter;
 
 use super::*;
-use crate::domain::Respelling;
+use crate::domain::{AttributePosition, DispatchExtension, Respelling, TypeKey, Variant};
 use crate::test_support::{
     declared, dispatched_field, dispatching_container, extended, listing_field, type_name, variant,
     written_name,
@@ -163,4 +163,23 @@ fn a_refused_container_falls_back_to_what_its_readable_parts_give_each_type() {
             DispatchedTypeFallback::Unplanned("Cache"),
         ]
     );
+}
+
+#[test]
+fn a_type_written_raw_is_held_once_beside_its_plain_spelling_with_no_other_spelling_to_check() {
+    let raw = Variant::new(type_name("r#Mock"), TypeKey::new("Mock"), "r#Mock");
+    let container = dispatching_container(
+        vec![dispatched_field("main", written_name("Db"), Some("Mock"))],
+        vec![declared("Db", 0)],
+        vec![DispatchExtension::new(
+            type_name("Db"),
+            AttributePosition(1),
+            vec![raw],
+        )],
+    );
+
+    let plans = dispatched_types(&container);
+
+    assert_eq!(plan_names(&plans[0]), ["Mock"]);
+    assert!(plans[0].respelled.is_empty());
 }

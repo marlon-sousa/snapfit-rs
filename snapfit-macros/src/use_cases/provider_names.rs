@@ -12,7 +12,7 @@ use getter_form::GetterForms;
 /// One error for each field whose `get_<field>` getter is a transient's
 /// `get_<transient>_provider`; the getter of a transient that can fail is
 /// `try_get_<field>`, which clashes with no provider's.
-pub(crate) fn provider_getter_clashes<C, F, S, T: PartialEq>(
+pub(crate) fn provider_getter_clashes<C, F, S, T>(
     container: &ContainerDeclaration<C, F, S, T>,
 ) -> Vec<DomainError> {
     let transients: Vec<_> = container.dependencies.iter().filter(is_transient).collect();

@@ -18,7 +18,7 @@ mod tests;
 pub(super) fn read_context(
     name: &DependencyName,
     contexts: Vec<ContextMeta>,
-) -> Result<Option<(syn::Type, Context<syn::Type>)>, DomainErrors> {
+) -> Result<Option<(syn::Type, Context)>, DomainErrors> {
     let repeated =
         (contexts.len() > 1).then(|| attribute_error(name, ArgumentProblem::RepeatedContext));
     let (written, problems): (Vec<_>, Vec<_>) =
@@ -37,7 +37,7 @@ pub(super) fn read_context(
         .map_err(DomainErrors::from)
 }
 
-fn declared(ty: syn::Type) -> Result<(syn::Type, Context<syn::Type>), DomainError> {
+fn declared(ty: syn::Type) -> Result<(syn::Type, Context), DomainError> {
     let context = context_of(&ty)?;
     Ok((ty, context))
 }
