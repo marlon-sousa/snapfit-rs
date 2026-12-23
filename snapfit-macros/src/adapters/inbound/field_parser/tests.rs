@@ -141,7 +141,7 @@ fn an_arc_of_a_trait_object_is_reported_as_one_for_the_domain_to_judge() {
 )]
 #[case::two_lifecycles(
     parse_quote!(#[singleton] #[transient] config: Arc<Config>),
-    "field 'config' cannot declare multiple lifecycle attributes"
+    "field 'config' has both #[singleton] and #[transient]; keep one"
 )]
 fn attributes_that_cannot_be_read_together_are_refused(
     #[case] field: syn::Field,

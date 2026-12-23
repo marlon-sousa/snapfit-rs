@@ -10,7 +10,7 @@ use super::settings::{read_field_attribute, unreadable_field_attribute};
 use crate::adapters::syntax::{FieldAttribute, attribute_word};
 use crate::domain::{
     Accepted, AttributeProblem, DependencyName, DomainError, DomainErrors, Lifecycle,
-    LifecyclePosition,
+    LifecyclePosition, SeveralLifecycles,
 };
 
 /// A `#[singleton]` or `#[transient]` written on the field, with the
@@ -40,10 +40,13 @@ fn several_lifecycles<'a>(
     name: &DependencyName,
     several: impl Iterator<Item = Written<'a>>,
 ) -> DomainErrors {
+    let several: Vec<_> = several.collect();
+    let multiple = multiple_lifecycles(name, &several);
     let problems = several
+        .into_iter()
         .zip((0..).map(LifecyclePosition))
         .flat_map(|(written, position)| attribute_problems(name, written, position));
-    DomainErrors::new(multiple_lifecycles(name).into(), problems.collect())
+    DomainErrors::new(multiple.into(), problems.collect())
 }
 
 /// Every problem of one lifecycle attribute and of its settings, read on
@@ -83,9 +86,15 @@ fn lifecycle_attribute_read(
     Accepted::new(LifecycleAttribute::new(lifecycle, value), refused)
 }
 
-fn multiple_lifecycles(name: &DependencyName) -> AttributeProblem {
+fn multiple_lifecycles(name: &DependencyName, several: &[Written<'_>]) -> AttributeProblem {
+    let mut lifecycles = several.iter().map(|written| written.lifecycle);
+    let written = match lifecycles.all_equal_value() {
+        Ok(lifecycle) => SeveralLifecycles::Repeated(lifecycle),
+        Err(_) => SeveralLifecycles::Both,
+    };
     AttributeProblem::MultipleLifecycles {
         dependency: name.clone(),
+        written,
     }
 }
 

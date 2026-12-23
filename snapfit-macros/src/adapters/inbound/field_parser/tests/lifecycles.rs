@@ -9,7 +9,9 @@ use super::parsed_field;
 use crate::domain::{LifecyclePosition, SettingPlace, SettingPosition};
 use crate::test_support::{message_and_place, through_a_macro};
 
-const SEVERAL: &str = "field 'd' cannot declare multiple lifecycle attributes";
+const SEVERAL: &str = "field 'd' has both #[singleton] and #[transient]; keep one";
+const SINGLETONS: &str = "field 'd' has #[singleton] more than once; keep one";
+const TRANSIENTS: &str = "field 'd' has #[transient] more than once; keep one";
 const FALLIBLE_MAYBE: &str = "field 'd': fallible takes true or false, not maybe; write fallible = true, or fallible = false";
 const ASYNC_IN_PARENTHESES: &str = "field 'd': async takes its value after '=', not in parentheses; write async = true, or async = false";
 
@@ -37,6 +39,12 @@ fn a_setting_through_a_macro() -> TokenStream {
 #[rstest]
 #[case::without_settings(quote!(#[singleton] #[transient]), vec![(SEVERAL, None)])]
 #[case::empty_parentheses(quote!(#[singleton()] #[transient()]), vec![(SEVERAL, None)])]
+#[case::transient_first(quote!(#[transient] #[singleton]), vec![(SEVERAL, None)])]
+#[case::raw_words(quote!(#[r#singleton] #[r#transient]), vec![(SEVERAL, None)])]
+#[case::singleton_twice(quote!(#[singleton] #[singleton]), vec![(SINGLETONS, None)])]
+#[case::singleton_twice_once_raw(quote!(#[singleton] #[r#singleton]), vec![(SINGLETONS, None)])]
+#[case::transient_three_times(quote!(#[transient] #[transient] #[transient]), vec![(TRANSIENTS, None)])]
+#[case::singleton_twice_beside_transient(quote!(#[singleton] #[singleton] #[transient]), vec![(SEVERAL, None)])]
 #[case::in_brackets_and_braces(
     quote!(#[singleton[build = default]] #[transient{build = default}]),
     vec![
@@ -51,7 +59,7 @@ fn a_setting_through_a_macro() -> TokenStream {
 )]
 #[case::the_same_mistake_in_both(
     quote!(#[singleton(async(true))] #[singleton(async(true))]),
-    vec![(SEVERAL, None), (ASYNC_IN_PARENTHESES, at(0, None)), (ASYNC_IN_PARENTHESES, at(1, None))],
+    vec![(SINGLETONS, None), (ASYNC_IN_PARENTHESES, at(0, None)), (ASYNC_IN_PARENTHESES, at(1, None))],
 )]
 #[case::a_value_after_equals(
     quote!(#[singleton = "x"] #[transient(build = default)]),

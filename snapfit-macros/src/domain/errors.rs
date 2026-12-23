@@ -31,7 +31,7 @@ pub(crate) use arguments::{
     SuggestedType,
 };
 pub(crate) use asynchrony::AsyncProblem;
-pub(crate) use attribute::AttributeProblem;
+pub(crate) use attribute::{AttributeProblem, SeveralLifecycles};
 pub(crate) use build::{BuildProblem, DefaultBuild, SettingSource};
 pub(crate) use builder::BuilderProblem;
 pub(crate) use context::{ContextFlaw, ContextProblem, Suggestion};
