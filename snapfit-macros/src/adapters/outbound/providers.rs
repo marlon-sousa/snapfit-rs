@@ -74,6 +74,7 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         container.unraw()
     );
     let fields = step.held.iter().map(Rc::as_ref).map(held_field);
+    let value = provider_value(step, site);
     let allow = private_interfaces(step);
     let TransientValue {
         asyncness,
@@ -84,14 +85,24 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
         unused,
     } = transient_value(step, site, plan.concurrency);
 
-    // rustc 1.85 reports each singleton the struct holds as never read, at
-    // the container's field, when nothing calls its `get`.
     quote! {
         #[doc = #doc]
-        #[derive(::std::clone::Clone)]
+        // When nothing uses a container in a private module, rustc 1.97
+        // reports the type of each singleton its providers hold as never
+        // constructed.
         #[allow(dead_code)]
         #vis struct #provider {
             #(#fields,)*
+        }
+
+        // Clones each singleton as every other place does, so that a
+        // singleton that is not `Clone` is one error, at its type, where a
+        // derive would add one at its name for each provider that holds it.
+        impl ::std::clone::Clone for #provider {
+            #[inline]
+            fn clone(&self) -> Self {
+                #value
+            }
         }
 
         impl ::std::fmt::Debug for #provider {

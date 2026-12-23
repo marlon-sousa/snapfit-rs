@@ -124,3 +124,15 @@ Feature: Providers make a transient's values wherever the container is not at ha
     Given a container fixture "unused_provider" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning
+
+  @v0_5_0 @regression
+  Scenario: A container nobody uses, whose provider holds a singleton, warns about nothing
+    Given a container fixture "unused_container" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
+  @v0_5_0 @regression
+  Scenario: A provider holding singletons with a raw name, the name clone, or a name from a macro is cloned
+    Given a container fixture "provider_holding_awkward_names" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning

@@ -3,9 +3,14 @@ source: snapfit-macros/src/adapters/outbound/providers/tests.rs
 expression: pretty(emit_providers(&plan))
 ---
 ///Makes a new `quote` of `Agency` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct AgencyQuoteProvider {}
+impl ::std::clone::Clone for AgencyQuoteProvider {
+    #[inline]
+    fn clone(&self) -> Self {
+        AgencyQuoteProvider {}
+    }
+}
 impl ::std::fmt::Debug for AgencyQuoteProvider {
     fn fmt(
         &self,
@@ -21,9 +26,14 @@ impl AgencyQuoteProvider {
     }
 }
 ///Makes a new `rate` of `Agency` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct AgencyRateProvider {}
+impl ::std::clone::Clone for AgencyRateProvider {
+    #[inline]
+    fn clone(&self) -> Self {
+        AgencyRateProvider {}
+    }
+}
 impl ::std::fmt::Debug for AgencyRateProvider {
     fn fmt(
         &self,
@@ -60,9 +70,14 @@ impl AgencyRateProvider {
     }
 }
 ///Makes a new `booking` of `Agency` on every call of `get`, from the singletons it holds.
-#[derive(::std::clone::Clone)]
 #[allow(dead_code)]
 struct AgencyBookingProvider {}
+impl ::std::clone::Clone for AgencyBookingProvider {
+    #[inline]
+    fn clone(&self) -> Self {
+        AgencyBookingProvider {}
+    }
+}
 impl ::std::fmt::Debug for AgencyBookingProvider {
     fn fmt(
         &self,
