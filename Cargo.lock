@@ -1517,6 +1517,7 @@ dependencies = [
  "proptest",
  "quote",
  "rstest",
+ "strsim",
  "strum",
  "syn 2.0.119",
  "thiserror 2.0.21",

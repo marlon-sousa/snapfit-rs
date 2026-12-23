@@ -116,10 +116,10 @@ fn every_bad_container_setting_is_reported_beside_one_that_does_not_read() {
     assert_eq!(
         errors,
         [
-            "Unknown field: `bogus`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`",
+            "the container has no setting 'bogus'; its settings are crate, concurrent_build and field_defaults",
             "leaf_build = frobnicate cannot build the container's fields that have no deps; write leaf_build = default, or leaf_build = constructor with the function's name in brackets, such as leaf_build = constructor(open)",
             "a type name cannot be blank",
-            "field 'config': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`",
+            "field 'config': #[singleton] has no setting 'bogus'; its settings are deps, build, implementation, implementations, async and fallible",
             "build = frobnicate on field 'config' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(frobnicate) to call a function of that name",
         ]
     );

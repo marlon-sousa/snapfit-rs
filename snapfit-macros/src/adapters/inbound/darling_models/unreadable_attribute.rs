@@ -6,12 +6,10 @@ use darling::ast::NestedMeta;
 use derive_new::new;
 use proc_macro2::TokenStream;
 
+use super::refusals::{refusal, unreadable};
 use super::repeats::{self, Repeats};
 use super::written::{Written, written_settings};
 use crate::domain::{ArgumentProblem, SettingList};
-use darling_refusals::darling_refusals;
-
-mod darling_refusals;
 
 pub(in crate::adapters::inbound) use super::placed::{Place, Placed};
 
@@ -32,13 +30,13 @@ pub(in crate::adapters::inbound) struct ReadAttribute<Settings> {
     pub(in crate::adapters::inbound) copies: Vec<Placed<Settings>>,
 }
 
-/// An attribute refused, for darling's problems with its settings, with
+/// An attribute refused, for each of its settings that does not read, with
 /// each setting written again after them, and each of its settings that
 /// reads on its own, whose problems the first refusal leaves out.
 #[derive(Debug)]
 pub(in crate::adapters::inbound) struct UnreadableAttribute<Settings> {
     pub(in crate::adapters::inbound) problem: Placed<ArgumentProblem>,
-    /// Every other refusal: each further problem darling finds, then each
+    /// Every other refusal: each further setting that does not read, then each
     /// setting written again after the first, at it.
     pub(in crate::adapters::inbound) further: Vec<Placed<ArgumentProblem>>,
     /// The settings darling read together, or each setting read alone, in
@@ -60,13 +58,14 @@ impl<Settings> UnreadableAttribute<Settings> {
 pub(super) fn read_list<Settings: FromMeta>(
     tokens: TokenStream,
 ) -> Result<ReadAttribute<Settings>, UnreadableAttribute<Settings>> {
+    let list = SettingList::Container;
     let Written {
         settings,
         refused,
         shapes,
-    } = written_settings(tokens, SettingList::Container).map_err(UnreadableAttribute::whole)?;
+    } = written_settings(tokens, list).map_err(UnreadableAttribute::whole)?;
     let alone = settings.iter().filter_map(read_alone).collect();
-    with_refusals(read_nested(&settings, &shapes), refused, alone)
+    with_refusals(read_nested(&settings, &shapes, list), refused, alone)
 }
 
 /// `read`, refused first for each of `refused`, settings syn cannot read
@@ -102,10 +101,12 @@ pub(super) fn with_refusals<Settings>(
 /// The settings, each name read once; a setting written again is refused
 /// at it, and read alone, so that its own value is checked too. When the
 /// first of each name reads, the attribute reads, and the copies' refusals
-/// are left beside it; otherwise they follow darling's problems.
+/// are left beside it; otherwise they follow the refusal of each
+/// setting that does not read, at it.
 pub(super) fn read_nested<Settings: FromMeta>(
     written: &[WrittenSetting],
     shapes: &[Placed<syn::Path>],
+    list: SettingList,
 ) -> Result<ReadAttribute<Settings>, UnreadableAttribute<Settings>> {
     let Repeats {
         kept,
@@ -114,7 +115,7 @@ pub(super) fn read_nested<Settings: FromMeta>(
     } = repeats::without_repeats(written, shapes);
     let repeated: Vec<_> = again
         .iter()
-        .flat_map(repeats::copy_refusals::<Settings>)
+        .flat_map(|copy| repeats::copy_refusals::<Settings>(copy, list))
         .chain(
             named_again
                 .iter()
@@ -129,10 +130,14 @@ pub(super) fn read_nested<Settings: FromMeta>(
             copies,
         }),
         Err(err) => {
-            let (problem, further) = darling_refusals(err);
+            let mut refused = kept
+                .iter()
+                .filter_map(|setting| refusal::<Settings>(setting, list));
             Err(UnreadableAttribute {
-                problem,
-                further: further.into_iter().chain(repeated).collect(),
+                // The settings that do not read together have one that does
+                // not read alone, since each is `#[darling(default)]`.
+                problem: refused.next().unwrap_or_else(|| at_the_attribute(err)),
+                further: refused.chain(repeated).collect(),
                 settings: kept.iter().filter_map(read_alone).chain(copies).collect(),
             })
         }
@@ -148,8 +153,8 @@ fn meta(setting: &WrittenSetting) -> NestedMeta {
 }
 
 /// A setting read as if it were the only one, at its place; one that does
-/// not read even alone is already among darling's problems with the others. This
-/// holds only while every field of the settings is `#[darling(default)]`.
+/// not read even alone is refused at its place instead. This holds only
+/// while every field of the settings is `#[darling(default)]`.
 pub(in crate::adapters::inbound) fn read_alone<Settings: FromMeta>(
     setting: &WrittenSetting,
 ) -> Option<Placed<Settings>> {
@@ -157,8 +162,8 @@ pub(in crate::adapters::inbound) fn read_alone<Settings: FromMeta>(
     Some(Placed::new(setting.place, settings))
 }
 
-pub(super) fn unreadable(err: impl std::fmt::Display) -> ArgumentProblem {
-    ArgumentProblem::Unreadable(err.to_string())
+fn at_the_attribute(err: darling::Error) -> Placed<ArgumentProblem> {
+    Placed::new(Place::Attribute, unreadable(err))
 }
 
 #[cfg(test)]

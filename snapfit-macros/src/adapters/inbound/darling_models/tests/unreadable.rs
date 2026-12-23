@@ -25,9 +25,9 @@ fn each_setting_that_reads_alone_is_kept_when_another_does_not_read() {
 
     assert!(matches!(
         unreadable.problem.value,
-        ArgumentProblem::Unreadable(_)
+        ArgumentProblem::Unknown(_)
     ));
-    assert_eq!(unreadable.problem.place, Place::Attribute);
+    assert_eq!(unreadable.problem.place, Place::at(1));
     let places = places(&unreadable.settings);
     assert_eq!(
         places,
@@ -57,7 +57,7 @@ fn each_setting_that_reads_alone_is_kept_when_another_does_not_read() {
 }
 
 #[test]
-fn a_setting_that_does_not_read_alone_is_left_to_darlings_problem() {
+fn a_setting_that_does_not_read_alone_is_not_among_those_kept() {
     let attr: syn::Attribute = parse_quote!(#[singleton(build(default), fallible(true), bogus)]);
     let unreadable = DependencyAttrMeta::from_attribute(Lifecycle::Singleton, &attr).unwrap_err();
 
@@ -99,7 +99,7 @@ fn each_container_setting_that_reads_alone_is_kept_when_another_does_not_read() 
 
     assert!(matches!(
         unreadable.problem.value,
-        ArgumentProblem::Unreadable(_)
+        ArgumentProblem::Unknown(_)
     ));
     assert_eq!(
         unreadable.settings,

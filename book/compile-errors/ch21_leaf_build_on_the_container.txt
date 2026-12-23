@@ -1,0 +1,5 @@
+error: the container has no setting 'leaf_build'; its settings are crate, concurrent_build and field_defaults
+ --> book/compile-errors/ch21_leaf_build_on_the_container.rs:7:13
+  |
+7 | #[container(leaf_build = default)]
+  |             ^^^^^^^^^^^^^^^^^^^^

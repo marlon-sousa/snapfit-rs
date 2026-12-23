@@ -64,9 +64,9 @@ enum Setting {
 }
 
 impl FieldSettings {
-    /// The settings between a field attribute's parentheses, read whole,
-    /// each at the place `placed_or_refused` gives it.
-    pub(super) fn read(tokens: &TokenStream) -> syn::Result<Self> {
+    /// The settings between the parentheses of `list`, a field attribute,
+    /// read whole, each at the place `placed_or_refused` gives it.
+    pub(super) fn read(tokens: &TokenStream, list: SettingList) -> syn::Result<Self> {
         let tokens = without_macro_groups(tokens.clone());
         let whole = Punctuated::<Setting, Token![,]>::parse_terminated
             .parse2(tokens.clone())
@@ -76,7 +76,7 @@ impl FieldSettings {
             settings,
             refused,
             shapes,
-        } = placed_or_refused(&tokens, whole, syn::parse2::<Setting>, SettingList::Field)?;
+        } = placed_or_refused(&tokens, whole, syn::parse2::<Setting>, list)?;
         let read = settings.into_iter().fold(Self::default(), Self::kept);
         let (typed, shapes): (Vec<_>, Vec<_>) =
             shapes.into_iter().partition_map(type_setting_or_other);
