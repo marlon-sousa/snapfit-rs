@@ -53,8 +53,8 @@ Feature: Choosing how a field is built
   Scenario: Several settings a field's attribute does not know are refused one error each
     Given an invalid container fixture "several_unknown_settings_on_a_field"
     When the fixture is compiled
-    Then the error at line 14 of the fixture should say "field 'config': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`"
-    And the error at line 14 of the fixture should say "field 'config': Unknown field: `other`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`"
+    Then the error at line 14 of the fixture should say "field 'config': #[singleton] has no setting 'bogus'; its settings are deps, build, implementation, implementations, async and fallible"
+    And the error at line 14 of the fixture should say "field 'config': #[singleton] has no setting 'other'; its settings are deps, build, implementation, implementations, async and fallible"
     And the compiler output should not mention "Multiple errors"
     And the compiler should report 2 errors
 
@@ -62,38 +62,57 @@ Feature: Choosing how a field is built
   Scenario: Two settings on the container and two on each field that the attributes do not know are refused one error each
     Given an invalid container fixture "two_unknown_settings_on_the_container_and_on_each_field"
     When the fixture is compiled
-    Then the error at line 8 of the fixture should say "Unknown field: `mode`."
-    And the error at line 8 of the fixture should say "Unknown field: `leaf_build`."
-    And the error at line 9 of the fixture should say "field 'config': Unknown field: `bogus`."
-    And the error at line 9 of the fixture should say "field 'config': Unknown field: `other`."
-    And the error at line 11 of the fixture should say "field 'db': Unknown field: `bogus`."
-    And the error at line 11 of the fixture should say "field 'db': Unknown field: `other`."
+    Then the error at line 7 of the fixture should say "the container has no setting 'mode'; its settings are crate, concurrent_build and field_defaults"
+    And the error at line 7 of the fixture should say "the container has no setting 'leaf_build'; its settings are crate, concurrent_build and field_defaults"
+    And the error at line 9 of the fixture should say "field 'config': #[singleton] has no setting 'bogus'; its settings are deps, build, implementation, implementations, async and fallible"
+    And the error at line 9 of the fixture should say "field 'config': #[singleton] has no setting 'other'; its settings are deps, build, implementation, implementations, async and fallible"
+    And the error at line 11 of the fixture should say "field 'db': #[transient] has no setting 'bogus'; its settings are deps, build, implementation, implementations, async, fallible, context and error"
+    And the error at line 11 of the fixture should say "field 'db': #[transient] has no setting 'other'; its settings are deps, build, implementation, implementations, async, fallible, context and error"
     And the compiler should report 6 errors
 
   @v0_5_0
-  Scenario Outline: Settings darling refuses in the same words show once, since they point at the same place
+  Scenario Outline: A value written with no setting's name is refused at itself, each time it is written
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line <line> of the fixture should say "<message>"
     And the compiler should report <count> errors
 
     Examples:
-      | fixture                                        | line | message                                                 | count |
-      | two_literals_on_the_container                  | 6    | Unexpected meta-item format `literal`                   | 1     |
-      | two_literals_and_an_unknown_setting_on_a_field | 7    | field 'config': Unexpected meta-item format `literal`   | 2     |
-      | two_literals_and_an_unknown_setting_on_a_field | 7    | field 'config': Unknown field: `bogus`.                 | 2     |
+      | fixture                                        | line | message                                                  | count |
+      | two_literals_on_the_container                  | 5    | Unexpected meta-item format `literal`                    | 2     |
+      | two_literals_and_an_unknown_setting_on_a_field | 7    | field 'config': Unexpected meta-item format `literal`    | 3     |
+      | two_literals_and_an_unknown_setting_on_a_field | 7    | field 'config': #[singleton] has no setting 'bogus'; its | 3     |
+
+  @v0_5_0
+  Scenario: A setting that nothing takes there is refused at itself each time it is written, naming only the settings that work there
+    Given an invalid container fixture "unknown_settings_each_on_its_line"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "the container has no setting 'mode'; its settings are crate, concurrent_build and field_defaults"
+    And the error at line 12 of the fixture should say "the container has no setting 'mode'; its settings are crate, concurrent_build and field_defaults"
+    And the error at line 13 of the fixture should say "the container has no setting 'concurent_build'; did you mean concurrent_build?"
+    And the error at line 14 of the fixture should say "the container has no setting 'parrent'; its settings are crate, concurrent_build and field_defaults"
+    And the error at line 16 of the fixture should say "field_defaults has no setting 'build'; its settings are leaf_build, async and fallible"
+    And the error at line 17 of the fixture should say "field_defaults has no setting 'falible'; did you mean fallible?"
+    And the error at line 18 of the fixture should say "field_defaults has no setting 'falible'; did you mean fallible?"
+    And the error at line 19 of the fixture should say "Unexpected meta-item format `literal`"
+    And the error at line 24 of the fixture should say "field 'config': #[singleton] has no setting 'contxt'; its settings are deps, build, implementation, implementations, async and fallible"
+    And the error at line 25 of the fixture should say "field 'config': #[singleton] has no setting 'leaf_build'; its settings are deps, build, implementation, implementations, async and fallible"
+    And the error at line 29 of the fixture should say "field 'report': #[transient] has no setting 'contxt'; did you mean context?"
+    And the error at line 30 of the fixture should say "field 'report': #[transient] has no setting 'mode'; its settings are deps, build, implementation, implementations, async, fallible, context and error"
+    And the error at line 31 of the fixture should say "field 'report': #[transient] has no setting 'mode'; its settings are deps, build, implementation, implementations, async, fallible, context and error"
+    And the compiler should report 13 errors
 
   @v0_1_0 @regression
   Scenario: A bad build, leaf_build or concurrent_build is reported beside a setting the attribute does not know
     Given an invalid container fixture "unreadable_build_settings"
     When the fixture is compiled
-    Then compilation should fail with "Unknown field: `bogus`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
+    Then compilation should fail with "the container has no setting 'bogus'; its settings are crate, concurrent_build and field_defaults"
     And compilation should fail with "concurrent_build takes true or false, not "yes"; write concurrent_build = true, or concurrent_build = false"
     And compilation should fail with "leaf_build = frobnicate cannot build the container's fields that have no deps"
-    And compilation should fail with "field 'cache': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`"
+    And compilation should fail with "field 'cache': #[singleton] has no setting 'bogus'; its settings are deps, build, implementation, implementations, async and fallible"
     And compilation should fail with "build = frobnicate on field 'cache' is not a way to build a field"
     And the compiler should report 5 errors
-    And the error should point at line 8 of the fixture
+    And the error should point at line 7 of the fixture
     And the error should point at line 12 of the fixture
 
   @v0_1_0 @regression
@@ -171,7 +190,7 @@ Feature: Choosing how a field is built
     When the fixture is compiled
     Then the error at line 7 of the fixture should say "leaf_build = factory cannot build the container's fields that have no deps; write leaf_build = default, or leaf_build = constructor with the function's name in brackets, such as leaf_build = constructor(open)"
     And the error at line 11 of the fixture should say "builder(r#strat = begin) on field 'report' cannot be read; builder takes start and finish, each with a function's name, such as builder(start = new_builder, finish = done)"
-    And the error at line 13 of the fixture should say "field 'ledger': Unknown field: `bulid`. Did you mean `build`?"
+    And the error at line 13 of the fixture should say "field 'ledger': #[singleton] has no setting 'bulid'; did you mean build?"
     And the compiler should report 3 errors
 
   @v0_1_0
@@ -212,9 +231,9 @@ Feature: Choosing how a field is built
     And the error should point at line 8 of the fixture
 
     Examples:
-      | fixture                     | expected_error                                        |
-      | removed_builder             | Unknown field: `builder`                              |
-      | removed_constructor_setting | Unknown field: `constructor`. Did you mean `context`? |
+      | fixture                     | expected_error                                                                                                               |
+      | removed_builder             | #[singleton] has no setting 'builder'; did you mean build?                                                                   |
+      | removed_constructor_setting | #[singleton] has no setting 'constructor'; its settings are deps, build, implementation, implementations, async and fallible |
 
   @v0_5_0 @regression
   Scenario Outline: A field built by a call that returns a Result or an Option the field does not take is one error at the field, with no edit after the container's attribute or inside the user's type

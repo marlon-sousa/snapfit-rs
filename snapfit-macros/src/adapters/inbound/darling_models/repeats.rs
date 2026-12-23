@@ -9,10 +9,9 @@ use darling::ast::NestedMeta;
 use darling::util::path_to_string;
 use itertools::Itertools;
 
-use super::unreadable;
+use super::refusals::{is_unknown, refusal, setting_name};
 use super::unreadable_attribute::{Placed, WrittenSetting};
-use crate::domain::ArgumentProblem;
-use crate::domain::SettingPosition;
+use crate::domain::{ArgumentProblem, SettingList, SettingPosition};
 
 /// An attribute's settings, split by whether their name was written before.
 #[derive(Default)]
@@ -106,7 +105,7 @@ impl Split {
 
 /// The refusal of a setting named again beside one refused in its shape, at
 /// it, as written again; a name the attribute does not know is left to
-/// darling's problem with the setting that reads, or to the shape's refusal.
+/// the refusal of the setting that reads, or to the shape's.
 pub(super) fn named_again_refusal<Settings: FromMeta>(
     shape: &Placed<syn::Path>,
 ) -> Option<Placed<ArgumentProblem>> {
@@ -122,44 +121,22 @@ pub(super) fn named_again_refusal<Settings: FromMeta>(
 }
 
 /// The refusals of a copy written again, read alone, each at the copy: it is
-/// refused as written again, beside darling's problem with its value. A name
-/// the attribute does not know is not refused again: darling's problem with
-/// the first one already names it.
+/// refused as written again, beside the problem with its value. A name the
+/// attribute does not know is refused as unknown instead.
 pub(super) fn copy_refusals<Settings: FromMeta>(
     copy: &WrittenSetting,
+    list: SettingList,
 ) -> Vec<Placed<ArgumentProblem>> {
-    let name = name(&copy.value);
-    let problems: Vec<ArgumentProblem> =
-        match Settings::from_list(std::slice::from_ref(&copy.value)) {
-            Ok(_) => repeated(name).collect(),
-            Err(err) if name.as_deref().is_some_and(|name| is_unknown(name, &err)) => Vec::new(),
-            Err(err) => repeated(name).chain([unreadable(err)]).collect(),
-        };
-    let place = copy.place;
-    problems
-        .into_iter()
-        .map(|problem| Placed::new(place, problem))
-        .collect()
-}
-
-fn repeated(name: Option<String>) -> impl Iterator<Item = ArgumentProblem> {
-    name.map(ArgumentProblem::RepeatedSetting).into_iter()
-}
-
-/// Whether darling refused the setting for its name, in the words its own
-/// `unknown_field` writes, which only its private kind otherwise tells.
-fn is_unknown(name: &str, err: &darling::Error) -> bool {
-    err.to_string()
-        .starts_with(&darling::Error::unknown_field(name).to_string())
-}
-
-/// The name a setting is written with, such as `crate` in `crate = di`, as
-/// darling spells it; a literal has none.
-fn name(setting: &NestedMeta) -> Option<String> {
-    match setting {
-        NestedMeta::Meta(meta) => Some(path_to_string(meta.path())),
-        NestedMeta::Lit(_) => None,
-    }
+    let problem = refusal::<Settings>(copy, list);
+    let again = match &problem {
+        Some(Placed {
+            value: ArgumentProblem::Unknown(_),
+            ..
+        }) => None,
+        _ => setting_name(&copy.value).map(ArgumentProblem::RepeatedSetting),
+    };
+    let again = again.map(|again| Placed::new(copy.place, again));
+    again.into_iter().chain(problem).collect()
 }
 
 #[cfg(test)]

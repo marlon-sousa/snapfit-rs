@@ -45,7 +45,7 @@ Feature: Saying once how a container's fields are built
     When the fixture is compiled
     Then the error at line 10 of the fixture should say "async in field_defaults needs a value; write async = true to have the container await what builds each field that does not say, or leave async out"
     And the error at line 11 of the fixture should say "fallible takes true or false, not 1; write fallible = true, or fallible = false"
-    And the error at line 12 of the fixture should say "Unknown field: `bogus`. Available values: `async`, `fallible`, `leaf_build`"
+    And the error at line 12 of the fixture should say "field_defaults has no setting 'bogus'; its settings are leaf_build, async and fallible"
     And the error at line 13 of the fixture should say "the setting 'async' is written more than once; keep one"
     And the error at line 14 of the fixture should say "leaf_build = factory cannot build the container's fields that have no deps"
     And the error at line 22 of the fixture should say "field_defaults takes its settings in parentheses, not after '=', such as field_defaults(async = true)"
@@ -54,48 +54,47 @@ Feature: Saying once how a container's fields are built
     And the compiler should report 8 errors
 
   @v0_5_0
-  Scenario Outline: A setting the container no longer knows, leaf_build as written until 0.4.0 or the once unstable mode, is refused once, however it is written
+  Scenario Outline: A setting the container no longer knows, leaf_build as written until 0.4.0 or the once unstable mode, is refused at the setting, however it is written
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
-    Then compilation should fail with "Unknown field: `<setting>`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
+    Then compilation should fail with "the container has no setting '<setting>'; its settings are crate, concurrent_build and field_defaults"
     And the error should point at line <line> of the fixture
     And the compiler should report 1 errors
 
     Examples:
       | fixture                                                | setting    | line |
-      | leaf_build_on_the_container                            | leaf_build | 13   |
-      | mode_on_the_container                                  | mode       | 7    |
-      | mode_written_twice_on_the_container                    | mode       | 7    |
-      | leaf_build_on_the_container_beside_field_defaults      | leaf_build | 8    |
-      | leaf_build_on_the_container_as_tokens_through_a_macro  | leaf_build | 10   |
-      | leaf_build_on_the_container_as_an_expr_through_a_macro | leaf_build | 10   |
+      | leaf_build_on_the_container                            | leaf_build | 12   |
+      | mode_on_the_container                                  | mode       | 6    |
+      | leaf_build_on_the_container_beside_field_defaults      | leaf_build | 7    |
+      | leaf_build_on_the_container_as_tokens_through_a_macro  | leaf_build | 17   |
+      | leaf_build_on_the_container_as_an_expr_through_a_macro | leaf_build | 9    |
 
   @v0_5_0 @regression
-  Scenario Outline: Both settings the container no longer knows, written together, are refused one error each
+  Scenario Outline: Both settings the container no longer knows, written together, are refused one error each, at each place they are written
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
-    Then the error at line <line> of the fixture should say "Unknown field: `mode`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
-    And the error at line <line> of the fixture should say "Unknown field: `leaf_build`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
+    Then the error at line <line> of the fixture should say "the container has no setting 'mode'; its settings are crate, concurrent_build and field_defaults"
+    And the error at line <line> of the fixture should say "the container has no setting 'leaf_build'; its settings are crate, concurrent_build and field_defaults"
     And the compiler output should not mention "Multiple errors"
-    And the compiler should report 2 errors
+    And the compiler should report <count> errors
 
     Examples:
-      | fixture                                                       | line |
-      | mode_and_leaf_build_on_the_container                          | 8    |
-      | mode_written_twice_beside_leaf_build_on_the_container         | 8    |
-      | mode_and_leaf_build_on_the_container_through_a_macro          | 10   |
-      | mode_and_leaf_build_on_the_container_as_meta_fragments        | 8    |
-      | mode_and_leaf_build_on_the_container_written_raw              | 8    |
-      | mode_written_raw_and_plain_beside_leaf_build_on_the_container | 8    |
+      | fixture                                                       | line | count |
+      | mode_and_leaf_build_on_the_container                          | 7    | 2     |
+      | mode_written_twice_beside_leaf_build_on_the_container         | 7    | 3     |
+      | mode_and_leaf_build_on_the_container_through_a_macro          | 17   | 2     |
+      | mode_and_leaf_build_on_the_container_as_meta_fragments        | 14   | 2     |
+      | mode_and_leaf_build_on_the_container_written_raw              | 7    | 2     |
+      | mode_written_raw_and_plain_beside_leaf_build_on_the_container | 7    | 3     |
 
   @v0_5_0 @regression
   Scenario: Settings field_defaults does not know and settings the container does not know are refused one error each
     Given an invalid container fixture "unknown_settings_in_field_defaults_and_on_the_container"
     When the fixture is compiled
-    Then the error at line 6 of the fixture should say "Unknown field: `mode`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
-    And the error at line 6 of the fixture should say "Unknown field: `leaf_build`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
-    And the error at line 5 of the fixture should say "Unknown field: `bogus`. Available values: `async`, `fallible`, `leaf_build`"
-    And the error at line 5 of the fixture should say "Unknown field: `other`. Available values: `async`, `fallible`, `leaf_build`"
+    Then the error at line 5 of the fixture should say "the container has no setting 'mode'; its settings are crate, concurrent_build and field_defaults"
+    And the error at line 5 of the fixture should say "the container has no setting 'leaf_build'; its settings are crate, concurrent_build and field_defaults"
+    And the error at line 5 of the fixture should say "field_defaults has no setting 'bogus'; its settings are leaf_build, async and fallible"
+    And the error at line 5 of the fixture should say "field_defaults has no setting 'other'; its settings are leaf_build, async and fallible"
     And the compiler should report 4 errors
 
   @v0_5_0

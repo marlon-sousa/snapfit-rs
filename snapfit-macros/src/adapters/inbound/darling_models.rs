@@ -5,7 +5,7 @@ use proc_macro2::TokenStream;
 
 use super::type_inspector::quoted_settings;
 use crate::adapters::inbound::brackets::list_in_parentheses;
-use crate::domain::{ArgumentProblem, Lifecycle};
+use crate::domain::{ArgumentProblem, Lifecycle, SettingList};
 
 mod boolean_meta;
 mod build_meta;
@@ -23,6 +23,7 @@ mod parent_meta;
 mod placed;
 mod plain_names;
 mod prerequisites;
+mod refusals;
 mod repeats;
 mod runtime_meta;
 #[cfg(test)]
@@ -44,13 +45,14 @@ pub(super) use introspection_meta::IntrospectionMeta;
 pub(super) use one_by_one::{OneByOne, read_one_by_one};
 pub(super) use parent_meta::ParentTypeMeta;
 pub(super) use prerequisites::{PrerequisiteEntry, PrerequisiteList, PrerequisiteMeta};
+use refusals::unreadable;
 pub(super) use repeats::{Repeats, without_repeats};
 pub(super) use runtime_meta::RuntimeMeta;
 pub(super) use type_entry::{EnclosedEntry, TypeEntry};
 pub(super) use unreadable_attribute::{
     Place, Placed, ReadAttribute, UnreadableAttribute, WrittenSetting, read_alone,
 };
-use unreadable_attribute::{read_list, read_nested, unreadable, with_refusals};
+use unreadable_attribute::{read_list, read_nested, with_refusals};
 pub(super) use written::{Written, written_settings};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, FromMeta)]
@@ -88,26 +90,12 @@ pub(super) struct DependencyAttrMeta {
     /// Filled by `FieldSettings`, never by darling.
     #[darling(skip)]
     pub(super) implementations: Vec<ImplementationMeta>,
-    /// Never filled: `FieldSettings` takes every `implementation` out
-    /// first. Without it, darling's help for a misspelt setting would leave
-    /// `implementation` out of the settings it offers.
-    #[darling(default, rename = "implementation")]
-    implementation_name: Option<darling::util::Ignored>,
-    /// Never filled, as `implementation_name`.
-    #[darling(default, rename = "implementations")]
-    implementations_name: Option<darling::util::Ignored>,
     /// Filled by `FieldSettings`, never by darling.
     #[darling(skip)]
     pub(super) contexts: Vec<ContextMeta>,
-    /// Never filled, as `implementation_name`.
-    #[darling(default, rename = "context")]
-    context_name: Option<darling::util::Ignored>,
     /// Filled by `FieldSettings`, never by darling.
     #[darling(skip)]
     pub(super) errors: Vec<ErrorMeta>,
-    /// Never filled, as `implementation_name`.
-    #[darling(default, rename = "error")]
-    error_name: Option<darling::util::Ignored>,
 }
 
 impl DependencyAttrMeta {
@@ -118,7 +106,7 @@ impl DependencyAttrMeta {
         match &attr.meta {
             syn::Meta::Path(_) => Ok(ReadAttribute::new(Self::default())),
             syn::Meta::List(list) => match list_in_parentheses(list) {
-                Ok(tokens) => Self::from_tokens(tokens.clone()),
+                Ok(tokens) => Self::from_tokens(lifecycle, tokens.clone()),
                 Err(brackets) => Err(UnreadableAttribute::whole(ArgumentProblem::InBrackets {
                     lifecycle,
                     brackets,
@@ -129,10 +117,14 @@ impl DependencyAttrMeta {
         }
     }
 
-    /// When darling refuses the rest, every `implementation`, `context` and
+    /// When the rest does not read, every `implementation`, `context` and
     /// `error` follow the rescued settings as one value, so that a repeated
     /// one is still refused.
-    fn from_tokens(tokens: TokenStream) -> Result<ReadAttribute<Self>, UnreadableAttribute<Self>> {
+    fn from_tokens(
+        lifecycle: Lifecycle,
+        tokens: TokenStream,
+    ) -> Result<ReadAttribute<Self>, UnreadableAttribute<Self>> {
+        let list = SettingList::Field(lifecycle);
         let FieldSettings {
             settings,
             implementations,
@@ -140,7 +132,7 @@ impl DependencyAttrMeta {
             errors,
             refused,
             shapes,
-        } = FieldSettings::read(&tokens)
+        } = FieldSettings::read(&tokens, list)
             .map_err(unreadable)
             .map_err(UnreadableAttribute::whole)?;
         let typed = Self {
@@ -154,7 +146,7 @@ impl DependencyAttrMeta {
             .filter_map(read_alone)
             .chain(typed_settings(&typed))
             .collect();
-        let read = match read_nested::<Self>(&settings, &shapes) {
+        let read = match read_nested::<Self>(&settings, &shapes, list) {
             Ok(read) => Ok(ReadAttribute {
                 settings: Self {
                     implementations: typed.implementations,

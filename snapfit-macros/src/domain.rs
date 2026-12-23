@@ -30,10 +30,10 @@ pub(crate) use errors::{
     BracedWord, Brackets, BuildProblem, BuildSetting, BuilderProblem, ContextFlaw, ContextProblem,
     DeclarationProblem, DefaultBuild, DispatchAttributeKind, DispatchProblem, DispatchSubject,
     DomainError, DomainErrors, Enclosed, EnclosedList, EnclosedType, Enclosure, Feature,
-    FeatureProblem, GraphProblem, ItemProblem, LifecyclePosition, ListEntries, ListedSetting,
-    Pipeline, SettingList, SettingPlace, SettingProblem, SettingSource, ShapeProblem,
-    StaticDispatchProblem, SuggestedType, Suggestion, TraitObjectProblem, TypedErrorProblem,
-    Unreadability,
+    FeatureProblem, FieldDefaultsProblem, GraphProblem, ItemProblem, LifecyclePosition,
+    ListEntries, ListedSetting, Pipeline, SettingList, SettingPlace, SettingProblem, SettingSource,
+    ShapeProblem, StaticDispatchProblem, SuggestedType, Suggestion, TraitObjectProblem,
+    TypedErrorProblem, UnknownSetting, Unreadability,
 };
 pub(crate) use names::{
     ConstantName, ContainerName, DependencyName, FunctionName, MacroName, MethodName, SetterName,

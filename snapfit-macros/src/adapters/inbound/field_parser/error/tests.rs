@@ -162,11 +162,11 @@ fn every_problem_of_the_errors_is_reported_with_the_fields_other_problems() {
 }
 
 #[test]
-fn an_error_is_still_refused_beside_a_setting_darling_cannot_read() {
+fn an_error_is_still_refused_beside_a_setting_the_attribute_does_not_have() {
     let found = messages(quote!(bogus, error));
     assert_eq!(found.len(), 2, "{found:?}");
-    assert!(found[0].contains("Unknown field: `bogus`"), "{found:?}");
-    assert!(found[0].contains("`error`"), "{found:?}");
+    assert!(found[0].contains("has no setting 'bogus'"), "{found:?}");
+    assert!(found[0].ends_with("context and error"), "{found:?}");
     assert!(found[1].contains("error needs a type"), "{found:?}");
 }
 
