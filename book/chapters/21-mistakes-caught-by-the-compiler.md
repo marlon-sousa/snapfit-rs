@@ -36,15 +36,15 @@ name: ch21_self_dependency_cycle
 name: ch21_quoted_constructor
 ```
 
-## A setting that moved
+## A setting in the wrong place
 
-Until `0.5`, the way a container builds its leaves was a setting of its own, `#[container(leaf_build = ...)]`. In `0.5` it lives with the other defaults of a container's fields, as `field_defaults(leaf_build = ...)`, which [Chapter 7](07-wiring-dependencies-and-constructors.md) shows, and the old spelling is gone. A container written the old way is refused at the setting itself, because the container no longer has one called `leaf_build`:
+`leaf_build` says how a container builds its leaves, the fields that need nothing and say nothing about how they are built, so it is one of the defaults of a container's fields, and it goes inside `field_defaults(...)`, as `field_defaults(leaf_build = default)`, which [Chapter 7](07-wiring-dependencies-and-constructors.md) shows. Written straight on `#[container]`, it is refused at the setting itself, because the container has no setting of that name:
 
 ```compile-error
 name: ch21_leaf_build_on_the_container
 ```
 
-The message lists the settings a container does have, and `field_defaults` among them is where `leaf_build` went. A misspelt setting gets the same kind of message, and when the name you wrote is close to a real one, `snapfit` guesses: write `bulid` on a field, and it asks whether you meant `build`.
+The message lists the settings a container does have, and `field_defaults` among them is the one that holds `leaf_build`. A misspelt setting gets the same kind of message, and when the name you wrote is close to a real one, `snapfit` guesses: write `bulid` on a field, and it asks whether you meant `build`.
 
 ## A setting without its value
 
