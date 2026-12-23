@@ -12,5 +12,5 @@ pub(crate) use inbound::{
 };
 pub(crate) use outbound::{
     Origins, TraitOrigins, emit_container, emit_dispatch_impls, emit_fallback_aliases,
-    fallback_struct,
+    emit_trait_definition, fallback_struct,
 };

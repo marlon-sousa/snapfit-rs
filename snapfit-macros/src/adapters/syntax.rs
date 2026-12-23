@@ -92,11 +92,12 @@ pub(crate) struct DispatchSyntax {
     pub(crate) name: syn::Ident,
 }
 
-/// A dispatched trait, apart from its items.
+/// A dispatched trait, and what its impls and checks take from it.
 #[derive(Debug, Clone)]
 pub(crate) struct TraitSyntax {
-    pub(crate) ident: syn::Ident,
-    pub(crate) generics: syn::Generics,
+    /// The trait as written, except that the angle brackets of its
+    /// parameters are shown around the whole of it.
+    pub(crate) item: syn::ItemTrait,
     /// The traits its supertraits name, without `?Sized` or lifetimes.
     pub(crate) supertraits: Vec<syn::TraitBound>,
     /// The allows its impls and checks keep, from `kept_allows`.

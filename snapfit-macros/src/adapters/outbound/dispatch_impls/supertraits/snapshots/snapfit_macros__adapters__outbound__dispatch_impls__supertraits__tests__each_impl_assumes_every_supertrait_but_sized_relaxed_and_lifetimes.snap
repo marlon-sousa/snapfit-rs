@@ -53,9 +53,15 @@ const _: () = {
     #[diagnostic::do_not_recommend]
     impl<
         'a,
-        __SnapfitHolder: ?::core::marker::Sized + Named,
-    > __SnapfitDatabaseSupertrait0Named<'a> for __SnapfitHolder {}
-    fn __snapfit_supertrait<'a, __SnapfitLast: Database<'a>>() {
+        __SnapfitHolder: ?::core::marker::Sized,
+    > __SnapfitDatabaseSupertrait0Named<'a> for __SnapfitHolder
+    where
+        __SnapfitHolder: Named,
+    {}
+    fn __snapfit_supertrait<'a, __SnapfitLast>()
+    where
+        __SnapfitLast: Database<'a>,
+    {
         <::snapfit::__private::Only<
             __SnapfitLast,
         > as __SnapfitDatabaseSupertrait0Named<'a>>::__snapfit_holds();
@@ -73,9 +79,15 @@ const _: () = {
     #[diagnostic::do_not_recommend]
     impl<
         'a,
-        __SnapfitHolder: ?::core::marker::Sized + Send,
-    > __SnapfitDatabaseSupertrait1Send<'a> for __SnapfitHolder {}
-    fn __snapfit_supertrait<'a, __SnapfitLast: Database<'a>>() {
+        __SnapfitHolder: ?::core::marker::Sized,
+    > __SnapfitDatabaseSupertrait1Send<'a> for __SnapfitHolder
+    where
+        __SnapfitHolder: Send,
+    {}
+    fn __snapfit_supertrait<'a, __SnapfitLast>()
+    where
+        __SnapfitLast: Database<'a>,
+    {
         <::snapfit::__private::Only<
             __SnapfitLast,
         > as __SnapfitDatabaseSupertrait1Send<'a>>::__snapfit_holds();

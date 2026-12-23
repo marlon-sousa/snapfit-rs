@@ -29,7 +29,7 @@ pub(super) fn emit_supertrait_checks(syntax: &TraitSyntax) -> TokenStream {
 /// that a type that fails it has no trait of the same name, from the check of
 /// another supertrait, for rustc to point at.
 fn check(syntax: &TraitSyntax, position: usize, bound: &syn::TraitBound) -> TokenStream {
-    let trait_name = syntax.ident.unraw();
+    let trait_name = syntax.item.ident.unraw();
     let supertrait = bound
         .path
         .segments
@@ -49,16 +49,20 @@ fn check(syntax: &TraitSyntax, position: usize, bound: &syn::TraitBound) -> Toke
     let path = TraitPath::of(syntax);
     let plain = path.plain();
     let runtime = spanned_runtime(&path.runtime, bound.span());
-    let generics = without_bounds_on_self(&syntax.generics);
+    let generics = without_bounds_on_self(&syntax.item.generics);
     let (trait_generics, arguments, where_clause) = generics.split_for_impl();
-    let mut holder = generics.clone();
-    holder
-        .params
-        .push(parse_quote!(__SnapfitHolder: ?::core::marker::Sized + #bound));
-    let (holder_generics, _, _) = holder.split_for_impl();
-    let mut checked = generics.clone();
-    checked.params.push(parse_quote!(__SnapfitLast: #plain));
-    let (checked_generics, _, _) = checked.split_for_impl();
+    let holder = with_parameter(
+        &generics,
+        parse_quote!(__SnapfitHolder: ?::core::marker::Sized),
+        parse_quote!(__SnapfitHolder: #bound),
+    );
+    let (holder_generics, _, holder_where) = holder.split_for_impl();
+    let checked = with_parameter(
+        &generics,
+        parse_quote!(__SnapfitLast),
+        parse_quote!(__SnapfitLast: #plain),
+    );
+    let (checked_generics, _, checked_where) = checked.split_for_impl();
     let call = quote_spanned!(bound.span()=>
         <#runtime::__private::Only<__SnapfitLast> as #holds #arguments>::__snapfit_holds();
     );
@@ -71,12 +75,25 @@ fn check(syntax: &TraitSyntax, position: usize, bound: &syn::TraitBound) -> Toke
                 fn __snapfit_holds() {}
             }
             #[diagnostic::do_not_recommend]
-            impl #holder_generics #holds #arguments for __SnapfitHolder #where_clause {}
-            fn __snapfit_supertrait #checked_generics () #where_clause {
+            impl #holder_generics #holds #arguments for __SnapfitHolder #holder_where {}
+            fn __snapfit_supertrait #checked_generics () #checked_where {
                 #call
             }
         };
     }
+}
+
+/// `generics` with one more parameter, bound in the `where` clause, since
+/// rustc suggests a type parameter after a bound written inline.
+fn with_parameter(
+    generics: &syn::Generics,
+    parameter: syn::GenericParam,
+    bound: syn::WherePredicate,
+) -> syn::Generics {
+    let mut extended = generics.clone();
+    extended.params.push(parameter);
+    extended.make_where_clause().predicates.push(bound);
+    extended
 }
 
 /// The trait's generics without its bounds on `Self`, such as

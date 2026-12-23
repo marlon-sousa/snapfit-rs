@@ -49,10 +49,15 @@ const _: () = {
         fn __snapfit_holds() {}
     }
     #[diagnostic::do_not_recommend]
-    impl<
-        __SnapfitHolder: ?::core::marker::Sized + std::fmt::Display,
-    > __SnapfitShownSupertrait0Display for __SnapfitHolder {}
-    fn __snapfit_supertrait<__SnapfitLast: Shown>() {
+    impl<__SnapfitHolder: ?::core::marker::Sized> __SnapfitShownSupertrait0Display
+    for __SnapfitHolder
+    where
+        __SnapfitHolder: std::fmt::Display,
+    {}
+    fn __snapfit_supertrait<__SnapfitLast>()
+    where
+        __SnapfitLast: Shown,
+    {
         <::snapfit::__private::Only<
             __SnapfitLast,
         > as __SnapfitShownSupertrait0Display>::__snapfit_holds();

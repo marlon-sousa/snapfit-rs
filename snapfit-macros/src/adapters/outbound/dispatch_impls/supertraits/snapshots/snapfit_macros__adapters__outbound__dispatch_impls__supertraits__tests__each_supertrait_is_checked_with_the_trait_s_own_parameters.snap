@@ -56,16 +56,16 @@ const _: () = {
         fn __snapfit_holds() {}
     }
     #[diagnostic::do_not_recommend]
-    impl<
-        T,
-        __SnapfitHolder: ?::core::marker::Sized + Named<T>,
-    > __SnapfitStoreSupertrait0Named<T> for __SnapfitHolder
+    impl<T, __SnapfitHolder: ?::core::marker::Sized> __SnapfitStoreSupertrait0Named<T>
+    for __SnapfitHolder
     where
         T: Copy,
+        __SnapfitHolder: Named<T>,
     {}
-    fn __snapfit_supertrait<T, __SnapfitLast: Store<T>>()
+    fn __snapfit_supertrait<T, __SnapfitLast>()
     where
         T: Copy,
+        __SnapfitLast: Store<T>,
     {
         <::snapfit::__private::Only<
             __SnapfitLast,
