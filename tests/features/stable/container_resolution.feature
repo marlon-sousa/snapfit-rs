@@ -47,6 +47,75 @@ Feature: Container Dependency Resolution
       | tuple_struct_container     | 7    | tuple structs are not supported by #[container]; use named fields                                                                  |
       | second_container_attribute | 8    | multiple #[container] attributes are not allowed                                                                                   |
 
+  @v0_5_0 @regression
+  Scenario: A struct with several #[container] attributes is refused once for them, beside the problems of their settings and of its fields
+    Given an invalid container fixture "container_attributes_written_again"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 18 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 26 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 30 of the fixture should say "field 'plain' has no snapfit attribute"
+    And the error at line 45 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 51 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 58 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 65 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 72 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 79 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 90 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 87 of the fixture should say "the container has no setting 'bogus'"
+    And the error at line 88 of the fixture should say "concurrent_build takes true or false, not maybe"
+    And the error at line 91 of the fixture should say "field 'config': #[singleton] has no setting 'oops'"
+    And the error at line 101 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 108 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 106 of the fixture should say "crate takes the path snapfit is reached through, not a string; write it unquoted: crate = di"
+    And the error at line 115 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 123 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 120 of the fixture should say "the container has no setting 'bogus'"
+    And the error at line 121 of the fixture should say "the container has no setting 'bogus'"
+    And the error at line 122 of the fixture should say "the setting 'crate' is written more than once; keep one"
+    And the error at line 130 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 130 of the fixture should say "expected identifier or literal"
+    And the error at line 140 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 137 of the fixture should say "leaf_build = zzz cannot build the container's fields that have no deps"
+    And the error at line 138 of the fixture should say "field_defaults has no setting 'bogus'"
+    And the error at line 147 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 163 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 178 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 186 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 193 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 193 of the fixture should say "tuple structs are not supported by #[container]; use named fields"
+    And the error at line 192 of the fixture should say "the container has no setting 'bogus'"
+    And the error at line 196 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 197 of the fixture should say "the container has no setting 'bogus'"
+    And the error at line 198 of the fixture should say "the container has no setting 'bogus'"
+    And the error at line 203 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 202 of the fixture should say "the container has no setting 'bogus'"
+    And the error at line 211 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 209 of the fixture should say "the container has no setting 'bogus'"
+    And the error at line 210 of the fixture should say "the container has no setting 'bogus'"
+    And the error at line 221 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 218 of the fixture should say "field_defaults() is empty, so it sets no default"
+    And the error at line 219 of the fixture should say "field_defaults() is empty, so it sets no default"
+    And the error at line 219 of the fixture should say "the setting 'field_defaults' is written more than once; keep one"
+    And the compiler should report 46 errors
+
+  @v0_5_0
+  Scenario: #[snapfit::container] on a field is rustc's own error, never dropped silently
+    Given an invalid container fixture "container_attribute_on_a_field"
+    When the fixture is compiled
+    Then the error at line 9 of the fixture should say "expected non-macro attribute, found attribute macro `snapfit::container`"
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: A second #[container] imported under another name, or through a path no readable crate gives, cannot be told, so the struct is expanded again
+    Given an invalid container fixture "container_attribute_imported_under_another_name"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "field 'config' has no snapfit attribute"
+    And the error at line 20 of the fixture should say "field 'config' has no snapfit attribute"
+    And the error at line 24 of the fixture should say "crate takes the path snapfit is reached through, not a string"
+    And the error at line 27 of the fixture should say "field 'config' has no snapfit attribute"
+    And the compiler should report 4 errors
+
   @v0_1_0 @regression
   Scenario Outline: An unknown dependency in a container with nothing else to wire says so in words, with no empty list
     Given an invalid container fixture "<fixture>"
@@ -255,9 +324,35 @@ Feature: Container Dependency Resolution
 
     Examples:
       | fixture                  | line | expected_error                          |
-      | planned_parent_container | 7    | #[container(parent = ...)]              |
-      | planned_introspection    | 7    | #[container(introspection = true)]      |
+      | planned_parent_container | 6    | #[container(parent = ...)]              |
+      | planned_introspection    | 6    | #[container(introspection = true)]      |
       | generic_container        | 4    | generic parameters on container 'Repo'  |
+
+  @v0_5_0 @regression
+  Scenario: Each planned setting of the container is refused at the setting, beside the container's other problems
+    Given an invalid container fixture "planned_settings_beside_others"
+    When the fixture is compiled
+    Then the error at line 10 of the fixture should say "#[container(introspection = true)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 11 of the fixture should say "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 12 of the fixture should say "the setting 'parent' is written more than once; keep one"
+    And the error at line 15 of the fixture should say "unknown dependency 'confog'"
+    And the error at line 29 of the fixture should say "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 33 of the fixture should say "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 43 of the fixture should say "#[container(introspection = true)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 43 of the fixture should say "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 44 of the fixture should say "generic parameters on container 'Generic' is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 50 of the fixture should say "#[container(introspection = true)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 51 of the fixture should say "the setting 'introspection' is written more than once; keep one"
+    And the error at line 60 of the fixture should say "the setting 'introspection' is written more than once; keep one"
+    And the compiler should report 12 errors
+
+  @v0_5_0
+  Scenario: Planned settings beside others that cannot be counted one way leave their errors at the container's name
+    Given an invalid container fixture "planned_settings_counted_apart"
+    When the fixture is compiled
+    Then the error at line 15 of the fixture should say "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 15 of the fixture should say "#[container(introspection = true)] is planned for a future version of snapfit and is not implemented yet"
+    And every error should point at line 15 of the fixture
 
   @v0_3_0 @regression
   Scenario Outline: A singleton whose type is not Clone is rustc's own error at the type its field declares
