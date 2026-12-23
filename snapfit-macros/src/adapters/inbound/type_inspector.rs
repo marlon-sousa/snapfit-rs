@@ -6,6 +6,7 @@ use quote::quote;
 use syn::ext::IdentExt;
 use syn::visit::Visit;
 
+use crate::adapters::syntax::is_word;
 use crate::domain::{TypeName, TypeShape, WrittenType};
 
 use trait_objects::{Depth, trait_object_depth};
@@ -84,10 +85,10 @@ fn arc_path_inner_type(type_path: &syn::TypePath) -> Option<&syn::Type> {
     }
     let segments: Vec<_> = type_path.path.segments.iter().collect();
     let last = segments.last()?;
-    let is_arc_path = last.ident == "Arc"
+    let is_arc_path = is_word(&last.ident, "Arc")
         && match segments.as_slice() {
             [_] => type_path.path.leading_colon.is_none(),
-            [.., sync, _] => sync.ident == "sync",
+            [.., sync, _] => is_word(&sync.ident, "sync"),
             [] => false,
         };
     let syn::PathArguments::AngleBracketed(args) = &last.arguments else {

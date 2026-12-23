@@ -37,6 +37,14 @@ fn leaf(build: syn::Expr) -> Result<LeafBuild, DomainError> {
     parse_quote!(#[transient(deps = [config], build = factory)]),
     Some(Construction::Factory)
 )]
+#[case::raw_default(
+    parse_quote!(#[singleton(build = r#default)]),
+    Some(Construction::Constructor(Constructor::Default))
+)]
+#[case::raw_factory(
+    parse_quote!(#[transient(deps = [config], build = r#factory)]),
+    Some(Construction::Factory)
+)]
 fn each_build_word_reads_as_its_way_of_building(
     #[case] attr: syn::Attribute,
     #[case] construction: Option<Construction>,
@@ -140,6 +148,14 @@ fn a_leaf_build_left_out_builds_each_leaf_with_new() {
 
 #[rstest]
 #[case::default(parse_quote!(default), LeafBuild::new(Constructor::Default, None))]
+#[case::raw_default(parse_quote!(r#default), LeafBuild::new(Constructor::Default, None))]
+#[case::raw_constructor(
+    parse_quote!(r#constructor(open)),
+    LeafBuild::new(
+        Constructor::Named(FunctionName::new("open").unwrap()),
+        Some(format_ident!("open"))
+    )
+)]
 #[case::constructor(
     parse_quote!(constructor(open)),
     LeafBuild::new(
@@ -157,6 +173,9 @@ fn leaf_build_takes_default_or_a_constructor(
 #[rstest]
 #[case::factory(parse_quote!(factory), "factory")]
 #[case::builder(parse_quote!(builder), "builder")]
+#[case::raw_factory(parse_quote!(r#factory), "factory")]
+#[case::raw_builder_key(parse_quote!(r#builder(r#start = begin)), "builder(start = begin)")]
+#[case::raw_unknown_key(parse_quote!(r#builder(r#strat = begin)), "builder(r#strat = begin)")]
 #[case::quoted(parse_quote!("default"), "\"default\"")]
 #[case::constructor_path(parse_quote!(constructor(Db::open)), "constructor(Db :: open)")]
 #[case::constructor_without_name(parse_quote!(constructor()), "constructor()")]

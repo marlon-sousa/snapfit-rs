@@ -6,6 +6,7 @@ use super::*;
 mod bare;
 mod container;
 mod macro_input;
+mod raw_words;
 mod unreadable;
 
 fn sibling(name: &str) -> PrerequisiteEntry {

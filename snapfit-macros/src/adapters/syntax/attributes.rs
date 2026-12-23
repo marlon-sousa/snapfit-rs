@@ -5,6 +5,7 @@ use std::str::FromStr;
 
 use strum::EnumString;
 
+use super::words::{ident_word, is_word};
 use crate::domain::DispatchAttributeKind;
 
 /// The field attributes snapfit reads, and removes from the struct it writes.
@@ -27,11 +28,6 @@ pub(crate) fn attribute_word<W: FromStr>(attr: &syn::Attribute) -> Option<W> {
 /// The word of `W` a path is, when it is that one word alone.
 fn path_word<W: FromStr>(path: &syn::Path) -> Option<W> {
     ident_word(path.get_ident()?)
-}
-
-/// The word of `W` an identifier is; a raw identifier is none.
-pub(crate) fn ident_word<W: FromStr>(ident: &syn::Ident) -> Option<W> {
-    ident.to_string().parse().ok()
 }
 
 pub(crate) fn is_snapfit_attribute(attr: &syn::Attribute) -> bool {
@@ -57,10 +53,12 @@ pub(crate) fn is_static_dispatch_attribute(attr: &syn::Attribute) -> bool {
     attr.path()
         .segments
         .last()
-        .is_some_and(|segment| segment.ident == "static_dispatch")
+        .is_some_and(|segment| is_word(&segment.ident, "static_dispatch"))
 }
 
 /// `#[container]`, with or without settings.
 pub(crate) fn is_container_attribute(attr: &syn::Attribute) -> bool {
-    attr.path().is_ident("container")
+    attr.path()
+        .get_ident()
+        .is_some_and(|ident| is_word(ident, "container"))
 }

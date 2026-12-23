@@ -6,6 +6,7 @@ use darling::ast::NestedMeta;
 use derive_new::new;
 use proc_macro2::TokenStream;
 
+use super::plain_names::plain_named;
 use super::repeats::{self, Repeats};
 use crate::adapters::syntax::settings;
 use crate::domain::{ArgumentProblem, DomainError, SettingPlace, SettingPosition};
@@ -82,12 +83,13 @@ impl<Settings> UnreadableAttribute<Settings> {
 }
 
 /// The settings between an attribute's parentheses, read as darling reads
-/// them, each at its place.
+/// them, each at its place, and each named by its plain word.
 pub(in crate::adapters::inbound) fn written_settings(
     tokens: TokenStream,
 ) -> Result<Vec<WrittenSetting>, ArgumentProblem> {
     let whole = NestedMeta::parse_meta_list(tokens.clone()).map_err(unreadable)?;
-    Ok(placed_settings(&tokens, whole, syn::parse2::<NestedMeta>))
+    let plain = whole.into_iter().map(plain_named).collect();
+    Ok(placed_settings(&tokens, plain, syn::parse2::<NestedMeta>))
 }
 
 /// `whole`, the settings the attribute's own reading gives, each at its

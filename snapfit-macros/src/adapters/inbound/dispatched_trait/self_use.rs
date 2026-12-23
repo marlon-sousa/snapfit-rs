@@ -5,6 +5,7 @@ use quote::ToTokens;
 use syn::visit::{self, Visit};
 
 use super::super::type_inspector::names_self;
+use crate::adapters::syntax::is_word;
 pub(super) use crate::adapters::syntax::{is_bare_self, unwrapped};
 use crate::domain::{SelfBound, SelfUse};
 
@@ -101,7 +102,7 @@ fn is_sized_or_lifetime(bound: &syn::TypeParamBound) -> bool {
                     .path
                     .segments
                     .last()
-                    .is_some_and(|segment| segment.ident == "Sized")
+                    .is_some_and(|segment| is_word(&segment.ident, "Sized"))
         }
         _ => false,
     }

@@ -7,6 +7,7 @@ use syn::ext::IdentExt;
 
 use super::super::type_inspector::compact_type_tokens;
 use super::expressions::{single_word, ungrouped};
+use crate::adapters::syntax::is_word;
 use crate::domain::ArgumentProblem;
 
 /// Each entry of `deps = [...]` in the order written, or what is wrong with it.
@@ -122,7 +123,9 @@ fn entry_of_expr(expr: &syn::Expr) -> PrerequisiteEntry {
             single_word(&assign.right),
             assign,
         ),
-        syn::Expr::Call(call) if single_word(&call.func).is_some_and(|word| word == "parent") => {
+        syn::Expr::Call(call)
+            if single_word(&call.func).is_some_and(|word| is_word(word, "parent")) =>
+        {
             parent_entry(call)
         }
         other => Err(ArgumentProblem::NotAField(written(other))),
