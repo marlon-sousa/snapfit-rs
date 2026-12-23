@@ -182,7 +182,9 @@ Feature: Generated code follows the container as written
     When the fixture is compiled
     Then the error at line 30 of the fixture should say "has no setting 'bogus'"
     And the error at line 40 of the fixture should say "has no setting 'bogus'"
-    And the compiler should report 2 errors
+    And the error at line 48 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 53 of the fixture should say "#[container(introspection = true)] is planned for a future version"
+    And the compiler should report 4 errors
     And the compiler output should not mention "use of deprecated"
 
   @v0_5_0 @regression

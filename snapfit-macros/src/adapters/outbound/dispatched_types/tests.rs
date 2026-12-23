@@ -146,6 +146,7 @@ fn an_implementation_s_self_names_the_container(
 #[rstest]
 #[case::plain(shop())]
 #[case::allowed(allowed_shop())]
+#[case::deprecated_and_allowed(deprecated_and_allowed_shop())]
 fn the_alias_is_written_with_empty_generics_so_that_rustc_suggests_no_type_parameter(
     #[case] item: syn::ItemStruct,
 ) {
@@ -167,4 +168,9 @@ fn the_alias_is_written_with_empty_generics_so_that_rustc_suggests_no_type_param
 fn allowed_shop() -> syn::ItemStruct {
     let shop = shop();
     parse_quote!(#[allow(deprecated)] #shop)
+}
+
+fn deprecated_and_allowed_shop() -> syn::ItemStruct {
+    let shop = allowed_shop();
+    parse_quote!(#[deprecated] #shop)
 }
