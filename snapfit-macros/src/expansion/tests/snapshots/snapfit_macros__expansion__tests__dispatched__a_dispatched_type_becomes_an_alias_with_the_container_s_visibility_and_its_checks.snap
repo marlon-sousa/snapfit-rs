@@ -38,7 +38,13 @@ impl Accounts {
     ///Builds `Accounts` with each of its singletons, in the order their dependencies need.
     pub fn new() -> Self {
         let __snapfit_main: Arc<Ledgers> = ::std::sync::Arc::new(
-            <Ledgers>::of(<Disk>::new()),
+            <Ledgers>::of({
+                let __snapfit_unchecked = <Disk>::new();
+                {
+                    let __snapfit_checked: Disk = __snapfit_unchecked;
+                    __snapfit_checked
+                }
+            }),
         );
         Self { main: __snapfit_main }
     }

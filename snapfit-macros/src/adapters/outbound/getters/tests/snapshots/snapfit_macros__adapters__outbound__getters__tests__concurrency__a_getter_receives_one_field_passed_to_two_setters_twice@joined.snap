@@ -29,10 +29,13 @@ impl Market {
             let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
                 __snapfit_received_0, __snapfit_received_1
             );
-            (<Pair>::builder())
-                .first(__snapfit_received_0)
-                .second(__snapfit_received_1)
-                .build()
+            {
+                let __snapfit_unchecked = (<Pair>::builder())
+                    .first(__snapfit_received_0)
+                    .second(__snapfit_received_1)
+                    .build();
+                (|| -> Pair { __snapfit_unchecked })()
+            }
         }
     }
     ///Returns a provider that makes a new `pair` whenever it is asked.

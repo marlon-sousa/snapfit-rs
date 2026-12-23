@@ -1,26 +1,26 @@
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::{built, wrapped};
+use super::{built, let_checked, wrapped};
 use crate::adapters::outbound::expr::ValueSource;
 
 #[rstest]
-#[case::plain("plain", "::std::sync::Arc::new(<Db>::of(<MySql>::new()))")]
+#[case::plain("plain", "<MySql>::new()", "MySql")]
 #[case::connected(
     "connected",
-    "::std::sync::Arc::new(<Db>::of(<Postgres>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config))))"
+    "<Postgres>::connect(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config))",
+    "Postgres"
 )]
-#[case::defaulted(
-    "defaulted",
-    "::std::sync::Arc::new(<Db>::of(<Memoryas::std::default::Default>::default()))"
-)]
+#[case::defaulted("defaulted", "<Memoryas::std::default::Default>::default()", "Memory")]
 #[case::built(
     "built",
-    "::std::sync::Arc::new(<Db>::of((<Cache<Order>>::builder()).config(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).build()))"
+    "(<Cache<Order>>::builder()).config(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).build()",
+    "Cache<Order>"
 )]
-fn a_dispatched_field_wraps_the_implementation_it_names_in_its_variant_then_in_its_arc(
+fn a_dispatched_field_checks_the_implementation_it_names_then_wraps_it_in_its_variant_then_in_its_arc(
     #[case] field: &str,
-    #[case] expected: &str,
+    #[case] call: &str,
+    #[case] implementation: &str,
 ) {
     let item: syn::ItemStruct = parse_quote! {
         #[static_dispatch_for(Database as Db)]
@@ -37,11 +37,17 @@ fn a_dispatched_field_wraps_the_implementation_it_names_in_its_variant_then_in_i
             built: Arc<Db>,
         }
     };
-    assert_eq!(built(item, field, ValueSource::Locals), expected);
+    assert_eq!(
+        built(item, field, ValueSource::Locals),
+        format!(
+            "::std::sync::Arc::new(<Db>::of({}))",
+            let_checked(call, implementation)
+        )
+    );
 }
 
 #[test]
-fn a_fallible_dispatched_field_unwraps_the_implementation_before_wrapping_it() {
+fn a_fallible_dispatched_field_unwraps_and_checks_the_implementation_before_wrapping_it() {
     let item: syn::ItemStruct = parse_quote! {
         #[static_dispatch_for(Database as Db)]
         struct App {
@@ -54,7 +60,7 @@ fn a_fallible_dispatched_field_unwraps_the_implementation_before_wrapping_it() {
         built(item, "db", ValueSource::Locals),
         format!(
             "::std::sync::Arc::new(<Db>::of({}))",
-            wrapped("<MySql>::new()", "db")
+            let_checked(&wrapped("<MySql>::new()", "db"), "MySql")
         )
     );
 }

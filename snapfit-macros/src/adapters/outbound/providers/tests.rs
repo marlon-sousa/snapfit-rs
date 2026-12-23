@@ -4,7 +4,7 @@ use syn::parse_quote;
 use super::*;
 use crate::adapters::outbound::expr::construct;
 use crate::adapters::outbound::test_support::{plan_for, plan_with_settings};
-use crate::domain::FreshValues;
+use crate::domain::{Execution, FreshValues};
 use crate::test_support::{compact, pretty};
 
 mod asynchrony;
@@ -43,6 +43,7 @@ fn a_singleton_is_passed_a_provider_built_from_the_locals_of_new() {
         source: ValueSource::Locals,
         errors: ErrorTarget::Boxed,
         fresh: FreshValues::OneAfterAnother,
+        body: Execution::Sync,
     };
     let checkout = crate::adapters::outbound::test_support::step(&plan, "checkout");
 

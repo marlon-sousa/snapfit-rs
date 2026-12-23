@@ -39,9 +39,13 @@ impl ::std::fmt::Debug for ShopReportProvider {
 impl ShopReportProvider {
     ///Builds a new `report` for this call.
     pub async fn get(&self) -> Report {
-        <Report>::new(
-            <Session>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault)).await,
-        )
+        {
+            let __snapfit_unchecked = <Report>::new(
+                <Session>::new(<Arc<Vault> as ::std::clone::Clone>::clone(&self.vault))
+                    .await,
+            );
+            (|| -> Report { __snapfit_unchecked })()
+        }
     }
 }
 ///Makes a new `receipt` of `Shop` on every call of `get`, from the singletons it holds.

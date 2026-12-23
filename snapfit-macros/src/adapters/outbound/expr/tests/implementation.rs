@@ -1,10 +1,26 @@
+use rstest::rstest;
 use syn::parse_quote;
 
-use super::built;
+use super::{built, let_checked};
 use crate::adapters::outbound::expr::ValueSource;
 
-#[test]
-fn an_arc_of_a_trait_object_is_built_by_the_implementation_it_names_and_wrapped() {
+#[rstest]
+#[case::plain("plain", "<DiskReader>::new()", "DiskReader")]
+#[case::opened(
+    "opened",
+    "<DiskReader>::open(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config))",
+    "DiskReader"
+)]
+#[case::built(
+    "built",
+    "(<Cache<Order>>::builder()).config(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).build()",
+    "Cache<Order>"
+)]
+fn an_arc_of_a_trait_object_is_built_by_the_implementation_it_names_checked_then_wrapped(
+    #[case] field: &str,
+    #[case] call: &str,
+    #[case] implementation: &str,
+) {
     let item: syn::ItemStruct = parse_quote! {
         struct App {
             #[singleton]
@@ -19,15 +35,10 @@ fn an_arc_of_a_trait_object_is_built_by_the_implementation_it_names_and_wrapped(
     };
 
     assert_eq!(
-        built(item.clone(), "plain", ValueSource::Locals),
-        "{let__snapfit_implementation=::std::sync::Arc::new(<DiskReader>::new());__snapfit_implementation}"
-    );
-    assert_eq!(
-        built(item.clone(), "opened", ValueSource::Locals),
-        "{let__snapfit_implementation=::std::sync::Arc::new(<DiskReader>::open(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)));__snapfit_implementation}"
-    );
-    assert_eq!(
-        built(item, "built", ValueSource::Locals),
-        "{let__snapfit_implementation=::std::sync::Arc::new((<Cache<Order>>::builder()).config(<Arc<Config>as::std::clone::Clone>::clone(&__snapfit_config)).build());__snapfit_implementation}"
+        built(item, field, ValueSource::Locals),
+        format!(
+            "{{let__snapfit_implementation=::std::sync::Arc::new({});__snapfit_implementation}}",
+            let_checked(call, implementation)
+        )
     );
 }

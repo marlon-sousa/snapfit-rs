@@ -13,7 +13,10 @@ impl Market {
     }
     ///Builds a new `offer` for this call.
     pub async fn get_offer(&self) -> Offer {
-        <Offer>::new(<Quote>::new().await)
+        {
+            let __snapfit_unchecked = <Offer>::new(<Quote>::new().await);
+            (|| -> Offer { __snapfit_unchecked })()
+        }
     }
     ///Returns a provider that makes a new `offer` whenever it is asked.
     pub fn get_offer_provider(&self) -> MarketOfferProvider {

@@ -84,63 +84,130 @@ Feature: Building async singletons
     And the compiler should report <count> errors
 
     Examples:
-      | fixture                                                       | line | message                                                                                                               | label                                                                        | count |
-      | async_new_building_a_singleton_beside_an_async_transient      | 16   | mismatched types                                                                                                      | expected `Clock`, found future                                               | 1     |
-      | async_new_building_a_singleton_depended_on                    | 16   | mismatched types                                                                                                      | expected `Clock`, found future                                               | 1     |
-      | future_returning_fn_building_a_field_not_async                | 13   | mismatched types                                                                                                      | expected `Database`, found future                                            | 1     |
-      | async_false_on_a_field_built_by_an_async_fn                   | 15   | mismatched types                                                                                                      | expected `Clock`, found future                                               | 1     |
-      | async_false_by_field_defaults_on_a_field_built_by_an_async_fn | 15   | mismatched types                                                                                                      | expected `Clock`, found future                                               | 1     |
-      | async_finish_building_a_field_not_async                       | 22   | mismatched types                                                                                                      | expected `Catalog`, found future                                             | 1     |
-      | async_finish_building_a_transient_not_async                   | 21   | mismatched types                                                                                                      | expected `Receipt`, found future                                             | 1     |
-      | async_named_finish_building_a_field_not_async                 | 21   | mismatched types                                                                                                      | expected `Catalog`, found future                                             | 1     |
-      | async_finish_with_deps_building_a_field_not_async             | 32   | mismatched types                                                                                                      | expected `Catalog`, found future                                             | 1     |
-      | async_factory_building_a_field_not_async                      | 13   | method `build_pantry` has an incompatible type for trait                                                              | expected `Arc<Pantry>`, found future                                         | 1     |
-      | async_factory_building_a_transient_not_async                  | 12   | method `build_basket` has an incompatible type for trait                                                              | expected `Basket`, found future                                              | 1     |
-      | async_fallible_factory_building_a_field_not_async             | 14   | method `build_pantry` has an incompatible type for trait                                                              | expected `Result<Arc<Pantry>, Box<...>>`, found future                       | 1     |
-      | async_new_building_a_transient_not_async                      | 14   | mismatched types                                                                                                      | expected `Session`, found future                                             | 1     |
-      | async_constructor_building_a_transient_not_async              | 14   | mismatched types                                                                                                      | expected `Session`, found future                                             | 1     |
-      | async_new_building_a_transient_with_a_context                 | 12   | mismatched types                                                                                                      | expected `Report`, found future                                              | 1     |
-      | async_new_building_a_transient_behind_a_provider              | 16   | mismatched types                                                                                                      | expected `Session`, found future                                             | 1     |
-      | async_new_building_a_transient_of_an_async_container          | 18   | mismatched types                                                                                                      | expected `Session`, found future                                             | 1     |
-      | async_new_building_a_transient_depended_on                    | 15   | mismatched types                                                                                                      | expected `Session`, found future                                             | 2     |
-      | async_new_building_a_transient_two_transients_depend_on       | 11   | mismatched types                                                                                                      | expected `Session`, found future                                             | 3     |
-      | async_new_building_a_transient_a_chain_depends_on             | 11   | mismatched types                                                                                                      | expected `Session`, found future                                             | 2     |
-      | async_constructor_building_a_transient_depended_on            | 9    | mismatched types                                                                                                      | expected `Session`, found future                                             | 2     |
-      | async_finish_building_a_transient_depended_on                 | 10   | mismatched types                                                                                                      | expected `Receipt`, found future                                             | 2     |
-      | async_leaf_build_building_a_transient_depended_on             | 9    | mismatched types                                                                                                      | expected `Archive`, found future                                             | 2     |
-      | async_factory_building_a_transient_depended_on                | 13   | method `build_basket` has an incompatible type for trait                                                              | expected `Basket`, found future                                              | 1     |
-      | async_new_building_an_implementation_transient_depended_on    | 11   | the trait bound `impl Future<Output = RemoteVault>: Vault` is not satisfied                                           | the trait `Vault` is not implemented for `impl Future<Output = RemoteVault>` | 1     |
-      | async_fallible_constructor_building_a_transient_depended_on   | 12   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Session, Closed>>`  | this field is fallible                                                       | 1     |
-      | async_new_building_a_field_not_async_through_a_macro          | 22   | mismatched types                                                                                                      | expected `Database`, found future                                            | 1     |
-      | async_leaf_build_building_a_field_not_async                   | 15   | mismatched types                                                                                                      | expected `Archive`, found future                                             | 1     |
-      | async_leaf_build_building_a_transient_not_async               | 11   | mismatched types                                                                                                      | expected `Archive`, found future                                             | 1     |
-      | async_new_building_an_implementation_not_async                | 18   | the trait bound `impl Future<Output = RemoteVault>: Vault` is not satisfied                                           | the trait `Vault` is not implemented for `impl Future<Output = RemoteVault>` | 1     |
-      | async_new_building_an_implementation_transient_not_async      | 18   | the trait bound `impl Future<Output = RemoteVault>: Vault` is not satisfied                                           | the trait `Vault` is not implemented for `impl Future<Output = RemoteVault>` | 1     |
-      | async_fallible_constructor_building_a_field_not_async         | 25   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Database, Down>>`   | this field is fallible                                                       | 1     |
-      | async_constructor_building_a_field_fallible_by_field_defaults | 26   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Database, Down>>`   | this field is fallible                                                       | 1     |
-      | async_finish_building_a_transient_fallible_by_field_defaults  | 15   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Receipt, String>>`  | this field is fallible                                                       | 1     |
-      | async_fallible_new_building_a_field_not_async                 | 23   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Database, Down>>`   | this field is fallible                                                       | 1     |
-      | async_fallible_leaf_build_building_a_field_not_async          | 14   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Archive, String>>`  | this field is fallible                                                       | 1     |
-      | async_fallible_finish_building_a_field_not_async              | 33   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Catalog, Missing>>` | this field is fallible                                                       | 1     |
-      | async_fallible_constructor_building_a_transient_not_async     | 24   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Session, Closed>>`  | this field is fallible                                                       | 1     |
-      | async_fallible_new_building_a_transient_with_a_typed_error    | 17   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Session, Closed>>`  | this field is fallible                                                       | 1     |
+      | fixture                                                       | line | message                                                                                                               | label                                                  | count |
+      | async_new_building_a_singleton_beside_an_async_transient      | 16   | mismatched types                                                                                                      | expected `Clock`, found future                         | 1     |
+      | async_new_building_a_singleton_depended_on                    | 16   | mismatched types                                                                                                      | expected `Clock`, found future                         | 1     |
+      | future_returning_fn_building_a_field_not_async                | 13   | mismatched types                                                                                                      | expected `Database`, found future                      | 1     |
+      | async_false_on_a_field_built_by_an_async_fn                   | 15   | mismatched types                                                                                                      | expected `Clock`, found future                         | 1     |
+      | async_false_by_field_defaults_on_a_field_built_by_an_async_fn | 15   | mismatched types                                                                                                      | expected `Clock`, found future                         | 1     |
+      | async_finish_building_a_field_not_async                       | 22   | mismatched types                                                                                                      | expected `Catalog`, found future                       | 1     |
+      | async_finish_building_a_transient_not_async                   | 21   | mismatched types                                                                                                      | expected `Receipt`, found future                       | 1     |
+      | async_named_finish_building_a_field_not_async                 | 21   | mismatched types                                                                                                      | expected `Catalog`, found future                       | 1     |
+      | async_finish_with_deps_building_a_field_not_async             | 32   | mismatched types                                                                                                      | expected `Catalog`, found future                       | 1     |
+      | async_factory_building_a_field_not_async                      | 13   | method `build_pantry` has an incompatible type for trait                                                              | expected `Arc<Pantry>`, found future                   | 1     |
+      | async_factory_building_a_transient_not_async                  | 12   | method `build_basket` has an incompatible type for trait                                                              | expected `Basket`, found future                        | 1     |
+      | async_fallible_factory_building_a_field_not_async             | 14   | method `build_pantry` has an incompatible type for trait                                                              | expected `Result<Arc<Pantry>, Box<...>>`, found future | 1     |
+      | async_new_building_a_transient_not_async                      | 14   | mismatched types                                                                                                      | expected `Session`, found future                       | 1     |
+      | async_constructor_building_a_transient_not_async              | 14   | mismatched types                                                                                                      | expected `Session`, found future                       | 1     |
+      | async_new_building_a_transient_with_a_context                 | 12   | mismatched types                                                                                                      | expected `Report`, found future                        | 1     |
+      | async_new_building_a_transient_behind_a_provider              | 16   | mismatched types                                                                                                      | expected `Session`, found future                       | 1     |
+      | async_new_building_a_transient_of_an_async_container          | 18   | mismatched types                                                                                                      | expected `Session`, found future                       | 1     |
+      | async_new_building_a_transient_depended_on                    | 15   | mismatched types                                                                                                      | expected `Session`, found future                       | 2     |
+      | async_new_building_a_transient_two_transients_depend_on       | 11   | mismatched types                                                                                                      | expected `Session`, found future                       | 3     |
+      | async_new_building_a_transient_a_chain_depends_on             | 11   | mismatched types                                                                                                      | expected `Session`, found future                       | 2     |
+      | async_constructor_building_a_transient_depended_on            | 9    | mismatched types                                                                                                      | expected `Session`, found future                       | 2     |
+      | async_finish_building_a_transient_depended_on                 | 10   | mismatched types                                                                                                      | expected `Receipt`, found future                       | 2     |
+      | async_leaf_build_building_a_transient_depended_on             | 9    | mismatched types                                                                                                      | expected `Archive`, found future                       | 2     |
+      | async_factory_building_a_transient_depended_on                | 13   | method `build_basket` has an incompatible type for trait                                                              | expected `Basket`, found future                        | 1     |
+      | async_new_building_an_implementation_transient_depended_on    | 11   | mismatched types                                                                                                      | expected `RemoteVault`, found future                   | 1     |
+      | async_fallible_constructor_building_a_transient_depended_on   | 12   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Session, Closed>>`  | this field is fallible                                 | 1     |
+      | async_new_building_a_field_not_async_through_a_macro          | 22   | mismatched types                                                                                                      | expected `Database`, found future                      | 1     |
+      | async_leaf_build_building_a_field_not_async                   | 15   | mismatched types                                                                                                      | expected `Archive`, found future                       | 1     |
+      | async_leaf_build_building_a_transient_not_async               | 11   | mismatched types                                                                                                      | expected `Archive`, found future                       | 1     |
+      | async_new_building_an_implementation_not_async                | 18   | mismatched types                                                                                                      | expected `RemoteVault`, found future                   | 1     |
+      | async_new_building_an_implementation_transient_not_async      | 18   | mismatched types                                                                                                      | expected `RemoteVault`, found future                   | 1     |
+      | async_fallible_constructor_building_a_field_not_async         | 25   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Database, Down>>`   | this field is fallible                                 | 1     |
+      | async_constructor_building_a_field_fallible_by_field_defaults | 26   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Database, Down>>`   | this field is fallible                                 | 1     |
+      | async_finish_building_a_transient_fallible_by_field_defaults  | 15   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Receipt, String>>`  | this field is fallible                                 | 1     |
+      | async_fallible_new_building_a_field_not_async                 | 23   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Database, Down>>`   | this field is fallible                                 | 1     |
+      | async_fallible_leaf_build_building_a_field_not_async          | 14   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Archive, String>>`  | this field is fallible                                 | 1     |
+      | async_fallible_finish_building_a_field_not_async              | 33   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Catalog, Missing>>` | this field is fallible                                 | 1     |
+      | async_fallible_constructor_building_a_transient_not_async     | 24   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Session, Closed>>`  | this field is fallible                                 | 1     |
+      | async_fallible_new_building_a_transient_with_a_typed_error    | 17   | the field is fallible, so what builds it must return a `Result`, not `impl Future<Output = Result<Session, Closed>>`  | this field is fallible                                 | 1     |
 
-  # rustc still suggests an .await inside the user's type here: #284.
-  @v0_5_0
-  Scenario Outline: An async fn building a field that does not say async = true where the generated code around it is async is the compiler's error at the field's type
+  @v0_5_0 @regression
+  Scenario Outline: An async fn building a field that does not say async = true where the generated code around it is async is the compiler's error at the field, with no .await to add inside the user's type
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
     Then the error at line <line> of the fixture should say "<message>"
+    And every error should point at line <line> of the fixture
     And the compiler output should mention "<label>"
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
     And the compiler should report <count> errors
 
     Examples:
-      | fixture                                                   | line | message          | label                            | count |
-      | async_new_building_a_singleton_of_an_async_container      | 16   | mismatched types | expected `Clock`, found future   | 1     |
-      | async_finish_building_a_singleton_of_an_async_container   | 19   | mismatched types | expected `Catalog`, found future | 1     |
-      | async_new_building_a_singleton_built_concurrently         | 16   | mismatched types | expected `Clock`, found future   | 1     |
-      | async_false_under_async_field_defaults                    | 16   | mismatched types | expected `Clock`, found future   | 1     |
-      | async_new_building_a_transient_async_through_a_dependency | 17   | mismatched types | expected `Cart`, found future    | 1     |
+      | fixture                                                         | line | message          | label                               | count |
+      | async_new_building_a_singleton_of_an_async_container            | 16   | mismatched types | expected `Clock`, found future      | 1     |
+      | async_finish_building_a_singleton_of_an_async_container         | 19   | mismatched types | expected `Catalog`, found future    | 1     |
+      | async_new_building_a_singleton_built_concurrently               | 16   | mismatched types | expected `Clock`, found future      | 1     |
+      | async_false_under_async_field_defaults                          | 16   | mismatched types | expected `Clock`, found future      | 1     |
+      | async_new_building_a_transient_async_through_a_dependency       | 17   | mismatched types | expected `Cart`, found future       | 1     |
+      | async_new_building_a_dispatched_singleton_of_an_async_container | 28   | mismatched types | expected `SmtpMailer`, found future | 1     |
+      | async_constructor_building_a_singleton_of_an_async_container    | 16   | mismatched types | expected `Clock`, found future      | 1     |
+      | async_leaf_build_building_a_singleton_of_an_async_container     | 16   | mismatched types | expected `Archive`, found future    | 1     |
+
+  @v0_5_0 @regression
+  Scenario Outline: A statically dispatched field whose implementation is built by an async fn, and that does not say async = true, is the compiler's error at its implementation
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "mismatched types"
+    And every error should point at line <line> of the fixture
+    And the compiler output should mention "expected `SmtpMailer`, found future"
+    And the compiler output should not mention "not one of the implementations"
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                             | line |
+      | async_new_building_a_dispatched_singleton_not_async | 20   |
+      | async_new_building_a_dispatched_transient_not_async | 19   |
+
+  @v0_5_0 @regression
+  Scenario: Several fields of an async container built by the wrong call are each one error, at their own field, with no .await to add
+    Given an invalid container fixture "async_container_with_several_fields_built_by_the_wrong_call"
+    When the fixture is compiled
+    Then the error at line 49 of the fixture should say "mismatched types"
+    And the error at line 51 of the fixture should say "mismatched types"
+    And the error at line 53 of the fixture should say "the field is fallible, so what builds it must return a `Result`, not `RemoteVault`"
+    And the error at line 56 of the fixture should say "mismatched types"
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler output should not mention "cannot be known at compilation time"
+    And the compiler output should not mention "not one of the implementations"
+    And the compiler should report 4 errors
+
+  @v0_5_0 @regression
+  Scenario: Several fields built by the wrong call in a concurrent build and in a getter async through a dependency are each one error, at their own field, with no .await to add
+    Given an invalid container fixture "async_concurrent_container_with_several_fields_built_by_the_wrong_call"
+    When the fixture is compiled
+    Then the error at line 58 of the fixture should say "mismatched types"
+    And the error at line 59 of the fixture should say "the field is fallible, so what builds it must return a `Result`, not `RemoteVault`"
+    And the error at line 65 of the fixture should say "mismatched types"
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler output should not mention "cannot be known at compilation time"
+    And the compiler output should not mention "not one of the implementations"
+    And the compiler should report 3 errors
+
+  @v0_5_0 @regression
+  Scenario: An async container written by a macro reports each field built by the wrong call once, at the field, with no .await to add
+    Given an invalid container fixture "async_container_through_a_macro_building_fields_not_async"
+    When the fixture is compiled
+    Then the error at line 46 of the fixture should say "mismatched types"
+    And the error at line 38 of the fixture should say "the field is fallible, so what builds it must return a `Result`, not `RemoteVault`"
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler output should not mention "cannot be known at compilation time"
+    And the compiler should report 2 errors
+
+  @v0_5_0 @regression
+  Scenario: A concurrent build written by a macro reports each implementation built by an async fn once, at its token in the macro's call, with no .await to add
+    Given an invalid container fixture "async_concurrent_container_through_a_macro_building_implementations_not_async"
+    When the fixture is compiled
+    Then the error at line 53 of the fixture should say "mismatched types"
+    And every error should point at line 53 of the fixture
+    And the compiler output should mention "expected `AsyncVault`, found future"
+    And the compiler output should mention "expected `SmtpMailer`, found future"
+    And on rustc 1.97 or newer, the compiler output should not mention ".await"
+    And the compiler output should not mention "not one of the implementations"
+    And the compiler output should not mention "cannot be known at compilation time"
+    And the compiler should report 2 errors
 
   @v0_1_0
   Scenario: An async field cannot be built by Default

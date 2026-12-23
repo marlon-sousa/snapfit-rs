@@ -107,10 +107,13 @@ impl Market {
                 {
                     return ::std::result::Result::Err(__snapfit_stopped);
                 }
-                (<Pair>::builder())
-                    .first(__snapfit_received_0?)
-                    .second(__snapfit_received_1?)
-                    .build()
+                {
+                    let __snapfit_unchecked = (<Pair>::builder())
+                        .first(__snapfit_received_0?)
+                        .second(__snapfit_received_1?)
+                        .build();
+                    (|| -> Pair { __snapfit_unchecked })()
+                }
             })
         }
             .await;

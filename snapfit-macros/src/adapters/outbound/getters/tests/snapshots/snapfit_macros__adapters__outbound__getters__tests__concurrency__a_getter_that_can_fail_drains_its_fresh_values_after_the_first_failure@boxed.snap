@@ -13,7 +13,10 @@ impl Agency {
     }
     ///Builds a new `summary` for this call.
     pub async fn get_summary(&self) -> Summary {
-        <Summary>::new(<Ledger>::new().await)
+        {
+            let __snapfit_unchecked = <Summary>::new(<Ledger>::new().await);
+            (|| -> Summary { __snapfit_unchecked })()
+        }
     }
     ///Returns a provider that makes a new `summary` whenever it is asked.
     pub fn get_summary_provider(&self) -> AgencySummaryProvider {
@@ -71,7 +74,12 @@ impl Agency {
                             {
                                 return ::std::result::Result::Err(__snapfit_stopped);
                             }
-                            <Summary>::new(__snapfit_received_0)
+                            {
+                                let __snapfit_unchecked = <Summary>::new(
+                                    __snapfit_received_0,
+                                );
+                                (|| -> Summary { __snapfit_unchecked })()
+                            }
                         };
                         __snapfit_value
                     })
@@ -114,7 +122,13 @@ impl Agency {
                 {
                     return ::std::result::Result::Err(__snapfit_stopped);
                 }
-                <Booking>::new(__snapfit_received_0?, __snapfit_received_1?)
+                {
+                    let __snapfit_unchecked = <Booking>::new(
+                        __snapfit_received_0?,
+                        __snapfit_received_1?,
+                    );
+                    (|| -> Booking { __snapfit_unchecked })()
+                }
             })
         }
             .await;
