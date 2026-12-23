@@ -336,6 +336,8 @@ Feature: Refusing a trait that static dispatch cannot follow
     And the compiler should report 1 errors
 
     Examples:
-      | fixture                                                | suggestion                         |
-      | unmet_bound_in_a_dispatched_trait_with_parameters      | pub trait Store<T: Iterator> where |
-      | unmet_bound_in_a_dispatched_trait_without_parameters   | pub trait Store where              |
+      | fixture                                               | suggestion                          |
+      | unmet_bound_in_a_dispatched_trait_with_parameters     | pub trait Store<T: Iterator> where  |
+      | unmet_bound_in_a_dispatched_trait_without_parameters  | pub trait Store where               |
+      | unmet_bound_in_a_dispatched_trait_with_a_bare_colon   | pub trait Store<T: Iterator>: where |
+      | unmet_bound_in_a_dispatched_trait_with_empty_brackets | pub trait Store<> where             |
