@@ -152,7 +152,7 @@ Feature: Building async singletons
     And on rustc 1.97 or newer, the compiler output should not mention ".await"
     And the compiler should report 1 errors
 
-  @v0_5_0 @regression
+  @v0_5_0
   Scenario Outline: An async fn building a field that does not say async = true where the generated code around it is async is the compiler's error at the field, with no .await to add inside the user's type
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
