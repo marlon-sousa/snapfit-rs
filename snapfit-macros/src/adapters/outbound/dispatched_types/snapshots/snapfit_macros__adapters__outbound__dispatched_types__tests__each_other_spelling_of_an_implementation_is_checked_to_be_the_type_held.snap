@@ -13,14 +13,19 @@ const _: () = {
     )]
     trait __SnapfitShopDbDispatchesDatabase {}
     #[diagnostic::do_not_recommend]
-    impl<
-        __SnapfitDispatched: ?::core::marker::Sized + Database,
-    > __SnapfitShopDbDispatchesDatabase for __SnapfitDispatched {}
+    impl<__SnapfitDispatched: ?::core::marker::Sized> __SnapfitShopDbDispatchesDatabase
+    for __SnapfitDispatched
+    where
+        __SnapfitDispatched: Database,
+    {}
     fn __snapfit_dispatches<
         __SnapfitDispatched: ?::core::marker::Sized + __SnapfitShopDbDispatchesDatabase,
     >() {}
     let _ = __snapfit_dispatches::<Db>;
-    fn __snapfit_implements<__SnapfitDispatched: ?::core::marker::Sized + Database>() {}
+    fn __snapfit_implements<__SnapfitDispatched: ?::core::marker::Sized>()
+    where
+        __SnapfitDispatched: Database,
+    {}
     let _ = __snapfit_implements::<MySql>;
     let _ = __snapfit_implements::<Mock>;
     let _ = ::snapfit::__private::same_type::<self::MySql, MySql>;

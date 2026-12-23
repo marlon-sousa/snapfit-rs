@@ -72,8 +72,8 @@ Feature: Refusing settings written in shapes they do not take
   Scenario: A planned setting written in brackets is refused as planned, and introspection holding no true is told to write false
     Given an invalid container fixture "planned_settings_in_brackets"
     When the fixture is compiled
-    Then the error at line 8 of the fixture should say "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
-    And the error at line 14 of the fixture should say "#[container(introspection = true)] is planned for a future version of snapfit and is not implemented yet"
+    Then the error at line 7 of the fixture should say "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
+    And the error at line 13 of the fixture should say "#[container(introspection = true)] is planned for a future version of snapfit and is not implemented yet"
     And the error at line 19 of the fixture should say "introspection takes its value after '=', not in square brackets; write introspection = false, or leave introspection out"
     And the compiler should report 3 errors
 

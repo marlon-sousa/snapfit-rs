@@ -1,0 +1,387 @@
+---
+source: snapfit-macros/src/adapters/outbound/user_allows/tests.rs
+expression: pretty(emit_container(&plan))
+---
+struct Shop {
+    #[allow(deprecated)]
+    old: Arc<Old>,
+    new: Arc<New>,
+}
+#[doc(hidden)]
+impl ::snapfit::__private::Stored for Shop {
+    fn stored(&self) {
+        let _ = &self.old;
+        let _ = &self.new;
+        let _ = Self::get_left;
+        let _ = Self::get_right;
+        let _ = Self::get_pair;
+        let _ = Self::get_left_provider;
+        let _ = Self::get_right_provider;
+        let _ = Self::get_pair_provider;
+    }
+}
+const _: () = {
+    let _ = Shop::new;
+};
+impl Shop {
+    ///Builds `Shop` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.
+    pub async fn new() -> Self {
+        #[allow(deprecated)]
+        let (__snapfit_build_old, __snapfit_handle_old) = ::snapfit::__private::FutureExt::remote_handle(
+            ::std::boxed::Box::pin({
+                async move {
+                    let __snapfit_value: Arc<Old> = ::std::sync::Arc::new({
+                        let __snapfit_unchecked = match <Old>::new() {
+                            __snapfit_called => {
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            }
+                        };
+                        (|| {
+                            let __snapfit_checked: Old;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
+                    });
+                    ::std::sync::Arc::new(__snapfit_value)
+                }
+            }),
+        );
+        let __snapfit_handle_old = ::snapfit::__private::FutureExt::shared(
+            __snapfit_handle_old,
+        );
+        let __snapfit_build_new = {
+            let __snapfit_handle_old = ::std::clone::Clone::clone(&__snapfit_handle_old);
+            async move {
+                let __snapfit_old = __snapfit_handle_old.await;
+                let __snapfit_value: Arc<New> = ::std::sync::Arc::new({
+                    let __snapfit_unchecked = <New>::new(
+                        #[allow(deprecated)]
+                        <Arc<Old> as ::std::clone::Clone>::clone(&__snapfit_old),
+                    );
+                    (|| {
+                        let __snapfit_checked: New;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                });
+                __snapfit_value
+            }
+        };
+        let ((), __snapfit_old, __snapfit_new) = ::snapfit::__private::join!(
+            __snapfit_build_old, __snapfit_handle_old, __snapfit_build_new
+        );
+        Self {
+            old: match ::std::sync::Arc::try_unwrap(__snapfit_old) {
+                ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                #[allow(deprecated)]
+                ::std::result::Result::Err(__snapfit_shared) => {
+                    <Arc<Old> as ::std::clone::Clone>::clone(&__snapfit_shared)
+                }
+            },
+            new: __snapfit_new,
+        }
+    }
+}
+impl ::snapfit::AsyncContainer for Shop {
+    async fn new() -> Self {
+        Self::new().await
+    }
+}
+impl Shop {
+    ///Returns a clone of `old`, built once with the container.
+    #[allow(deprecated)]
+    pub fn get_old(&self) -> Arc<Old> {
+        <Arc<Old> as ::std::clone::Clone>::clone(&self.old)
+    }
+    ///Returns a clone of `new`, built once with the container.
+    pub fn get_new(&self) -> Arc<New> {
+        <Arc<New> as ::std::clone::Clone>::clone(&self.new)
+    }
+    ///Builds a new `left` for this call.
+    #[allow(deprecated)]
+    pub async fn get_left(&self) -> Old {
+        {
+            let __snapfit_transient: Old = {
+                let __snapfit_unchecked = {
+                    let __snapfit_awaited = match <Old>::new() {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
+                    };
+                    __snapfit_awaited
+                };
+                (|| {
+                    let __snapfit_checked: Old;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
+        }
+    }
+    ///Returns a provider that makes a new `left` whenever it is asked.
+    pub fn get_left_provider(&self) -> ShopLeftProvider {
+        ShopLeftProvider {}
+    }
+    ///Builds a new `right` for this call.
+    pub async fn get_right(&self) -> New {
+        {
+            let __snapfit_transient: New = {
+                let __snapfit_unchecked = {
+                    let __snapfit_awaited = match <New>::new() {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
+                    };
+                    __snapfit_awaited
+                };
+                (|| {
+                    let __snapfit_checked: New;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
+        }
+    }
+    ///Returns a provider that makes a new `right` whenever it is asked.
+    pub fn get_right_provider(&self) -> ShopRightProvider {
+        ShopRightProvider {}
+    }
+    ///Builds a new `pair` for this call.
+    pub async fn get_pair(&self) -> Pair {
+        {
+            let __snapfit_transient: Pair = {
+                #[allow(deprecated)]
+                let __snapfit_received_0 = async move {
+                    {
+                        let __snapfit_transient: Old = {
+                            let __snapfit_unchecked = {
+                                let __snapfit_awaited = match <Old>::new() {
+                                    __snapfit_called => {
+                                        ::std::future::IntoFuture::into_future(__snapfit_called)
+                                            .await
+                                    }
+                                };
+                                __snapfit_awaited
+                            };
+                            (|| {
+                                let __snapfit_checked: Old;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
+                        };
+                        __snapfit_transient
+                    }
+                };
+                let __snapfit_received_1 = async move {
+                    {
+                        let __snapfit_transient: New = {
+                            let __snapfit_unchecked = {
+                                let __snapfit_awaited = match <New>::new() {
+                                    __snapfit_called => {
+                                        ::std::future::IntoFuture::into_future(__snapfit_called)
+                                            .await
+                                    }
+                                };
+                                __snapfit_awaited
+                            };
+                            (|| {
+                                let __snapfit_checked: New;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
+                        };
+                        __snapfit_transient
+                    }
+                };
+                let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
+                    __snapfit_received_0, __snapfit_received_1
+                );
+                {
+                    let __snapfit_unchecked = <Pair>::new(
+                        __snapfit_received_0,
+                        __snapfit_received_1,
+                    );
+                    (|| {
+                        let __snapfit_checked: Pair;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                }
+            };
+            __snapfit_transient
+        }
+    }
+    ///Returns a provider that makes a new `pair` whenever it is asked.
+    pub fn get_pair_provider(&self) -> ShopPairProvider {
+        ShopPairProvider {}
+    }
+}
+///Makes a new `left` of `Shop` on every call of `get`, from the singletons it holds.
+struct ShopLeftProvider {}
+impl ::std::clone::Clone for ShopLeftProvider {
+    #[inline]
+    fn clone(&self) -> ShopLeftProvider {
+        ShopLeftProvider {}
+    }
+}
+impl ::std::fmt::Debug for ShopLeftProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("ShopLeftProvider").finish_non_exhaustive()
+    }
+}
+impl ShopLeftProvider {
+    ///Builds a new `left` for this call.
+    #[allow(deprecated)]
+    pub async fn get(&self) -> Old {
+        {
+            let __snapfit_transient: Old = {
+                let __snapfit_unchecked = {
+                    let __snapfit_awaited = match <Old>::new() {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
+                    };
+                    __snapfit_awaited
+                };
+                (|| {
+                    let __snapfit_checked: Old;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
+        }
+    }
+}
+///Makes a new `right` of `Shop` on every call of `get`, from the singletons it holds.
+struct ShopRightProvider {}
+impl ::std::clone::Clone for ShopRightProvider {
+    #[inline]
+    fn clone(&self) -> ShopRightProvider {
+        ShopRightProvider {}
+    }
+}
+impl ::std::fmt::Debug for ShopRightProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("ShopRightProvider").finish_non_exhaustive()
+    }
+}
+impl ShopRightProvider {
+    ///Builds a new `right` for this call.
+    pub async fn get(&self) -> New {
+        {
+            let __snapfit_transient: New = {
+                let __snapfit_unchecked = {
+                    let __snapfit_awaited = match <New>::new() {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
+                    };
+                    __snapfit_awaited
+                };
+                (|| {
+                    let __snapfit_checked: New;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
+        }
+    }
+}
+///Makes a new `pair` of `Shop` on every call of `get`, from the singletons it holds.
+struct ShopPairProvider {}
+impl ::std::clone::Clone for ShopPairProvider {
+    #[inline]
+    fn clone(&self) -> ShopPairProvider {
+        ShopPairProvider {}
+    }
+}
+impl ::std::fmt::Debug for ShopPairProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("ShopPairProvider").finish_non_exhaustive()
+    }
+}
+impl ShopPairProvider {
+    ///Builds a new `pair` for this call.
+    pub async fn get(&self) -> Pair {
+        {
+            let __snapfit_transient: Pair = {
+                #[allow(deprecated)]
+                let __snapfit_received_0 = async move {
+                    {
+                        let __snapfit_transient: Old = {
+                            let __snapfit_unchecked = {
+                                let __snapfit_awaited = match <Old>::new() {
+                                    __snapfit_called => {
+                                        ::std::future::IntoFuture::into_future(__snapfit_called)
+                                            .await
+                                    }
+                                };
+                                __snapfit_awaited
+                            };
+                            (|| {
+                                let __snapfit_checked: Old;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
+                        };
+                        __snapfit_transient
+                    }
+                };
+                let __snapfit_received_1 = async move {
+                    {
+                        let __snapfit_transient: New = {
+                            let __snapfit_unchecked = {
+                                let __snapfit_awaited = match <New>::new() {
+                                    __snapfit_called => {
+                                        ::std::future::IntoFuture::into_future(__snapfit_called)
+                                            .await
+                                    }
+                                };
+                                __snapfit_awaited
+                            };
+                            (|| {
+                                let __snapfit_checked: New;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
+                        };
+                        __snapfit_transient
+                    }
+                };
+                let (__snapfit_received_0, __snapfit_received_1) = ::snapfit::__private::join!(
+                    __snapfit_received_0, __snapfit_received_1
+                );
+                {
+                    let __snapfit_unchecked = <Pair>::new(
+                        __snapfit_received_0,
+                        __snapfit_received_1,
+                    );
+                    (|| {
+                        let __snapfit_checked: Pair;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                }
+            };
+            __snapfit_transient
+        }
+    }
+}

@@ -116,19 +116,6 @@ fn a_container_attribute_is_a_dispatch_attribute_only_when_written_as_its_word_a
 }
 
 #[rstest]
-#[case::plain(parse_quote!(#[container]), true)]
-#[case::with_settings(parse_quote!(#[container(leaf_build = default)]), true)]
-#[case::raw(parse_quote!(#[r#container]), true)]
-#[case::through_a_path(parse_quote!(#[snapfit::container]), false)]
-#[case::another_word(parse_quote!(#[containers]), false)]
-fn a_container_attribute_is_read_written_plain_or_raw(
-    #[case] attr: syn::Attribute,
-    #[case] expected: bool,
-) {
-    assert_eq!(is_container_attribute(&attr), expected);
-}
-
-#[rstest]
 #[case::plain(parse_quote!(#[static_dispatch]), true)]
 #[case::through_a_path(parse_quote!(#[snapfit::static_dispatch]), true)]
 #[case::raw(parse_quote!(#[r#static_dispatch]), true)]

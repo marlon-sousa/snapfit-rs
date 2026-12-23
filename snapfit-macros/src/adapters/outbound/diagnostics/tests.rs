@@ -9,6 +9,10 @@ use crate::test_support::pretty;
 fn item() -> syn::ItemStruct {
     parse_quote! {
         #[derive(Debug)]
+        #[container]
+        #[snapfit::container(crate = snapfit)]
+        #[di::container(crate = di)]
+        #[other::container]
         #[static_dispatch_for(Store as Stores)]
         #[extend_static_dispatch(Stores, [Mock])]
         pub struct App {
@@ -35,7 +39,10 @@ fn every_error_becomes_one_compile_error_in_order() {
 
 #[test]
 fn the_fallback_struct_is_the_item_without_snapfit_attributes() {
-    insta::assert_snapshot!(pretty(fallback_struct(&item())));
+    let item = item();
+    let containers = ContainerPaths::of(&TokenStream::new(), &item.attrs);
+
+    insta::assert_snapshot!(pretty(fallback_struct(&item, &containers)));
 }
 
 #[rstest]

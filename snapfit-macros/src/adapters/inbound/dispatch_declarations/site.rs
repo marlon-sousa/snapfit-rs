@@ -11,6 +11,7 @@ use super::super::type_inspector::is_buildable;
 use super::super::type_inspector::{compact_type_tokens, quoted_path};
 use super::super::type_key::type_key;
 use super::tokens::{Head, bracketed, entry};
+use crate::adapters::syntax::NamedType;
 use crate::domain::{
     AttributePosition, DispatchAttributeKind, DomainErrors, StaticDispatchProblem, TypeName,
     Unreadability, Variant,
@@ -59,7 +60,7 @@ impl Site {
     pub(super) fn type_list(
         self,
         value: TokenStream,
-    ) -> Result<Vec<Variant<syn::Type>>, DomainErrors> {
+    ) -> Result<Vec<Variant<NamedType>>, DomainErrors> {
         let inner = bracketed(value.clone()).ok_or_else(|| {
             DomainErrors::from(StaticDispatchProblem::NotAList {
                 position: self.position,
@@ -74,7 +75,7 @@ impl Site {
         DomainErrors::collect(entries.into_iter().map(|written| self.variant(written)))
     }
 
-    fn variant(self, written: TokenStream) -> Result<Variant<syn::Type>, DomainErrors> {
+    fn variant(self, written: TokenStream) -> Result<Variant<NamedType>, DomainErrors> {
         if written.is_empty() {
             return Err(self.unreadable(Unreadability::EmptyEntry));
         }
@@ -91,7 +92,12 @@ impl Site {
             .into());
         };
         let key = type_key(ty.to_token_stream());
-        Ok(Variant::new(TypeName::new(written)?, key, ty))
+        // The container's own allows hold in every item written from it.
+        let named = NamedType {
+            ty,
+            allows: Vec::new(),
+        };
+        Ok(Variant::new(TypeName::new(written)?, key, named))
     }
 
     pub(super) fn unreadable(self, problem: Unreadability) -> DomainErrors {

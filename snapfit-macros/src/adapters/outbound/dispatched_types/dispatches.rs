@@ -14,7 +14,8 @@ use crate::adapters::syntax::DispatchSyntax;
 /// The check, in words, that the dispatched type implements its trait. Its
 /// local trait is named after the container, the dispatched type and the
 /// trait, so that a type that fails it has no trait of the same name, from
-/// another check, for rustc to point at.
+/// another check, for rustc to point at. The trait is bound in a `where`
+/// clause, since rustc suggests a type parameter after a bound written inline.
 pub(super) fn dispatches(
     container: &syn::Ident,
     syntax: &DispatchSyntax,
@@ -39,8 +40,11 @@ pub(super) fn dispatches(
         #[diagnostic::on_unimplemented(message = #message, label = #label, note = #note)]
         trait #check {}
         #[diagnostic::do_not_recommend]
-        impl<__SnapfitDispatched: ?::core::marker::Sized + #trait_path> #check
-            for __SnapfitDispatched {}
+        impl<__SnapfitDispatched: ?::core::marker::Sized> #check for __SnapfitDispatched
+        where
+            __SnapfitDispatched: #trait_path,
+        {
+        }
         fn __snapfit_dispatches<__SnapfitDispatched: ?::core::marker::Sized + #check>() {}
         let _ = __snapfit_dispatches::<#dispatched>;
     }

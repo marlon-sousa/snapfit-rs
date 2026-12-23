@@ -78,6 +78,127 @@ Feature: Generated code follows the container as written
       | deprecated_function_in_a_deprecated_transient_setting  | 16   |
 
   @v0_5_0 @regression
+  Scenario Outline: A deprecated type warns nowhere when the field that names it, or its container, allows it
+    Given a container fixture "<fixture>" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
+    Examples:
+      | fixture                                          |
+      | deprecated_types_allowed_on_their_fields         |
+      | deprecated_types_allowed_on_the_container        |
+      | deprecated_types_allowed_in_every_form           |
+      | deprecated_types_allowed_beside_other_levels     |
+      | deprecated_types_allowed_inside_other_types      |
+      | deprecated_types_allowed_through_macro_fragments |
+
+  @v0_5_0 @regression
+  Scenario: A deprecated type one field allows still warns once at each field that does not
+    Given a container fixture "deprecated_types_allowed_on_some_fields" for clippy
+    When the fixture is linted with clippy
+    Then clippy should warn at line 86, saying "use of deprecated struct `Older`"
+    And clippy should warn at line 91, saying "use of deprecated struct `Older`"
+    And clippy should warn at line 103, saying "use of deprecated struct `Older`"
+    And clippy should warn at line 120, saying "use of deprecated struct `Older`"
+    And clippy should warn at line 125, saying "use of deprecated struct `Old`"
+    And clippy should warn at line 145, saying "use of deprecated struct `Jammed`"
+    And clippy should warn at line 152, saying "use of deprecated struct `Old`"
+    And clippy should report 7 warnings
+
+  @v0_5_0 @regression
+  Scenario: A deprecated context that several fields share still warns once at each field that does not allow it
+    Given a container fixture "deprecated_context_allowed_on_some_fields" for clippy
+    When the fixture is linted with clippy
+    Then clippy should warn at line 26, saying "use of deprecated struct `Order`"
+    And clippy should warn at line 28, saying "use of deprecated struct `Order`"
+    And clippy should warn at line 45, saying "use of deprecated struct `Order`"
+    And clippy should warn at line 47, saying "use of deprecated struct `Order`"
+    And clippy should report 4 warnings
+
+  @v0_5_0
+  Scenario: A deprecated type named again in the same words warns where a value is built from it, and otherwise at its first naming
+    Given a container fixture "deprecated_type_named_again_in_the_same_words" for clippy
+    When the fixture is linted with clippy
+    Then clippy should warn at line 29, saying "use of deprecated struct `Old`"
+    And clippy should warn at line 31, saying "use of deprecated struct `Old`"
+    And clippy should warn at line 39, saying "use of deprecated struct `Old`"
+    And clippy should report 3 warnings
+
+  @v0_5_0
+  Scenario: An expectation of deprecated that the struct never fulfils is reported by rustc, and by nothing else
+    Given a container fixture "deprecated_expected_where_the_struct_never_names_it" for clippy
+    When the fixture is linted with clippy
+    Then clippy should warn at line 31, saying "this lint expectation is unfulfilled"
+    And clippy should warn at line 39, saying "this lint expectation is unfulfilled"
+    And clippy should warn at line 43, saying "this lint expectation is unfulfilled"
+    And clippy should report 3 warnings
+
+  @v0_5_0
+  Scenario: A crate that forbids deprecated and allows it on a transient is refused by rustc once, at that allow
+    Given an invalid container fixture "forbidden_deprecated_type_allowed_on_a_transient"
+    When the fixture is compiled
+    Then the error at line 12 of the fixture should say "allow(deprecated) incompatible with previous forbid"
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: A crate that forbids deprecated and expects it on its fields is refused by rustc at each expect
+    Given an invalid container fixture "forbidden_deprecated_type_expected"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "expect(deprecated) incompatible with previous forbid"
+    And the error at line 13 of the fixture should say "allow(deprecated) incompatible with previous forbid"
+    And the error at line 16 of the fixture should say "allow(deprecated) incompatible with previous forbid"
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: A crate that forbids deprecated and allows it on a container is refused by rustc at each allow whose condition holds
+    Given an invalid container fixture "forbidden_deprecated_type_allowed_on_a_container"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "expect(deprecated) incompatible with previous forbid"
+    And the error at line 11 of the fixture should say "allow(deprecated) incompatible with previous forbid"
+    And the error at line 18 of the fixture should say "allow(deprecated) incompatible with previous forbid"
+    And the error at line 25 of the fixture should say "allow(deprecated) incompatible with previous forbid"
+    And the compiler should report 4 errors
+
+  @v0_5_0
+  Scenario: A type that does not implement the dispatched trait is reported once, also when the first field naming it allows a lint
+    Given an invalid container fixture "unimplemented_dispatched_type_allowed_on_one_field"
+    When the fixture is compiled
+    Then the error at line 16 of the fixture should say "`Names` cannot dispatch the trait `Named`"
+    And the error at line 19 of the fixture should say "the trait bound `Bad: Named` is not satisfied"
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: An allow that names no lint is refused by rustc once, where the user wrote it
+    Given an invalid container fixture "malformed_allows"
+    When the fixture is compiled
+    Then the error at line 10 of the fixture should say "malformed `allow` attribute input"
+    And the error at line 13 of the fixture should say "malformed `allow` attribute input"
+    And the error at line 18 of the fixture should say "malformed `allow` attribute input"
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: A dependency that allows a lint and is of another type is reported once for each dependent, at the function it is passed to
+    Given an invalid container fixture "allowed_dependencies_of_another_type"
+    When the fixture is compiled
+    Then the error at line 30 of the fixture should say "mismatched types"
+    And the error at line 41 of the fixture should say "mismatched types"
+    And the compiler output should mention "first: Arc<First>"
+    And the compiler output should mention "second: Arc<Second>"
+    And the compiler output should mention "arguments to this function are incorrect"
+    And the compiler should report 4 errors
+
+  @v0_5_0 @regression
+  Scenario: Refused containers that allow a deprecated type they dispatch report their mistakes alone
+    Given an invalid container fixture "refused_containers_allowing_deprecated"
+    When the fixture is compiled
+    Then the error at line 30 of the fixture should say "has no setting 'bogus'"
+    And the error at line 40 of the fixture should say "has no setting 'bogus'"
+    And the error at line 48 of the fixture should say "multiple #[container] attributes are not allowed"
+    And the error at line 53 of the fixture should say "#[container(introspection = true)] is planned for a future version"
+    And the compiler should report 4 errors
+    And the compiler output should not mention "use of deprecated"
+
+  @v0_5_0 @regression
   Scenario Outline: The user's own use of a deprecated singleton or container still warns
     Given a container fixture "<fixture>" for clippy
     When the fixture is linted with clippy
