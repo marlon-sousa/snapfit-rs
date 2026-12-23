@@ -6,8 +6,8 @@ use quote::ToTokens;
 use syn::ext::IdentExt;
 
 use crate::adapters::syntax::{
-    FieldAttribute, attribute_word, is_dispatch_attribute, is_snapfit_attribute, is_user_attribute,
-    settings,
+    ContainerPaths, FieldAttribute, attribute_arguments, attribute_word, is_dispatch_attribute,
+    is_snapfit_attribute, is_user_attribute, settings,
 };
 use crate::domain::{DomainError, DomainErrors, SettingPlace};
 
@@ -155,19 +155,22 @@ fn lifecycle_origin(attribute: &syn::Attribute) -> Option<AttributeOrigin> {
 
 /// The settings between the attribute's parentheses, none when it has none.
 fn attribute_settings(attribute: &syn::Attribute) -> Vec<TokenStream> {
-    match &attribute.meta {
-        syn::Meta::List(list) => settings(&list.tokens),
-        syn::Meta::Path(_) | syn::Meta::NameValue(_) => Vec::new(),
-    }
+    settings(&attribute_arguments(attribute))
 }
 
 /// The struct without snapfit's attributes, so that a failed expansion shows
-/// the real errors instead of follow-on "cannot find attribute" errors.
-pub(crate) fn fallback_struct(item: &syn::ItemStruct) -> TokenStream {
+/// the real errors instead of follow-on ones: "cannot find attribute", or
+/// those of a second `#[container]`, which would expand the struct again and
+/// find its fields without their attributes.
+pub(crate) fn fallback_struct(item: &syn::ItemStruct, containers: &ContainerPaths) -> TokenStream {
     let mut item = item.clone();
-    item.attrs.retain(|attr| !is_dispatch_attribute(attr));
+    item.attrs.retain(|attr| is_kept(attr, containers));
     for field in &mut item.fields {
         field.attrs.retain(|attr| is_user_attribute(&attr));
     }
     item.to_token_stream()
+}
+
+fn is_kept(attr: &syn::Attribute, containers: &ContainerPaths) -> bool {
+    !is_dispatch_attribute(attr) && !containers.reach(attr)
 }

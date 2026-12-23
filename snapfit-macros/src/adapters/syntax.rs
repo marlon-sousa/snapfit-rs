@@ -2,14 +2,18 @@
 //! declaration and the outbound adapter writes back out.
 
 mod attributes;
+mod container_paths;
+mod crate_setting;
 mod settings;
 mod spans;
 mod words;
 
 pub(crate) use attributes::{
-    FieldAttribute, attribute_word, is_container_attribute, is_dispatch_attribute,
+    FieldAttribute, attribute_arguments, attribute_word, is_dispatch_attribute,
     is_snapfit_attribute, is_static_dispatch_attribute, is_user_attribute,
 };
+pub(crate) use container_paths::ContainerPaths;
+pub(crate) use crate_setting::readable_crate_path;
 pub(crate) use settings::{
     entries, next_raw_token, reads_to_its_end, setting_path, settings, type_value, values_listed,
 };
