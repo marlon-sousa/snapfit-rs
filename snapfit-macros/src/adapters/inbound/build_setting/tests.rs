@@ -90,7 +90,7 @@ fn a_named_constructor_keeps_the_user_s_own_token() {
 )]
 #[case::path(
     parse_quote!(#[singleton(build = Db::connect)]),
-    "build = Db :: connect on field 'db' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(connect)"
+    "build = Db::connect on field 'db' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(connect)"
 )]
 #[case::constructor_without_a_name(
     parse_quote!(#[singleton(build = constructor)]),
@@ -125,9 +125,9 @@ fn a_quoted_function_name_is_refused_with_its_bare_spelling() {
 
 #[rstest]
 #[case::quoted_call(parse_quote!(#[singleton(build = constructor("connect()"))]), "connect()")]
-#[case::call(parse_quote!(#[singleton(build = constructor(connect()))]), "connect ()")]
-#[case::path(parse_quote!(#[singleton(build = constructor(Db::connect))]), "Db :: connect")]
-#[case::two_names(parse_quote!(#[singleton(build = constructor(open, connect))]), "open , connect")]
+#[case::call(parse_quote!(#[singleton(build = constructor(connect()))]), "connect()")]
+#[case::path(parse_quote!(#[singleton(build = constructor(Db::connect))]), "Db::connect")]
+#[case::two_names(parse_quote!(#[singleton(build = constructor(open, connect))]), "open, connect")]
 fn a_constructor_that_names_no_function_is_refused(
     #[case] attr: syn::Attribute,
     #[case] shown: &str,
@@ -176,7 +176,7 @@ fn leaf_build_takes_default_or_a_constructor(
 #[case::raw_builder_key(parse_quote!(r#builder(r#start = begin)), "builder(start = begin)")]
 #[case::raw_unknown_key(parse_quote!(r#builder(r#strat = begin)), "builder(r#strat = begin)")]
 #[case::quoted(parse_quote!("default"), "\"default\"")]
-#[case::constructor_path(parse_quote!(constructor(Db::open)), "constructor(Db :: open)")]
+#[case::constructor_path(parse_quote!(constructor(Db::open)), "constructor(Db::open)")]
 #[case::constructor_without_name(parse_quote!(constructor()), "constructor()")]
 fn leaf_build_refuses_anything_but_default_or_a_constructor(
     #[case] build: syn::Expr,

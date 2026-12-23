@@ -7,6 +7,7 @@ use quote::ToTokens;
 use syn::ext::IdentExt;
 
 use super::super::darling_models::{BuildMeta, BuilderKey, FunctionNameMeta, single_word};
+use super::super::type_inspector::quoted_expr;
 use crate::adapters::syntax::ident_word;
 
 /// The value as the user wrote it, its build word plain.
@@ -43,9 +44,9 @@ fn written_setting(setting: &syn::Expr) -> String {
         syn::Expr::Assign(assign) => format!(
             "{} = {}",
             written_key(&assign.left),
-            assign.right.to_token_stream()
+            quoted_expr(&assign.right)
         ),
-        other => other.to_token_stream().to_string(),
+        other => quoted_expr(other),
     }
 }
 
@@ -53,6 +54,6 @@ fn written_setting(setting: &syn::Expr) -> String {
 fn written_key(key: &syn::Expr) -> String {
     match single_word(key) {
         Some(word) if ident_word::<BuilderKey>(word).is_some() => word.unraw().to_string(),
-        _ => key.to_token_stream().to_string(),
+        _ => quoted_expr(key),
     }
 }

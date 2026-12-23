@@ -2,11 +2,11 @@
 //! brackets right after its word. Plays the role of its parent.
 
 use proc_macro2::TokenStream;
-use quote::{ToTokens, quote};
+use quote::quote;
 use syn::parse::Parser;
 use syn::punctuated::Punctuated;
 
-use super::super::super::type_inspector::compact_type_tokens;
+use super::super::super::type_inspector::quoted_type;
 use super::Accepts;
 use crate::adapters::syntax::unwrapped;
 use crate::domain::SuggestedType;
@@ -21,11 +21,7 @@ pub(super) fn suggested_type(tokens: &TokenStream, accepts: Accepts) -> Suggeste
     if !types.iter().all(accepts) {
         return SuggestedType::NoType;
     }
-    let written: Vec<String> = types
-        .iter()
-        .map(ToTokens::to_token_stream)
-        .map(compact_type_tokens)
-        .collect();
+    let written: Vec<String> = types.iter().map(quoted_type).collect();
     match (
         written.as_slice(),
         types.first().is_some_and(is_an_array_type),
@@ -45,7 +41,7 @@ fn is_an_array_type(ty: &syn::Type) -> bool {
 
 fn array(tokens: &TokenStream, accepts: Accepts) -> SuggestedType {
     match syn::parse2::<syn::Type>(quote!([#tokens])) {
-        Ok(ty) if accepts(&ty) => SuggestedType::Array(compact_type_tokens(ty.to_token_stream())),
+        Ok(ty) if accepts(&ty) => SuggestedType::Array(quoted_type(&ty)),
         _ => SuggestedType::NoType,
     }
 }

@@ -87,13 +87,24 @@ fn a_copy_that_reads_is_refused_as_written_again() {
     );
 }
 
+/// Settings whose value darling reads, and refuses in its own words.
+#[derive(Debug, FromMeta)]
+struct DarlingRead {
+    #[darling(default)]
+    _flag: Option<bool>,
+}
+
 #[test]
 fn a_copy_whose_value_does_not_read_is_refused_for_its_value_too() {
-    let problems = copy_problems(quote!(introspection = 3));
+    let copy = nested(quote!(_flag = 3)).remove(0);
+    let problems: Vec<_> = copy_refusals::<DarlingRead>(&copy)
+        .into_iter()
+        .map(|refusal| refusal.value)
+        .collect();
     assert_eq!(problems.len(), 2, "{problems:?}");
     assert_eq!(
         problems[0],
-        ArgumentProblem::RepeatedSetting("introspection".to_owned())
+        ArgumentProblem::RepeatedSetting("_flag".to_owned())
     );
     assert!(matches!(problems[1], ArgumentProblem::Unreadable(_)));
 }

@@ -7,6 +7,7 @@ use crate::domain::Lifecycle;
 mod bare;
 mod container;
 mod container_macro_input;
+mod copies;
 mod macro_input;
 mod raw_words;
 mod shapes;
@@ -96,7 +97,7 @@ fn a_dependency_attribute_reads_parent_deps_and_a_factory() {
 )]
 #[case::path(
     parse_quote!(#[singleton(build = Db::connect)]),
-    BuildMeta::Invalid("Db :: connect".into())
+    BuildMeta::Invalid("Db::connect".into())
 )]
 fn a_build_value_keeps_every_shape_the_user_can_write(
     #[case] attr: syn::Attribute,

@@ -2,10 +2,9 @@
 //! `implementation` or `context`, which darling cannot read, as written.
 
 use proc_macro2::TokenStream;
-use quote::quote;
 use syn::parse::ParseStream;
 
-use super::super::type_inspector::compact_type_tokens;
+use super::super::type_inspector::{compact_type_tokens, quoted_type};
 use super::super::unread_type::to_next_comma;
 use crate::adapters::inbound::brackets::{BracketedValue, value_in_brackets};
 use crate::adapters::syntax::{reads_to_its_end, type_value};
@@ -81,7 +80,7 @@ pub(super) fn entry_value(input: ParseStream<'_>, accepts: Accepts) -> syn::Resu
         let ty: syn::Type = input.parse()?;
         return Ok(match accepts(&ty) {
             true => TypeEntry::Type(ty),
-            false => not_a_type(quote!(#ty)),
+            false => TypeEntry::NotAType(quoted_type(&ty)),
         });
     }
     to_next_comma(input).map(not_a_type)

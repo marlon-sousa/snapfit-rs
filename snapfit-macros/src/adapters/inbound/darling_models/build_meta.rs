@@ -2,12 +2,12 @@
 
 use darling::FromMeta;
 use itertools::{Either, Itertools};
-use quote::{ToTokens, quote};
+use quote::quote;
 use syn::Token;
 use syn::ext::IdentExt;
 use syn::punctuated::Punctuated;
 
-use super::super::type_inspector::compact_type_tokens;
+use super::super::type_inspector::{quoted_expr, quoted_fields, quoted_values};
 use super::enclosable::value_inside;
 use super::expressions::{single_word, ungrouped};
 use crate::adapters::inbound::brackets::enclosure;
@@ -94,7 +94,7 @@ impl BuildMeta {
         match expr {
             syn::Expr::Path(_) => match single_word(expr) {
                 Some(written) => Self::from_written(written),
-                None => Self::Invalid(quote!(#expr).to_string()),
+                None => Self::Invalid(quoted_expr(expr)),
             },
             syn::Expr::Call(call) => Self::from_call(call),
             syn::Expr::Struct(braced) if braced.rest.is_none() => Self::from_braces(braced),
@@ -102,7 +102,7 @@ impl BuildMeta {
                 lit: syn::Lit::Str(text),
                 ..
             }) => Self::Quoted(text.value()),
-            other => Self::Invalid(quote!(#other).to_string()),
+            other => Self::Invalid(quoted_expr(other)),
         }
     }
 
@@ -120,7 +120,7 @@ impl BuildMeta {
     /// such as `a::b{...}`, is not a build.
     fn from_braces(braced: &syn::ExprStruct) -> Self {
         let (Some(word), None) = (braced.path.get_ident(), &braced.qself) else {
-            return Self::Invalid(compact_type_tokens(braced.to_token_stream()));
+            return Self::Invalid(quoted_expr(&syn::Expr::Struct(braced.clone())));
         };
         let fields = &braced.fields;
         Self::Braced {
@@ -128,7 +128,7 @@ impl BuildMeta {
                 Some(braced) => Either::Left(braced),
                 None => Either::Right(word.unraw().to_string()),
             },
-            value: compact_type_tokens(fields.to_token_stream()),
+            value: quoted_fields(fields),
             as_call: syn::parse2(quote!(#word(#fields)))
                 .ok()
                 .as_ref()
@@ -148,7 +148,7 @@ impl BuildMeta {
                 word: word.clone(),
                 settings: call.args.iter().map(ungrouped).cloned().collect(),
             },
-            _ => Self::Invalid(quote!(#call).to_string()),
+            _ => Self::Invalid(quoted_expr(&syn::Expr::Call(call.clone()))),
         }
     }
 }
@@ -174,7 +174,7 @@ impl FunctionNameMeta {
         match args.iter().at_most_one() {
             Ok(None) => Self::Missing,
             Ok(Some(argument)) => Self::from_argument(argument),
-            Err(_) => Self::Invalid(quote!(#args).to_string()),
+            Err(_) => Self::Invalid(quoted_values(args)),
         }
     }
 
@@ -183,13 +183,13 @@ impl FunctionNameMeta {
         match expr {
             syn::Expr::Path(_) => match single_word(expr) {
                 Some(word) => Self::Bare(word.clone()),
-                None => Self::Invalid(quote!(#expr).to_string()),
+                None => Self::Invalid(quoted_expr(expr)),
             },
             syn::Expr::Lit(syn::ExprLit {
                 lit: syn::Lit::Str(text),
                 ..
             }) => Self::Quoted(text.value()),
-            other => Self::Invalid(quote!(#other).to_string()),
+            other => Self::Invalid(quoted_expr(other)),
         }
     }
 }

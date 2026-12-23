@@ -102,10 +102,11 @@ Feature: Choosing how a field is built
     When the fixture is compiled
     Then the error at line 11 of the fixture should say "the setting 'crate' is written more than once; keep one"
     And the error at line 12 of the fixture should say "the setting 'introspection' is written more than once; keep one"
-    And the error at line 12 of the fixture should say "Unknown value: `on` at introspection"
+    And the error at line 12 of the fixture should say "introspection takes true or false, not "on"; write introspection = false, or leave introspection out"
     And the error at line 13 of the fixture should say "the setting 'field_defaults' is written more than once; keep one"
     And the error at line 14 of the fixture should say "the setting 'crate' is written more than once; keep one"
     And the error at line 15 of the fixture should say "the setting 'introspection' is written more than once; keep one"
+    And the error at line 15 of the fixture should say "introspection takes true or false, not 3; write introspection = false, or leave introspection out"
     And the compiler output should not mention "Duplicate field"
     And the compiler should report 7 errors
 
@@ -115,10 +116,10 @@ Feature: Choosing how a field is built
     When the fixture is compiled
     Then the error at line 14 of the fixture should say "the setting 'crate' is written more than once; keep one"
     And the error at line 14 of the fixture should say "concurrent_build takes true or false, not a < b"
-    And the error at line 14 of the fixture should say "Unexpected type `binary` at introspection"
+    And the error at line 14 of the fixture should say "introspection takes true or false, not c > ::D; write introspection = false, or leave introspection out"
     And the error at line 17 of the fixture should say "field 'cache': the setting 'fallible' is written more than once; keep one"
     And the error at line 17 of the fixture should say "build = a < b on field 'cache' is not a way to build a field"
-    And the error at line 17 of the fixture should say "field 'cache': 'deps = c>::D' is not a list of fields"
+    And the error at line 17 of the fixture should say "field 'cache': 'deps = c > ::D' is not a list of fields"
     And the compiler should report 6 errors
 
   @v0_1_0 @regression
@@ -187,7 +188,7 @@ Feature: Choosing how a field is built
       | unknown_build      | 8    | build = factroy on field 'db' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(factroy) to call a function of that name |
       | quoted_build       | 9    | build "default" on field 'rates' must be written without quotes: build = default |
       | constructor_without_name | 8 | build = constructor on field 'db' needs the function's name, such as build = constructor(connect) |
-      | not_a_build        | 8    | build = Database :: connect on field 'db' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(connect) |
+      | not_a_build        | 8    | build = Database::connect on field 'db' is not a way to build a field; write build = default, build = factory, build = builder, or build = constructor(connect) |
 
   @v0_1_0
   Scenario: A misspelt input of a factory is a compile error naming the inputs struct

@@ -158,38 +158,3 @@ fn a_setting_written_again_is_refused_beside_the_first_of_each_name_read_togethe
         Some(Enclosable::Value(RuntimeMeta::Bare))
     );
 }
-
-#[test]
-fn a_setting_written_again_is_refused_beside_darlings_problem() {
-    let unreadable =
-        ContainerAttrMeta::from_tokens(quote!(bogus, introspection = true, introspection = 3))
-            .unwrap_err();
-
-    assert!(matches!(
-        unreadable.problem.value,
-        ArgumentProblem::Unreadable(_)
-    ));
-    assert_eq!(unreadable.further.len(), 2, "{:?}", unreadable.further);
-    assert_eq!(
-        unreadable.further[0],
-        placed(
-            Place::at(2),
-            ArgumentProblem::RepeatedSetting("introspection".to_string())
-        )
-    );
-    assert_eq!(unreadable.further[1].place, Place::at(2));
-    assert!(matches!(
-        unreadable.further[1].value,
-        ArgumentProblem::Unreadable(_)
-    ));
-    assert_eq!(
-        unreadable.settings,
-        [placed(
-            Place::at(1),
-            ContainerAttrMeta {
-                introspection: Some(Enclosable::Value(true)),
-                ..ContainerAttrMeta::default()
-            }
-        )]
-    );
-}
