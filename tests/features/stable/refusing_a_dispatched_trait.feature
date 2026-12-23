@@ -325,3 +325,17 @@ Feature: Refusing a trait that static dispatch cannot follow
     And the compiler output should mention "consider introducing lifetime `'a` here"
     And every error should point at line 5 of the fixture
     And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario Outline: A dispatched trait whose associated type needs a further bound is one error, which suggests a where clause at the trait's header
+    Given an invalid dispatched trait fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line 8 of the fixture should say "doesn't implement `Debug`"
+    And the compiler output should mention "<suggestion>"
+    And every error should point at line 8 of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                | suggestion                         |
+      | unmet_bound_in_a_dispatched_trait_with_parameters      | pub trait Store<T: Iterator> where |
+      | unmet_bound_in_a_dispatched_trait_without_parameters   | pub trait Store where              |

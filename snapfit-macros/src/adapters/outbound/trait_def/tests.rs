@@ -13,9 +13,9 @@ fn written_back(item: &syn::Item) -> String {
 }
 
 /// Laid out through syn, as the snapshots are, the trait would lose its
-/// empty generics.
+/// empty generics and its colon.
 #[test]
-fn a_trait_with_no_parameters_is_written_with_empty_generics_so_that_rustc_suggests_none() {
+fn a_trait_with_no_parameters_or_supertraits_is_written_with_empty_generics_and_a_colon() {
     let tokens = written_back(&parse_quote!(
         pub trait Database {
             fn find(&self, id: u32) -> Option<Order>;
@@ -23,7 +23,7 @@ fn a_trait_with_no_parameters_is_written_with_empty_generics_so_that_rustc_sugge
     ));
 
     assert!(
-        tokens.starts_with("pub trait Database < > { fn find"),
+        tokens.starts_with("pub trait Database < > : { fn find"),
         "{tokens}"
     );
 }
@@ -45,7 +45,7 @@ fn a_trait_with_no_parameters_is_written_with_empty_generics_so_that_rustc_sugge
 ))]
 #[case::attributes_inside_the_braces(parse_quote!(
     #[doc = "outside"]
-    trait Store<T> {
+    trait Store<T>: Send {
         #![doc = "inside"]
         fn put(&self, item: T);
     }

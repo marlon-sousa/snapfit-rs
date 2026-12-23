@@ -27,7 +27,7 @@ use arguments::arguments;
 use associated_type::associated_type_shape;
 use self_use::{SelfFinder, generics_name_self};
 use signature::method_shape;
-use spanning::spanning_generics;
+use spanning::spanning_trait;
 use syn::visit::Visit;
 
 type ItemDeclaration = TraitItemDeclaration<syn::TraitItemFn, syn::TraitItemType>;
@@ -56,10 +56,7 @@ fn trait_declaration(
     let name = trait_name(item);
     let items = DomainErrors::collect(item.items.iter().enumerate().filter_map(placed_item));
     let syntax = TraitSyntax {
-        item: syn::ItemTrait {
-            generics: spanning_generics(item),
-            ..item.clone()
-        },
+        item: spanning_trait(item),
         supertraits: item.supertraits.iter().filter_map(supertrait).collect(),
         allows: kept_allows(&item.attrs),
         runtime,

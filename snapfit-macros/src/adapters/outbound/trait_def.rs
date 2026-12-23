@@ -9,8 +9,9 @@ use crate::adapters::syntax::TraitSyntax;
 #[cfg(test)]
 mod tests;
 
-/// The trait as written, with empty generics when it has no parameters,
-/// which syn, that writes everything else back, would leave out.
+/// The trait `syntax` holds, with empty generics when it has no parameters.
+/// syn would write everything else back, but leaves those out, and a colon
+/// with no supertrait after it.
 pub(crate) fn emit_trait_definition(syntax: &TraitSyntax) -> TokenStream {
     let syn::ItemTrait {
         attrs,

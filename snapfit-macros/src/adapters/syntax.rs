@@ -100,7 +100,8 @@ pub(crate) struct DispatchSyntax {
 #[derive(Debug, Clone)]
 pub(crate) struct TraitSyntax {
     /// The trait as written, except that the angle brackets of its
-    /// parameters are shown around the whole of it.
+    /// parameters are shown around the whole of it, and that it always has a
+    /// colon after them, which may have no supertrait after it.
     pub(crate) item: syn::ItemTrait,
     /// The traits its supertraits name, without `?Sized` or lifetimes.
     pub(crate) supertraits: Vec<syn::TraitBound>,
