@@ -112,7 +112,7 @@ fn read_field_error(
     Ok(())
 }
 
-/// The attribute's problem, then each setting written again, then the
+/// Each of the attribute's problems, then each setting written again, then the
 /// problems of each setting that reads on its own, each at the setting it is
 /// about when it is about one.
 pub(super) fn unreadable_field_attribute(
@@ -121,12 +121,12 @@ pub(super) fn unreadable_field_attribute(
 ) -> DomainErrors {
     let UnreadableAttribute {
         problem,
-        repeated,
+        further,
         settings,
     } = unreadable;
-    let repeated = repeated.into_iter().map(|refusal| refused(name, refusal));
+    let further = further.into_iter().map(|refusal| refused(name, refusal));
     let rest = settings.iter().flat_map(|setting| problems(name, setting));
-    DomainErrors::new(refused(name, problem), repeated.chain(rest).collect())
+    DomainErrors::new(refused(name, problem), further.chain(rest).collect())
 }
 
 fn refused(name: &DependencyName, refusal: Placed<ArgumentProblem>) -> DomainError {

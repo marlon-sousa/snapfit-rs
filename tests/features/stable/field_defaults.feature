@@ -70,14 +70,33 @@ Feature: Saying once how a container's fields are built
       | leaf_build_on_the_container_as_tokens_through_a_macro  | leaf_build | 10   |
       | leaf_build_on_the_container_as_an_expr_through_a_macro | leaf_build | 10   |
 
-  @v0_5_0
-  Scenario: Both settings the container no longer knows, written together, are refused in one error that names each
-    Given an invalid container fixture "mode_and_leaf_build_on_the_container"
+  @v0_5_0 @regression
+  Scenario Outline: Both settings the container no longer knows, written together, are refused one error each
+    Given an invalid container fixture "<fixture>"
     When the fixture is compiled
-    Then compilation should fail with "Multiple errors: (Unknown field: `mode`."
-    And compilation should fail with "Unknown field: `leaf_build`."
-    And the error should point at line 8 of the fixture
-    And the compiler should report 1 errors
+    Then the error at line <line> of the fixture should say "Unknown field: `mode`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
+    And the error at line <line> of the fixture should say "Unknown field: `leaf_build`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
+    And the compiler output should not mention "Multiple errors"
+    And the compiler should report 2 errors
+
+    Examples:
+      | fixture                                                       | line |
+      | mode_and_leaf_build_on_the_container                          | 8    |
+      | mode_written_twice_beside_leaf_build_on_the_container         | 8    |
+      | mode_and_leaf_build_on_the_container_through_a_macro          | 10   |
+      | mode_and_leaf_build_on_the_container_as_meta_fragments        | 8    |
+      | mode_and_leaf_build_on_the_container_written_raw              | 8    |
+      | mode_written_raw_and_plain_beside_leaf_build_on_the_container | 8    |
+
+  @v0_5_0 @regression
+  Scenario: Settings field_defaults does not know and settings the container does not know are refused one error each
+    Given an invalid container fixture "unknown_settings_in_field_defaults_and_on_the_container"
+    When the fixture is compiled
+    Then the error at line 6 of the fixture should say "Unknown field: `mode`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
+    And the error at line 6 of the fixture should say "Unknown field: `leaf_build`. Available values: `concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`"
+    And the error at line 5 of the fixture should say "Unknown field: `bogus`. Available values: `async`, `fallible`, `leaf_build`"
+    And the error at line 5 of the fixture should say "Unknown field: `other`. Available values: `async`, `fallible`, `leaf_build`"
+    And the compiler should report 4 errors
 
   @v0_5_0
   Scenario: A transient that names its error is fallible by a default fallible = true, and returns that error

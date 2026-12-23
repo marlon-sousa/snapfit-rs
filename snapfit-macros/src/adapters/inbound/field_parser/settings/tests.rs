@@ -15,6 +15,8 @@ fn messages(settings: proc_macro2::TokenStream) -> Vec<String> {
         .collect()
 }
 
+const UNKNOWN_OTHER: &str = "field 'cache': Unknown field: `other`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`";
+
 const UNKNOWN_BOGUS: &str = "field 'cache': Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`";
 
 fn unknown_build(word: &str) -> String {
@@ -54,7 +56,8 @@ fn every_bad_setting_is_reported_beside_several_that_do_not_read() {
             other
         )),
         [
-            "field 'cache': Multiple errors: (Unknown field: `bogus`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`, Unknown field: `other`. Available values: `async`, `build`, `context`, `deps`, `error`, `fallible`, `implementation`, `implementations`)",
+            UNKNOWN_BOGUS,
+            UNKNOWN_OTHER,
             "build \"default\" on field 'cache' must be written without quotes: build = default",
             "field 'cache': fallible needs a value; write fallible = true to have the container return the field's error, or leave fallible out",
             "field 'cache': the deps entry 'a + 1' is not the name of a field; write another field's name, such as config",
@@ -103,4 +106,35 @@ fn every_bad_implementation_is_reported_after_the_other_bad_settings() {
             "field 'cache': implementation is given more than once; give the field one type to build".to_string(),
         ]
     );
+}
+
+#[test]
+fn every_unknown_setting_is_reported_beside_a_repeated_implementation() {
+    assert_eq!(
+        messages(quote!(
+            bogus,
+            implementation = Disk,
+            other(a, b),
+            implementation = Disk,
+            fallible = 3
+        )),
+        [
+            UNKNOWN_BOGUS,
+            UNKNOWN_OTHER,
+            "field 'cache': fallible takes true or false, not 3; write fallible = true, or fallible = false",
+            "field 'cache': implementation is given more than once; give the field one type to build",
+        ]
+    );
+}
+
+#[rstest]
+#[case::through_a_macro({
+    let bogus = through_a_macro(quote!(bogus));
+    let other = through_a_macro(quote!(other = 3));
+    quote!(#bogus, #other)
+})]
+#[case::raw(quote!(r#bogus, r#other = 3))]
+#[case::raw_and_plain_repeated(quote!(r#bogus, bogus, r#other = 3))]
+fn every_unknown_setting_is_reported_on_its_own_by_its_plain_name(#[case] settings: TokenStream) {
+    assert_eq!(messages(settings), [UNKNOWN_BOGUS, UNKNOWN_OTHER]);
 }

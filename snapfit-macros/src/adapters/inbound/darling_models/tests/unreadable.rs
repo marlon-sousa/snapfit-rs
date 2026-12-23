@@ -118,7 +118,7 @@ fn a_setting_written_again_is_refused_after_the_rest_reads() {
         )
     );
     assert_eq!(
-        unreadable.repeated,
+        unreadable.further,
         [placed(
             Place::at(3),
             ArgumentProblem::RepeatedSetting("crate".to_string())
@@ -146,17 +146,17 @@ fn a_setting_written_again_is_refused_beside_darlings_problem() {
         unreadable.problem.value,
         ArgumentProblem::Unreadable(_)
     ));
-    assert_eq!(unreadable.repeated.len(), 2, "{:?}", unreadable.repeated);
+    assert_eq!(unreadable.further.len(), 2, "{:?}", unreadable.further);
     assert_eq!(
-        unreadable.repeated[0],
+        unreadable.further[0],
         placed(
             Place::at(2),
             ArgumentProblem::RepeatedSetting("introspection".to_string())
         )
     );
-    assert_eq!(unreadable.repeated[1].place, Place::at(2));
+    assert_eq!(unreadable.further[1].place, Place::at(2));
     assert!(matches!(
-        unreadable.repeated[1].value,
+        unreadable.further[1].value,
         ArgumentProblem::Unreadable(_)
     ));
     assert_eq!(
