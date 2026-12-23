@@ -1,0 +1,24 @@
+error[E0308]: mismatched types
+  --> book/compile-errors/ch21_async_fn_without_async.rs:15:9
+   |
+12 | #[container]
+   | ------------ in this procedural macro expansion
+...
+15 |     db: Database,
+   |         ^^^^^^^^
+   |         |
+   |         expected `Database`, found future
+   |         expected due to this
+   |
+note: calling an async function returns a future
+  --> book/compile-errors/ch21_async_fn_without_async.rs:15:9
+   |
+12 | #[container]
+   | ------------ in this procedural macro expansion
+...
+15 |     db: Database,
+   |         ^^^^^^^^
+help: consider `await`ing on the `Future`
+   |
+15 |     db: Database.await,
+   |                 ++++++

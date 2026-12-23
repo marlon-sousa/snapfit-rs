@@ -56,6 +56,18 @@ name: ch21_bare_async
 name: ch21_nothing_to_build_concurrently
 ```
 
+## A field that waits without saying so
+
+Say the database's `connect` has become an `async fn`, like the ones in [Chapter 18](18-waiting-while-the-shop-starts.md), but the field still reads `#[singleton(build = constructor(connect))]`. `snapfit` can't see inside `connect`, so it calls it the way it calls any constructor and hands the result to the field. But calling an `async fn` doesn't give us a `Database`. It gives us a future, a promise of a `Database` that arrives once someone awaits it. The compiler notices the mismatch, and points at the field's type:
+
+```compile-error
+name: ch21_async_fn_without_async
+```
+
+"Found future" is the clue: the container was handed a promise of a database where it expected the database itself. The fix is to tell `snapfit` that the field waits, with `async = true` on the field, or, when most of the container's fields wait, with `field_defaults(async = true)` on the container, as [Chapter 18](18-waiting-while-the-shop-starts.md) shows. The same goes for a type whose `new` is an `async fn`, a builder whose finish is `async`, and a factory method written as an `async fn`: each field they build says `async = true`.
+
+Sometimes the compiler adds a suggestion of its own: "consider `await`ing on the `Future`", with `.await` written right after the field's type, as in `db: Database.await`. Older compilers offer it, and so does a recent one when the code around the field already waits, such as for a singleton of a container that waits for another singleton, or for a transient that waits for one of its dependencies. It's a fair guess for ordinary code, but a field's type is no place to await anything, so let's not follow it here. The fix is still `async = true`.
+
 ## Several mistakes at once
 
 `snapfit` doesn't stop at the first problem. Every unknown name and every circle is its own error, at its own field, in the same `cargo build`, so you can fix them all in one go. Here `db` names a field that doesn't exist, and `orders` and `stock` need each other:
@@ -87,3 +99,4 @@ name: ch21_tuple_struct_container
 1. When `snapfit` reports an unknown dependency, look at the list of field names at the end of the message.
 2. To break a circle, move the logic both services share into a third plain struct, and let both depend on it.
 3. Fix the errors in any order: each one is about its own field, or about the container. After you fix a field `snapfit` couldn't read, the next build may report problems in the graph that it couldn't check before.
+4. "Found future" at a field means that what builds it waits: the field needs `async = true`, not the `.await` the compiler may suggest.
