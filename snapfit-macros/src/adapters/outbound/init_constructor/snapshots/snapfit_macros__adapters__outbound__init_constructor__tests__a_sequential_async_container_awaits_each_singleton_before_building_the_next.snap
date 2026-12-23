@@ -6,7 +6,11 @@ impl Shop {
     ///Builds `Shop` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.
     pub async fn new() -> Self {
         let __snapfit_db: Arc<Database> = ::std::sync::Arc::new({
-            let __snapfit_unchecked = <Database>::connect().await;
+            let __snapfit_unchecked = match <Database>::connect() {
+                __snapfit_called => {
+                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                }
+            };
             (|| {
                 let __snapfit_checked: Database;
                 (__snapfit_checked,) = (__snapfit_unchecked,);
@@ -14,10 +18,13 @@ impl Shop {
             })()
         });
         let __snapfit_cache: Arc<Cache> = ::std::sync::Arc::new({
-            let __snapfit_unchecked = <Cache>::new(
-                    <Arc<Database> as ::std::clone::Clone>::clone(&__snapfit_db),
-                )
-                .await;
+            let __snapfit_unchecked = match <Cache>::new(
+                <Arc<Database> as ::std::clone::Clone>::clone(&__snapfit_db),
+            ) {
+                __snapfit_called => {
+                    ::std::future::IntoFuture::into_future(__snapfit_called).await
+                }
+            };
             (|| {
                 let __snapfit_checked: Cache;
                 (__snapfit_checked,) = (__snapfit_unchecked,);

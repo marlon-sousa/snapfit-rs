@@ -12,7 +12,12 @@ impl Market {
         {
             let __snapfit_transient: Quote = {
                 let __snapfit_unchecked = {
-                    let __snapfit_awaited = <Quote>::new().await;
+                    let __snapfit_awaited = match <Quote>::new() {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
+                    };
                     __snapfit_awaited
                 };
                 (|| {
@@ -51,7 +56,12 @@ impl Market {
         {
             let __snapfit_transient: Stock = {
                 let __snapfit_unchecked = {
-                    let __snapfit_awaited = <Stock>::new().await;
+                    let __snapfit_awaited = match <Stock>::new() {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
+                    };
                     __snapfit_awaited
                 };
                 (|| {
@@ -78,7 +88,12 @@ impl Market {
                     {
                         let __snapfit_transient: Quote = {
                             let __snapfit_unchecked = {
-                                let __snapfit_awaited = <Quote>::new().await;
+                                let __snapfit_awaited = match <Quote>::new() {
+                                    __snapfit_called => {
+                                        ::std::future::IntoFuture::into_future(__snapfit_called)
+                                            .await
+                                    }
+                                };
                                 __snapfit_awaited
                             };
                             (|| {
@@ -105,7 +120,12 @@ impl Market {
                     {
                         let __snapfit_transient: Stock = {
                             let __snapfit_unchecked = {
-                                let __snapfit_awaited = <Stock>::new().await;
+                                let __snapfit_awaited = match <Stock>::new() {
+                                    __snapfit_called => {
+                                        ::std::future::IntoFuture::into_future(__snapfit_called)
+                                            .await
+                                    }
+                                };
                                 __snapfit_awaited
                             };
                             (|| {

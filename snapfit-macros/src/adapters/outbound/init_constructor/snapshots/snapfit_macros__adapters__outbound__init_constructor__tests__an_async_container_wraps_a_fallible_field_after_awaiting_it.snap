@@ -8,7 +8,12 @@ impl App {
         ::std::result::Result::Ok({
             let __snapfit_db: Database = {
                 let __snapfit_unchecked = match {
-                    let __snapfit_built = <Database>::connect().await;
+                    let __snapfit_built = match <Database>::connect() {
+                        __snapfit_called => {
+                            ::std::future::IntoFuture::into_future(__snapfit_called)
+                                .await
+                        }
+                    };
                     ::snapfit::__private::BuildResult::into_build_result(
                         __snapfit_built,
                         "App",

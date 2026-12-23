@@ -11,7 +11,12 @@ impl Market {
             let __snapfit_transient: Quote = {
                 let __snapfit_unchecked = match {
                     let __snapfit_built = {
-                        let __snapfit_awaited = <Quote>::new().await;
+                        let __snapfit_awaited = match <Quote>::new() {
+                            __snapfit_called => {
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            }
+                        };
                         __snapfit_awaited
                     };
                     ::snapfit::__private::BuildResult::into_build_result(
@@ -62,7 +67,12 @@ impl Market {
                                 {
                                     let __snapfit_unchecked = match {
                                         let __snapfit_built = {
-                                            let __snapfit_awaited = <Quote>::new().await;
+                                            let __snapfit_awaited = match <Quote>::new() {
+                                                __snapfit_called => {
+                                                    ::std::future::IntoFuture::into_future(__snapfit_called)
+                                                        .await
+                                                }
+                                            };
                                             __snapfit_awaited
                                         };
                                         ::snapfit::__private::BuildResult::into_build_result(
@@ -102,7 +112,12 @@ impl Market {
                                 {
                                     let __snapfit_unchecked = match {
                                         let __snapfit_built = {
-                                            let __snapfit_awaited = <Quote>::new().await;
+                                            let __snapfit_awaited = match <Quote>::new() {
+                                                __snapfit_called => {
+                                                    ::std::future::IntoFuture::into_future(__snapfit_called)
+                                                        .await
+                                                }
+                                            };
                                             __snapfit_awaited
                                         };
                                         ::snapfit::__private::BuildResult::into_build_result(
