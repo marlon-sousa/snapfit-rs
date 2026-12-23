@@ -7,11 +7,10 @@
 //! `cfg_attr`'s condition holds, which here it does not, singletons no
 //! getter is called for in a private module and in a container written
 //! through a macro, a container named with a leading underscore in that
-//! module, deprecated only under such a `cfg_attr`, a deprecated transient,
-//! whose attribute is dropped, so that calling its getter does not warn,
-//! transients typed through a type macro, one no getter is called for and
-//! one deprecated, and a field of a dispatched trait with a supertrait and a method
-//! deprecated only under such a `cfg_attr` too.
+//! module, deprecated only under such a `cfg_attr`, a transient whose
+//! getter is called, transients typed through a type macro, one no getter is
+//! called for and one whose getter is, and a field of a dispatched trait with
+//! a supertrait and a method deprecated only under such a `cfg_attr` too.
 
 #![forbid(dead_code, non_snake_case, non_camel_case_types, deprecated)]
 
@@ -187,11 +186,9 @@ pub struct Pantry {
     config: Arc<Config>,
 
     #[transient]
-    #[deprecated = "use the basket"]
     cache: Cache,
 
     #[transient(build = constructor(new))]
-    #[deprecated = "use the basket"]
     plain: plain_type!(),
 }
 

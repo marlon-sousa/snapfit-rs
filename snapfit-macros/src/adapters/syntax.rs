@@ -30,7 +30,7 @@ mod conditional;
 mod lint_levels;
 
 pub(crate) use conditional::{conditional_part, is_cfg_or_cfg_attr, is_conditional};
-pub(crate) use lint_levels::{deprecation_allows, kept_allows};
+pub(crate) use lint_levels::{deprecation_allows, is_deprecated, kept_allows};
 
 /// The container struct, apart from its fields.
 #[derive(Debug, Clone)]

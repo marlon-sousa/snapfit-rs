@@ -43,7 +43,7 @@ Feature: Generated code follows the container as written
     Then clippy should report no warning
 
   @v0_5_0 @regression
-  Scenario Outline: A deprecated container or singleton warns nowhere in what snapfit writes
+  Scenario Outline: A deprecated container or field warns nowhere in what snapfit writes
     Given a container fixture "<fixture>" for clippy
     When the fixture is linted with clippy
     Then clippy should report no warning
@@ -52,9 +52,10 @@ Feature: Generated code follows the container as written
       | fixture                                              |
       | deprecated_container                                 |
       | deprecated_container_with_transients_of_every_shape  |
+      | deprecated_fields_of_every_shape                     |
 
   @v0_5_0 @regression
-  Scenario Outline: A deprecated function named in the setting of a deprecated singleton or container still warns
+  Scenario Outline: A deprecated function named in the setting of a deprecated field or container still warns
     Given a container fixture "<fixture>" for clippy
     When the fixture is linted with clippy
     Then clippy should report one warning, at line <line>, saying "use of deprecated associated function `Config::read`: use Config::loaded"
@@ -63,6 +64,7 @@ Feature: Generated code follows the container as written
       | fixture                                                | line |
       | deprecated_function_in_a_setting                       | 18   |
       | deprecated_function_in_a_deprecated_container_setting  | 20   |
+      | deprecated_function_in_a_deprecated_transient_setting  | 16   |
 
   @v0_5_0 @regression
   Scenario Outline: The user's own use of a deprecated singleton or container still warns
@@ -72,9 +74,47 @@ Feature: Generated code follows the container as written
 
     Examples:
       | fixture                                                 | line | warning                                                |
-      | deprecated_singleton_read_by_the_user                   | 20   | use of deprecated field `Store::config`: use the cart  |
+      | deprecated_singleton_read_by_the_user                   | 19   | use of deprecated field `Store::config`: use the cart  |
       | deprecated_container_used_by_the_user                   | 18   | use of deprecated struct `Shop`: use Store             |
       | deprecated_container_factories_implemented_by_the_user  | 13   | use of deprecated struct `Shop`: use Store             |
+
+  @v0_5_0 @regression
+  Scenario: Calling a getter of a deprecated singleton or transient warns with the field's note, once at each call
+    Given a container fixture "deprecated_getters_called_by_the_user" for clippy
+    When the fixture is linted with clippy
+    Then clippy should warn at line 148, saying "use of deprecated method `Store::get_config`: use the cart"
+    And clippy should warn at line 149, saying "use of deprecated method `Store::get_cart`: use the basket"
+    And clippy should warn at line 150, saying "use of deprecated method `Store::get_cart_provider`: use the basket"
+    And clippy should warn at line 151, saying "use of deprecated method `Store::try_get_till`"
+    And clippy should warn at line 152, saying "use of deprecated method `Store::get_till_provider`"
+    And clippy should warn at line 153, saying "use of deprecated method `Store::get_drawer`: use the till"
+    And clippy should warn at line 154, saying "use of deprecated method `Store::get_drawer_provider`: use the till"
+    And clippy should warn at line 157, saying "use of deprecated method `Store::get_type`: use the kind"
+    And clippy should warn at line 158, saying "use of deprecated method `Store::get_type_provider`: use the kind"
+    And clippy should warn at line 159, saying "use of deprecated method `Store::get_basket`: use the cart"
+    And clippy should warn at line 160, saying "use of deprecated method `Store::get_basket_provider`: use the cart"
+    And clippy should warn at line 161, saying "use of deprecated method `Kiosk::get_config`: use the store"
+    And clippy should warn at line 162, saying "use of deprecated method `Kiosk::get_cart`: use the store"
+    And clippy should warn at line 163, saying "use of deprecated method `Kiosk::get_cart_provider`: use the store"
+    And clippy should warn at line 164, saying "use of deprecated method `Stall::get_config`: use the kiosk"
+    And clippy should warn at line 165, saying "use of deprecated method `Stall::get_cart`: use the shelf"
+    And clippy should warn at line 166, saying "use of deprecated method `Booth::get_config`"
+    And clippy should warn at line 167, saying "use of deprecated method `Booth::get_cart`: use the stall"
+    And clippy should warn at line 168, saying "use of deprecated method `Booth::get_db`"
+    And clippy should warn at line 169, saying "use of deprecated method `Booth::get_till`"
+    And clippy should warn at line 170, saying "use of deprecated method `Booth::get_rack`: use the shelf"
+    And clippy should warn at line 173, saying "use of deprecated method `Shop::get_till`: use the store's till"
+    And clippy should warn at line 174, saying "use of deprecated method `Store::get_config`: use the cart"
+    And clippy should warn at line 175, saying "use of deprecated method `Store::get_cart_provider`: use the basket"
+    And clippy should report 24 warnings
+
+  @v0_5_0
+  Scenario: A singleton and a transient deprecated since what is no version are each reported by clippy once
+    Given a container fixture "deprecated_since_no_version" for clippy
+    When the fixture is linted with clippy
+    Then clippy should warn at line 12, saying "the since field must contain a semver-compliant version"
+    And clippy should warn at line 15, saying "the since field must contain a semver-compliant version"
+    And clippy should report 2 warnings
 
   @v0_5_0
   Scenario Outline: A crate that forbids deprecated and deprecates what snapfit writes from is refused by rustc at its deprecated
@@ -88,15 +128,55 @@ Feature: Generated code follows the container as written
       | fixture                                 | line |
       | forbidden_deprecated_container          | 12   |
       | forbidden_deprecated_singleton          | 15   |
+      | forbidden_deprecated_transient          | 13   |
       | forbidden_deprecated_dispatched_method  | 9    |
 
   @v0_5_0
-  Scenario: A container and a singleton marked deprecated twice are refused by rustc alone
+  Scenario: A container, a singleton and a transient marked deprecated twice are refused by rustc alone
     Given an invalid container fixture "repeated_deprecated_container"
     When the fixture is compiled
     Then the error at line 11 of the fixture should say "multiple `deprecated` attributes"
     And the error at line 15 of the fixture should say "multiple `deprecated` attributes"
+    And the error at line 19 of the fixture should say "multiple `deprecated` attributes"
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: A singleton and a transient whose deprecated rustc cannot read are each refused once, at that deprecated
+    Given an invalid container fixture "malformed_deprecated_fields"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "malformed `deprecated` attribute input"
+    And the error at line 14 of the fixture should say "malformed `deprecated` attribute input"
     And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario: A singleton and a transient whose deprecated has a list rustc cannot read are each refused once
+    Given an invalid container fixture "deprecated_fields_with_an_unreadable_list"
+    When the fixture is compiled
+    Then on rustc 1.97 or newer, the error at line 10 of the fixture should say "malformed `deprecated` attribute input"
+    And on rustc older than 1.97, the error at line 10 of the fixture should say "unknown meta item 'until'"
+    And on rustc 1.97 or newer, the error at line 13 of the fixture should say "malformed `deprecated` attribute input"
+    And on rustc older than 1.97, the error at line 13 of the fixture should say "unknown meta item 'until'"
+    And on rustc 1.97 or newer, the error at line 16 of the fixture should say "malformed `deprecated` attribute input"
+    And on rustc older than 1.97, the error at line 16 of the fixture should say "incorrect meta item"
+    And on rustc 1.97 or newer, the error at line 19 of the fixture should say "malformed `deprecated` attribute input"
+    And on rustc older than 1.97, the error at line 19 of the fixture should say "incorrect meta item"
+    And on rustc 1.97 or newer, the error at line 22 of the fixture should say "malformed `deprecated` attribute input"
+    And on rustc older than 1.97, the error at line 22 of the fixture should say "literal in `deprecated` value must be a string"
+    And on rustc 1.97 or newer, the error at line 25 of the fixture should say "malformed `deprecated` attribute input"
+    And on rustc older than 1.97, the error at line 25 of the fixture should say "literal in `deprecated` value must be a string"
+    And on rustc 1.97 or newer, the error at line 28 of the fixture should say "malformed `deprecated` attribute input"
+    And on rustc older than 1.97, the error at line 28 of the fixture should say "multiple 'note' items"
+    And on rustc 1.97 or newer, the error at line 31 of the fixture should say "malformed `deprecated` attribute input"
+    And on rustc older than 1.97, the error at line 31 of the fixture should say "multiple 'note' items"
+    And on rustc 1.97 or newer, the error at line 34 of the fixture should say "malformed `deprecated` attribute input"
+    And on rustc older than 1.97, the error at line 34 of the fixture should say "item in `deprecated` must be a key/value pair"
+    And on rustc 1.97 or newer, the error at line 37 of the fixture should say "malformed `deprecated` attribute input"
+    And on rustc older than 1.97, the error at line 37 of the fixture should say "item in `deprecated` must be a key/value pair"
+    And the error at line 40 of the fixture should say "wrong meta list delimiters"
+    And the error at line 43 of the fixture should say "wrong meta list delimiters"
+    And the error at line 46 of the fixture should say "suggestions on deprecated items are unstable"
+    And the error at line 49 of the fixture should say "suggestions on deprecated items are unstable"
+    And the compiler should report 14 errors
 
   @v0_5_0
   Scenario: A deprecated container with a mistake reports the mistake alone
@@ -150,6 +230,15 @@ Feature: Generated code follows the container as written
     Then the error at line 8 of the fixture should say "allow(deprecated) incompatible with previous forbid"
     And the error at line 11 of the fixture should say "allow(deprecated) incompatible with previous forbid"
     And the error at line 14 of the fixture should say "allow(deprecated) incompatible with previous forbid"
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: A crate that forbids deprecated is told once at each deprecated singleton and transient
+    Given an invalid container fixture "forbidden_deprecated_fields"
+    When the fixture is compiled
+    Then the error at line 13 of the fixture should say "allow(deprecated) incompatible with previous forbid"
+    And the error at line 16 of the fixture should say "allow(deprecated) incompatible with previous forbid"
+    And the error at line 19 of the fixture should say "allow(deprecated) incompatible with previous forbid"
     And the compiler should report 3 errors
 
   @v0_5_0

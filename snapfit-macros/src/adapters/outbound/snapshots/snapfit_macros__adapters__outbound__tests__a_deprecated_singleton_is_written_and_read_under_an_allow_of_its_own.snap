@@ -63,6 +63,7 @@ impl ::snapfit::Container for Store {
 }
 impl Store {
     ///Returns a clone of `config`, built once with the container.
+    #[deprecated = "use cart"]
     pub fn get_config(&self) -> Arc<Config> {
         <Arc<
             Config,
