@@ -34,7 +34,7 @@ fn error_is_read_as_the_type_written_beside_the_other_settings(#[case] settings:
     let failed: syn::Type = parse_quote!(io::Error);
     let declaration = parsed_field(&field(settings)).unwrap();
     assert_eq!(declaration.syntax.error.as_ref(), Some(&failed));
-    assert_eq!(declaration.error.as_ref(), Some(&failed));
+    assert_eq!(declaration.error.map(|error| error.ty), Some(failed));
 }
 
 #[test]

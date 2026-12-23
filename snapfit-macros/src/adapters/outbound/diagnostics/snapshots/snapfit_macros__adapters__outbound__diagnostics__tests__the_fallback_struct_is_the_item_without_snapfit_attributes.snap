@@ -1,8 +1,9 @@
 ---
 source: snapfit-macros/src/adapters/outbound/diagnostics/tests.rs
-expression: pretty(fallback_struct(&item()))
+expression: "pretty(fallback_struct(&item, &containers))"
 ---
 #[derive(Debug)]
+#[other::container]
 pub struct App {
     /// Settings.
     pub config: Config,

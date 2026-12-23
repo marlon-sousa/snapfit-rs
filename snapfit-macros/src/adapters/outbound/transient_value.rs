@@ -7,6 +7,7 @@ use quote::quote;
 use syn::ext::IdentExt;
 
 use crate::adapters::outbound::asyncness::asyncness;
+use crate::adapters::outbound::captured::returned_type;
 use crate::adapters::outbound::draining::{draining_ident, stop_ident};
 use crate::adapters::outbound::error_enums::error_enum_ident;
 use crate::adapters::outbound::expr::{ErrorTarget, Site, construct};
@@ -36,7 +37,8 @@ pub(super) fn transient_value(
         body: step.value_execution,
         ..site
     };
-    let FieldSyntax { ident, ty, .. } = &step.syntax;
+    let ident = &step.syntax.ident;
+    let ty = returned_type(step);
     let field = ident.unraw();
     let with_context = match step.syntax.context {
         Some(_) => ", with the context it is given",

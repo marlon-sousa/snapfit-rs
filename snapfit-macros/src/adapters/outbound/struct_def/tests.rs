@@ -38,23 +38,17 @@ fn a_private_struct_stays_private() {
     insta::assert_snapshot!(pretty(emit_struct_definition(&plan)));
 }
 
-/// No field allows dead code: the hidden `Stored` impl reads each singleton,
-/// raw or underscored names included, and names each transient's getter and
-/// provider getter, and a `const` names the container's constructor.
+/// The snapshots, laid out through syn, leave the empty generics out.
 #[test]
-fn the_container_reads_every_singleton_and_names_every_getter_and_its_constructor() {
+fn the_struct_is_written_with_empty_generics_so_that_rustc_suggests_no_type_parameter() {
     let plan = plan_for(parse_quote! {
         struct Shop {
             #[singleton]
-            _config: Arc<Config>,
-            #[singleton]
-            r#type: Arc<Kind>,
-            #[transient]
-            _cache: Cache,
-            #[transient(deps = [r#type])]
-            r#ref: Reference,
+            config: Arc<Config>,
         }
     });
 
-    insta::assert_snapshot!(pretty(emit_struct_definition(&plan)));
+    let tokens = emit_struct_definition(&plan).to_string();
+
+    assert!(tokens.starts_with("struct Shop < > {"), "{tokens}");
 }

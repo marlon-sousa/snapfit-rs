@@ -121,6 +121,7 @@ impl<F, T: Clone> Held<'_, F, T> {
         let HeldOnce {
             variants,
             respelled,
+            repeated,
         } = self.variants(declaration);
         let mut variants = variants.into_iter();
         let first = variants.next()?;
@@ -129,6 +130,7 @@ impl<F, T: Clone> Held<'_, F, T> {
             first,
             rest: variants.collect(),
             respelled,
+            repeated,
         })
     }
 

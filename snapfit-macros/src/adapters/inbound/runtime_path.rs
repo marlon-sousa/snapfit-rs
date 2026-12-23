@@ -2,12 +2,11 @@
 //! runtime crate, `crate = <path>` or `::snapfit`.
 
 use proc_macro2::TokenStream;
-use syn::parse::{ParseStream, Parser};
-use syn::{Token, parse_quote};
+use syn::parse_quote;
 
 use super::darling_models::{Enclosable, RuntimeMeta};
 use super::type_inspector::quoted_path;
-use crate::adapters::syntax::settings;
+use crate::adapters::syntax::readable_crate_path;
 use crate::domain::{ArgumentProblem, AttributeProblem, DomainError, ShapeProblem};
 
 /// `::snapfit`, when the attribute gives no `crate`.
@@ -49,21 +48,7 @@ fn path_inside(inside: RuntimeMeta) -> Option<String> {
 /// The `crate` path among `args` that can be read, whatever else is wrong
 /// with them, so that what a refused container still writes reaches snapfit.
 pub(crate) fn readable_runtime_path(args: &TokenStream) -> syn::Path {
-    settings(args)
-        .iter()
-        .find_map(crate_path)
-        .unwrap_or_else(default_runtime_path)
-}
-
-/// The path of a `crate = <path>` setting.
-pub(super) fn crate_path(setting: &TokenStream) -> Option<syn::Path> {
-    crate_setting.parse2(setting.clone()).ok()
-}
-
-fn crate_setting(input: ParseStream) -> syn::Result<syn::Path> {
-    input.parse::<Token![crate]>()?;
-    input.parse::<Token![=]>()?;
-    syn::Path::parse_mod_style(input)
+    readable_crate_path(args).unwrap_or_else(default_runtime_path)
 }
 
 #[cfg(test)]

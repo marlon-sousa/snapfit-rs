@@ -3,6 +3,7 @@
 use cucumber::{given, then, when};
 
 use super::compile_fail_steps::{rendered, says_at};
+use crate::fixture_outcomes::CrateEdition;
 use crate::world::ContainerWorld;
 
 #[given(expr = "a container fixture {string} for clippy")]
@@ -28,6 +29,11 @@ fn when_renamed_fixture_is_linted(world: &mut ContainerWorld) {
 #[when("the fixture is linted with clippy")]
 fn when_fixture_is_linted(world: &mut ContainerWorld) {
     world.lint_selected_fixture();
+}
+
+#[when(expr = "the fixture is linted with clippy in edition {edition}")]
+fn when_fixture_is_linted_in_edition(world: &mut ContainerWorld, edition: CrateEdition) {
+    world.lint_selected_fixture_in_edition(edition);
 }
 
 #[then("clippy should report no warning")]

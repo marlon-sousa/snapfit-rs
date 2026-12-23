@@ -421,6 +421,15 @@ Feature: Building transients whose types are type macros
     And every error should point at line 6 of the fixture
     And the compiler should report 9 errors
 
+  @v0_5_0 @regression
+  Scenario: A singleton whose type macro names an unknown type is refused in rustc's words, once for each place that writes the type, with no type parameter suggested
+    Given an invalid container fixture "misspelt_type_named_by_a_type_macro_in_a_singleton"
+    When the fixture is compiled
+    Then the error at line 6 of the fixture should say "cannot find type `Confg` in this scope"
+    And the compiler output should not mention "you might be missing a type parameter"
+    And every error should point at line 6 of the fixture
+    And the compiler should report 6 errors
+
   # Each place calls the function through the type the macro writes, which rustc refuses once for each place.
   @v0_5_0
   Scenario Outline: A transient whose type macro holds an impl Trait is refused in rustc's words for each place that calls through it, and never as the type of a binding snapfit writes
