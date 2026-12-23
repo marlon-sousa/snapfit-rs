@@ -3,7 +3,7 @@ use quote::{format_ident, quote};
 use rstest::rstest;
 use syn::parse_quote;
 
-use super::super::tests::parsed_field;
+use super::super::tests::{messages_of, parsed_field};
 use crate::domain::{Execution, FieldSetting, SettingPlace, SettingPosition};
 use crate::test_support::{message_and_place, through_a_macro};
 
@@ -13,11 +13,7 @@ fn field(settings: TokenStream) -> syn::Field {
 }
 
 fn messages(settings: TokenStream) -> Vec<String> {
-    parsed_field(&field(settings))
-        .unwrap_err()
-        .into_iter()
-        .map(|error| error.to_string())
-        .collect()
+    messages_of(&field(settings))
 }
 
 #[rstest]

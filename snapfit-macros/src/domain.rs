@@ -29,9 +29,10 @@ pub(crate) use errors::{
     Accepted, ArgumentProblem, AsyncProblem, AttributeProblem, BooleanProblem, Brackets,
     BuildProblem, BuilderProblem, ContextFlaw, ContextProblem, DeclarationProblem, DefaultBuild,
     DispatchAttributeKind, DispatchProblem, DispatchSubject, DomainError, DomainErrors, Enclosed,
-    EnclosedType, Enclosure, Feature, FeatureProblem, GraphProblem, ItemProblem, LifecyclePosition,
-    Pipeline, SettingPlace, SettingProblem, SettingSource, StaticDispatchProblem, SuggestedType,
-    Suggestion, TraitObjectProblem, TypedErrorProblem, Unreadability,
+    EnclosedList, EnclosedType, Enclosure, Feature, FeatureProblem, GraphProblem, ItemProblem,
+    LifecyclePosition, ListEntries, Pipeline, SettingPlace, SettingProblem, SettingSource,
+    StaticDispatchProblem, SuggestedType, Suggestion, TraitObjectProblem, TypedErrorProblem,
+    Unreadability,
 };
 pub(crate) use names::{
     ConstantName, ContainerName, DependencyName, FunctionName, MacroName, MethodName, SetterName,

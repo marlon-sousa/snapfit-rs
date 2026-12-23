@@ -4,7 +4,7 @@
 
 use derive_more::Display;
 
-use super::{Brackets, Enclosed, Enclosure};
+use super::{Brackets, EnclosedList, Enclosure, ListEntries};
 
 /// A setting that takes a list in square brackets after `=`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
@@ -23,31 +23,51 @@ impl ListSetting {
         }
     }
 
-    /// The words for this setting followed by square brackets or braces
-    /// holding `value`.
-    pub(super) fn in_brackets(self, brackets: Brackets, value: &str) -> String {
-        self.enclosed(&Enclosed {
-            enclosure: Enclosure::Brackets(brackets),
-            value: value.to_owned(),
-        })
+    /// One entry this setting takes, as its words call it.
+    fn entry(self) -> &'static str {
+        match self {
+            Self::Deps => "field",
+            Self::Implementations => "type the container can build",
+        }
     }
 
-    /// The words for this setting followed by brackets instead of `=`, or,
-    /// for an empty list of implementations, the words asking for its types.
-    pub(super) fn enclosed(self, written: &Enclosed) -> String {
-        let Enclosed { enclosure, value } = written;
-        if self == Self::Implementations && value.is_empty() {
-            return format!(
-                "'{self}{written}' lists no type; write the types the field's factory may return after an equals sign, such as implementations = [Postgres, Sqlite]"
-            );
+    /// A list this setting takes, for its words to show.
+    fn example(self) -> &'static str {
+        match self {
+            Self::Deps => "deps = [config]",
+            Self::Implementations => "implementations = [Postgres, Sqlite]",
         }
-        match enclosure {
-            Enclosure::Brackets(Brackets::Square) => format!(
-                "'{self}{written}' leaves out the equals sign before its square brackets; write {self} = [{value}]"
+    }
+
+    /// The words for this setting followed by brackets instead of `=`;
+    /// brackets with no one list to copy, or an empty list of
+    /// implementations, are asked for the list.
+    pub(super) fn enclosed(self, list: &EnclosedList) -> String {
+        let EnclosedList { written, entries } = list;
+        let enclosure = written.enclosure;
+        let holds = self.holds();
+        let example = self.example();
+        match (self, entries, enclosure) {
+            (_, ListEntries::Nested, _) => format!(
+                "'{self}{written}' writes square brackets inside its {enclosure}; write the {holds} in one list in square brackets after an equals sign, such as {example}"
             ),
-            Enclosure::Parentheses | Enclosure::Brackets(Brackets::Curly) => format!(
-                "'{self}{written}' writes its {} in {enclosure}; write them in square brackets: {self} = [{value}]",
-                self.holds()
+            (_, ListEntries::Untaken, _) => format!(
+                "'{self}{written}' holds an entry that is no {}; write the {holds} in one list in square brackets after an equals sign, such as {example}",
+                self.entry()
+            ),
+            (_, ListEntries::Array, _) => format!(
+                "'{self}{written}' writes an array in {enclosure}; write the {holds} in one list in square brackets after an equals sign, such as {example}"
+            ),
+            (Self::Implementations, ListEntries::Written(entries), _) if entries.is_empty() => {
+                format!(
+                    "'{self}{written}' lists no type; write the types the field's factory may return after an equals sign, such as {example}"
+                )
+            }
+            (_, ListEntries::Written(entries), Enclosure::Brackets(Brackets::Square)) => format!(
+                "'{self}{written}' leaves out the equals sign before its square brackets; write {self} = [{entries}]"
+            ),
+            (_, ListEntries::Written(entries), _) => format!(
+                "'{self}{written}' writes its {holds} in {enclosure}; write them in square brackets: {self} = [{entries}]"
             ),
         }
     }
