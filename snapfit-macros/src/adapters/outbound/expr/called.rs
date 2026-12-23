@@ -3,10 +3,10 @@
 
 use proc_macro2::TokenStream;
 
-use super::Site;
 use super::builder::builder_call;
 use super::constructor::constructor_call;
 use super::factory::factory_call;
+use super::{Argument, Site};
 use crate::adapters::syntax::FieldSyntax;
 use crate::domain::{Call, Step, Wrapping};
 
@@ -22,7 +22,7 @@ pub(super) struct Called<'a> {
 pub(super) fn called<'a>(
     step: &Step<&'a FieldSyntax>,
     site: Site<'_>,
-    args: impl Iterator<Item = TokenStream>,
+    args: impl Iterator<Item = Argument>,
 ) -> Called<'a> {
     let field = step.syntax;
     match &step.call {
@@ -32,7 +32,13 @@ pub(super) fn called<'a>(
         } => {
             let built_type = target(field, *wrapping);
             Called {
-                call: constructor_call(built_type, constructor, field, site, args),
+                call: constructor_call(
+                    built_type,
+                    constructor,
+                    field,
+                    site,
+                    args.map(Argument::in_call),
+                ),
                 wrapping: *wrapping,
                 built_type: Some(built_type),
             }
@@ -40,7 +46,7 @@ pub(super) fn called<'a>(
         Call::Builder { methods, wrapping } => {
             let built_type = target(field, *wrapping);
             Called {
-                call: builder_call(built_type, methods, field, args),
+                call: builder_call(built_type, methods, field, args.map(Argument::in_call)),
                 wrapping: *wrapping,
                 built_type: Some(built_type),
             }

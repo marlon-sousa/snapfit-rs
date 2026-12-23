@@ -1,6 +1,7 @@
 use syn::parse_quote;
 
 use super::*;
+use crate::adapters::syntax::NamedType;
 use crate::domain::{DomainError, StaticDispatchProblem, Variant};
 
 mod refusals;
@@ -9,7 +10,7 @@ fn read(attrs: Vec<syn::Attribute>) -> Result<DispatchDeclarations, DomainErrors
     read_dispatch_declarations(&attrs)
 }
 
-fn names(variants: &[Variant<syn::Type>]) -> Vec<&str> {
+fn names(variants: &[Variant<NamedType>]) -> Vec<&str> {
     variants
         .iter()
         .map(|variant| variant.name.as_str())
@@ -169,7 +170,7 @@ fn an_extension_with_a_lifetime_after_a_type_is_keyed_as_an_implementation_writt
     let implementation: syn::Type = parse_quote!(Foo<u8, 'static>);
     assert_eq!(
         variant.key,
-        super::super::type_key::type_key(quote::quote!(#implementation))
+        super::super::type_key::type_key(&implementation)
     );
     assert_eq!(names(&extension.variants), ["Foo<u8, 'static>"]);
 }

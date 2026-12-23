@@ -13,6 +13,7 @@ use super::deprecation::container_name;
 use super::expr::{ErrorTarget, Site, ValueSource, cloned, place};
 use super::getters::private_interfaces;
 use super::transient_value::{TransientValue, transient_value};
+use super::user_allows::user_allows;
 use crate::adapters::syntax::located_at;
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::{Execution, FreshValues, Step};
@@ -63,13 +64,15 @@ pub(super) fn provider_value(transient: &Step<&FieldSyntax>, site: Site<'_>) -> 
 fn held_value(singleton: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &singleton.syntax;
     let value = cloned(ty, place(site.container, singleton.syntax, site.source));
-    quote!(#ident: #value)
+    let allows = user_allows(singleton.syntax);
+    quote!(#allows #ident: #value)
 }
 
 /// `config: Arc<Config>`, private to the provider.
 fn held_field(singleton: &Step<&FieldSyntax>) -> TokenStream {
     let FieldSyntax { ident, ty, .. } = &singleton.syntax;
-    quote!(#ident: #ty)
+    let allows = user_allows(singleton.syntax);
+    quote!(#allows #ident: #ty)
 }
 
 fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> TokenStream {
@@ -85,6 +88,7 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
     );
     let fields = step.held.iter().map(Rc::as_ref).map(held_field);
     let value = provider_value(step, site);
+    let allows = user_allows(step.syntax);
     let allow = private_interfaces(step);
     let TransientValue {
         asyncness,
@@ -113,12 +117,15 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
 
         impl ::std::fmt::Debug for #provider {
             fn fmt(&self, __snapfit_formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-                __snapfit_formatter.debug_struct(#shown).finish_non_exhaustive()
+                ::std::fmt::DebugStruct::finish_non_exhaustive(
+                    &mut __snapfit_formatter.debug_struct(#shown),
+                )
             }
         }
 
         impl #provider {
             #[doc = #get_doc]
+            #allows
             #allow
             pub #asyncness fn get(&self #parameter) -> #output {
                 #unused

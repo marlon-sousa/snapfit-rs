@@ -26,6 +26,12 @@ Feature: Providers make a transient's values wherever the container is not at ha
     Then the cart provider's Debug output should be "ShopCartProvider { .. }"
     And the checkout's Debug output should be "Checkout { carts: ShopCartProvider { .. } }"
 
+  @v0_5_0 @regression
+  Scenario: A provider is shown by the standard library's method when a trait every type implements has one of the same name
+    Given a container fixture "finish_non_exhaustive_in_scope" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
   @v0_4_0
   Scenario: A factory and a builder of a singleton receive the provider of a transient it lists
     When the counters whose till is built by a factory and whose kiosk by a builder are opened

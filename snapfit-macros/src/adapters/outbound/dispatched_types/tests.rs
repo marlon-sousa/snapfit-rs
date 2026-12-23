@@ -143,9 +143,14 @@ fn an_implementation_s_self_names_the_container(
 }
 
 /// The snapshots, laid out through syn, leave the empty generics out.
-#[test]
-fn the_alias_is_written_with_empty_generics_so_that_rustc_suggests_no_type_parameter() {
-    let plan = plan_for(shop());
+#[rstest]
+#[case::plain(shop())]
+#[case::allowed(allowed_shop())]
+#[case::deprecated_and_allowed(deprecated_and_allowed_shop())]
+fn the_alias_is_written_with_empty_generics_so_that_rustc_suggests_no_type_parameter(
+    #[case] item: syn::ItemStruct,
+) {
+    let plan = plan_for(item);
 
     let tokens = emit_dispatched_types(
         plan.syntax,
@@ -157,4 +162,15 @@ fn the_alias_is_written_with_empty_generics_so_that_rustc_suggests_no_type_param
 
     assert!(tokens.contains("type Db < > ="), "{tokens}");
     assert!(tokens.contains("type Orders < > ="), "{tokens}");
+}
+
+/// Where the container's allows are written on each item.
+fn allowed_shop() -> syn::ItemStruct {
+    let shop = shop();
+    parse_quote!(#[allow(deprecated)] #shop)
+}
+
+fn deprecated_and_allowed_shop() -> syn::ItemStruct {
+    let shop = allowed_shop();
+    parse_quote!(#[deprecated] #shop)
 }

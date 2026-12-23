@@ -8,6 +8,7 @@ use quote::quote;
 use super::super::deprecation::assembled;
 use super::super::draining::{draining_ident, stop_check, stop_ident};
 use super::super::expr::{ErrorTarget, Site, ValueSource, cloned, construct};
+use super::super::user_allows::user_allows;
 use crate::adapters::syntax::{FieldSyntax, Plan};
 use crate::domain::{Execution, Fallibility, FreshValues, Sharing, Step};
 
@@ -42,7 +43,7 @@ pub(super) fn concurrent_body(plan: &Plan<'_>) -> TokenStream {
             #assembled
         },
         Fallibility::Fallible => quote! {
-            let #draining = #runtime::__private::Draining::<#runtime::BuildError>::default();
+            let #draining = <#runtime::__private::Draining<#runtime::BuildError> as ::std::default::Default>::default();
             let #stop = &#draining;
             #joined
             let __snapfit_assembled = async {
@@ -80,15 +81,17 @@ fn build(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> TokenStream {
         #(let #read_handles = ::std::clone::Clone::clone(&#read_handles);)*
         #body
     }};
+    let allows = user_allows(step.syntax);
     match plan.sharing(step) {
         Sharing::Shared => {
             let handle = handle_ident(step);
             quote! {
+                #allows
                 let (#future, #handle) = #runtime::__private::FutureExt::remote_handle(::std::boxed::Box::pin(#body));
                 let #handle = #runtime::__private::FutureExt::shared(#handle);
             }
         }
-        Sharing::Alone => quote!(let #future = #body;),
+        Sharing::Alone => quote!(#allows let #future = #body;),
     }
 }
 
@@ -152,8 +155,10 @@ fn field_init(plan: &Plan<'_>, step: &Step<&FieldSyntax>) -> TokenStream {
     let value = match plan.sharing(step) {
         Sharing::Shared => {
             let clone = cloned(&step.syntax.ty, quote!(__snapfit_shared));
+            let allows = user_allows(step.syntax);
             quote!(match ::std::sync::Arc::try_unwrap(#value) {
                 ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                #allows
                 ::std::result::Result::Err(__snapfit_shared) => #clone,
             })
         }

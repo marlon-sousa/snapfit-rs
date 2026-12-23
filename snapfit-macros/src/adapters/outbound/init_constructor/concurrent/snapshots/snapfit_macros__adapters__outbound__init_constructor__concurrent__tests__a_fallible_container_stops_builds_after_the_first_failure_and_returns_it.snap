@@ -5,9 +5,9 @@ expression: pretty(shop(true))
 impl Shop {
     ///Builds `Shop` with each of its singletons, awaiting those built asynchronously, or returns the `snapfit::BuildError` of the first field that fails.
     pub async fn try_new() -> ::std::result::Result<Self, ::snapfit::BuildError> {
-        let __snapfit_draining = ::snapfit::__private::Draining::<
+        let __snapfit_draining = <::snapfit::__private::Draining<
             ::snapfit::BuildError,
-        >::default();
+        > as ::std::default::Default>::default();
         let __snapfit_stop = &__snapfit_draining;
         let (__snapfit_build_config, __snapfit_handle_config) = ::snapfit::__private::FutureExt::remote_handle(
             ::std::boxed::Box::pin({

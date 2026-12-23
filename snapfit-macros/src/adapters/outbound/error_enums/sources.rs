@@ -9,6 +9,7 @@ use syn::spanned::Spanned;
 
 use crate::adapters::outbound::deprecation::container_name;
 use crate::adapters::outbound::spanned::spanned_runtime;
+use crate::adapters::outbound::user_allows::user_allows;
 use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, Plan};
 
 /// The container's error functions, in one `impl` block, or nothing when
@@ -43,6 +44,7 @@ fn error_functions(container: &ContainerSyntax, field: &FieldSyntax) -> Option<T
     let never = quote_spanned!(span=> __snapfit_never);
     let container = container.ident.unraw().to_string();
     let name = field.ident.unraw().to_string();
+    let allows = user_allows(field);
     let body = quote_spanned! {span=>
         match #runtime::__private::BuildResult::into_build_result(
             ::std::result::Result::<::std::convert::Infallible, #ty>::Err(#error),
@@ -55,12 +57,14 @@ fn error_functions(container: &ContainerSyntax, field: &FieldSyntax) -> Option<T
     };
     Some(quote! {
         #[doc(hidden)]
+        #allows
         fn #source(
             #error: &#ty,
         ) -> &(dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static) {
             #error
         }
         #[doc(hidden)]
+        #allows
         fn #into(#error: #ty) -> #runtime::BuildError {
             #body
         }

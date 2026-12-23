@@ -151,7 +151,7 @@ What this version does not do yet is listed in [What this version supports](http
 
 ## Minimum Supported Rust Version (MSRV)
 
-This crate requires **Rust 1.85.0** or higher (Rust 2024 edition), which CI checks.
+This crate requires **Rust 1.85.0** or higher, which CI checks. Your own crate can use edition 2021 or 2024.
 
 <!-- github-only -->
 The toolchain snapfit is developed with, a recent stable Rust, is pinned in [`rust-toolchain.toml`](https://github.com/marlon-sousa/snapfit-rs/blob/main/rust-toolchain.toml).
