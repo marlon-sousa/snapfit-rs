@@ -27,11 +27,11 @@ use crate::domain::names::DependencyName;
 pub(crate) use accumulated::{Accepted, DomainErrors, Pipeline};
 pub(crate) use arguments::{
     ArgumentProblem, BlankEntry, BooleanProblem, BracedWord, Brackets, BuildSetting, Enclosed,
-    EnclosedList, EnclosedType, Enclosure, ListEntries, ListedSetting, SettingList, ShapeProblem,
-    SuggestedType,
+    EnclosedList, EnclosedType, Enclosure, FieldDefaultsProblem, ListEntries, ListedSetting,
+    SettingList, ShapeProblem, SuggestedType, UnknownSetting,
 };
 pub(crate) use asynchrony::AsyncProblem;
-pub(crate) use attribute::AttributeProblem;
+pub(crate) use attribute::{AttributeProblem, SeveralLifecycles};
 pub(crate) use build::{BuildProblem, DefaultBuild, SettingSource};
 pub(crate) use builder::BuilderProblem;
 pub(crate) use context::{ContextFlaw, ContextProblem, Suggestion};

@@ -6,6 +6,7 @@ use derive_more::Display;
 use strum::EnumString;
 
 use super::{Enclosed, Enclosure};
+use crate::domain::Lifecycle;
 
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
 pub(crate) enum ShapeProblem {
@@ -127,7 +128,7 @@ impl BuildSetting {
     pub(crate) fn is_taken_in(self, list: SettingList) -> bool {
         matches!(
             (self, list),
-            (Self::Build, SettingList::Field) | (Self::LeafBuild, SettingList::FieldDefaults)
+            (Self::Build, SettingList::Field(_)) | (Self::LeafBuild, SettingList::FieldDefaults)
         )
     }
 }
@@ -144,8 +145,9 @@ pub(crate) enum ListedSetting {
 /// The settings an attribute or a list holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
 pub(crate) enum SettingList {
+    /// A field's attribute, `#[singleton(...)]` or `#[transient(...)]`.
     #[display("a field's attribute")]
-    Field,
+    Field(Lifecycle),
     #[display("field_defaults")]
     FieldDefaults,
     #[display("#[container(...)]")]

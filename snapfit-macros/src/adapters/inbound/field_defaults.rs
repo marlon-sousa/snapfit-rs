@@ -10,7 +10,7 @@ use super::darling_models::{
 };
 use crate::domain::{
     Accepted, ArgumentProblem, BooleanProblem, DomainError, DomainErrors, Execution, Fallibility,
-    FieldDefaults, Pipeline, SettingPlace, SettingPosition,
+    FieldDefaults, FieldDefaultsProblem, Pipeline, SettingPlace, SettingPosition,
 };
 
 #[cfg(test)]
@@ -33,10 +33,12 @@ pub(super) fn field_defaults(
     let problem = match meta {
         None => return Ok(Accepted::new(WrittenFieldDefaults::default(), Vec::new())),
         Some(FieldDefaultsMeta::List(list)) => return read_list(list),
-        Some(FieldDefaultsMeta::Bare) => ArgumentProblem::BareFieldDefaults,
-        Some(FieldDefaultsMeta::Assigned) => ArgumentProblem::AssignedFieldDefaults,
+        Some(FieldDefaultsMeta::Bare) => ArgumentProblem::FieldDefaults(FieldDefaultsProblem::Bare),
+        Some(FieldDefaultsMeta::Assigned) => {
+            ArgumentProblem::FieldDefaults(FieldDefaultsProblem::Assigned)
+        }
         Some(FieldDefaultsMeta::InBrackets(brackets)) => {
-            ArgumentProblem::FieldDefaultsInBrackets(*brackets)
+            ArgumentProblem::FieldDefaults(FieldDefaultsProblem::InBrackets(*brackets))
         }
     };
     Err(container_problem(problem))?
@@ -56,7 +58,9 @@ struct Settings {
 /// beside it. A list with nothing written in it is refused.
 fn read_list(list: &syn::MetaList) -> Result<Accepted<WrittenFieldDefaults>, DomainErrors> {
     if list.tokens.is_empty() {
-        Err(container_problem(ArgumentProblem::EmptyFieldDefaults))?;
+        Err(container_problem(ArgumentProblem::FieldDefaults(
+            FieldDefaultsProblem::Empty,
+        )))?;
     }
     let OneByOne {
         read,

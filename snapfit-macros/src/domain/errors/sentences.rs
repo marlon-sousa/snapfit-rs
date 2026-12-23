@@ -1,5 +1,7 @@
 //! Error: the sentences several errors build from lists of names.
 
+use std::fmt::Display;
+
 use itertools::Itertools;
 
 use crate::domain::declaration::StrayLifetime;
@@ -53,9 +55,9 @@ pub(super) fn lifetimes_noun(lifetimes: &[StrayLifetime]) -> &'static str {
     }
 }
 
-/// "'a", "'a and '_", or "'a, '_ and 'b", from lifetimes each listed once.
-pub(super) fn joined(lifetimes: &[StrayLifetime]) -> String {
-    match lifetimes.split_last() {
+/// "'a", "'a and '_", or "'a, '_ and 'b", from items each listed once.
+pub(super) fn joined<T: Display>(items: &[T]) -> String {
+    match items.split_last() {
         Some((last, [])) => last.to_string(),
         Some((last, rest)) => format!("{} and {last}", rest.iter().join(", ")),
         None => String::new(),

@@ -43,7 +43,7 @@ Feature: Container Dependency Resolution
       | unknown_dependency         | 13   | unknown dependency 'confog' on field 'db'. You must choose between the dependencies the container can wire: [config, user_service] |
       | dependency_cycle           | 9    | dependency cycle: service_a depends on service_b, which depends on service_a                                                       |
       | self_dependency_cycle      | 8    | dependency cycle: service_a depends on itself                                                                                      |
-      | conflicting_lifecycle      | 8    | field 'config' cannot declare multiple lifecycle attributes                                                                        |
+      | conflicting_lifecycle      | 8    | field 'config' has both #[singleton] and #[transient]; keep one                                                                    |
       | tuple_struct_container     | 7    | tuple structs are not supported by #[container]; use named fields                                                                  |
       | second_container_attribute | 8    | multiple #[container] attributes are not allowed                                                                                   |
 
@@ -136,7 +136,7 @@ Feature: Container Dependency Resolution
     Then compilation should fail with "field 'cache': the deps entry 'config + 1' is not the name of a field; write another field's name, such as config"
     And compilation should fail with "field 'cache': the deps entry 'a::b = config' is not a label; write the setter, then '=', then the field, each a single name, such as disk = folder_files"
     And compilation should fail with "field 'mailer': 'deps = config' is not a list of fields; write the fields in square brackets, such as deps = [config]"
-    And compilation should fail with "field 'clock': Unknown field: `bogus`"
+    And compilation should fail with "field 'clock': #[singleton] has no setting 'bogus'"
     And compilation should fail with "field 'clock': the deps entry 'parent()' names no single dependency; parent(...) is planned for a future version of snapfit and is not implemented yet"
     And the compiler should report 5 errors
     And the error should point at line 14 of the fixture

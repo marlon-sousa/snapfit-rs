@@ -14,7 +14,7 @@ pub(crate) enum Unreadability {
     #[display("it takes its settings in parentheses, not after '='")]
     AfterEquals,
     /// The brackets its settings are written in instead, and the settings
-    /// as written.
+    /// to write in parentheses.
     #[display("it takes its settings in parentheses, not in {brackets}")]
     InBrackets { brackets: Brackets, value: String },
     /// What follows the name, as written.

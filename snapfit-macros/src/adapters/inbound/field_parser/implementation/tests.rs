@@ -147,12 +147,12 @@ fn every_problem_of_implementation_is_reported_with_the_field_s_other_problems()
 }
 
 #[test]
-fn a_bad_implementation_is_reported_beside_a_setting_darling_cannot_read() {
+fn a_bad_implementation_is_reported_beside_a_setting_the_attribute_does_not_have() {
     let reported = messages(quote!(implementation = impl Reader, unknown = 3));
 
     assert_eq!(reported.len(), 2, "{reported:?}");
     assert!(
-        reported[0].contains("Unknown field: `unknown`"),
+        reported[0].contains("has no setting 'unknown'"),
         "{reported:?}"
     );
     assert_eq!(
@@ -166,7 +166,7 @@ fn a_misspelt_setting_is_offered_implementation() {
     let reported = messages(quote!(implementaton = DiskReader));
 
     assert!(
-        reported[0].contains("Did you mean `implementation`?"),
+        reported[0].contains("did you mean implementation?"),
         "{reported:?}"
     );
 }

@@ -40,7 +40,7 @@ Feature: Quoting what was written
     And the error at line 16 of the fixture should say "field 'third': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(fallible = 1 < 2, deps = [config])]"
     And the error at line 18 of the fixture should say "field 'fourth': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(implementation = Foo<u8>, fallible = a < b)]"
     And the error at line 20 of the fixture should say "field 'fifth': '([u8; { fn f() -> ! { loop {} } 1 }], _)' is not a type the container can build"
-    And the error at line 22 of the fixture should say "field 'sixth': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(fallible = true,, deps = [config])]"
+    And the error at line 22 of the fixture should say "field 'sixth': snapfit's attributes take their settings in parentheses, not in square brackets; write #[singleton(fallible = true, deps = [config])]"
     And the error at line 24 of the fixture should say "field 'seventh': '(Foo<u8>, |x| x)' is not a type the container can build"
     And the error at line 26 of the fixture should say "field 'eighth': '([u8; { (f as fn() -> Vec<u8>)(); 1 }], _)' is not a type the container can build"
     And the error at line 28 of the fixture should say "field 'ninth': '(a < b, c > d)' is not a type the container can name"

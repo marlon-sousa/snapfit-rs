@@ -61,30 +61,23 @@ fn a_setting_written_again_beside_a_shape_is_refused_as_written_again(#[case] ar
 }
 
 #[rstest]
-#[case::on_the_container(quote!(foo[a] = b, foo = c), CONTAINER_SETTINGS)]
-#[case::after_it_on_the_container(quote!(foo = c, foo[a] = b), CONTAINER_SETTINGS)]
+#[case::on_the_container(quote!(foo[a] = b, foo = c), FOO_ON_THE_CONTAINER)]
+#[case::after_it_on_the_container(quote!(foo = c, foo[a] = b), FOO_ON_THE_CONTAINER)]
 #[case::in_field_defaults(
     quote!(field_defaults(foo[a] = b, foo = c)),
-    "`async`, `fallible`, `leaf_build`"
+    "field_defaults has no setting 'foo'; its settings are leaf_build, async and fallible"
 )]
-fn a_setting_no_list_knows_written_again_beside_a_shape_is_refused_once_by_name(
+fn a_setting_no_list_knows_beside_its_shape_is_refused_by_name_and_the_shape_for_its_shape(
     #[case] args: TokenStream,
-    #[case] available: &str,
+    #[case] unknown: &str,
 ) {
     let errors = compile_errors(&container_attribute(args, one_singleton()));
 
-    assert_eq!(
-        errors,
-        [
-            FOO_IN_BRACKETS.to_owned(),
-            format!("Unknown field: `foo`. Available values: {available}")
-        ]
-    );
+    assert_eq!(errors, [FOO_IN_BRACKETS, unknown]);
 }
 
 const FOO_IN_BRACKETS: &str = "'foo[a] = b' writes its value both in square brackets and after an equals sign; write it once, after the equals sign";
-const CONTAINER_SETTINGS: &str =
-    "`concurrent_build`, `crate`, `field_defaults`, `introspection`, `parent`";
+const FOO_ON_THE_CONTAINER: &str = "the container has no setting 'foo'; its settings are crate, concurrent_build and field_defaults";
 
 fn one_singleton() -> TokenStream {
     quote! {

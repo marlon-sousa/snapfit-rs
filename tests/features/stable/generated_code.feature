@@ -190,7 +190,7 @@ Feature: Generated code follows the container as written
   Scenario Outline: A refused container whose implementation names Self reports its mistake alone
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
-    Then the error at line 29 of the fixture should say "Unknown field: `bogus`"
+    Then the error at line 29 of the fixture should say "has no setting 'bogus'"
     And the compiler should report 1 errors
     And the compiler output should not mention "use of deprecated"
 
@@ -203,8 +203,8 @@ Feature: Generated code follows the container as written
   Scenario: A refused container deprecated through cfg_attr whose implementations and trait argument name Self reports each mistake alone
     Given an invalid container fixture "refused_cfg_attr_deprecated_container_with_self_in_an_implementation"
     When the fixture is compiled
-    Then the error at line 42 of the fixture should say "Unknown field: `bogus`"
-    And the error at line 44 of the fixture should say "Unknown field: `also_bogus`"
+    Then the error at line 42 of the fixture should say "has no setting 'bogus'"
+    And the error at line 44 of the fixture should say "has no setting 'also_bogus'"
     And the compiler should report 2 errors
     And the compiler output should not mention "use of deprecated"
 
