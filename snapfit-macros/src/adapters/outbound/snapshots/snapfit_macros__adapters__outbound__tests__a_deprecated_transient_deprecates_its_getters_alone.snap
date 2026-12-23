@@ -1,0 +1,223 @@
+---
+source: snapfit-macros/src/adapters/outbound/tests.rs
+expression: pretty(emit_container(&plan))
+---
+pub struct Store {}
+#[doc(hidden)]
+impl ::snapfit::__private::Stored for Store {
+    fn stored(&self) {
+        #[allow(deprecated)]
+        let _ = Self::get_cart;
+        #[allow(deprecated)]
+        let _ = Self::try_get_till;
+        let _ = Self::get_basket;
+        #[allow(deprecated)]
+        let _ = Self::get_cart_provider;
+        #[allow(deprecated)]
+        let _ = Self::get_till_provider;
+        let _ = Self::get_basket_provider;
+    }
+}
+const _: () = {
+    let _ = Store::new;
+};
+impl Store {
+    ///Builds `Store` with each of its singletons, in the order their dependencies need.
+    pub fn new() -> Self {
+        Self {}
+    }
+}
+impl ::std::default::Default for Store {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+impl ::snapfit::Container for Store {
+    fn new() -> Self {
+        Self::new()
+    }
+}
+impl Store {
+    ///Builds a new `cart` for this call.
+    #[deprecated = "use basket"]
+    pub fn get_cart(&self) -> Cart {
+        {
+            let __snapfit_transient: Cart = {
+                let __snapfit_unchecked = <Cart>::new();
+                (|| {
+                    let __snapfit_checked: Cart;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
+        }
+    }
+    ///Returns a provider that makes a new `cart` whenever it is asked.
+    #[deprecated = "use basket"]
+    pub fn get_cart_provider(&self) -> StoreCartProvider {
+        StoreCartProvider {}
+    }
+    ///Builds a new `till` for this call, or returns the error of the first field that fails to build.
+    #[deprecated(since = "1.0.0", note = "use basket")]
+    pub fn try_get_till(&self) -> ::std::result::Result<Till, ::snapfit::BuildError> {
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Till = {
+                let __snapfit_unchecked = match {
+                    let __snapfit_built = <Till>::new();
+                    ::snapfit::__private::BuildResult::into_build_result(
+                        __snapfit_built,
+                        "Store",
+                        "till",
+                    )
+                } {
+                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                    ::std::result::Result::Err(__snapfit_error) => {
+                        return ::std::result::Result::Err(
+                            ::std::convert::From::from(__snapfit_error),
+                        );
+                    }
+                };
+                (|| {
+                    let __snapfit_checked: Till;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
+        })
+    }
+    ///Returns a provider that makes a new `till` whenever it is asked.
+    #[deprecated(since = "1.0.0", note = "use basket")]
+    pub fn get_till_provider(&self) -> StoreTillProvider {
+        StoreTillProvider {}
+    }
+    ///Builds a new `basket` for this call.
+    pub fn get_basket(&self) -> Basket {
+        {
+            let __snapfit_transient: Basket = {
+                let __snapfit_unchecked = <Basket>::new();
+                (|| {
+                    let __snapfit_checked: Basket;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
+        }
+    }
+    ///Returns a provider that makes a new `basket` whenever it is asked.
+    pub fn get_basket_provider(&self) -> StoreBasketProvider {
+        StoreBasketProvider {}
+    }
+}
+///Makes a new `cart` of `Store` on every call of `get`, from the singletons it holds.
+pub struct StoreCartProvider {}
+impl ::std::clone::Clone for StoreCartProvider {
+    #[inline]
+    fn clone(&self) -> StoreCartProvider {
+        StoreCartProvider {}
+    }
+}
+impl ::std::fmt::Debug for StoreCartProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("StoreCartProvider").finish_non_exhaustive()
+    }
+}
+impl StoreCartProvider {
+    ///Builds a new `cart` for this call.
+    pub fn get(&self) -> Cart {
+        {
+            let __snapfit_transient: Cart = {
+                let __snapfit_unchecked = <Cart>::new();
+                (|| {
+                    let __snapfit_checked: Cart;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
+        }
+    }
+}
+///Makes a new `till` of `Store` on every call of `get`, from the singletons it holds.
+pub struct StoreTillProvider {}
+impl ::std::clone::Clone for StoreTillProvider {
+    #[inline]
+    fn clone(&self) -> StoreTillProvider {
+        StoreTillProvider {}
+    }
+}
+impl ::std::fmt::Debug for StoreTillProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("StoreTillProvider").finish_non_exhaustive()
+    }
+}
+impl StoreTillProvider {
+    ///Builds a new `till` for this call, or returns the error of the first field that fails to build.
+    pub fn get(&self) -> ::std::result::Result<Till, ::snapfit::BuildError> {
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Till = {
+                let __snapfit_unchecked = match {
+                    let __snapfit_built = <Till>::new();
+                    ::snapfit::__private::BuildResult::into_build_result(
+                        __snapfit_built,
+                        "Store",
+                        "till",
+                    )
+                } {
+                    ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                    ::std::result::Result::Err(__snapfit_error) => {
+                        return ::std::result::Result::Err(
+                            ::std::convert::From::from(__snapfit_error),
+                        );
+                    }
+                };
+                (|| {
+                    let __snapfit_checked: Till;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
+        })
+    }
+}
+///Makes a new `basket` of `Store` on every call of `get`, from the singletons it holds.
+pub struct StoreBasketProvider {}
+impl ::std::clone::Clone for StoreBasketProvider {
+    #[inline]
+    fn clone(&self) -> StoreBasketProvider {
+        StoreBasketProvider {}
+    }
+}
+impl ::std::fmt::Debug for StoreBasketProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("StoreBasketProvider").finish_non_exhaustive()
+    }
+}
+impl StoreBasketProvider {
+    ///Builds a new `basket` for this call.
+    pub fn get(&self) -> Basket {
+        {
+            let __snapfit_transient: Basket = {
+                let __snapfit_unchecked = <Basket>::new();
+                (|| {
+                    let __snapfit_checked: Basket;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
+            };
+            __snapfit_transient
+        }
+    }
+}

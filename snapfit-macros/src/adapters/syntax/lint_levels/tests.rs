@@ -52,3 +52,18 @@ fn a_copy_of_a_deprecated_item_allows_deprecated_alone(
         .collect();
     assert_eq!(kept, expected);
 }
+
+#[rstest]
+#[case::a_word(parse_quote!(#[deprecated]), true)]
+#[case::a_note(parse_quote!(#[deprecated = "use Store"]), true)]
+#[case::a_list(parse_quote!(#[deprecated(since = "0.1.0", note = "use Store")]), true)]
+#[case::raw(parse_quote!(#[r#deprecated]), true)]
+#[case::not_an_allow(parse_quote!(#[allow(deprecated)]), false)]
+#[case::not_a_doc(parse_quote!(#[doc = "deprecated"]), false)]
+#[case::not_a_path(parse_quote!(#[lints::deprecated]), false)]
+fn a_getter_carries_the_deprecated_attribute_alone(
+    #[case] attr: syn::Attribute,
+    #[case] carried: bool,
+) {
+    assert_eq!(is_deprecated(&attr), carried);
+}

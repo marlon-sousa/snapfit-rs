@@ -5,6 +5,7 @@ use strum::EnumString;
 use syn::spanned::Spanned;
 use syn::{parse_quote, parse_quote_spanned};
 
+use super::attributes::attribute_word;
 use super::conditional::cfg_attr_arguments;
 use super::words::ident_word;
 
@@ -37,6 +38,13 @@ pub(crate) fn kept_allows(attrs: &[syn::Attribute]) -> Vec<syn::Meta> {
 /// `cfg_attr` writing `deprecated` keeps it under its own condition.
 pub(crate) fn deprecation_allows(attrs: &[syn::Attribute]) -> Vec<syn::Meta> {
     kept(attrs, Kept::Deprecation)
+}
+
+/// `#[deprecated]`, which a getter of a deprecated field carries whole, so
+/// that what rustc says of it points at the user's own attribute. A field
+/// under a `cfg_attr` is refused, so none writes it here.
+pub(crate) fn is_deprecated(attr: &syn::Attribute) -> bool {
+    attribute_word(attr) == Some(LintAttribute::Deprecated)
 }
 
 /// Which of an item's lint levels a copy keeps.

@@ -1,5 +1,5 @@
-//! A container and a singleton each marked `#[deprecated]` twice, which
-//! rustc refuses on its own, with no error from snapfit.
+//! A container, a singleton and a transient each marked `#[deprecated]`
+//! twice, which rustc refuses on its own, with no error from snapfit.
 
 use std::sync::Arc;
 
@@ -14,4 +14,8 @@ pub struct Shop {
     #[deprecated]
     #[deprecated]
     config: Arc<Config>,
+    #[transient]
+    #[deprecated]
+    #[deprecated]
+    spare: Config,
 }

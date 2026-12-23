@@ -74,3 +74,25 @@ fn a_deprecated_singleton_is_written_and_read_under_an_allow_of_its_own() {
 
     insta::assert_snapshot!(pretty(emit_container(&plan)));
 }
+
+/// Every getter of a deprecated transient, its provider's included, is
+/// deprecated as the field is, and `Stored` names it under an allow of its
+/// own; those of a transient that is not deprecated are neither.
+#[test]
+fn a_deprecated_transient_deprecates_its_getters_alone() {
+    let plan = plan_for(parse_quote! {
+        pub struct Store {
+            #[transient]
+            #[doc = "Kept off the getters."]
+            #[deprecated = "use basket"]
+            cart: Cart,
+            #[transient(fallible = true)]
+            #[deprecated(since = "1.0.0", note = "use basket")]
+            till: Till,
+            #[transient]
+            basket: Basket,
+        }
+    });
+
+    insta::assert_snapshot!(pretty(emit_container(&plan)));
+}

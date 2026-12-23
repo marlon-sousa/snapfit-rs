@@ -13,10 +13,9 @@ pub struct Store {
     pub config: Arc<Config>,
 }
 
-/// Whether the store's config is shared.
-pub fn shared() -> bool {
+/// Whether nobody else holds the store's config.
+pub fn unshared() -> bool {
     let store = Store::new();
-    let config = store.get_config();
     let read = &store.config;
-    Arc::ptr_eq(&config, read)
+    Arc::strong_count(read) == 1
 }

@@ -51,3 +51,27 @@ fn then_clippy_reports_one_warning(world: &mut ContainerWorld, line: usize, expe
         rendered(outcome)
     );
 }
+
+#[then(expr = "clippy should warn at line {int}, saying {string}")]
+fn then_clippy_warns_at(world: &mut ContainerWorld, line: usize, expected: String) {
+    let (fixture, outcome) = world.compiled_fixture();
+    let file_name = format!("{fixture}.rs");
+    assert!(
+        outcome
+            .warnings()
+            .iter()
+            .any(|warning| says_at(warning, &file_name, line, &expected)),
+        "Expected clippy to warn at line {line} of {file_name}, saying:\n  {expected}\nIt said:\n{}",
+        rendered(outcome)
+    );
+}
+
+#[then(expr = "clippy should report {int} warnings")]
+fn then_clippy_reports_that_many_warnings(world: &mut ContainerWorld, count: usize) {
+    let (fixture, outcome) = world.compiled_fixture();
+    assert!(
+        outcome.is_compiled() && outcome.warnings().len() == count,
+        "Expected clippy to report {count} warnings for fixture '{fixture}'. It said:\n{}",
+        rendered(outcome)
+    );
+}
