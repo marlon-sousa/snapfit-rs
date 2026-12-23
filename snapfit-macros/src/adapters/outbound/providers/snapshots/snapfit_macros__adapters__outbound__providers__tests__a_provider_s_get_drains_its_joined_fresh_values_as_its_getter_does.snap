@@ -3,7 +3,6 @@ source: snapfit-macros/src/adapters/outbound/providers/tests.rs
 expression: pretty(emit_providers(&plan))
 ---
 ///Makes a new `quote` of `Agency` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct AgencyQuoteProvider {}
 impl ::std::clone::Clone for AgencyQuoteProvider {
     #[inline]
@@ -26,7 +25,6 @@ impl AgencyQuoteProvider {
     }
 }
 ///Makes a new `rate` of `Agency` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct AgencyRateProvider {}
 impl ::std::clone::Clone for AgencyRateProvider {
     #[inline]
@@ -70,7 +68,6 @@ impl AgencyRateProvider {
     }
 }
 ///Makes a new `booking` of `Agency` on every call of `get`, from the singletons it holds.
-#[allow(dead_code)]
 struct AgencyBookingProvider {}
 impl ::std::clone::Clone for AgencyBookingProvider {
     #[inline]

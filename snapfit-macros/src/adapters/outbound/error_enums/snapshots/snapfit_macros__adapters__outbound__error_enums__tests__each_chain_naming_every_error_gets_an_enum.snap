@@ -138,14 +138,12 @@ impl ::std::convert::From<ShopArchiveError> for ::snapfit::BuildError {
 }
 impl Shop {
     #[doc(hidden)]
-    #[allow(dead_code, non_snake_case)]
     fn __snapfit_error_source_session(
         __snapfit_error: &OpenFailed,
     ) -> &(dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static) {
         __snapfit_error
     }
     #[doc(hidden)]
-    #[allow(dead_code, non_snake_case)]
     fn __snapfit_error_into_session(
         __snapfit_error: OpenFailed,
     ) -> ::snapfit::BuildError {
@@ -162,14 +160,12 @@ impl Shop {
         }
     }
     #[doc(hidden)]
-    #[allow(dead_code, non_snake_case)]
     fn __snapfit_error_source_archive(
         __snapfit_error: &ArchiveFull,
     ) -> &(dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static) {
         __snapfit_error
     }
     #[doc(hidden)]
-    #[allow(dead_code, non_snake_case)]
     fn __snapfit_error_into_archive(
         __snapfit_error: ArchiveFull,
     ) -> ::snapfit::BuildError {

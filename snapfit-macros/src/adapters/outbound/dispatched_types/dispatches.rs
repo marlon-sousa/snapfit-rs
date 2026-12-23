@@ -37,7 +37,6 @@ pub(super) fn dispatches(
     );
     quote! {
         #[diagnostic::on_unimplemented(message = #message, label = #label, note = #note)]
-        #[allow(non_camel_case_types)]
         trait #check {}
         #[diagnostic::do_not_recommend]
         impl<__SnapfitDispatched: ?::core::marker::Sized + #trait_path> #check

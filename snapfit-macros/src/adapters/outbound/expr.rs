@@ -151,7 +151,13 @@ fn awaited(call: TokenStream, step: &Step<&FieldSyntax>) -> TokenStream {
 
 /// The private local a singleton is bound to inside `new()` / `try_new()`. A
 /// prefix keeps it from clashing with anything the user has in scope, such as
-/// a unit struct with the same name as a non-snake-case field.
+/// a unit struct with the same name as a non-snake-case field. It is shown at
+/// the field but has the macro's own span, where rustc's naming lints do not
+/// look, since `_config` makes `__snapfit__config`.
 pub(super) fn local_ident(field: &syn::Ident) -> syn::Ident {
-    format_ident!("__snapfit_{}", field.unraw(), span = field.span())
+    format_ident!(
+        "__snapfit_{}",
+        field.unraw(),
+        span = located_at(field.span())
+    )
 }
