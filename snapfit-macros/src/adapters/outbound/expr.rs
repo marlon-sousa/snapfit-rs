@@ -1,12 +1,12 @@
 //! Adapter: the expression that builds one dependency, from its step and its field's syntax.
 
-use proc_macro2::{Span, TokenStream};
+use proc_macro2::TokenStream;
 use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 
-use crate::adapters::syntax::{ContainerSyntax, FieldSyntax};
-use crate::domain::{Execution, Fallibility, FreshValues, Step, Wrapping};
+use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, located_at};
+use crate::domain::{Binding, Execution, Fallibility, FreshValues, Step};
 
 mod argument;
 mod builder;
@@ -19,6 +19,7 @@ mod fallible;
 mod fresh;
 #[cfg(test)]
 mod tests;
+mod wrapping;
 
 use argument::argument;
 pub(super) use argument::place;
@@ -26,6 +27,7 @@ use called::{Called, called};
 use checked::checked;
 pub(super) use cloned::cloned;
 pub(super) use fallible::variant_ident;
+use wrapping::wrapped;
 
 /// Where already-built singletons are read from while building a value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,8 +61,31 @@ pub(super) struct Site<'a> {
     pub(super) body: Execution,
 }
 
+/// The value of `step`, bound to `__snapfit_transient`, typed with the
+/// field's own type tokens, when its step binds everything, so that every
+/// place that builds it writes the same diagnostic for a mistake in what
+/// builds it (SPEC.md, §4.A).
 pub(super) fn construct(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
-    if step.gathers(site.fresh) {
+    let value = untyped_value(step, site);
+    match step.binding {
+        Binding::Everything => {
+            let ty = &step.syntax.ty;
+            let local = quote_spanned!(located_at(step.syntax.ident.span())=> __snapfit_transient);
+            quote!({
+                let #local: #ty = #value;
+                #local
+            })
+        }
+        Binding::Nothing | Binding::Received | Binding::ReceivedAndAwaited => value,
+    }
+}
+
+/// The value of `step`, bound to no type, with what it receives bound
+/// before its call when its step says so: a typed block passed straight to
+/// the call would lose rustc's label at the call and its note naming the
+/// function, when the call does not take it.
+fn untyped_value(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
+    if step.binds_received(site.fresh) {
         let received = step
             .prerequisites
             .iter()
@@ -92,55 +117,36 @@ fn built(
     // span, where rustc reports a value of another type.
     let at = call.span();
     let value = match (step.execution, step.fallibility) {
-        (Execution::Async, Fallibility::Infallible) => awaited(call, field),
+        (Execution::Async, Fallibility::Infallible) => awaited(call, step),
         (Execution::Async, Fallibility::Fallible) => {
-            fallible::value(awaited(call, field), step, site)
+            fallible::value(awaited(call, step), step, site)
         }
         (Execution::Sync, Fallibility::Fallible) => {
             let value = fallible::value(call, step, site);
-            checked(value, built_type, field, at, site)
+            checked(value, built_type, step, at, site)
         }
-        (Execution::Sync, Fallibility::Infallible) => checked(call, built_type, field, at, site),
+        (Execution::Sync, Fallibility::Infallible) => checked(call, built_type, step, at, site),
     };
-    match (wrapping, &field.implementation) {
-        // Only the coerced local carries the type's span, where an
-        // implementation of another trait is reported; `Arc::new` keeps the
-        // macro's span, so clippy does not lint it as the user's code.
-        (Wrapping::Arc, Some(implementation)) => {
-            let coerced = quote_spanned!(implementation.span()=> __snapfit_implementation);
-            quote!({
-                let #coerced = ::std::sync::Arc::new(#value);
-                #coerced
-            })
-        }
-        (Wrapping::Arc, None) => quote!(::std::sync::Arc::new(#value)),
-        (Wrapping::ArcOfVariant, implementation) => {
-            let variant = variant(&field.arc_inner, implementation.as_ref(), value);
-            quote!(::std::sync::Arc::new(#variant))
-        }
-        (Wrapping::Variant, implementation) => variant(&field.ty, implementation.as_ref(), value),
-        (Wrapping::None, _) => value,
-    }
+    wrapped(value, field, wrapping)
 }
 
 /// `call.await`, with the `.await` at the field's `async` word, where rustc
-/// reports a call that is no future.
-fn awaited(call: TokenStream, field: &FieldSyntax) -> TokenStream {
+/// reports a call that is no future, bound to `__snapfit_awaited`, shown at
+/// the field's type, first when its step says so: rustc desugars every
+/// `.await` apart, so a value of another type reported at the `.await`
+/// itself would be reported again at every place that builds it.
+fn awaited(call: TokenStream, step: &Step<&FieldSyntax>) -> TokenStream {
+    let field = &step.syntax;
     let span = field.asynchrony.as_ref().unwrap_or(&field.ident).span();
     let awaiting = quote_spanned!(span=> .await);
-    quote!(#call #awaiting)
-}
-
-/// `<Name>::of(value)`, spanned at the field's `implementation`, so that a
-/// type the list holds under two spellings, which `of` cannot choose
-/// between, is reported at the field rather than at the container.
-fn variant(
-    dispatched: &syn::Type,
-    implementation: Option<&syn::Type>,
-    value: TokenStream,
-) -> TokenStream {
-    let span = implementation.map_or_else(Span::call_site, Spanned::span);
-    quote_spanned!(span=> <#dispatched>::of(#value))
+    if !step.binding.binds_awaited() {
+        return quote!(#call #awaiting);
+    }
+    let local = quote_spanned!(located_at(field.ty.span())=> __snapfit_awaited);
+    quote!({
+        let #local = #call #awaiting;
+        #local
+    })
 }
 
 /// The private local a singleton is bound to inside `new()` / `try_new()`. A

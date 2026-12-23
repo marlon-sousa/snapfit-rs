@@ -11,10 +11,16 @@ use crate::domain::declaration::{
 use crate::domain::dispatched_type::{Dispatch, DispatchedTypePlan};
 use crate::domain::names::DependencyName;
 
+mod binding;
+mod check;
+mod error_report;
 mod fresh_values;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use binding::Binding;
+pub(crate) use check::Check;
+pub(crate) use error_report::ErrorReport;
 pub(crate) use fresh_values::{FreshValues, Gathering};
 
 #[derive(EnumIs, Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,6 +78,16 @@ pub(crate) struct Step<F> {
     #[new(default)]
     pub(crate) value_gathering: Gathering,
     #[new(default)]
+    pub(crate) binding: Binding,
+    /// How a value of this step, built by a sync call in sync code, is
+    /// checked to be the type its call builds.
+    #[new(default)]
+    pub(crate) sync_check: Check,
+    /// How a value of this step, built by a sync call in async code, is
+    /// checked to be the type its call builds.
+    #[new(default)]
+    pub(crate) async_check: Check,
+    #[new(default)]
     pub(crate) error_report: ErrorReport<F>,
     /// What is passed to the call, in the order `deps` lists it.
     pub(crate) prerequisites: Vec<Link<F>>,
@@ -85,18 +101,6 @@ pub(crate) struct Step<F> {
     /// singleton awaits before it starts.
     #[new(default)]
     pub(crate) read: Vec<Rc<Step<F>>>,
-}
-
-/// How a transient's getter reports the first failure of its value.
-#[derive(EnumIs, Debug, PartialEq, Eq, Default)]
-pub(crate) enum ErrorReport<F> {
-    /// Boxed into `BuildError`, also when the value cannot fail.
-    #[default]
-    Boxed,
-    /// In the getter's own error enum: the fallible steps of the chain it
-    /// receives as fresh values, in construction order, each once. The step
-    /// itself follows them when it can fail itself.
-    Typed(Vec<Rc<Step<F>>>),
 }
 
 /// A prerequisite of a step: the step it needs, and how its value reaches the dependent.

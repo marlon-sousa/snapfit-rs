@@ -7,9 +7,12 @@ impl Depot {
     pub async fn try_get_parcel(
         &self,
     ) -> ::std::result::Result<Parcel, ::snapfit::BuildError> {
-        ::std::result::Result::Ok(
-            match {
-                let __snapfit_built = (<Parcel>::label()).ship().await;
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Parcel = match {
+                let __snapfit_built = {
+                    let __snapfit_awaited = (<Parcel>::label()).ship().await;
+                    __snapfit_awaited
+                };
                 ::snapfit::__private::BuildResult::into_build_result(
                     __snapfit_built,
                     "Depot",
@@ -22,8 +25,9 @@ impl Depot {
                         ::std::convert::From::from(__snapfit_error),
                     );
                 }
-            },
-        )
+            };
+            __snapfit_transient
+        })
     }
     ///Returns a provider that makes a new `parcel` whenever it is asked.
     pub fn get_parcel_provider(&self) -> DepotParcelProvider {

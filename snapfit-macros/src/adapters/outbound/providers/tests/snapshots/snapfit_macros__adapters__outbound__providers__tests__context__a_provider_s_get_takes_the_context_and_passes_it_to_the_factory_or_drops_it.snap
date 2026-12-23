@@ -46,7 +46,13 @@ impl DeskKeyProvider {
     ///Builds a new `key` for this call, with the context it is given.
     pub fn get(&self, context: &Guest) -> RoomKey {
         let _ = context;
-        <RoomKey>::new()
+        {
+            let __snapfit_transient: RoomKey = {
+                let __snapfit_unchecked = <RoomKey>::new();
+                (|| -> RoomKey { __snapfit_unchecked })()
+            };
+            __snapfit_transient
+        }
     }
 }
 ///Makes a new `bellhop` of `Desk` on every call of `get`, from the singletons it holds.
@@ -69,7 +75,16 @@ impl ::std::fmt::Debug for DeskBellhopProvider {
 impl DeskBellhopProvider {
     ///Builds a new `bellhop` for this call.
     pub fn get(&self) -> Bellhop {
-        <Bellhop>::new(DeskGreetingProvider {})
+        {
+            let __snapfit_transient: Bellhop = {
+                let __snapfit_received_0 = DeskGreetingProvider {};
+                {
+                    let __snapfit_unchecked = <Bellhop>::new(__snapfit_received_0);
+                    (|| -> Bellhop { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
     }
 }
 ///Makes a new `usher` of `Desk` on every call of `get`, from the singletons it holds.
@@ -93,6 +108,15 @@ impl DeskUsherProvider {
     ///Builds a new `usher` for this call, with the context it is given.
     pub fn get(&self, context: &Visitor) -> Usher {
         let _ = context;
-        <Usher>::new(DeskGreetingProvider {})
+        {
+            let __snapfit_transient: Usher = {
+                let __snapfit_received_0 = DeskGreetingProvider {};
+                {
+                    let __snapfit_unchecked = <Usher>::new(__snapfit_received_0);
+                    (|| -> Usher { __snapfit_unchecked })()
+                }
+            };
+            __snapfit_transient
+        }
     }
 }
