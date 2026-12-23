@@ -7,8 +7,15 @@ impl Market {
     pub async fn get_quote(&self) -> Quote {
         {
             let __snapfit_transient: Quote = {
-                let __snapfit_awaited = <Quote>::new().await;
-                __snapfit_awaited
+                let __snapfit_unchecked = {
+                    let __snapfit_awaited = <Quote>::new().await;
+                    __snapfit_awaited
+                };
+                (|| {
+                    let __snapfit_checked: Quote;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             };
             __snapfit_transient
         }
@@ -23,14 +30,25 @@ impl Market {
             let __snapfit_transient: Offer = {
                 let __snapfit_received_0 = {
                     let __snapfit_transient: Quote = {
-                        let __snapfit_awaited = <Quote>::new().await;
-                        __snapfit_awaited
+                        let __snapfit_unchecked = {
+                            let __snapfit_awaited = <Quote>::new().await;
+                            __snapfit_awaited
+                        };
+                        (|| {
+                            let __snapfit_checked: Quote;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
                     };
                     __snapfit_transient
                 };
                 {
                     let __snapfit_unchecked = <Offer>::new(__snapfit_received_0);
-                    (|| -> Offer { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Offer;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

@@ -11,7 +11,7 @@ use crate::adapters::syntax::FieldSyntax;
 use crate::domain::{Call, Step, Wrapping};
 
 /// The call that builds a value, how the value is wrapped, and the type the
-/// call builds, which a factory's call leaves unnamed.
+/// call should build, absent for a factory's call, which its trait types.
 pub(super) struct Called<'a> {
     pub(super) call: TokenStream,
     pub(super) wrapping: Wrapping,

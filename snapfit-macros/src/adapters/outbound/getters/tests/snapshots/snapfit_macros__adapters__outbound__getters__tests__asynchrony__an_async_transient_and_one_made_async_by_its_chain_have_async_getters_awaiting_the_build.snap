@@ -15,8 +15,16 @@ impl Shop {
                     Vault,
                 > as ::std::clone::Clone>::clone(&self.vault);
                 {
-                    let __snapfit_awaited = <Session>::new(__snapfit_received_0).await;
-                    __snapfit_awaited
+                    let __snapfit_unchecked = {
+                        let __snapfit_awaited = <Session>::new(__snapfit_received_0)
+                            .await;
+                        __snapfit_awaited
+                    };
+                    (|| {
+                        let __snapfit_checked: Session;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient
@@ -38,16 +46,27 @@ impl Shop {
                             Vault,
                         > as ::std::clone::Clone>::clone(&self.vault);
                         {
-                            let __snapfit_awaited = <Session>::new(__snapfit_received_0)
-                                .await;
-                            __snapfit_awaited
+                            let __snapfit_unchecked = {
+                                let __snapfit_awaited = <Session>::new(__snapfit_received_0)
+                                    .await;
+                                __snapfit_awaited
+                            };
+                            (|| {
+                                let __snapfit_checked: Session;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
                         }
                     };
                     __snapfit_transient
                 };
                 {
                     let __snapfit_unchecked = <Report>::new(__snapfit_received_0);
-                    (|| -> Report { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Report;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient
@@ -68,7 +87,11 @@ impl Shop {
                 > as ::std::clone::Clone>::clone(&self.vault);
                 {
                     let __snapfit_unchecked = <Receipt>::new(__snapfit_received_0);
-                    (|| -> Receipt { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Receipt;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

@@ -47,7 +47,11 @@ impl DeskKeyProvider {
         {
             let __snapfit_transient: RoomKey = {
                 let __snapfit_unchecked = <RoomKey>::new();
-                (|| -> RoomKey { __snapfit_unchecked })()
+                (|| {
+                    let __snapfit_checked: RoomKey;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                })()
             };
             __snapfit_transient
         }
@@ -77,7 +81,11 @@ impl DeskBellhopProvider {
                 let __snapfit_received_0 = DeskGreetingProvider {};
                 {
                     let __snapfit_unchecked = <Bellhop>::new(__snapfit_received_0);
-                    (|| -> Bellhop { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Bellhop;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient
@@ -109,7 +117,11 @@ impl DeskUsherProvider {
                 let __snapfit_received_0 = DeskGreetingProvider {};
                 {
                     let __snapfit_unchecked = <Usher>::new(__snapfit_received_0);
-                    (|| -> Usher { __snapfit_unchecked })()
+                    (|| {
+                        let __snapfit_checked: Usher;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
                 }
             };
             __snapfit_transient

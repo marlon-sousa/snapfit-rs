@@ -53,10 +53,17 @@ fn a_singleton_is_passed_a_provider_built_from_the_locals_of_new() {
     assert_eq!(
         code,
         compact(quote! {
-            ::std::sync::Arc::new(<Checkout>::new(ShopCartProvider {
-                config: <Arc<ShopConfig> as ::std::clone::Clone>::clone(&__snapfit_config),
-                prices: <Prices as ::std::clone::Clone>::clone(&__snapfit_prices)
-            }))
+            ::std::sync::Arc::new({
+                let __snapfit_unchecked = <Checkout>::new(ShopCartProvider {
+                    config: <Arc<ShopConfig> as ::std::clone::Clone>::clone(&__snapfit_config),
+                    prices: <Prices as ::std::clone::Clone>::clone(&__snapfit_prices)
+                });
+                {
+                    let __snapfit_checked: Checkout;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                }
+            })
         })
     );
 }

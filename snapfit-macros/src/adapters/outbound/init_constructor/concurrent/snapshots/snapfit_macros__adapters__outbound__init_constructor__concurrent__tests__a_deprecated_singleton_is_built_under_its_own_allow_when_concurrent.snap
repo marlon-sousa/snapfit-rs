@@ -7,9 +7,14 @@ impl Yard {
     pub async fn new() -> Self {
         let __snapfit_build_config = {
             ::snapfit::__private::FutureExt::shared(async move {
-                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new(
-                    <Config>::fetched().await,
-                );
+                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new({
+                    let __snapfit_unchecked = <Config>::fetched().await;
+                    (|| {
+                        let __snapfit_checked: Config;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                });
                 ::std::sync::Arc::new(__snapfit_value)
             })
         };
@@ -19,14 +24,19 @@ impl Yard {
             );
             async move {
                 let __snapfit_config = __snapfit_build_config.await;
-                let __snapfit_value: Arc<Cart> = ::std::sync::Arc::new(
-                    <Cart>::later(
+                let __snapfit_value: Arc<Cart> = ::std::sync::Arc::new({
+                    let __snapfit_unchecked = <Cart>::later(
                             <Arc<
                                 Config,
                             > as ::std::clone::Clone>::clone(&__snapfit_config),
                         )
-                        .await,
-                );
+                        .await;
+                    (|| {
+                        let __snapfit_checked: Cart;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                });
                 __snapfit_value
             }
         };
