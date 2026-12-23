@@ -19,7 +19,7 @@ mod field_type;
 mod tests;
 
 pub(crate) use container_settings::{
-    Concurrency, ConcurrencySetting, Introspection, ParentSetting, TypeParameters,
+    Concurrency, ConcurrencySetting, Introspection, ParentSetting, PlannedPositions, TypeParameters,
 };
 pub(crate) use context::{
     BorrowedLifetimes, Borrowing, Context, PlainReference, SelfMention, StrayLifetime,
@@ -179,6 +179,8 @@ pub(crate) struct ContainerDeclaration<C, F, S = (), T = ()> {
     pub(crate) parent: Option<ParentSetting>,
     #[new(default)]
     pub(crate) introspection: Introspection,
+    #[new(default)]
+    pub(crate) planned_positions: PlannedPositions,
     #[new(default)]
     pub(crate) concurrency: ConcurrencySetting,
     /// `field_defaults(...)`: how the fields are built when they do not say.

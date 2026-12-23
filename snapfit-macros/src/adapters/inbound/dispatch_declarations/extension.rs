@@ -6,6 +6,7 @@ use proc_macro2::TokenStream;
 use super::super::type_inspector::compact_type_tokens;
 use super::site::Site;
 use super::{Extension, type_name_of};
+use crate::adapters::syntax::NamedType;
 use crate::domain::{DomainErrors, TypeName, Unreadability, Variant};
 
 /// `<Name>, [...]`.
@@ -35,7 +36,7 @@ pub(super) fn extension(
 fn listed(
     site: Site,
     type_name: TypeName,
-    list: Option<Vec<Variant<syn::Type>>>,
+    list: Option<Vec<Variant<NamedType>>>,
 ) -> Result<Extension, DomainErrors> {
     let variants = list.ok_or_else(|| site.without_list(&type_name))?;
     Ok(Extension::new(type_name, site.position, variants))

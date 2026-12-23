@@ -1,6 +1,7 @@
 use syn::parse_quote;
 
 use super::*;
+use crate::adapters::syntax::NamedType;
 use crate::domain::{DomainError, StaticDispatchProblem, Variant};
 
 mod refusals;
@@ -9,7 +10,7 @@ fn read(attrs: Vec<syn::Attribute>) -> Result<DispatchDeclarations, DomainErrors
     read_dispatch_declarations(&attrs)
 }
 
-fn names(variants: &[Variant<syn::Type>]) -> Vec<&str> {
+fn names(variants: &[Variant<NamedType>]) -> Vec<&str> {
     variants
         .iter()
         .map(|variant| variant.name.as_str())

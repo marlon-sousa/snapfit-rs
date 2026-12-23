@@ -1,6 +1,7 @@
 //! Adapter: reads the arguments of `#[container(...)]` into the container's
 //! settings, each problem at the setting it is about, and a setting written
-//! again refused beside the rest. Plays the role of its parent.
+//! again refused beside the rest; and the problems of the settings of any
+//! other `#[container]`. Plays the role of its parent.
 
 use itertools::Itertools;
 use proc_macro2::TokenStream;
@@ -10,7 +11,7 @@ use super::darling_models::{
     ContainerAttrMeta, Placed, ReadAttribute, Repeats, UnreadableAttribute, Written,
     WrittenSetting, read_alone, without_repeats, written_settings,
 };
-use crate::adapters::syntax::is_container_attribute;
+use crate::adapters::syntax::{ContainerPaths, attribute_arguments};
 use crate::domain::{
     Accepted, ArgumentProblem, DeclarationProblem, DomainError, DomainErrors, SettingList,
     SettingPlace,
@@ -29,12 +30,39 @@ pub(super) fn read_container_settings(
     } = written_settings(args.clone(), SettingList::Container).unwrap_or_default();
     let Repeats { kept, again, .. } = without_repeats(&settings, &shapes);
     let (alone, mut refused) = problems_alone(&kept);
+    let paths = ContainerPaths::of(&args, attrs);
     let (meta, repeated) = container_meta(args);
     refused.extend(repeated);
     refused.extend(again.iter().filter_map(read_alone).flat_map(every_problem));
-    let meta = DomainErrors::join(single_declaration(attrs), meta, |(), meta| meta);
+    let meta = DomainErrors::join(single_declaration(attrs, &paths), meta, |(), meta| meta);
     let meta = DomainErrors::join(meta, alone, |meta, ()| meta);
     Accepted::of(meta.and_then(read_settings), refused)
+}
+
+/// The arguments of another `#[container]` of the struct, and the problems
+/// of their settings, which it always has.
+pub(crate) struct OtherContainer {
+    pub(crate) args: TokenStream,
+    pub(crate) problems: DomainErrors,
+}
+
+/// Each other `#[container]` of `item` whose settings have problems, so that
+/// they are reported beside the refusal of the attribute itself.
+pub(crate) fn other_containers(
+    item: &syn::ItemStruct,
+    paths: &ContainerPaths,
+) -> Vec<OtherContainer> {
+    item.attrs
+        .iter()
+        .filter(|attr| paths.reach(attr))
+        .filter_map(refused_container)
+        .collect()
+}
+
+fn refused_container(attr: &syn::Attribute) -> Option<OtherContainer> {
+    let args = attribute_arguments(attr);
+    let read = read_container_settings(args.clone(), &[]).and_then(Accepted::finish);
+    read.err().map(|problems| OtherContainer { args, problems })
 }
 
 /// The settings are the macro's own arguments, with the refusal of each
@@ -52,8 +80,11 @@ fn container_meta(
 }
 
 /// Another `#[container]` left on the struct is a second declaration.
-fn single_declaration(attrs: &[syn::Attribute]) -> Result<(), DomainErrors> {
-    match attrs.iter().any(is_container_attribute) {
+fn single_declaration(
+    attrs: &[syn::Attribute],
+    paths: &ContainerPaths,
+) -> Result<(), DomainErrors> {
+    match attrs.iter().any(|attr| paths.reach(attr)) {
         true => Err(DeclarationProblem::MultipleContainerAttributes)?,
         false => Ok(()),
     }

@@ -1,0 +1,626 @@
+---
+source: snapfit-macros/src/adapters/outbound/user_allows/tests.rs
+expression: pretty(emit_container(&plan))
+---
+struct Shop {
+    #[allow(deprecated)]
+    old: Arc<Old>,
+    new: Arc<New>,
+    #[expect(deprecated)]
+    db: Arc<Db>,
+}
+#[doc(hidden)]
+impl ::snapfit::__private::Stored for Shop {
+    fn stored(&self) {
+        let _ = &self.old;
+        let _ = &self.new;
+        let _ = &self.db;
+        let _ = Self::try_get_till;
+        let _ = Self::try_get_cart;
+        let _ = Self::get_basket;
+        let _ = Self::get_till_provider;
+        let _ = Self::get_cart_provider;
+        let _ = Self::get_basket_provider;
+    }
+}
+const _: () = {
+    let _ = Shop::new;
+};
+///One of the implementations of `Database` that the container dispatches statically; `Db::of(value)` wraps one.
+#[allow(deprecated)]
+#[allow(private_interfaces)]
+type Db = ::snapfit::__private::Only<OldDb>;
+const _: () = {
+    #[diagnostic::on_unimplemented(
+        message = "`Db` cannot dispatch the trait `Database` that static_dispatch_for names, because the trait, or one of its supertraits, is not marked #[snapfit::static_dispatch], an implementation on its list does not implement it, or the implementations disagree on an associated type",
+        label = "`Db` does not implement `Database`",
+        note = "mark `Database` with #[snapfit::static_dispatch] where it is defined; an implementation that does not implement it is reported where its field or list names it; and give each associated type of `Database` the same type in every implementation on the list"
+    )]
+    trait __SnapfitShopDbDispatchesDatabase {}
+    #[diagnostic::do_not_recommend]
+    impl<__SnapfitDispatched: ?::core::marker::Sized> __SnapfitShopDbDispatchesDatabase
+    for __SnapfitDispatched
+    where
+        __SnapfitDispatched: Database,
+    {}
+    fn __snapfit_dispatches<
+        __SnapfitDispatched: ?::core::marker::Sized + __SnapfitShopDbDispatchesDatabase,
+    >() {}
+    let _ = __snapfit_dispatches::<Db>;
+    fn __snapfit_implements<__SnapfitDispatched: ?::core::marker::Sized>()
+    where
+        __SnapfitDispatched: Database,
+    {}
+    #[allow(deprecated)]
+    let _ = __snapfit_implements::<OldDb>;
+    let _ = ::core::marker::PhantomData::<self::OldDb>;
+    #[allow(deprecated)]
+    let _ = ::snapfit::__private::same_type::<self::OldDb, OldDb>;
+};
+impl Shop {
+    ///Builds `Shop` with each of its singletons, in the order their dependencies need.
+    pub fn new() -> Self {
+        #[allow(deprecated)]
+        let __snapfit_old: Arc<Old> = ::std::sync::Arc::new({
+            let __snapfit_unchecked = <Old>::new();
+            {
+                let __snapfit_checked: Old;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        });
+        let __snapfit_new: Arc<New> = ::std::sync::Arc::new({
+            let __snapfit_unchecked = <New>::new();
+            {
+                let __snapfit_checked: New;
+                (__snapfit_checked,) = (__snapfit_unchecked,);
+                __snapfit_checked
+            }
+        });
+        #[allow(deprecated)]
+        let __snapfit_db: Arc<Db> = ::std::sync::Arc::new(
+            <Db>::of({
+                let __snapfit_unchecked = <OldDb>::new();
+                {
+                    let __snapfit_checked: OldDb;
+                    (__snapfit_checked,) = (__snapfit_unchecked,);
+                    __snapfit_checked
+                }
+            }),
+        );
+        Self {
+            old: __snapfit_old,
+            new: __snapfit_new,
+            db: __snapfit_db,
+        }
+    }
+}
+impl ::std::default::Default for Shop {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+impl ::snapfit::Container for Shop {
+    fn new() -> Self {
+        Self::new()
+    }
+}
+impl Shop {
+    ///Returns a clone of `old`, built once with the container.
+    #[allow(deprecated)]
+    pub fn get_old(&self) -> Arc<Old> {
+        <Arc<Old> as ::std::clone::Clone>::clone(&self.old)
+    }
+    ///Returns a clone of `new`, built once with the container.
+    pub fn get_new(&self) -> Arc<New> {
+        <Arc<New> as ::std::clone::Clone>::clone(&self.new)
+    }
+    ///Returns a clone of `db`, built once with the container.
+    #[allow(deprecated)]
+    #[allow(private_interfaces)]
+    pub fn get_db(&self) -> Arc<Db> {
+        <Arc<Db> as ::std::clone::Clone>::clone(&self.db)
+    }
+    ///Builds a new `till` for this call, or returns the error of the first field that fails to build.
+    #[allow(deprecated)]
+    pub fn try_get_till(&self) -> ::std::result::Result<Till, ShopTillError> {
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Till = {
+                #[allow(deprecated)]
+                let __snapfit_received_0 = <Arc<
+                    Old,
+                > as ::std::clone::Clone>::clone(&self.old);
+                {
+                    let __snapfit_unchecked = match {
+                        let __snapfit_built = <Till>::open(__snapfit_received_0);
+                        let __snapfit_built: ::std::result::Result<_, Jammed> = ::snapfit::__private::TypedBuildResult::into_result(
+                            __snapfit_built,
+                        );
+                        __snapfit_built
+                    } {
+                        ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                        ::std::result::Result::Err(__snapfit_error) => {
+                            return ::std::result::Result::Err(
+                                ShopTillError::Till(__snapfit_error),
+                            );
+                        }
+                    };
+                    (|| {
+                        let __snapfit_checked: Till;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                }
+            };
+            __snapfit_transient
+        })
+    }
+    ///Returns a provider that makes a new `till` whenever it is asked.
+    pub fn get_till_provider(&self) -> ShopTillProvider {
+        ShopTillProvider {
+            #[allow(deprecated)]
+            old: <Arc<Old> as ::std::clone::Clone>::clone(&self.old),
+        }
+    }
+    ///Builds a new `cart` for this call, or returns the error of the first field that fails to build.
+    pub fn try_get_cart(&self) -> ::std::result::Result<Cart, ShopCartError> {
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Cart = {
+                #[allow(deprecated)]
+                let __snapfit_received_0 = <Arc<
+                    Old,
+                > as ::std::clone::Clone>::clone(&self.old);
+                let __snapfit_received_1 = <Arc<
+                    New,
+                > as ::std::clone::Clone>::clone(&self.new);
+                #[allow(deprecated)]
+                let __snapfit_received_2 = {
+                    let __snapfit_transient: Till = {
+                        #[allow(deprecated)]
+                        let __snapfit_received_0 = <Arc<
+                            Old,
+                        > as ::std::clone::Clone>::clone(&self.old);
+                        {
+                            let __snapfit_unchecked = match {
+                                let __snapfit_built = <Till>::open(__snapfit_received_0);
+                                let __snapfit_built: ::std::result::Result<_, Jammed> = ::snapfit::__private::TypedBuildResult::into_result(
+                                    __snapfit_built,
+                                );
+                                __snapfit_built
+                            } {
+                                ::std::result::Result::Ok(__snapfit_value) => {
+                                    __snapfit_value
+                                }
+                                ::std::result::Result::Err(__snapfit_error) => {
+                                    return ::std::result::Result::Err(
+                                        ShopCartError::Till(__snapfit_error),
+                                    );
+                                }
+                            };
+                            (|| {
+                                let __snapfit_checked: Till;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
+                        }
+                    };
+                    __snapfit_transient
+                };
+                {
+                    let __snapfit_unchecked = match {
+                        let __snapfit_built = <Cart>::new(
+                            __snapfit_received_0,
+                            __snapfit_received_1,
+                            __snapfit_received_2,
+                        );
+                        let __snapfit_built: ::std::result::Result<_, Torn> = ::snapfit::__private::TypedBuildResult::into_result(
+                            __snapfit_built,
+                        );
+                        __snapfit_built
+                    } {
+                        ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                        ::std::result::Result::Err(__snapfit_error) => {
+                            return ::std::result::Result::Err(
+                                ShopCartError::Cart(__snapfit_error),
+                            );
+                        }
+                    };
+                    (|| {
+                        let __snapfit_checked: Cart;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                }
+            };
+            __snapfit_transient
+        })
+    }
+    ///Returns a provider that makes a new `cart` whenever it is asked.
+    pub fn get_cart_provider(&self) -> ShopCartProvider {
+        ShopCartProvider {
+            #[allow(deprecated)]
+            old: <Arc<Old> as ::std::clone::Clone>::clone(&self.old),
+            new: <Arc<New> as ::std::clone::Clone>::clone(&self.new),
+        }
+    }
+    ///Builds a new `basket` for this call, with the context it is given.
+    pub fn get_basket(&self, context: u8) -> Basket {
+        {
+            #[allow(deprecated)]
+            let __snapfit_received_0 = <Arc<
+                Old,
+            > as ::std::clone::Clone>::clone(&self.old);
+            let __snapfit_received_1 = <Arc<
+                New,
+            > as ::std::clone::Clone>::clone(&self.new);
+            <Shop as ShopFactories>::build_basket(ShopBasketInputs {
+                old: __snapfit_received_0,
+                new: __snapfit_received_1,
+                context,
+            })
+        }
+    }
+    ///Returns a provider that makes a new `basket` whenever it is asked.
+    pub fn get_basket_provider(&self) -> ShopBasketProvider {
+        ShopBasketProvider {
+            #[allow(deprecated)]
+            old: <Arc<Old> as ::std::clone::Clone>::clone(&self.old),
+            new: <Arc<New> as ::std::clone::Clone>::clone(&self.new),
+        }
+    }
+}
+///The factories of `Shop`, one for each field marked `build = factory`, which you implement on `Shop`.
+trait ShopFactories {
+    ///Builds `basket` from its inputs.
+    fn build_basket(inputs: ShopBasketInputs) -> Basket;
+}
+///The dependencies `basket` is built from, by name, passed to `ShopFactories::build_basket`.
+struct ShopBasketInputs {
+    ///The container's `old`.
+    #[allow(deprecated)]
+    pub old: Arc<Old>,
+    ///The container's `new`.
+    pub new: Arc<New>,
+    ///The context the caller passed to build `basket` with.
+    pub context: u8,
+}
+///The field whose build failed while `till` of `Shop` was built, holding that field's own error.
+#[derive(::std::fmt::Debug)]
+#[allow(private_interfaces)]
+enum ShopTillError {
+    ///`till` failed to build, with this error.
+    #[allow(deprecated)]
+    Till(Jammed),
+}
+impl ::std::fmt::Display for ShopTillError {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        match self {
+            Self::Till(_) => {
+                __snapfit_formatter
+                    .write_str("snapfit could not build the field `till` of `Shop`")
+            }
+        }
+    }
+}
+impl ::std::error::Error for ShopTillError {
+    fn source(&self) -> ::std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match self {
+            Self::Till(__snapfit_error) => {
+                ::std::option::Option::Some(
+                    Shop::__snapfit_error_source_till(__snapfit_error),
+                )
+            }
+        }
+    }
+}
+impl ::std::convert::From<ShopTillError> for ::snapfit::BuildError {
+    fn from(__snapfit_error: ShopTillError) -> Self {
+        match __snapfit_error {
+            ShopTillError::Till(__snapfit_error) => {
+                Shop::__snapfit_error_into_till(__snapfit_error)
+            }
+        }
+    }
+}
+///The field whose build failed while `cart` of `Shop` was built, holding that field's own error.
+#[derive(::std::fmt::Debug)]
+#[allow(private_interfaces)]
+enum ShopCartError {
+    ///`till` failed to build, with this error.
+    #[allow(deprecated)]
+    Till(Jammed),
+    ///`cart` failed to build, with this error.
+    Cart(Torn),
+}
+impl ::std::fmt::Display for ShopCartError {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        match self {
+            Self::Till(_) => {
+                __snapfit_formatter
+                    .write_str("snapfit could not build the field `till` of `Shop`")
+            }
+            Self::Cart(_) => {
+                __snapfit_formatter
+                    .write_str("snapfit could not build the field `cart` of `Shop`")
+            }
+        }
+    }
+}
+impl ::std::error::Error for ShopCartError {
+    fn source(&self) -> ::std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match self {
+            Self::Till(__snapfit_error) => {
+                ::std::option::Option::Some(
+                    Shop::__snapfit_error_source_till(__snapfit_error),
+                )
+            }
+            Self::Cart(__snapfit_error) => {
+                ::std::option::Option::Some(
+                    Shop::__snapfit_error_source_cart(__snapfit_error),
+                )
+            }
+        }
+    }
+}
+impl ::std::convert::From<ShopCartError> for ::snapfit::BuildError {
+    fn from(__snapfit_error: ShopCartError) -> Self {
+        match __snapfit_error {
+            ShopCartError::Till(__snapfit_error) => {
+                Shop::__snapfit_error_into_till(__snapfit_error)
+            }
+            ShopCartError::Cart(__snapfit_error) => {
+                Shop::__snapfit_error_into_cart(__snapfit_error)
+            }
+        }
+    }
+}
+impl Shop {
+    #[doc(hidden)]
+    #[allow(deprecated)]
+    fn __snapfit_error_source_till(
+        __snapfit_error: &Jammed,
+    ) -> &(dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static) {
+        __snapfit_error
+    }
+    #[doc(hidden)]
+    #[allow(deprecated)]
+    fn __snapfit_error_into_till(__snapfit_error: Jammed) -> ::snapfit::BuildError {
+        match ::snapfit::__private::BuildResult::into_build_result(
+            ::std::result::Result::<
+                ::std::convert::Infallible,
+                Jammed,
+            >::Err(__snapfit_error),
+            "Shop",
+            "till",
+        ) {
+            ::std::result::Result::Ok(__snapfit_never) => match __snapfit_never {}
+            ::std::result::Result::Err(__snapfit_error) => __snapfit_error,
+        }
+    }
+    #[doc(hidden)]
+    fn __snapfit_error_source_cart(
+        __snapfit_error: &Torn,
+    ) -> &(dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static) {
+        __snapfit_error
+    }
+    #[doc(hidden)]
+    fn __snapfit_error_into_cart(__snapfit_error: Torn) -> ::snapfit::BuildError {
+        match ::snapfit::__private::BuildResult::into_build_result(
+            ::std::result::Result::<
+                ::std::convert::Infallible,
+                Torn,
+            >::Err(__snapfit_error),
+            "Shop",
+            "cart",
+        ) {
+            ::std::result::Result::Ok(__snapfit_never) => match __snapfit_never {}
+            ::std::result::Result::Err(__snapfit_error) => __snapfit_error,
+        }
+    }
+}
+///Makes a new `till` of `Shop` on every call of `get`, from the singletons it holds.
+struct ShopTillProvider {
+    #[allow(deprecated)]
+    old: Arc<Old>,
+}
+impl ::std::clone::Clone for ShopTillProvider {
+    #[inline]
+    fn clone(&self) -> ShopTillProvider {
+        ShopTillProvider {
+            #[allow(deprecated)]
+            old: <Arc<Old> as ::std::clone::Clone>::clone(&self.old),
+        }
+    }
+}
+impl ::std::fmt::Debug for ShopTillProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("ShopTillProvider").finish_non_exhaustive()
+    }
+}
+impl ShopTillProvider {
+    ///Builds a new `till` for this call, or returns the error of the first field that fails to build.
+    #[allow(deprecated)]
+    pub fn get(&self) -> ::std::result::Result<Till, ShopTillError> {
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Till = {
+                #[allow(deprecated)]
+                let __snapfit_received_0 = <Arc<
+                    Old,
+                > as ::std::clone::Clone>::clone(&self.old);
+                {
+                    let __snapfit_unchecked = match {
+                        let __snapfit_built = <Till>::open(__snapfit_received_0);
+                        let __snapfit_built: ::std::result::Result<_, Jammed> = ::snapfit::__private::TypedBuildResult::into_result(
+                            __snapfit_built,
+                        );
+                        __snapfit_built
+                    } {
+                        ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                        ::std::result::Result::Err(__snapfit_error) => {
+                            return ::std::result::Result::Err(
+                                ShopTillError::Till(__snapfit_error),
+                            );
+                        }
+                    };
+                    (|| {
+                        let __snapfit_checked: Till;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                }
+            };
+            __snapfit_transient
+        })
+    }
+}
+///Makes a new `cart` of `Shop` on every call of `get`, from the singletons it holds.
+struct ShopCartProvider {
+    #[allow(deprecated)]
+    old: Arc<Old>,
+    new: Arc<New>,
+}
+impl ::std::clone::Clone for ShopCartProvider {
+    #[inline]
+    fn clone(&self) -> ShopCartProvider {
+        ShopCartProvider {
+            #[allow(deprecated)]
+            old: <Arc<Old> as ::std::clone::Clone>::clone(&self.old),
+            new: <Arc<New> as ::std::clone::Clone>::clone(&self.new),
+        }
+    }
+}
+impl ::std::fmt::Debug for ShopCartProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("ShopCartProvider").finish_non_exhaustive()
+    }
+}
+impl ShopCartProvider {
+    ///Builds a new `cart` for this call, or returns the error of the first field that fails to build.
+    pub fn get(&self) -> ::std::result::Result<Cart, ShopCartError> {
+        ::std::result::Result::Ok({
+            let __snapfit_transient: Cart = {
+                #[allow(deprecated)]
+                let __snapfit_received_0 = <Arc<
+                    Old,
+                > as ::std::clone::Clone>::clone(&self.old);
+                let __snapfit_received_1 = <Arc<
+                    New,
+                > as ::std::clone::Clone>::clone(&self.new);
+                #[allow(deprecated)]
+                let __snapfit_received_2 = {
+                    let __snapfit_transient: Till = {
+                        #[allow(deprecated)]
+                        let __snapfit_received_0 = <Arc<
+                            Old,
+                        > as ::std::clone::Clone>::clone(&self.old);
+                        {
+                            let __snapfit_unchecked = match {
+                                let __snapfit_built = <Till>::open(__snapfit_received_0);
+                                let __snapfit_built: ::std::result::Result<_, Jammed> = ::snapfit::__private::TypedBuildResult::into_result(
+                                    __snapfit_built,
+                                );
+                                __snapfit_built
+                            } {
+                                ::std::result::Result::Ok(__snapfit_value) => {
+                                    __snapfit_value
+                                }
+                                ::std::result::Result::Err(__snapfit_error) => {
+                                    return ::std::result::Result::Err(
+                                        ShopCartError::Till(__snapfit_error),
+                                    );
+                                }
+                            };
+                            (|| {
+                                let __snapfit_checked: Till;
+                                (__snapfit_checked,) = (__snapfit_unchecked,);
+                                __snapfit_checked
+                            })()
+                        }
+                    };
+                    __snapfit_transient
+                };
+                {
+                    let __snapfit_unchecked = match {
+                        let __snapfit_built = <Cart>::new(
+                            __snapfit_received_0,
+                            __snapfit_received_1,
+                            __snapfit_received_2,
+                        );
+                        let __snapfit_built: ::std::result::Result<_, Torn> = ::snapfit::__private::TypedBuildResult::into_result(
+                            __snapfit_built,
+                        );
+                        __snapfit_built
+                    } {
+                        ::std::result::Result::Ok(__snapfit_value) => __snapfit_value,
+                        ::std::result::Result::Err(__snapfit_error) => {
+                            return ::std::result::Result::Err(
+                                ShopCartError::Cart(__snapfit_error),
+                            );
+                        }
+                    };
+                    (|| {
+                        let __snapfit_checked: Cart;
+                        (__snapfit_checked,) = (__snapfit_unchecked,);
+                        __snapfit_checked
+                    })()
+                }
+            };
+            __snapfit_transient
+        })
+    }
+}
+///Makes a new `basket` of `Shop` on every call of `get`, from the singletons it holds.
+struct ShopBasketProvider {
+    #[allow(deprecated)]
+    old: Arc<Old>,
+    new: Arc<New>,
+}
+impl ::std::clone::Clone for ShopBasketProvider {
+    #[inline]
+    fn clone(&self) -> ShopBasketProvider {
+        ShopBasketProvider {
+            #[allow(deprecated)]
+            old: <Arc<Old> as ::std::clone::Clone>::clone(&self.old),
+            new: <Arc<New> as ::std::clone::Clone>::clone(&self.new),
+        }
+    }
+}
+impl ::std::fmt::Debug for ShopBasketProvider {
+    fn fmt(
+        &self,
+        __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
+    ) -> ::std::fmt::Result {
+        __snapfit_formatter.debug_struct("ShopBasketProvider").finish_non_exhaustive()
+    }
+}
+impl ShopBasketProvider {
+    ///Builds a new `basket` for this call, with the context it is given.
+    pub fn get(&self, context: u8) -> Basket {
+        {
+            #[allow(deprecated)]
+            let __snapfit_received_0 = <Arc<
+                Old,
+            > as ::std::clone::Clone>::clone(&self.old);
+            let __snapfit_received_1 = <Arc<
+                New,
+            > as ::std::clone::Clone>::clone(&self.new);
+            <Shop as ShopFactories>::build_basket(ShopBasketInputs {
+                old: __snapfit_received_0,
+                new: __snapfit_received_1,
+                context,
+            })
+        }
+    }
+}

@@ -9,6 +9,7 @@ use syn::ext::IdentExt;
 
 use super::deprecation::container_name;
 use super::expr::built_type;
+use super::user_allows::user_allows;
 use crate::adapters::syntax::{FieldSyntax, Plan};
 use crate::domain::Step;
 
@@ -42,8 +43,10 @@ pub(super) fn emit_hidden_functions(plan: &Plan<'_>) -> TokenStream {
 fn hidden_function(step: &Rc<Step<&FieldSyntax>>) -> Option<TokenStream> {
     let built_type = built_type(step)?;
     let function = hidden_function_ident(&step.syntax.ident);
+    let allows = user_allows(step.syntax);
     Some(quote! {
         #[doc(hidden)]
+        #allows
         fn #function(_: &#built_type) {}
     })
 }

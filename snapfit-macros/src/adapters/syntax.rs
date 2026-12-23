@@ -2,14 +2,18 @@
 //! declaration and the outbound adapter writes back out.
 
 mod attributes;
+mod container_paths;
+mod crate_setting;
 mod settings;
 mod spans;
 mod words;
 
 pub(crate) use attributes::{
-    FieldAttribute, attribute_word, is_container_attribute, is_dispatch_attribute,
+    FieldAttribute, attribute_arguments, attribute_word, is_dispatch_attribute,
     is_snapfit_attribute, is_static_dispatch_attribute, is_user_attribute,
 };
+pub(crate) use container_paths::ContainerPaths;
+pub(crate) use crate_setting::readable_crate_path;
 pub(crate) use settings::{
     entries, next_raw_token, reads_to_its_end, setting_path, settings, type_value, values_listed,
 };
@@ -30,7 +34,7 @@ mod conditional;
 mod lint_levels;
 
 pub(crate) use conditional::{conditional_part, is_cfg_or_cfg_attr, is_conditional};
-pub(crate) use lint_levels::{deprecation_allows, is_deprecated, kept_allows};
+pub(crate) use lint_levels::{deprecation_allows, is_deprecated, kept_allows, written_allows};
 
 /// The container struct, apart from its fields.
 #[derive(Debug, Clone)]
@@ -85,6 +89,15 @@ pub(crate) struct BuilderSyntax {
     pub(crate) finish: syn::Ident,
 }
 
+/// A type a field, or a list of the container, names, with the allows of
+/// the field, which hold where snapfit writes that type outside what it
+/// writes for the field alone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct NamedType {
+    pub(crate) ty: syn::Type,
+    pub(crate) allows: Vec<syn::Meta>,
+}
+
 /// `static_dispatch_for(<Trait> as <Name>)`, as the user wrote it.
 #[derive(Debug, Clone)]
 pub(crate) struct DispatchSyntax {
@@ -106,18 +119,18 @@ pub(crate) struct TraitSyntax {
 }
 
 pub(crate) type Declaration =
-    ContainerDeclaration<ContainerSyntax, FieldSyntax, DispatchSyntax, syn::Type>;
+    ContainerDeclaration<ContainerSyntax, FieldSyntax, DispatchSyntax, NamedType>;
 pub(crate) type DispatchDeclaration =
     DispatchAttribute<TraitSyntax, syn::TraitItemFn, syn::TraitItemType>;
 pub(crate) type TraitPlan<'a> =
     DispatchPlan<&'a TraitSyntax, &'a syn::TraitItemFn, &'a syn::TraitItemType>;
-pub(crate) type FieldDeclaration = DependencyDeclaration<FieldSyntax, syn::Type>;
+pub(crate) type FieldDeclaration = DependencyDeclaration<FieldSyntax, NamedType>;
 pub(crate) type Plan<'a> =
-    ConstructionPlan<&'a ContainerSyntax, &'a FieldSyntax, DispatchSyntax, syn::Type>;
-pub(crate) type DispatchedTypeSyntax = DispatchedTypePlan<DispatchSyntax, syn::Type>;
-pub(crate) type DispatchedTypeFallbackSyntax = DispatchedTypeFallback<DispatchSyntax, syn::Type>;
+    ConstructionPlan<&'a ContainerSyntax, &'a FieldSyntax, DispatchSyntax, NamedType>;
+pub(crate) type DispatchedTypeSyntax = DispatchedTypePlan<DispatchSyntax, NamedType>;
+pub(crate) type DispatchedTypeFallbackSyntax = DispatchedTypeFallback<DispatchSyntax, NamedType>;
 pub(crate) type DispatchedTypeDeclarationSyntax = DispatchedTypeDeclaration<DispatchSyntax>;
-pub(crate) type DispatchExtensionSyntax = DispatchExtension<syn::Type>;
+pub(crate) type DispatchExtensionSyntax = DispatchExtension<NamedType>;
 
 /// What of a struct can be read, each part on its own, for the aliases a
 /// refused container still writes.
