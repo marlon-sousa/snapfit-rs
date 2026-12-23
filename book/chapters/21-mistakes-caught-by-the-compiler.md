@@ -74,6 +74,20 @@ name: ch21_async_fn_without_async
 
 Sometimes the compiler adds a suggestion of its own: "consider `await`ing on the `Future`", with `.await` written right after the field's type, as in `db: Database.await`. Older compilers offer it, even when the code around the field already waits, such as for a singleton of a container that waits for another singleton; a recent one keeps it to itself. It's a fair guess for ordinary code, but a field's type is no place to await anything, so let's not follow it here. The fix is still `async = true`.
 
+## A singleton that wants a transient's value
+
+This one is easy to run into when we start using transients. Our till prints the time on every receipt, so we give the shop a `Clock` that reads the time when it's built. Every receipt needs a new reading, so `clock` is a `#[transient]`. The till lists it in its `deps`, and its `new` asks for a `Clock`, the way it would ask for anything else. That looks right, but the build stops, and the compiler points at the clock's type:
+
+```compile-error
+name: ch21_singleton_takes_a_transients_value
+```
+
+"Expected `Clock`" is what the till's `new` asks for, and "found `ShopClockProvider`" is what the container gives it. The till is a singleton, built once, so a clock handed to it would show the time the shop opened on every receipt of the day. That's why the container hands a singleton the transient's provider instead, as [Chapter 16](16-a-fresh-value-for-every-use.md) shows: not one reading of the time, but a way to take a new one.
+
+Further down, the message also points at `Till`, in the container, with "arguments to this function are incorrect". That's the component to change, because its `new` is the one asking for a `Clock`.
+
+The container is fine as it is. Let `Till::new` take a `ShopClockProvider`, keep it in the struct in place of the `Clock`, and call its `get()` for each receipt. Each call builds a new `Clock`, with the time of that moment. If you'd rather the till didn't name a type the container writes, [Chapter 16](16-a-fresh-value-for-every-use.md) ends with a till that takes any function making the value instead. A factory in the container then makes that function from the provider.
+
 ## Several mistakes at once
 
 `snapfit` doesn't stop at the first problem. Every unknown name and every circle is its own error, at its own field, in the same `cargo build`, so you can fix them all in one go. Here `db` names a field that doesn't exist, and `orders` and `stock` need each other:
@@ -99,6 +113,7 @@ name: ch21_tuple_struct_container
 ## Which problem this solves
 
 1. **Run-time failures** ([Chapter 3](03-who-builds-everything.md)): a dependency that doesn't exist, a circle, a constructor name that can't be read, or a setting that is misplaced, missing its value or has nothing to do stops `cargo build`, with an error at the field or the setting. The program never starts with a broken graph.
+2. **Sharing by convention** ([Chapter 3](03-who-builds-everything.md)): once a field says `#[transient]`, a singleton can't be handed one of its values to keep by accident. If the singleton's `new` asks for the value itself, the build stops, rather than quietly sharing one value with everybody.
 
 ## Remember
 
@@ -106,3 +121,4 @@ name: ch21_tuple_struct_container
 2. To break a circle, move the logic both services share into a third plain struct, and let both depend on it.
 3. Fix the errors in any order: each one is about its own field, or about the container. After you fix a field `snapfit` couldn't read, the next build may report problems in the graph that it couldn't check before.
 4. "Found future" at a field means that what builds it waits: the field needs `async = true`, not the `.await` the compiler may suggest.
+5. "Found" a type whose name ends in `Provider` means that a component, usually a singleton, asked for a transient's value where the container passes its provider: take the provider instead, and call `get()` whenever you need a fresh value.
