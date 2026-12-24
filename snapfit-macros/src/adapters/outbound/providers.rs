@@ -117,7 +117,9 @@ fn emit_provider(step: &Step<&FieldSyntax>, plan: &Plan<'_>, site: Site<'_>) -> 
 
         impl ::std::fmt::Debug for #provider {
             fn fmt(&self, __snapfit_formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-                __snapfit_formatter.debug_struct(#shown).finish_non_exhaustive()
+                ::std::fmt::DebugStruct::finish_non_exhaustive(
+                    &mut __snapfit_formatter.debug_struct(#shown),
+                )
             }
         }
 

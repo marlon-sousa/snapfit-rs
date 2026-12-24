@@ -443,7 +443,9 @@ impl ::std::fmt::Debug for ShopTillProvider {
         &self,
         __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
     ) -> ::std::fmt::Result {
-        __snapfit_formatter.debug_struct("ShopTillProvider").finish_non_exhaustive()
+        ::std::fmt::DebugStruct::finish_non_exhaustive(
+            &mut __snapfit_formatter.debug_struct("ShopTillProvider"),
+        )
     }
 }
 impl ShopTillProvider {
@@ -503,7 +505,9 @@ impl ::std::fmt::Debug for ShopCartProvider {
         &self,
         __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
     ) -> ::std::fmt::Result {
-        __snapfit_formatter.debug_struct("ShopCartProvider").finish_non_exhaustive()
+        ::std::fmt::DebugStruct::finish_non_exhaustive(
+            &mut __snapfit_formatter.debug_struct("ShopCartProvider"),
+        )
     }
 }
 impl ShopCartProvider {
@@ -602,7 +606,9 @@ impl ::std::fmt::Debug for ShopBasketProvider {
         &self,
         __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
     ) -> ::std::fmt::Result {
-        __snapfit_formatter.debug_struct("ShopBasketProvider").finish_non_exhaustive()
+        ::std::fmt::DebugStruct::finish_non_exhaustive(
+            &mut __snapfit_formatter.debug_struct("ShopBasketProvider"),
+        )
     }
 }
 impl ShopBasketProvider {

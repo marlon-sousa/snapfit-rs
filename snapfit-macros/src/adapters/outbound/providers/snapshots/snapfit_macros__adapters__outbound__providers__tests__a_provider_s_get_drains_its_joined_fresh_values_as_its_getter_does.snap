@@ -15,7 +15,9 @@ impl ::std::fmt::Debug for AgencyQuoteProvider {
         &self,
         __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
     ) -> ::std::fmt::Result {
-        __snapfit_formatter.debug_struct("AgencyQuoteProvider").finish_non_exhaustive()
+        ::std::fmt::DebugStruct::finish_non_exhaustive(
+            &mut __snapfit_formatter.debug_struct("AgencyQuoteProvider"),
+        )
     }
 }
 impl AgencyQuoteProvider {
@@ -41,7 +43,9 @@ impl ::std::fmt::Debug for AgencyRateProvider {
         &self,
         __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
     ) -> ::std::fmt::Result {
-        __snapfit_formatter.debug_struct("AgencyRateProvider").finish_non_exhaustive()
+        ::std::fmt::DebugStruct::finish_non_exhaustive(
+            &mut __snapfit_formatter.debug_struct("AgencyRateProvider"),
+        )
     }
 }
 impl AgencyRateProvider {
@@ -87,7 +91,9 @@ impl ::std::fmt::Debug for AgencyBookingProvider {
         &self,
         __snapfit_formatter: &mut ::std::fmt::Formatter<'_>,
     ) -> ::std::fmt::Result {
-        __snapfit_formatter.debug_struct("AgencyBookingProvider").finish_non_exhaustive()
+        ::std::fmt::DebugStruct::finish_non_exhaustive(
+            &mut __snapfit_formatter.debug_struct("AgencyBookingProvider"),
+        )
     }
 }
 impl AgencyBookingProvider {

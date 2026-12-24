@@ -17,11 +17,19 @@ pub trait Everywhere: Sized {
         None
     }
 
+    fn debug_struct(self) -> Option<Self> {
+        None
+    }
+
     fn fail(self) -> Option<Self> {
         None
     }
 
     fn finish(self) -> Option<Self> {
+        None
+    }
+
+    fn finish_non_exhaustive(self) -> Option<Self> {
         None
     }
 
@@ -54,6 +62,10 @@ pub trait Everywhere: Sized {
     }
 
     fn try_unwrap(self) -> Option<Self> {
+        None
+    }
+
+    fn write_str(self) -> Option<Self> {
         None
     }
 }
