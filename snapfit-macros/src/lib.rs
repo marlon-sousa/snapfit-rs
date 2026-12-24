@@ -23,6 +23,19 @@ use proc_macro::TokenStream;
 /// `snapfit::AsyncContainer` or `snapfit::AsyncFallibleContainer` instead;
 /// its singletons' getters stay synchronous.
 ///
+/// Two settings of the container itself concern its fields as a whole.
+/// `#[container(field_defaults(leaf_build = default, async = true, fallible = true))]`
+/// says once what a field that does not say gets: `leaf_build` is how the
+/// fields with no `deps` and no `build` of their own are built, and `async`
+/// and `fallible` reach every field, singleton or transient. Each of the
+/// three is optional, and a field's own setting always wins, such as the
+/// `async = false, fallible = false` a field built by `Default` needs there,
+/// since `Default` can neither be awaited nor fail.
+/// `#[container(concurrent_build = true)]` builds each singleton as soon as
+/// the singletons it needs are built, instead of one after another, and
+/// builds the fresh async values a transient receives concurrently too; it
+/// is refused on a container with nothing async.
+///
 /// A field marked `#[transient]`, with the same settings, plus `context` and
 /// `error`, is left out of the struct and built afresh on every call of its
 /// getter. A transient that is awaited, itself with `async = true` or through
@@ -57,7 +70,7 @@ use proc_macro::TokenStream;
 /// implementation it holds through a `match`.
 ///
 /// A crate that depends on snapfit under another name, such as
-/// `di = { package = "snapfit", version = "0.4" }`, writes
+/// `di = { package = "snapfit", version = "0.5" }`, writes
 /// `#[di::container(crate = di)]`, so that the code the macro writes reaches
 /// snapfit through `di` instead of `::snapfit`.
 ///
@@ -66,8 +79,11 @@ use proc_macro::TokenStream;
 /// edition of this release, teaches it step by step, with
 /// [fields typed as their trait](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/11-choosing-an-implementation/),
 /// [static dispatch](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/13-static-dispatch/),
-/// [transients and providers](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/16-a-fresh-value-for-every-use/)
-/// and [contexts and transients that can fail](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/17-values-only-the-caller-knows/).
+/// [transients and providers](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/16-a-fresh-value-for-every-use/),
+/// [contexts and transients that can fail](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/17-values-only-the-caller-knows/),
+/// [async fields and `field_defaults`](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/18-waiting-while-the-shop-starts/),
+/// [concurrent builds](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/19-starting-several-things-at-once/)
+/// and [async transients](https://marlon-sousa.github.io/snapfit-rs/book/v0.4.0/20-fresh-values-that-wait/).
 #[proc_macro_attribute]
 pub fn container(args: TokenStream, input: TokenStream) -> TokenStream {
     expansion::container_attribute(args.into(), input.into()).into()

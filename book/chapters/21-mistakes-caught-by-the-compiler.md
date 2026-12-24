@@ -108,7 +108,7 @@ name: ch21_tuple_struct_container
 
 1. **First, `snapfit` reads the struct.** When the compiler expands `#[container]`, `snapfit` reads every field and its attribute. A field it can't read, such as one whose constructor name is in quotes, is reported at that field.
 2. **Then it checks the graph.** It visits the fields in the order you declared them, and orders each one after the fields it needs. On the way, it reports every name in `deps` that isn't a field, and every circle, told from the first field of that circle you declared.
-3. **Then it reports.** Each problem becomes its own error: a sentence that points at the attribute of the field it is about, at the container setting it is about, or at the container's name when no single field or setting is to blame. All the fields it can't read are reported together, and the graph is checked once every field can be read; then all the problems in the graph are reported together. `new()` or `try_new()`, and the getters, are generated only once every problem is fixed.
+3. **Then it reports.** Each problem becomes its own error: a sentence that points at what it is about. That is the field, its attribute or one of its settings; a setting of the container, or an attribute under it, such as `static_dispatch_for`; or, when nothing smaller is to blame, the container's name. All the fields it can't read are reported together, and the graph is checked once every field can be read; then all the problems in the graph are reported together. `new()` or `try_new()`, and the getters, are generated only once every problem is fixed.
 
 ## Which problem this solves
 

@@ -126,6 +126,15 @@ Feature: Building an async container's singletons concurrently
     And the compiler output should not mention "#[container"
 
   @v0_5_0
+  Scenario: Only a container built concurrently that shares a singleton that is Send but not Sync, itself or through a provider, is refused where it is spawned
+    Given an invalid container fixture "concurrent_shared_singleton_not_sync_spawned"
+    When the fixture is compiled
+    Then the error at line 111 of the fixture should say "future cannot be sent between threads safely"
+    And the error at line 112 of the fixture should say "future cannot be sent between threads safely"
+    And the error at line 113 of the fixture should say "future cannot be sent between threads safely"
+    And the compiler should report 3 errors
+
+  @v0_5_0
   Scenario Outline: A joined fresh value whose call builds another type is rustc's own error at its field alone
     Given an invalid container fixture "<fixture>"
     When the fixture is compiled
