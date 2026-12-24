@@ -25,6 +25,7 @@ mod tests;
 
 use proc_macro2::TokenStream;
 
+pub(crate) use container_attribute::{OtherContainer, other_containers};
 pub(crate) use dispatched_trait::read_dispatch_attribute;
 pub(crate) use runtime_path::readable_runtime_path;
 #[cfg(test)]
