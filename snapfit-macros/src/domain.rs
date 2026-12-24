@@ -12,8 +12,8 @@ pub(crate) use declaration::{
     BorrowedLifetimes, Borrowing, BuilderMethods, Concurrency, ConcurrencySetting, Construction,
     Constructor, ContainerDeclaration, Context, DependencyDeclaration, Execution, Fallibility,
     FieldDefaults, FieldSetting, Implementation, Introspection, Lifecycle, ParentSetting,
-    PlainReference, Prerequisite, SelfMention, StrayLifetime, TypeParameters, TypeShape,
-    TypeSpelling, VariantNaming,
+    PlainReference, PlannedPositions, Prerequisite, SelfMention, StrayLifetime, TypeParameters,
+    TypeShape, TypeSpelling, VariantNaming,
 };
 pub(crate) use dispatch_plan::{DispatchPlan, ForwardedItem, Rebuilding};
 pub(crate) use dispatched_trait::{

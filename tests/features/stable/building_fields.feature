@@ -157,7 +157,7 @@ Feature: Choosing how a field is built
     When the fixture is compiled
     Then compilation should fail with "#[container(parent = ...)] is planned for a future version of snapfit and is not implemented yet"
     And the compiler output should not mention "Unexpected meta-item"
-    And the error should point at line 8 of the fixture
+    And the error should point at line 7 of the fixture
     And the compiler should report 1 errors
 
   @v0_1_0 @regression

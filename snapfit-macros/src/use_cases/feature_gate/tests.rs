@@ -3,7 +3,7 @@ use rstest::rstest;
 use super::*;
 use crate::domain::{
     Construction, Constructor, Execution, Fallibility, FunctionName, Introspection, Lifecycle,
-    ParentSetting, TypeName,
+    ParentSetting, PlannedPositions, SettingPlace, TypeName,
 };
 use crate::test_support::{builder, container, dependency, prerequisites};
 
@@ -85,6 +85,29 @@ fn a_parent_written_with_no_value_is_refused_as_planned() {
         features(&planned_refusals(&bare_parent)),
         [planned("#[container(parent = ...)]")]
     );
+}
+
+#[rstest]
+#[case::at_each_setting_when_its_place_is_known(Some(1), Some(0))]
+#[case::at_the_container_when_its_place_is_unknown(None, None)]
+fn a_planned_setting_is_refused(
+    #[case] parent: Option<usize>,
+    #[case] introspection: Option<usize>,
+) {
+    let mut declared = container(vec![dependency("clock", &[])]);
+    declared.parent = Some(ParentSetting::Bare);
+    declared.introspection = Introspection::On;
+    declared.planned_positions = PlannedPositions::new(
+        parent.map(SettingPosition::new),
+        introspection.map(SettingPosition::new),
+    );
+
+    let places: Vec<_> = planned_refusals(&declared)
+        .iter()
+        .map(DomainError::setting_place)
+        .collect();
+    let at = |index| SettingPlace::Container(SettingPosition::new(index));
+    assert_eq!(places, [parent.map(at), introspection.map(at)]);
 }
 
 #[test]

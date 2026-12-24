@@ -49,3 +49,13 @@ pub(crate) struct ConcurrencySetting {
     pub(crate) concurrency: Concurrency,
     pub(crate) position: Option<SettingPosition>,
 }
+
+/// Where the container's planned settings, `parent` and `introspection`, are
+/// written among the settings of `#[container]`, when they are and the
+/// settings can be counted. A position does not mean that the feature is
+/// used: `introspection = false` has one.
+#[derive(new, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct PlannedPositions {
+    pub(crate) parent: Option<SettingPosition>,
+    pub(crate) introspection: Option<SettingPosition>,
+}

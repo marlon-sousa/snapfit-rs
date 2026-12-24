@@ -2,42 +2,49 @@
 
 use crate::domain::{
     ContainerDeclaration, DependencyDeclaration, DependencyName, DomainError, Feature,
-    FeatureProblem,
+    FeatureProblem, SettingPosition,
 };
 
 #[cfg(test)]
 mod tests;
 
-/// Every use of a planned feature, with no code generation yet, in
-/// declaration order.
+/// Every use of a planned feature, with no code generation yet: the
+/// container's first, each of its settings refused where it is written, then
+/// each field's in declaration order.
 pub(crate) fn planned_refusals<C, F, S, T>(
     container: &ContainerDeclaration<C, F, S, T>,
 ) -> Vec<DomainError> {
-    planned_features(container)
-        .map(not_yet_implemented)
+    let of_the_fields = container
+        .dependencies
+        .iter()
+        .flat_map(planned_features_of)
+        .map(not_yet_implemented);
+    refusals_of_the_container(container)
+        .chain(of_the_fields)
         .collect()
 }
 
-fn planned_features<C, F, S, T>(
+fn refusals_of_the_container<C, F, S, T>(
     container: &ContainerDeclaration<C, F, S, T>,
-) -> impl Iterator<Item = Feature> + '_ {
+) -> impl Iterator<Item = DomainError> {
+    let positions = container.planned_positions;
     let generic = container
         .type_parameters
         .is_declared()
-        .then(|| generic_container(container));
+        .then(|| not_yet_implemented(generic_container(container)));
     let parent = container
         .parent
         .is_some()
-        .then_some(Feature::ParentContainer);
+        .then(|| planned_setting(Feature::ParentContainer, positions.parent));
     let introspection = container
         .introspection
         .is_on()
-        .then_some(Feature::Introspection);
-    generic
-        .into_iter()
-        .chain(parent)
-        .chain(introspection)
-        .chain(container.dependencies.iter().flat_map(planned_features_of))
+        .then(|| planned_setting(Feature::Introspection, positions.introspection));
+    generic.into_iter().chain(parent).chain(introspection)
+}
+
+fn planned_setting(feature: Feature, position: Option<SettingPosition>) -> DomainError {
+    not_yet_implemented(feature).at_container_setting(position)
 }
 
 fn planned_features_of<F, T>(dependency: &DependencyDeclaration<F, T>) -> Vec<Feature> {
