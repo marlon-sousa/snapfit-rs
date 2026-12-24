@@ -5,9 +5,11 @@ use derive_new::new;
 
 use super::spelling::without_self_paths;
 
-/// A type spelt with every raw identifier written plain, the only thing a
-/// policy compares types by. The words of an error quote the type as the
-/// user wrote it, from its [`TypeName`](super::TypeName), instead.
+/// A type spelt with every raw identifier written plain, and with
+/// parentheses around a trait object of several bounds and around no other
+/// type, the only thing a policy compares types by. The words of an error
+/// quote the type as the user wrote it, from its
+/// [`TypeName`](super::TypeName), instead.
 #[derive(new, Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TypeKey {
     #[new(into)]

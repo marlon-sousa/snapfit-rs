@@ -12,6 +12,31 @@ Feature: Generated code follows the container as written
     And the database should hold the container's fully qualified config singleton
     And the field whose deps write config as r#config should hold that same config singleton
 
+  @v0_5_0 @regression
+  Scenario: A type written in parentheses, on a field or in a setting, is read as the type inside them
+    Given a container fixture "types_in_parentheses" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
+  @v0_5_0
+  Scenario: Parentheses a type does not need are reported by rustc once, where the user wrote them, and never at a list's entry spelt as an implementation already held
+    Given a container fixture "unused_parentheses_around_types" for clippy
+    When the fixture is linted with clippy
+    Then clippy should warn at line 72, saying "unnecessary parentheses around type"
+    And clippy should warn at line 73, saying "unnecessary parentheses around type"
+    And clippy should warn at line 75, saying "unnecessary parentheses around type"
+    And clippy should warn at line 76, saying "unnecessary parentheses around type"
+    And clippy should warn at line 77, saying "unnecessary parentheses around type"
+    And clippy should warn at line 78, saying "unnecessary parentheses around type"
+    And clippy should warn at line 81, saying "unnecessary parentheses around type"
+    And clippy should warn at line 99, saying "unnecessary parentheses around type"
+    And clippy should warn at line 100, saying "unnecessary parentheses around type"
+    And clippy should warn at line 106, saying "unnecessary parentheses around type"
+    And clippy should warn at line 108, saying "unnecessary parentheses around type"
+    And clippy should warn at line 135, saying "unnecessary parentheses around type"
+    And clippy should warn at line 141, saying "unnecessary parentheses around type"
+    And clippy should report 13 warnings
+
   @v0_1_0 @regression
   Scenario: A field named like a unit struct in scope does not clash with the generated code
     Given a container whose non-snake-case field is named like a unit struct in scope

@@ -2,7 +2,6 @@
 //! to, and the declaration it builds. Plays the role of its parent.
 
 use derive_new::new;
-use quote::quote;
 
 use super::super::build_setting::WrittenBuild;
 use super::super::darling_models::DependencyAttrMeta;
@@ -163,7 +162,7 @@ fn implementation_variant(
     field: &syn::Field,
 ) -> Result<Variant<NamedType>, DomainError> {
     let name = TypeName::new(quoted_type(&ty))?;
-    let key = type_key(quote!(#ty));
+    let key = type_key(&ty);
     Ok(Variant::new(name, key, named_type(ty, field)))
 }
 

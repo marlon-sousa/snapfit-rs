@@ -137,6 +137,13 @@ Feature: Building transients with the context their caller passes
       | context_with_inner_lifetimes  | field 'report' takes the context '(&ReportRequest, &'_ ReportRequest)', which holds lifetimes snapfit cannot declare, the lifetime left out of an inner reference and '_; a context may have only its outer reference's lifetime, left out, written '_, or 'static, such as context = &ReportRequest |
       | context_naming_self           | field 'report' takes the context 'Vec<Self>', which names Self, the container in its getter but another type in its provider and its factory's inputs; name the type itself |
 
+  @v0_5_0
+  Scenario: A context in parentheses is refused as the type inside them is, quoted as written
+    Given an invalid container fixture "exclusive_context_in_parentheses"
+    When the fixture is compiled
+    Then the error at line 15 of the fixture should say "field 'report' takes the context '(&mut Address)', a &mut reference, which can be neither shared among its dependencies nor cloned for them"
+    And the compiler should report 1 errors
+
   @v0_4_0
   Scenario: A factory transient with a context cannot also list a dependency named context
     Given an invalid container fixture "factory_dependency_named_context"

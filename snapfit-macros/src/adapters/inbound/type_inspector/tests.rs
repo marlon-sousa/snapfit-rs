@@ -24,11 +24,15 @@ fn passed(tokens: proc_macro2::TokenStream) -> syn::Type {
     TypeShape::ArcTraitObject
 )]
 #[case::arc_of_a_type_holding_dyn(parse_quote!(Arc<Archive<dyn Store>>), TypeShape::TraitObject)]
+#[case::boxed_dyn_in_parentheses(parse_quote!((Box<dyn Store>)), TypeShape::TraitObject)]
 #[case::boxed_dyn(parse_quote!(Box<dyn Store + Send>), TypeShape::TraitObject)]
 #[case::arc_of_dyn_passed_whole(passed(quote!(Arc<dyn Store>)), TypeShape::ArcTraitObject)]
 #[case::arc(parse_quote!(Arc<Store>), TypeShape::Arc)]
 #[case::raw_arc_by_path(parse_quote!(std::r#sync::r#Arc<Store>), TypeShape::Arc)]
 #[case::arc_passed_whole(passed(quote!(Arc<Store>)), TypeShape::Arc)]
+#[case::arc_of_dyn_in_parentheses(parse_quote!((Arc<dyn Store>)), TypeShape::ArcTraitObject)]
+#[case::arc_in_two_pairs_of_parentheses(parse_quote!(((Arc<Store>))), TypeShape::Arc)]
+#[case::arc_in_parentheses_passed_whole(passed(quote!((Arc<Store>))), TypeShape::Arc)]
 #[case::rc(parse_quote!(std::rc::Rc<Store>), TypeShape::Value)]
 #[case::value(parse_quote!(Store), TypeShape::Value)]
 #[case::arc_of_shelf_of_arc_of_dyn(
@@ -61,6 +65,7 @@ fn a_type_whose_value_is_dyn_is_a_trait_object_and_one_that_keeps_it_deeper_is_n
 #[case::imported(parse_quote!(Arc<Config>))]
 #[case::through_a_macro(passed(quote!(std::sync::Arc<Config>)))]
 #[case::by_path(parse_quote!(std::sync::Arc<Config>))]
+#[case::in_parentheses(parse_quote!((Arc<Config>)))]
 #[case::by_absolute_path(parse_quote!(::std::sync::Arc<Config>))]
 #[case::from_alloc(parse_quote!(alloc::sync::Arc<Config>))]
 fn a_std_arc_path_has_an_inner_type(#[case] ty: syn::Type) {
@@ -76,4 +81,31 @@ fn a_std_arc_path_has_an_inner_type(#[case] ty: syn::Type) {
 #[case::with_an_allocator(parse_quote!(Arc<Config, Global>))]
 fn nothing_else_has_an_inner_type(#[case] ty: syn::Type) {
     assert!(arc_inner_type(&ty).is_none());
+}
+
+#[rstest]
+#[case::plain(parse_quote!(Db))]
+#[case::in_parentheses(parse_quote!((Db)))]
+#[case::arc_in_parentheses(parse_quote!((Arc<Db>)))]
+#[case::in_parentheses_inside_an_arc(parse_quote!(Arc<(Db)>))]
+#[case::in_parentheses_through_a_macro(passed(quote!((Arc<Db>))))]
+fn a_single_name_is_read_as_one_inside_an_arc_a_macro_or_parentheses(#[case] ty: syn::Type) {
+    assert_eq!(
+        written_type(&ty),
+        WrittenType::Name(TypeName::new("Db").unwrap())
+    );
+}
+
+#[rstest]
+#[case::plain(parse_quote!(self::Db))]
+#[case::in_parentheses(parse_quote!((self::Db)))]
+#[case::in_parentheses_inside_an_arc(parse_quote!(Arc<(self::Db)>))]
+fn a_path_is_read_as_one_inside_an_arc_or_parentheses(#[case] ty: syn::Type) {
+    assert_eq!(
+        written_type(&ty),
+        WrittenType::Path {
+            last: TypeName::new("Db").unwrap(),
+            written: "self::Db".to_owned(),
+        }
+    );
 }

@@ -3,7 +3,6 @@
 
 use derive_new::new;
 use proc_macro2::TokenStream;
-use quote::ToTokens;
 use syn::parse::{ParseStream, Parser};
 use syn::punctuated::Punctuated;
 
@@ -91,7 +90,7 @@ impl Site {
             }
             .into());
         };
-        let key = type_key(ty.to_token_stream());
+        let key = type_key(&ty);
         // The container's own allows hold in every item written from it.
         let named = NamedType {
             ty,
