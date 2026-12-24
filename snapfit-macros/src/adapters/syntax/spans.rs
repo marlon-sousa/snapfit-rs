@@ -5,7 +5,8 @@ use proc_macro2::Span;
 
 /// The macro's own span, shown at `user`: rustc reports there, and still
 /// takes the tokens for generated code, so that rustc 1.97 suggests no edit
-/// inside the user's tokens and clippy lints none of them as the user's.
+/// of a call inside the user's tokens and clippy lints none of them as the
+/// user's. A token with this span is read in edition 2024, snapfit-macros' own.
 pub(crate) fn located_at(user: Span) -> Span {
     Span::call_site().located_at(user)
 }

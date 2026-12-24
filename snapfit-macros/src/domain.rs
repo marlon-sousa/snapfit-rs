@@ -40,6 +40,6 @@ pub(crate) use names::{
     TraitName, TypeKey, TypeName,
 };
 pub(crate) use plan::{
-    Binding, Call, Check, ConstructionPlan, ContextPassing, Delivery, ErrorReport, FreshValues,
-    Gathering, Link, Sharing, Step, Wrapping,
+    Binding, Call, Capturing, Check, ConstructionPlan, ContextPassing, Delivery, ErrorReport,
+    FreshValues, Gathering, Link, Sharing, Step, Wrapping,
 };

@@ -30,6 +30,17 @@ Feature: Generated code follows the container as written
     When the fixture is linted with clippy
     Then clippy should report no warning
 
+  @v0_5_0
+  Scenario Outline: A container with async fields, factories and builders compiles in a crate of edition 2021, as in one of edition 2024
+    Given a container fixture "async_container_with_factories_and_builders" for clippy
+    When the fixture is linted with clippy in edition <edition>
+    Then clippy should report no warning
+
+    Examples:
+      | edition |
+      | 2021    |
+      | 2024    |
+
   @v0_5_0 @regression
   Scenario: A crate that forbids the lints snapfit's generated items could trip compiles a container whose own names pass them
     Given a container fixture "forbidden_lints" for clippy

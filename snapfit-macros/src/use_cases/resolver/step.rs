@@ -1,6 +1,7 @@
 //! Policy: the step that builds a declared dependency, which the resolver places.
 
 mod binding;
+mod capturing;
 mod check;
 mod fresh_value;
 mod gathering;
@@ -13,6 +14,7 @@ use super::error_report::error_report;
 use super::walk::Resolved;
 use crate::domain::{Call, DependencyDeclaration, Dispatch, Lifecycle, Step};
 use binding::binding;
+use capturing::capturing;
 use check::{async_check, sync_check};
 use gathering::{gathered, value_gathering};
 use held::held_by;
@@ -57,6 +59,7 @@ pub(super) fn step_of<F, T>(
     step.async_check = async_check;
     step.dispatch = dispatch;
     step.context = context.map(|context| context.borrowing);
+    step.capturing = capturing(&step.call, step.context, spelling);
     step.value_execution = value_execution(execution, &step.prerequisites);
     step.value_fallibility = value_fallibility(fallibility, &step.prerequisites);
     step.value_gathering = value_gathering(&step.prerequisites);
