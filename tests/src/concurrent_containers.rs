@@ -10,8 +10,11 @@ use std::task::{Context, Poll};
 
 use snapfit::container;
 
+pub mod by_value;
+pub mod chained;
 pub mod defaulted;
 pub mod fresh_values;
+pub mod interrupted;
 pub mod no_async_singleton;
 
 thread_local! {

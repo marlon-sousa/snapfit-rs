@@ -5,30 +5,35 @@ expression: pretty(emit_init_impl(&plan))
 impl Yard {
     ///Builds `Yard` with each of its singletons, in the order their dependencies need, awaiting those built asynchronously.
     pub async fn new() -> Self {
-        let __snapfit_build_config = {
-            ::snapfit::__private::FutureExt::shared(async move {
-                let __snapfit_value: Arc<Config> = ::std::sync::Arc::new({
-                    let __snapfit_unchecked = match <Config>::fetched() {
-                        __snapfit_called => {
-                            ::std::future::IntoFuture::into_future(__snapfit_called)
-                                .await
-                        }
-                    };
-                    (|| {
-                        let __snapfit_checked: Config;
-                        (__snapfit_checked,) = (__snapfit_unchecked,);
-                        __snapfit_checked
-                    })()
-                });
-                ::std::sync::Arc::new(__snapfit_value)
-            })
-        };
+        let (__snapfit_build_config, __snapfit_handle_config) = ::snapfit::__private::FutureExt::remote_handle(
+            ::std::boxed::Box::pin({
+                async move {
+                    let __snapfit_value: Arc<Config> = ::std::sync::Arc::new({
+                        let __snapfit_unchecked = match <Config>::fetched() {
+                            __snapfit_called => {
+                                ::std::future::IntoFuture::into_future(__snapfit_called)
+                                    .await
+                            }
+                        };
+                        (|| {
+                            let __snapfit_checked: Config;
+                            (__snapfit_checked,) = (__snapfit_unchecked,);
+                            __snapfit_checked
+                        })()
+                    });
+                    ::std::sync::Arc::new(__snapfit_value)
+                }
+            }),
+        );
+        let __snapfit_handle_config = ::snapfit::__private::FutureExt::shared(
+            __snapfit_handle_config,
+        );
         let __snapfit_build_cart = {
-            let __snapfit_build_config = ::std::clone::Clone::clone(
-                &__snapfit_build_config,
+            let __snapfit_handle_config = ::std::clone::Clone::clone(
+                &__snapfit_handle_config,
             );
             async move {
-                let __snapfit_config = __snapfit_build_config.await;
+                let __snapfit_config = __snapfit_handle_config.await;
                 let __snapfit_value: Arc<Cart> = ::std::sync::Arc::new({
                     let __snapfit_unchecked = match <Cart>::later(
                         <Arc<Config> as ::std::clone::Clone>::clone(&__snapfit_config),
@@ -47,8 +52,8 @@ impl Yard {
                 __snapfit_value
             }
         };
-        let (__snapfit_config, __snapfit_cart) = ::snapfit::__private::join!(
-            __snapfit_build_config, __snapfit_build_cart
+        let ((), __snapfit_config, __snapfit_cart) = ::snapfit::__private::join!(
+            __snapfit_build_config, __snapfit_handle_config, __snapfit_build_cart
         );
         {
             #[allow(deprecated)]
