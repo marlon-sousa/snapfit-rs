@@ -233,6 +233,7 @@ Feature: Refusing a static dispatch declaration that cannot be followed
     Examples:
       | fixture                                                         | line | expected_error                           |
       | misspelt_type_argument_of_a_dispatched_implementation           | 15   | cannot find type `Confg` in this scope   |
+      | misspelt_type_argument_under_an_allow_of_a_container            | 16   | cannot find type `Confg` in this scope   |
       | misspelt_type_argument_of_a_dispatched_trait                    | 18   | cannot find type `Ordr` in this scope    |
       | misspelt_constant_in_an_argument_of_a_dispatched_trait          | 20   | cannot find value `LENGHT` in this scope |
       | misspelt_constant_in_an_argument_of_a_dispatched_implementation | 22   | cannot find value `LENGHT` in this scope |

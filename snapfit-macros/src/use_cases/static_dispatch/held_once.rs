@@ -1,18 +1,21 @@
 //! Policy: the implementations a dispatched type holds, each once by its
 //! key, a `self::` that starts any of its paths aside, and every other
-//! spelling of one it holds.
+//! naming of one it holds, spelled otherwise or the same.
 
 use derive_new::new;
 
 use crate::domain::{Respelling, Variant};
 
-/// The implementations, in the order first named, and their other spellings.
+/// The implementations, in the order first named, their other spellings, and
+/// each time one is named again as it is spelled.
 #[derive(new)]
 pub(super) struct HeldOnce<T> {
     #[new(default)]
     pub(super) variants: Vec<Variant<T>>,
     #[new(default)]
     pub(super) respelled: Vec<Respelling<T>>,
+    #[new(default)]
+    pub(super) repeated: Vec<Respelling<T>>,
 }
 
 pub(super) fn held_once<'a, T: Clone + 'a>(
@@ -34,8 +37,14 @@ impl<T: Clone> HeldOnce<T> {
                 let respelling = Respelling::new(held.syntax.clone(), variant.syntax.clone());
                 self.respelled.push(respelling);
             }
-            Some(_) => {}
+            Some(held) => {
+                let repetition = Respelling::new(held.syntax.clone(), variant.syntax.clone());
+                self.repeated.push(repetition);
+            }
         }
         self
     }
 }
+
+#[cfg(test)]
+mod tests;

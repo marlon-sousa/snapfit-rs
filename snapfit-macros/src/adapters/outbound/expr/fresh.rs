@@ -8,7 +8,7 @@ use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote};
 use syn::spanned::Spanned;
 
-use super::{Site, argument, cloned, construct};
+use super::{Argument, Site, argument, argument::argument_allows, cloned, construct};
 use crate::adapters::outbound::draining::stop_check;
 use crate::adapters::syntax::FieldSyntax;
 use crate::domain::{ContextPassing, Delivery, FreshValues, Gathering, Link, Step};
@@ -48,11 +48,15 @@ pub(super) fn joining(
 
 /// What the call that builds the dependent is passed for `link`: the local
 /// it is bound to, its failure passed on when the getter drains.
-pub(super) fn received(position: usize, link: &Link<&FieldSyntax>, site: Site<'_>) -> TokenStream {
+pub(super) fn received(position: usize, link: &Link<&FieldSyntax>, site: Site<'_>) -> Argument {
     let local = received_ident(position, link);
-    match (link.gathering, site.fresh) {
+    let value = match (link.gathering, site.fresh) {
         (Gathering::Joined, FreshValues::Drained) => quote!(#local?),
         _ => quote!(#local),
+    };
+    Argument {
+        allows: TokenStream::new(),
+        value,
     }
 }
 
@@ -69,8 +73,8 @@ fn binding(
 ) -> TokenStream {
     let local = received_ident(position, link);
     if !site.fresh.joins(link.gathering) {
-        let value = argument(link, dependent, site);
-        return quote!(let #local = #value;);
+        let Argument { allows, value } = argument(link, dependent, site);
+        return quote!(#allows let #local = #value;);
     }
     let built = construct(link.step.as_ref(), site);
     let body = match site.fresh {
@@ -78,15 +82,16 @@ fn binding(
         FreshValues::Joined | FreshValues::OneAfterAnother => built,
     };
     let future = quote!(async move { #body });
+    let allows = argument_allows(link);
     match (link.delivery, &dependent.context) {
         (Delivery::WithContext(ContextPassing::Cloned), Some(context)) => {
             let clone = cloned(context, quote!(context));
-            quote!(let #local = {
+            quote!(#allows let #local = {
                 let context = #clone;
                 #future
             };)
         }
-        _ => quote!(let #local = #future;),
+        _ => quote!(#allows let #local = #future;),
     }
 }
 

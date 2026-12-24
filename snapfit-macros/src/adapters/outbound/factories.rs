@@ -9,6 +9,7 @@ use super::container_self::container_self;
 use super::deprecation::container_name;
 use super::getters::private_interfaces;
 use super::providers::provider_ident;
+use super::user_allows::user_allows;
 use crate::adapters::syntax::located_at;
 use crate::adapters::syntax::{FieldSyntax, Plan, pascal_case};
 use crate::domain::{Delivery, Fallibility, Link, Step};
@@ -86,6 +87,7 @@ fn method(container: &syn::Ident, step: &Step<&FieldSyntax>) -> TokenStream {
     let inputs = inputs_ident(container, ident);
     let elided = context_input(step).as_ref().and_then(ContextInput::elided);
     let doc = format!("Builds `{}` from its inputs.", ident.unraw());
+    let allows = user_allows(step.syntax);
     let allow = private_interfaces(step);
     let asyncness = asyncness(step.execution);
     let output = match (step.fallibility, &step.syntax.error) {
@@ -100,6 +102,7 @@ fn method(container: &syn::Ident, step: &Step<&FieldSyntax>) -> TokenStream {
     };
     quote! {
         #[doc = #doc]
+        #allows
         #allow
         #asyncness fn #method(inputs: #inputs #elided) -> #output;
     }
@@ -137,32 +140,39 @@ fn into_parts(input: ContextInput) -> (Option<TokenStream>, Option<TokenStream>)
     (input.lifetime, Some(input.field))
 }
 
-/// An inputs struct's field: its type, its doc and the lint it allows.
+/// An inputs struct's field: its type, its doc and the allows it keeps.
 struct InputField {
     ty: TokenStream,
     doc: String,
-    allow: TokenStream,
+    allows: TokenStream,
 }
 
 /// The prerequisite's own type, or its provider's when the link delivers one.
 fn input_field(container: &syn::Ident, link: &Link<&FieldSyntax>) -> TokenStream {
     let prerequisite = link.step.as_ref();
     let FieldSyntax { ident, ty, .. } = &prerequisite.syntax;
-    let InputField { ty, doc, allow } = match link.delivery {
+    let InputField { ty, doc, allows } = match link.delivery {
         Delivery::Value | Delivery::WithContext(_) => InputField {
             ty: ty.to_token_stream(),
             doc: format!("The container's `{}`.", ident.unraw()),
-            allow: private_interfaces(prerequisite),
+            allows: input_allows(prerequisite),
         },
         Delivery::Provider => InputField {
             ty: provider_ident(container, ident).to_token_stream(),
             doc: format!("A provider of the container's `{}`.", ident.unraw()),
-            allow: TokenStream::new(),
+            allows: TokenStream::new(),
         },
     };
     quote! {
         #[doc = #doc]
-        #allow
+        #allows
         pub #ident: #ty
     }
+}
+
+/// The field's own allows, then what a dispatched type's own allow quiets.
+fn input_allows(prerequisite: &Step<&FieldSyntax>) -> TokenStream {
+    let allows = user_allows(prerequisite.syntax);
+    let allow = private_interfaces(prerequisite);
+    quote!(#allows #allow)
 }

@@ -21,8 +21,8 @@ mod fresh;
 mod tests;
 mod wrapping;
 
-use argument::argument;
 pub(super) use argument::place;
+use argument::{Argument, argument};
 pub(super) use called::built_type;
 use called::{Called, called};
 use checked::checked;
@@ -108,7 +108,7 @@ fn untyped_value(step: &Step<&FieldSyntax>, site: Site<'_>) -> TokenStream {
 fn built(
     step: &Step<&FieldSyntax>,
     site: Site<'_>,
-    args: impl Iterator<Item = TokenStream>,
+    args: impl Iterator<Item = Argument>,
 ) -> TokenStream {
     let field = &step.syntax;
     let Called {
