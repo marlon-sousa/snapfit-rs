@@ -1,5 +1,7 @@
 import { chromium } from 'playwright';
+import { base } from '../book.config.mjs';
 import { diagramsDrawn, findPages, serve } from './serve.mjs';
+import { unevenItems } from './uneven.mjs';
 
 const WIDTHS = [360, 390, 768, 1280];
 const TOLERANCE = 1;
@@ -20,7 +22,7 @@ function measure() {
 	return { viewport, scrollWidth: root.scrollWidth, mainLeft: main?.left ?? 0, mainRight: main?.right ?? 0, wide };
 }
 
-const pages = await findPages();
+const pages = [...(await findPages()), `${base}/404.html`];
 const { origin, close } = await serve();
 const browser = await chromium.launch();
 const problems = [];
@@ -41,6 +43,12 @@ await Promise.all(
 			}
 			if (m.wide.length > 0) {
 				problems.push(`${path} at ${width}px has wider-than-viewport elements: ${m.wide.join(', ')}.`);
+			}
+			const uneven = await page.evaluate(unevenItems);
+			if (uneven.length > 0) {
+				problems.push(
+					`${path} at ${width}px has list items that are not level with the item beside them: ${uneven.join(', ')}.`,
+				);
 			}
 		}
 		await context.close();

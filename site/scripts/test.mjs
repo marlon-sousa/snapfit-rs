@@ -4,8 +4,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
+import { chromium } from 'playwright';
 import { stripReadmeMarkdown } from '../src/lib/readme-strip.mjs';
 import { DIST, linkTargets } from './serve.mjs';
+import { unevenItems } from './uneven.mjs';
 
 test('stripReadmeMarkdown strips github-only, unwraps site-only, and expands releases marker', () => {
 	const input = [
@@ -132,5 +134,35 @@ test('a link to an edition published before is looked for on the site branch too
 	];
 	for (const [name, path, folder, files] of cases) {
 		assert.deepEqual(linkTargets(path, edition, folder), files, name);
+	}
+});
+
+test('unevenItems finds only the list items that are not level with the item beside them', async (t) => {
+	const browser = await chromium.launch();
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	const row = 'ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none }';
+	const cases = [
+		{ name: 'a level row', css: row, uneven: [] },
+		{ name: 'a row that wraps', css: `${row} ul { width: 220px } li { width: 100px }`, uneven: [] },
+		{ name: 'a list read from top to bottom', css: 'li + li { margin-top: 6px }', uneven: [] },
+		{ name: 'an item split across two columns', css: 'ul { columns: 2; width: 200px }', uneven: [] },
+		{ name: 'items of different heights in two columns', css: 'ul { columns: 2; width: 200px } li { break-inside: avoid }', uneven: [] },
+		{ name: 'a grid whose later items are pushed down', css: 'ul { display: grid; grid-template-columns: 1fr 1fr } li + li { margin-top: 6px }', uneven: ['Contents'] },
+		{ name: 'a grid filled column by column', css: 'ul { display: grid; grid-auto-flow: column; grid-template-rows: 1fr 1fr }', uneven: [] },
+		{ name: 'a column of flex items', css: `${row} ul { flex-direction: column } li + li { margin-top: 6px }`, uneven: [] },
+		{ name: 'a right-to-left row whose later items are pushed down', css: `${row} ul { direction: rtl } li + li { margin-top: 6px }`, uneven: ['Contents'] },
+		{ name: 'a reversed row whose later items are pushed down', css: `${row} ul { flex-direction: row-reverse } li + li { margin-top: 6px }`, uneven: ['Contents'] },
+		{ name: 'an inline row whose later items are pushed down', css: `${row} ul { display: inline-flex } li + li { margin-top: 6px }`, uneven: ['Contents'] },
+		{ name: 'a row whose later items are pushed down', css: `${row} li + li { margin-top: 6px }`, uneven: ['Contents'] },
+		{ name: 'a row whose last item is pushed down', css: `${row} li:last-child { margin-top: 6px }`, uneven: ['GitHub'] },
+	];
+	for (const { name, css, uneven } of cases) {
+		await t.test(name, async () => {
+			await page.setContent(
+				`<style>${css}</style><ul><li>Home</li><li>Contents</li><li>Releases, with every edition of the book</li><li>GitHub</li></ul>`,
+			);
+			assert.deepEqual(await page.evaluate(unevenItems), uneven);
+		});
 	}
 });
