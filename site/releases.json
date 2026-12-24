@@ -1,5 +1,11 @@
 [
 	{
+		"version": "v0.5.0",
+		"date": "2026-12-23",
+		"summary": "Async containers: singletons and transients whose construction is awaited, independent singletons started concurrently, and defaults for every field of a container.",
+		"prerelease": false
+	},
+	{
 		"version": "v0.4.0",
 		"date": "2026-12-08",
 		"summary": "Transients: a field built anew on every get, providers that make fresh values for singletons and other code, contexts the caller passes, and transients that can fail, with typed errors.",

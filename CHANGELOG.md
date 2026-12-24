@@ -2,6 +2,66 @@
 
 Every release of snapfit and snapfit-macros, which share one version. Each section is written in the release's pull request, from the changelog entries its commits carry as trailers, except 0.1.0's, written by hand for those meeting snapfit for the first time, as [docs/WORKFLOW.md](docs/WORKFLOW.md), "Releases", describes, and becomes the notes of its [GitHub release](https://github.com/marlon-sousa/snapfit-rs/releases). Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.0]
+
+Async containers: fields whose construction is awaited, singletons and transients alike, containers that start independent singletons concurrently, and defaults for every field of a container.
+
+Entries that begin with "Breaking" name changes that can stop code written for 0.4.0 from compiling, or change what it does.
+
+### Added
+
+- `async = true` on a singleton awaits what builds it: its type's `new`, a constructor, a factory's `async fn` or a builder's finish. The container is then built with `new().await`, or `try_new().await` when a singleton can also fail, and implements the `AsyncContainer` or `AsyncFallibleContainer` trait. snapfit depends on no async runtime.
+- `async = true` on a transient makes its getter and its provider's `get` async, awaited on every call; so does receiving a fresh value of an async transient.
+- `#[container(concurrent_build = true)]` starts each singleton of an async container as soon as the singletons it needs are built, and does the same for the fresh async values a transient's getter builds. After the first failure no new build starts, the builds already running finish, and that failure is returned.
+- `#[container(field_defaults(leaf_build = ..., async = ..., fallible = ...))]` sets the defaults of every field that does not say otherwise, and `leaf_build = constructor(<fn>)` there also builds leaves that are async or fallible.
+- The book's 0.5 edition teaches async containers in chapter 18, concurrent builds in chapter 19 and async transients in chapter 20; the chapters on compile errors and on coding agents are now chapters 21 and 22.
+
+### Changed
+
+- Breaking: `#[singleton[...]]`, `#[transient{...}]` and `#[static_dispatch_for[...]]`, which 0.4.0 read as if in parentheses, are refused naming the brackets written. So are settings such as `deps[config]`, which 0.4.0 refused in words about parentheses.
+- Breaking: `Self` in a transient's type, such as `Tag<Self>`, names the container in what its provider's `get` returns too. 0.4.0 named the provider there.
+- Breaking: `#[r#cfg]` and `#[r#cfg_attr]` are refused where `#[cfg]` and `#[cfg_attr]` are.
+- Breaking: a field whose `implementation` is built by a function that returns another type is a compile error at the `implementation`, even when that other type implements the trait too. 0.4.0 built the other type ([#310](https://github.com/marlon-sousa/snapfit-rs/issues/310)).
+- Breaking: a transient typed as a trait object, such as `Arc<dyn Vault>` with `implementation = RemoteVault`, is passed to the transients that list it as that trait object, not as its implementation.
+- Breaking: calling `get_<field>()`, `try_get_<field>()` or `get_<field>_provider()` of a field marked `#[deprecated]` warns with the field's note, and a crate that forbids the `deprecated` lint can no longer deprecate a transient.
+- Breaking: the lint attributes of a transient field now reach the code snapfit writes from it, as a singleton's did. A crate that forbids a lint, such as with `#![forbid(deprecated)]`, and allows or expects it on a transient is refused by rustc at that attribute, and an unknown lint in a transient's `allow` warns ([#358](https://github.com/marlon-sousa/snapfit-rs/issues/358)).
+- Breaking: in edition 2021, a transient typed `impl Trait` and built by a factory from a borrowed context borrows that context, and the container or the provider it came from, as in edition 2024, also when the factory returns a named type. To borrow none, write `impl Trait + 'static` on the field and in the factory's return type ([#359](https://github.com/marlon-sousa/snapfit-rs/issues/359)).
+- Breaking: a transient whose type macro writes `Self` in its own definition, such as `macro_rules! tag_type { () => { Tag<Self> } }`, is refused when it is built by its `new`, a `constructor` or a `builder`, since its provider built a `Tag` of the provider and its getter a `Tag` of the container. Pass `Self` in the field's tokens instead, such as `tag_type!(Self)`.
+- snapfit supports users' crates of editions 2021 and 2024, and tests both. The book no longer promises editions before 2021.
+- The `unstable` feature now enables nothing. It stays, so that a `Cargo.toml` that names it keeps building.
+- snapfit depends on `futures-util`, which its concurrent builds use.
+- In a crate of edition 2024, `leaf_build = constructor(gen)` and a `deps` entry `gen` of a builder, without a label, find an `r#gen` function and setter.
+- A setting that `#[container]` or a field's attribute does not have is refused at the setting itself, each time it is written, with the closest setting or the settings that work there, such as "the container has no setting 'mode'; its settings are crate, concurrent_build and field_defaults".
+- A field with several lifecycle attributes is told which it has and to keep one, such as "field 'config' has both #[singleton] and #[transient]; keep one", and the problems of each attribute are reported too.
+- A setting written with brackets right after its word, such as `deps(cnfig)`, is told what to write after an equals sign, and what the brackets hold is checked as its value, so that its own problems are reported in the same build.
+- A fallible field built by a plain value reads "the field is fallible, so what builds it must return a `Result`", and one whose `Result` holds another type is reported at the field's type instead of at `fallible`.
+- `build = default` on a fallible field is refused with an error that says why and names a constructor, a factory or a builder as ways out.
+
+### Fixed
+
+- `#[allow(deprecated)]`, or an allow of any other lint, on a container or a field holds in the code snapfit writes from it, so a deprecated type that a field holds no longer warns there ([#358](https://github.com/marlon-sousa/snapfit-rs/issues/358)).
+- A deprecated container, singleton or dispatched trait no longer warns from the code snapfit writes, and a container of transients that nobody uses reports nothing. An `#[expect(deprecated)]` written for those warnings can go.
+- A crate that forbids `dead_code`, `non_snake_case`, `non_camel_case_types` or `deprecated` accepts a container whose own names pass those lints.
+- A transient typed `impl Trait` and built by a factory from a borrowed context compiles in edition 2021, unless a type macro writes the `impl Trait` ([#359](https://github.com/marlon-sousa/snapfit-rs/issues/359)).
+- `leaf_build = constructor(gen)` compiles in a crate of edition 2021, which does not reserve the name ([#366](https://github.com/marlon-sousa/snapfit-rs/issues/366)).
+- A type written in parentheses, such as the field type `(Arc<dyn Trait>)`, is read as the type inside them ([#361](https://github.com/marlon-sousa/snapfit-rs/issues/361)).
+- `Self` names the container in a factory's inputs, in a dispatched implementation, and among the arguments of a trait in `static_dispatch_for`, where it did not compile.
+- A container with a transient compiles where a trait that every type implements has a `finish_non_exhaustive` method ([#370](https://github.com/marlon-sousa/snapfit-rs/issues/370)).
+- Raw identifiers are read as the plain words they spell: snapfit's attributes, settings and build words, such as `#[r#singleton]` or `r#build`, and types, so that `r#Memory` and `Memory` are one type. Messages name them without the `r#`.
+- A mistake is reported once, where it was made, instead of once for each place that uses it: what builds a transient returning another type, also when a type macro writes the transient's type; a singleton that is not `Clone`; a misspelt type inside another, such as `Arc<Confg>`, on a field or in a trait marked `#[snapfit::static_dispatch]`; and a fallible trait object whose implementation returns no `Result`.
+- One mistake no longer hides the others: a setting written more than once, several lifecycle attributes on a field, and a type or a value that is not valid Rust are each reported beside the container's other problems.
+- Errors point at the user's own code: a dependent that takes a transient's own type instead of its provider is reported at the transient's type, a statically dispatched field built by an `async fn` without `async = true` at its implementation, and the planned `parent` and `introspection` at the setting ([#362](https://github.com/marlon-sousa/snapfit-rs/issues/362)).
+- rustc no longer suggests edits inside snapfit's attributes, such as for a builder's setter or finish that takes another number of arguments on rustc 1.97 or newer, nor to write `.expect` after `#[container]`.
+- A struct with a second `#[container]` is told only that several are not allowed, and no longer that its fields have no snapfit attribute ([#363](https://github.com/marlon-sousa/snapfit-rs/issues/363)).
+- Settings in a shape snapfit does not take, such as `build(default)`, `deps([config])`, `implementation([Postgres])`, `context[Config] = Config` or `build = builder{start = open}`, are refused in snapfit's words, with advice that compiles.
+- `build = constructor()` and `build = constructor("")` say that the function's name is missing, a blank quoted entry of `implementations` that it holds no type, and an unknown dependency in a container with no other field that there is nothing to depend on, instead of quoting an empty name or list.
+- Messages quote types, paths and values as the user wrote them, on one line, without spaces added around `::` or removed around operators and brackets.
+
+### Removed
+
+- Breaking: `#[container(leaf_build = ...)]`. Write `#[container(field_defaults(leaf_build = ...))]`.
+- Breaking: `#[container(mode = ...)]`. Remove `mode = "sync"`. The `mode = "async"` of the `unstable` feature, its bare `async` and its `init()` give way to `async = true, fallible = true` on the fields that wait, whose constructors return a `Result`, and to `try_new().await`. A field that cannot fail leaves `fallible` out, and a container with no fallible singleton is built by `new().await`.
+
 ## [0.4.0]
 
 Transients: a field built anew on every get, providers that make fresh values for the components that need them, contexts the caller passes, and transients that can fail, with errors of their own.
