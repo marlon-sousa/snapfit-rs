@@ -99,3 +99,18 @@ Feature: Dispatching a container's fields statically
     And the error at line 27 of the fixture should say "the trait bound `Pg<Depot>: Keeper<Depot>` is not satisfied"
     And the compiler should report 2 errors
     And the compiler output should not mention "use of deprecated"
+
+  @v0_5_0
+  Scenario Outline: Static dispatch without the prelude is rustc's own error, at the trait with a supertrait and at the container
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then on rustc 1.97 or newer, the error at line <trait> of the fixture should say "cannot find module or crate `diagnostic` in this scope"
+    And on rustc older than 1.97, the error at line <trait> of the fixture should say "use of undeclared crate or module `diagnostic`"
+    And on rustc 1.97 or newer, the error at line <container> of the fixture should say "cannot find module or crate `diagnostic` in this scope"
+    And on rustc older than 1.97, the error at line <container> of the fixture should say "use of undeclared crate or module `diagnostic`"
+    And the compiler should report 2 errors
+
+    Examples:
+      | fixture                                       | trait | container |
+      | static_dispatch_without_a_prelude             | 8     | 30        |
+      | static_dispatch_in_a_module_without_a_prelude | 9     | 31        |
