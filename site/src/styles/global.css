@@ -157,6 +157,10 @@ a:hover {
 	list-style: none;
 }
 
+.masthead__nav li + li {
+	margin-top: 0;
+}
+
 .masthead__nav [aria-current='page'] {
 	color: var(--ink);
 	font-weight: 600;

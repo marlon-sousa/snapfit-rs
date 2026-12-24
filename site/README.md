@@ -24,13 +24,13 @@ Then open <http://localhost:4321/snapfit-rs/>.
 
 `npm run verify` runs seven checks in sequence and stops at the first failure:
 
-1. `npm test` — Tests README stripping rules and where the page check looks for a link to an older edition, and verifies `scripts/publish.sh` preserves prior release editions and `_astro/` assets.
+1. `npm test` — Tests README stripping rules, where the page check looks for a link to an older edition, and which list items the layout check finds uneven, and verifies `scripts/publish.sh` preserves prior release editions and `_astro/` assets.
 2. `npm run check` — Astro and TypeScript type check.
 3. `npm run contrast` — WCAG 2.1 AA contrast verification of all color pairs in `src/styles/tokens.css` across light and dark schemes, plus `theme-color` synchronization.
 4. `npm run build:strict` — Forced production build (`astro build --force`) that fails on any error output.
 5. `npm run pages` — Verifies that the front page, `/releases/`, `/book/`, `/book/<version>/`, every chapter in `../book/chapters/`, `.md` copies, `llms.txt`, `snapfit-site.json`, and `404.html` were built, that each HTML page has one `<h1>` and a non-empty `<main>`, and that all internal links and fragments resolve, in the build or, for an older edition, in `SNAPFIT_PUBLISHED_PAGES`.
 6. `npm run a11y` — Runs `@axe-core/playwright` across every built page in both light and dark color schemes once Mermaid diagrams are rendered.
-7. `npm run layout` — Verifies every built page at `360`, `390`, `768`, and `1280` pixels wide to ensure zero horizontal page overflow.
+7. `npm run layout` — Verifies every built page at `360`, `390`, `768`, and `1280` pixels wide to ensure zero horizontal page overflow, and that the items of a flex or grid list shown side by side, such as those of the top menu, have their tops at the same height.
 
 ## Publishing to the `site` branch
 
