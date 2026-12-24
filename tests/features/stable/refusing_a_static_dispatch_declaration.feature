@@ -205,3 +205,34 @@ Feature: Refusing a static dispatch declaration that cannot be followed
     Then compilation should fail with "field 'store' is marked #[dispatch(...)], which snapfit does not support; declare the dispatched type under #[container] with static_dispatch_for, such as #[static_dispatch_for(Store as Stores)], and give the field that type with its implementation, such as Arc<Stores>"
     And the error should point at line 10 of the fixture
     And the compiler should report 1 errors
+
+  @v0_5_0 @regression
+  Scenario: Each misspelt implementation of a dispatched type is one error at that word
+    Given an invalid container fixture "misspelt_types_of_a_dispatched_type"
+    When the fixture is compiled
+    Then the error at line 9 of the fixture should say "cannot find type `Mok` in this scope"
+    And the error at line 11 of the fixture should say "cannot find type `Postgre` in this scope"
+    And the compiler should report 2 errors
+
+  @v0_5_0 @regression
+  Scenario: Each misspelt implementation a factory field lists is one error at that word
+    Given an invalid container fixture "misspelt_implementations_of_a_factory_field"
+    When the fixture is compiled
+    Then the error at line 11 of the fixture should say "cannot find type `Postgre` in this scope"
+    And the error at line 12 of the fixture should say "cannot find type `Mok` in this scope"
+    And the compiler should report 2 errors
+
+  @v0_5_0 @regression
+  Scenario Outline: A misspelt type or constant in an argument of a dispatched trait or of an implementation is one error at that word, with no parameter suggested
+    Given an invalid container fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "<expected_error>"
+    And the compiler output should not mention "you might be missing a"
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                         | line | expected_error                           |
+      | misspelt_type_argument_of_a_dispatched_implementation           | 15   | cannot find type `Confg` in this scope   |
+      | misspelt_type_argument_of_a_dispatched_trait                    | 18   | cannot find type `Ordr` in this scope    |
+      | misspelt_constant_in_an_argument_of_a_dispatched_trait          | 20   | cannot find value `LENGHT` in this scope |
+      | misspelt_constant_in_an_argument_of_a_dispatched_implementation | 22   | cannot find value `LENGHT` in this scope |

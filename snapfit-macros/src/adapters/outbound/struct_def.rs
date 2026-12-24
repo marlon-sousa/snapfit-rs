@@ -4,6 +4,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use super::deprecation::{container_name, deprecated_alias, named, stored};
+use super::empty_generics::empty_generics;
 use super::getters::{provider_getter_ident, transient_getter_ident};
 use crate::adapters::syntax::{ContainerSyntax, FieldSyntax, Plan};
 use crate::domain::{Fallibility, Step};
@@ -45,6 +46,7 @@ pub(super) fn emit_struct_definition(plan: &Plan<'_>) -> TokenStream {
     let providers = transients.iter().map(|step| named_provider_getter(step));
     let alias = deprecated_alias(plan.syntax);
     let name = container_name(plan.syntax);
+    let no_generics = empty_generics(ident);
     let constructor = match plan.fallibility {
         Fallibility::Infallible => quote!(new),
         Fallibility::Fallible => quote!(try_new),
@@ -52,7 +54,7 @@ pub(super) fn emit_struct_definition(plan: &Plan<'_>) -> TokenStream {
 
     quote! {
         #(#attrs)*
-        #vis struct #ident {
+        #vis struct #ident #no_generics {
             #(#fields,)*
         }
 

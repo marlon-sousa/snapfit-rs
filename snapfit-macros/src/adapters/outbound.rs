@@ -8,6 +8,7 @@ mod diagnostics;
 mod dispatch_impls;
 mod dispatched_types;
 mod draining;
+mod empty_generics;
 mod error_enums;
 mod expr;
 mod factories;

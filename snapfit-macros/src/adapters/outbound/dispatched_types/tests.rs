@@ -141,3 +141,20 @@ fn an_implementation_s_self_names_the_container(
         insta::assert_snapshot!(pretty(quote::quote!(#checked #fallback)));
     });
 }
+
+/// The snapshots, laid out through syn, leave the empty generics out.
+#[test]
+fn the_alias_is_written_with_empty_generics_so_that_rustc_suggests_no_type_parameter() {
+    let plan = plan_for(shop());
+
+    let tokens = emit_dispatched_types(
+        plan.syntax,
+        &plan.dispatched_types,
+        &plan.syntax.vis,
+        &plan.syntax.runtime,
+    )
+    .to_string();
+
+    assert!(tokens.contains("type Db < > ="), "{tokens}");
+    assert!(tokens.contains("type Orders < > ="), "{tokens}");
+}

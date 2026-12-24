@@ -2,7 +2,7 @@ use proc_macro2::{Delimiter, Group, Span, TokenStream, TokenTree};
 use quote::quote;
 use rstest::rstest;
 
-use super::{container_self, path_naming_container};
+use super::{container_self, path_naming_container, type_naming_container};
 
 fn shop() -> proc_macro2::Ident {
     proc_macro2::Ident::new("Shop", Span::call_site())
@@ -89,4 +89,20 @@ fn a_self_in_a_path_s_arguments_names_the_container(
         quote::ToTokens::to_token_stream(&renamed).to_string(),
         expected
     );
+}
+
+#[rstest]
+#[case::bare(quote!(Self), "Shop")]
+#[case::in_a_generic(quote!(Tag<Self, u8>), "Tag < Shop , u8 >")]
+#[case::in_a_macro(quote!(tag_of!(Self)), "tag_of ! (Shop)")]
+#[case::in_a_nested_impl(
+    quote!(Label<{ impl K { fn f(self) -> Self { self } } Self::V }>),
+    "Label < { impl K { fn f (self) -> Self { self } } Shop :: V } >"
+)]
+fn each_self_of_a_type_names_the_container(#[case] ty: TokenStream, #[case] expected: &str) {
+    let ty = syn::parse2(ty).unwrap();
+
+    let named = type_naming_container(&ty, &shop());
+
+    assert_eq!(quote!(#named).to_string(), expected);
 }
