@@ -155,6 +155,17 @@ Feature: Building an async container's singletons concurrently
     Then clippy should report no warning
 
   @v0_5_0
+  Scenario Outline: Singletons and transients that can fail build concurrently whatever traits are in scope
+    Given a container fixture "<fixture>" for clippy
+    When the fixture is linted with clippy
+    Then clippy should report no warning
+
+    Examples:
+      | fixture                              |
+      | no_implicit_prelude                  |
+      | trait_every_type_implements_in_scope |
+
+  @v0_5_0
   Scenario: A joined fresh value whose function returns another type is one error at its field, however many transients receive it
     Given an invalid container fixture "concurrent_transient_new_returning_another_type_depended_on"
     When the fixture is compiled

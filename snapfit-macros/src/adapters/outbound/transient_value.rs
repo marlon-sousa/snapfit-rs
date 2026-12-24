@@ -90,7 +90,7 @@ fn fallible_body(value: TokenStream, error: &TokenStream, site: Site<'_>) -> Tok
             let draining = draining_ident();
             let stop = stop_ident();
             quote! {
-                let #draining = #runtime::__private::Draining::<#error>::default();
+                let #draining = <#runtime::__private::Draining<#error> as ::std::default::Default>::default();
                 let #stop = &#draining;
                 let __snapfit_assembled = async { ::std::result::Result::Ok(#value) }.await;
                 #draining.finish(__snapfit_assembled)
