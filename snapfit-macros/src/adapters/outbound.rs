@@ -19,6 +19,7 @@ mod init_constructor;
 mod providers;
 mod spanned;
 mod struct_def;
+mod trait_def;
 mod transient_value;
 mod user_allows;
 mod uses;
@@ -36,6 +37,7 @@ use crate::adapters::syntax::Plan;
 pub(crate) use diagnostics::{Origins, TraitOrigins, fallback_struct};
 pub(crate) use dispatch_impls::emit_dispatch_impls;
 pub(crate) use dispatched_types::emit_fallback_aliases;
+pub(crate) use trait_def::emit_trait_definition;
 use user_allows::under_container_allows;
 
 /// `#[container]` rewrites the struct, declares the types it dispatches

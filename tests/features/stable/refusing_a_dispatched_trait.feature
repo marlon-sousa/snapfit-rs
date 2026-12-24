@@ -217,3 +217,127 @@ Feature: Refusing a trait that static dispatch cannot follow
     Then compilation should fail with "associated type 'Row' in trait 'Database' is declared under #[cfg] or #[cfg_attr], which the bound that makes every implementation agree on it cannot follow; declare it in every build"
     And the error should point at line 3 of the fixture
     And the compiler should report 1 errors
+
+  @v0_5_0 @regression
+  Scenario: Each misspelt type of a dispatched trait is one error at that word, whichever item writes it, with no type parameter suggested
+    Given an invalid dispatched trait fixture "misspelt_types_in_a_dispatched_trait"
+    When the fixture is compiled
+    Then the error at line 5 of the fixture should say "cannot find type `Row` in this scope"
+    And the error at line 7 of the fixture should say "cannot find type `OrderId` in this scope"
+    And the error at line 9 of the fixture should say "cannot find type `Ordr` in this scope"
+    And the error at line 11 of the fixture should say "cannot find type `Entry` in this scope"
+    And the error at line 13 of the fixture should say "cannot find type `Blob` in this scope"
+    And the error at line 15 of the fixture should say "cannot find type `Filter` in this scope"
+    And the compiler output should not mention "you might be missing a"
+    And the compiler should report 6 errors
+
+  @v0_5_0 @regression
+  Scenario: Each misspelt type of a dispatched trait with parameters or a where clause is one error at that word, with no further parameter suggested
+    Given an invalid dispatched trait fixture "misspelt_types_in_dispatched_traits_with_parameters"
+    When the fixture is compiled
+    Then the error at line 5 of the fixture should say "cannot find type `Id1` in this scope"
+    And the error at line 10 of the fixture should say "cannot find type `Id2` in this scope"
+    And the error at line 15 of the fixture should say "cannot find type `Id3` in this scope"
+    And the error at line 20 of the fixture should say "cannot find type `Id4` in this scope"
+    And the error at line 25 of the fixture should say "cannot find type `Id5` in this scope"
+    And the error at line 30 of the fixture should say "cannot find type `Id6` in this scope"
+    And the error at line 36 of the fixture should say "cannot find type `Id7` in this scope"
+    And the error at line 44 of the fixture should say "cannot find type `Id8` in this scope"
+    And the compiler output should not mention "you might be missing a"
+    And the compiler should report 8 errors
+
+  @v0_5_0 @regression
+  Scenario: A misspelt type in an argument of a supertrait is one error at that word, with no type parameter suggested
+    Given an invalid dispatched trait fixture "misspelt_type_arguments_of_supertraits"
+    When the fixture is compiled
+    Then the error at line 4 of the fixture should say "cannot find type `Ordr` in this scope"
+    And the error at line 9 of the fixture should say "cannot find type `Itm` in this scope"
+    And the compiler output should not mention "you might be missing a"
+    And the compiler should report 2 errors
+
+  @v0_5_0 @regression
+  Scenario Outline: A misspelt constant, an undeclared parameter, or a misspelt type that a macro passes to a dispatched trait is one error at that word, with no parameter suggested
+    Given an invalid dispatched trait fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line <line> of the fixture should say "<expected_error>"
+    And the compiler output should not mention "you might be missing a"
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                                             | line | expected_error                           |
+      | misspelt_constant_in_a_dispatched_trait                             | 7    | cannot find value `LENGHT` in this scope |
+      | undeclared_type_parameter_in_a_supertrait                           | 4    | cannot find type `T` in this scope       |
+      | misspelt_constant_in_a_supertrait                                   | 6    | cannot find value `LENGHT` in this scope |
+      | misspelt_type_in_a_dispatched_trait_with_empty_brackets             | 5    | cannot find type `Ordr` in this scope    |
+      | misspelt_type_in_a_dispatched_trait_through_a_macro                 | 12   | cannot find type `Ordr` in this scope    |
+      | misspelt_type_in_a_dispatched_trait_with_parameters_through_a_macro | 12   | cannot find type `Ordr` in this scope    |
+
+  @v0_5_0
+  Scenario: A misspelt type that a macro takes apart from the parameter it gives a dispatched trait is still two errors at that word
+    Given an invalid dispatched trait fixture "misspelt_type_and_parameter_of_a_dispatched_trait_passed_apart_to_a_macro"
+    When the fixture is compiled
+    Then the error at line 12 of the fixture should say "cannot find type `Ordr` in this scope"
+    And every error should point at line 12 of the fixture
+    And the compiler should report 2 errors
+
+  @v0_5_0 @regression
+  Scenario: Misspelt types in a supertrait and in the where clause of one trait are one error at each word, with no type parameter suggested
+    Given an invalid dispatched trait fixture "misspelt_types_in_a_supertrait_and_a_where_clause"
+    When the fixture is compiled
+    Then the error at line 6 of the fixture should say "cannot find type `Ordr` in this scope"
+    And the error at line 8 of the fixture should say "cannot find type `Rw` in this scope"
+    And the error at line 14 of the fixture should say "cannot find type `Itm` in this scope"
+    And the error at line 16 of the fixture should say "cannot find type `Bx` in this scope"
+    And the compiler output should not mention "you might be missing a"
+    And the compiler should report 4 errors
+
+  @v0_5_0 @regression
+  Scenario: A dispatched trait whose type macro names an unknown type is refused in rustc's words, once for each place that writes the type, with no type parameter suggested
+    Given an invalid dispatched trait fixture "misspelt_type_named_by_a_type_macro_in_a_dispatched_trait"
+    When the fixture is compiled
+    Then the error at line 5 of the fixture should say "cannot find type `Ordr` in this scope"
+    And the compiler output should not mention "you might be missing a type parameter"
+    And every error should point at line 5 of the fixture
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: A dispatched trait with parameters whose type macro names an unknown type is still suggested a type parameter
+    Given an invalid dispatched trait fixture "misspelt_type_named_by_a_type_macro_in_a_dispatched_trait_with_parameters"
+    When the fixture is compiled
+    Then the error at line 5 of the fixture should say "cannot find type `Ordr` in this scope"
+    And the compiler output should mention "you might be missing a type parameter"
+    And every error should point at line 5 of the fixture
+    And the compiler should report 3 errors
+
+  @v0_5_0
+  Scenario: An undeclared lifetime in a dispatched trait with parameters is one error, which suggests declaring it on the trait
+    Given an invalid dispatched trait fixture "undeclared_lifetime_in_a_trait_dispatched_with_parameters"
+    When the fixture is compiled
+    Then the error at line 5 of the fixture should say "use of undeclared lifetime name `'a`"
+    And the compiler output should mention "pub trait Store<'a, T>"
+    And the compiler should report 1 errors
+
+  @v0_5_0
+  Scenario: An undeclared lifetime in a dispatched trait without parameters is two errors at that place, which suggest declaring it on the method
+    Given an invalid dispatched trait fixture "undeclared_lifetime_in_a_trait_dispatched_without_parameters"
+    When the fixture is compiled
+    Then the error at line 5 of the fixture should say "use of undeclared lifetime name `'a`"
+    And the compiler output should mention "consider introducing lifetime `'a` here"
+    And every error should point at line 5 of the fixture
+    And the compiler should report 2 errors
+
+  @v0_5_0
+  Scenario Outline: A dispatched trait whose associated type needs a further bound is one error, which suggests a where clause at the trait's header
+    Given an invalid dispatched trait fixture "<fixture>"
+    When the fixture is compiled
+    Then the error at line 8 of the fixture should say "doesn't implement `Debug`"
+    And the compiler output should mention "<suggestion>"
+    And every error should point at line 8 of the fixture
+    And the compiler should report 1 errors
+
+    Examples:
+      | fixture                                               | suggestion                          |
+      | unmet_bound_in_a_dispatched_trait_with_parameters     | pub trait Store<T: Iterator> where  |
+      | unmet_bound_in_a_dispatched_trait_without_parameters  | pub trait Store where               |
+      | unmet_bound_in_a_dispatched_trait_with_a_bare_colon   | pub trait Store<T: Iterator>: where |
+      | unmet_bound_in_a_dispatched_trait_with_empty_brackets | pub trait Store<> where             |

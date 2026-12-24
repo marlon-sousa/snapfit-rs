@@ -5,15 +5,18 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::adapters::{TraitOrigins, emit_dispatch_impls, read_dispatch_attribute};
+use crate::adapters::{
+    TraitOrigins, emit_dispatch_impls, emit_trait_definition, read_dispatch_attribute,
+};
 use crate::domain::DomainErrors;
 use crate::use_cases::plan_dispatch;
 
 #[cfg(test)]
 mod tests;
 
-/// The item is written back as the user wrote it in every case, so that a
-/// refused trait leaves no follow-on "cannot find trait" errors.
+/// The item is written back in every case, exactly as the user wrote it when
+/// it is refused, so that a refused trait leaves no follow-on "cannot find
+/// trait" errors.
 pub(crate) fn static_dispatch_attribute(args: TokenStream, input: TokenStream) -> TokenStream {
     let item = match syn::parse2::<syn::Item>(input) {
         Ok(item) => item,
@@ -23,8 +26,9 @@ pub(crate) fn static_dispatch_attribute(args: TokenStream, input: TokenStream) -
         Ok(attribute) => plan_dispatch(&attribute).map_or_else(
             |errors| refused(&args, &item, &errors),
             |plan| {
+                let definition = emit_trait_definition(plan.syntax);
                 let impls = emit_dispatch_impls(&plan);
-                quote!(#item #impls)
+                quote!(#definition #impls)
             },
         ),
         Err(errors) => refused(&args, &item, &errors),
