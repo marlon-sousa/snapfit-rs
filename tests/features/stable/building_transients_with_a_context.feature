@@ -303,6 +303,19 @@ Feature: Building transients with the context their caller passes
       | 2024    |
 
   @v0_5_0
+  Scenario Outline: An undeclared lifetime called 'gen is reported as undeclared alone in edition 2021, which does not reserve the name
+    Given a container fixture "<fixture>" for clippy
+    When the fixture is linted with clippy in edition 2021
+    Then compilation should fail with "use of undeclared lifetime name"
+    And the error should point at line <line> of the fixture
+    And the compiler should report 2 errors
+
+    Examples:
+      | fixture                                                      | line |
+      | impl_trait_transient_of_a_lifetime_edition_2024_reserves     | 12   |
+      | impl_trait_transient_of_a_reserved_lifetime_through_a_macro  | 25   |
+
+  @v0_5_0
   Scenario Outline: The use<> rustc suggests for an impl Trait a factory returns is refused at the field, in editions 2021 and 2024
     Given a container fixture "impl_trait_transient_capturing_by_name" for clippy
     When the fixture is linted with clippy in edition <edition>

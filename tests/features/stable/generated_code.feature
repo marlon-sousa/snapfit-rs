@@ -55,6 +55,42 @@ Feature: Generated code follows the container as written
     When the fixture is linted with clippy
     Then clippy should report no warning
 
+  @v0_5_0 @regression
+  Scenario: Fields, deps entries, setters and the functions settings name can be called gen in edition 2021, which does not reserve it
+    Given a container fixture "settings_naming_what_edition_2024_reserves" for clippy
+    When the fixture is linted with clippy in edition 2021
+    Then clippy should report no warning
+
+  @v0_5_0
+  Scenario: Fields a factory builds or receives, and a dispatched method and its argument, can be called gen in edition 2021
+    Given a container fixture "gen_with_factories_and_static_dispatch" for clippy
+    When the fixture is linted with clippy in edition 2021
+    Then clippy should report no warning
+
+  @v0_5_0
+  Scenario Outline: A function and a setter called gen that do not exist are one error each, at the leaf and at the deps entry, in editions 2021 and 2024
+    Given a container fixture "gen_named_where_there_is_none" for clippy
+    When the fixture is linted with clippy in edition <edition>
+    Then the error at line 26 of the fixture should say "named `r#gen` found for struct `Config` in the current scope"
+    And the error at line 28 of the fixture should say "no method named `r#gen` found for struct `ReportBuilder` in the current scope"
+    And the compiler should report 2 errors
+
+    Examples:
+      | edition |
+      | 2021    |
+      | 2024    |
+
+  @v0_5_0
+  Scenario Outline: A leaf_build function and a deps entry can be written gen for an r#gen, in editions 2021 and 2024
+    Given a container fixture "settings_naming_gen_without_its_raw_prefix" for clippy
+    When the fixture is linted with clippy in edition <edition>
+    Then clippy should report no warning
+
+    Examples:
+      | edition |
+      | 2021    |
+      | 2024    |
+
   @v0_5_0
   Scenario Outline: A container with async fields, factories and builders compiles in a crate of edition 2021, as in one of edition 2024
     Given a container fixture "async_container_with_factories_and_builders" for clippy

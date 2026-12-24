@@ -17,7 +17,7 @@ pub(crate) use crate_setting::readable_crate_path;
 pub(crate) use settings::{
     entries, next_raw_token, reads_to_its_end, setting_path, settings, type_value, values_listed,
 };
-pub(crate) use spans::{borrowed_name, located_at};
+pub(crate) use spans::{borrowed_name, located_at, located_name};
 pub(crate) use words::{ident_word, is_word};
 
 use derive_new::new;
